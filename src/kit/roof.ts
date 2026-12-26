@@ -1,8 +1,8 @@
 import type { Finish } from "./finish.ts";
 import { Frame, type Sink, type Vec, block } from "./mesh.ts";
 import {
-  apart, area, bearingOf, falling, heightOn, lowest, pieces, ridgeline, rising, sideBearing, sidesOf, spread,
-  type Plane, type Profile, type Pt, type Side,
+  apart, area, bearingOf, falling, heightOn, lowest, matches, pieces, ridgeline, rising, sideBearing, sidesOf, spread,
+  type On, type Plane, type Profile, type Pt, type Side,
 } from "./plan.ts";
 
 // Roofs. Every roof is the lowest of a set of planes over an outline, so hips and ridges always close. Valleys come from
@@ -14,6 +14,8 @@ export type Edges = {
   /** Overhang where water runs off, and at gable ends. */
   over?: number;
   overRake?: number;
+  /** Sides with an overhang of their own: `[["s", 2.1], [3, 1.1]]`. The last entry that names a side wins. */
+  sideEaves?: readonly (readonly [on: On, over: number])[];
   /** Depth of the roof edge. */
   thick?: number;
   /** Finish of that edge and of its underside. */
@@ -21,6 +23,8 @@ export type Edges = {
   soffit?: Finish;
   /** Half-round gutters. A finish, or null for none. */
   gutter?: Finish | null;
+  /** Finish of the downpipes, where it is not that of the gutter. */
+  pipe?: Finish;
   /** Rafter ends under the eave, this far apart. */
   tails?: number;
   /** Ridge and hip caps. A finish, "tiles" for clay caps, or null. */
@@ -100,6 +104,9 @@ function planesOf(roof: Roof, sides: readonly Side[]): Plane[] {
   return planes;
 }
 
+const ownEave = (roof: Edges, side: Side) => [...(roof.sideEaves ?? [])].reverse().find(([on]) => matches(on, side))?.[1];
+const eaveOf = (roof: Edges, side: Side) => ownEave(roof, side) ?? roof.over ?? 0.4;
+
 /** Work out the walls' top line and the roof's edges for one mass. */
 export function shellOf(outline: readonly Pt[], roof: Roof): Shell {
   const sides = sidesOf(outline);
@@ -119,7 +126,7 @@ export function shellOf(outline: readonly Pt[], roof: Roof): Shell {
   const over = (side: Side) => {
     const i = sides.indexOf(side);
     if (flatTop || lift[i]) return 0;
-    return ends[i] === "eave" ? (roof.over ?? 0.4) : (roof.overRake ?? 0.1);
+    return ends[i] === "eave" ? eaveOf(roof, side) : ownEave(roof, side) ?? roof.overRake ?? 0.1;
   };
   return { sides, planes, roof, tops, ends, lift, inner, outer: spread(sides, over), over: sides.map(over) };
 }
@@ -215,11 +222,11 @@ export function drawRoof(sink: Sink, shell: Shell, clear: Clear, ground: (x: num
     for (const [index, u, short] of [...(roof.pipes ?? []).map(([k, u]) => [k, u, false] as const), ...(roof.spouts ?? []).map(([k, u]) => [k, u, true] as const)]) {
       const k = sides.findIndex((s) => s.index === index), side = sides[k];
       if (!side) continue;
-      const over = roof.over ?? 0.4;
+      const over = eaveOf(roof, side);
       const at: Pt = [side.a[0] + ((side.b[0] - side.a[0]) * u) / side.length, side.a[1] + ((side.b[1] - side.a[1]) * u) / side.length];
       const top = lowest(planes, at[0] + side.nx * over, at[1] + side.nz * over) - thick;
       if (short) spout(sink, gutter ?? "metal", at, side, over, top);
-      else pipe(sink, gutter ?? "metal", at, side, over, top, ground(at[0] + side.nx * 0.2, at[1] + side.nz * 0.2));
+      else pipe(sink, roof.pipe ?? gutter ?? "metal", at, side, over, top, ground(at[0] + side.nx * 0.2, at[1] + side.nz * 0.2));
     }
 }
 

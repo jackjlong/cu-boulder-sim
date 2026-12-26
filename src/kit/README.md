@@ -13,8 +13,8 @@ fullest example.
   order you wrote its corners: side 0 runs from the first corner to the second.
 - `at` counts metres from the **left end of a side as seen from outside**. Below 0 counts from the right end. Or use
   `even(5)`, `every(3.2)`, `middle(-2, 2)`, or `beside([x, z])` for a survey point such as an entrance.
-- Where walls of two masses lie in one plane, the mass **listed first** draws the wall and its windows. Walls within 6 cm of
-  each other count as one plane.
+- Where walls of two masses lie in one plane, the mass **listed first** draws the wall and its windows. Walls from 3 mm
+  to 6 cm apart also count as one, but there the wall in front is drawn. It hides the other's windows, and the page names them.
 - In `faces`, the last entry that names a side wins, and it replaces the earlier rows for that side.
 
 ## What there is
@@ -23,9 +23,11 @@ fullest example.
 - Fields of an opening: `w`, `h`, `head` (flat, round, segment, point), `deep`, `cols`, `rows`, `stone` (bar width),
   `surround` (`wide`, `head`, `out`, `moulded`, `stones` for a laid arch), `sill`, `lintel`, `fill`, `bays`, `columns`,
   `rail`, `relief` (laid on the wall, cuts nothing), `cross` (width of level stone bars between the rows).
-- A row with `far: false` is left out of the far version. Use it for windows that hardly show from 100 m.
+- A row with `far: false` is left out of the far version. Use it for windows that hardly show from 100 m. `far: punched({ ... })`
+  draws that opening there in place of `put`, and `near: false` draws the row in the far version only.
 - Roofs: `hip`, `gable`, `shed`, `flat`, `scanned([[x, y, z, slope, fall], ...])`, `open`. Edges: `cover`, `over`, `overRake`,
-  `gutter`, `tails` (spacing), `caps`, `raised` (stone gable ends), `pipes`, `spouts` (short water spouts, `[side, metres]`). Tile with dark gutters is the default.
+  `gutter`, `tails` (spacing), `caps`, `raised` (stone gable ends), `pipes`, `pipe` (their finish, where it is not the gutter's), `spouts` (short water spouts, `[side, metres]`),
+  `sideEaves` (sides with an overhang of their own, `[["s", 2.1], [1, 0.8]]`). Tile with dark gutters is the default.
 - Small masses, for `masses`: `chimney` (dovecote or plain), `cupola`, `dormer`.
 - Parts, for `parts`: `steps`, `ramp`, `railing`, `columns`, `pier`, `balcony`, `lamp`, `plant`, `vents`, `wall`. A part is a
   function, so you can write your own with `block`, `Frame` and `facing`.
