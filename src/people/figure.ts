@@ -116,7 +116,8 @@ const posed = (people: Text, poses: Text, still: boolean) =>
     about.assign(vec4(zoneOf, kind.w, pose.w, build.w));
     // Clothes over a fuller or slighter body.
     const cloth = zoneOf.greaterThan(1.5).and(zoneOf.lessThan(4.5)).or(zoneOf.equal(zone("under")));
-    rest.addAssign(facing.mul(select(cloth, build.z, 0)));
+    const limb = zoneOf.lessThan(0.5).and(rest.y.greaterThan(0.12)).and(rest.y.lessThan(1.4)).and(rest.x.abs().lessThan(0.48));
+    rest.addAssign(facing.mul(select(cloth.or(limb), build.z, 0)));
     const b = [whole(bones.x), whole(bones.y), whole(bones.z)].map((i) => i.mul(3).toVar());
     const w = [weights.x, weights.y, weights.z];
     const rows = (at: V4) => {
@@ -260,7 +261,7 @@ const grained = Fn(() => {
   const p = restAt, z = about.x.add(0.5).floor();
   const pixel = dFdx(p).length().max(dFdy(p).length()) as unknown as F;
   const cloth = z.greaterThan(1.5).and(z.notEqual(zone("metal"))).and(z.notEqual(zone("bottle")));
-  const height = mx_noise_float(p.mul(select(z.equal(zone("hair")), vec3(330, 26, 260), vec3(260, 200, 260)))).mul(near(0.0026, pixel)).mul(select(cloth, 0.0005, 0.00006)).toVar();
+  const height = mx_noise_float(p.mul(select(z.equal(zone("hair")), vec3(330, 26, 260), vec3(260, 200, 260)))).mul(near(0.0026, pixel)).mul(select(cloth, 0.0002, 0.00005)).toVar();
   const n = normalViewGeometry.normalize().toVar();
   const dx = dFdx(positionView), dy = dFdy(positionView);
   const r1 = cross(dy, n), r2 = cross(n, dx), det = dot(dx, r1);

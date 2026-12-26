@@ -64,17 +64,18 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
   /** How far to move a landing along the way ahead, so heel and toe share a tread. */
   function settle(at: { x: number; z: number }) {
     const c = Math.cos(facing), s = Math.sin(facing);
-    const level = (d: number) => treads(at.x - s * d, at.z - c * d);
-    if (stairs < 0.2 || level(0) === null) return 0;
+    const step = (d: number) => treads(at.x - s * d, at.z - c * d);
+    if (step(-0.07) === null && step(0.17) === null) return 0;
+    const level = (d: number) => step(d) ?? grade(at.x - s * d, at.z - c * d);
     for (let i = 0; i <= 12; i++) {
       const d = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.03, a = level(d - 0.07), b = level(d + 0.05), e = level(d + 0.17);
-      if (a !== null && b !== null && e !== null && Math.abs(a - b) + Math.abs(b - e) < 0.03) return d;
+      if (Math.abs(a - b) + Math.abs(b - e) < 0.03) return d;
     }
     return 0;
   }
   function reset() {
     facing = group.rotation.y;
-    phase = pace = bank = climb = 0;
+    phase = pace = bank = climb = stairs = 0;
     moving = false;
     for (const foot of feet) plant(foot, restSpot(foot));
   }
@@ -168,7 +169,9 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
           const left = 1 - ease(f.part * 1.05);
           x = at.x + foot.slack.x * left - sin * push; z = at.z + foot.slack.z * left - cos * push;
           foot.x = x; foot.z = z; foot.yaw += wrap(facing - foot.yaw) * (1 - Math.exp(-dt * 14));
-          const line = lerp(foot.slack.y, under(next.x - sin * foot.shift, next.z - cos * foot.shift), ease(f.part));
+          // Up early and down late, so the sole clears the edges between.
+          const goal = under(next.x - sin * foot.shift, next.z - cos * foot.shift), way = stairs > 0.5 ? goal - foot.slack.y : 0;
+          const line = lerp(foot.slack.y, goal, ease(way < 0 ? (f.part - 0.25) / 0.75 : f.part * (1 + 0.35 * stairs)));
           y = Math.max(line, grade(x, z) - 0.02 * stairs) + lift;
           foot.y = y; yaw = foot.yaw; pitch = f.pitch * (1 - 0.6 * stairs); up = f.up; toe = f.toes;
         }
@@ -189,7 +192,7 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
           pitch = -0.3 * raised * (1 - t);
           foot.x = x; foot.z = z; foot.y = y; foot.yaw = yaw;
           if (foot.time >= 1) plant(foot, want);
-        } else { x = foot.x; z = foot.z; y = foot.y; yaw = foot.yaw; }
+        } else { foot.y += (under(foot.x, foot.z) - foot.y) * (1 - Math.exp(-dt * 12)); x = foot.x; z = foot.z; y = foot.y; yaw = foot.yaw; }
         up = pitch ? roll(pitch)[1] : ANKLE;
       }
       // Into the figure's own frame: it stands at the group's place and faces `facing`.

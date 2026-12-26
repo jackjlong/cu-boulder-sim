@@ -22,7 +22,7 @@ const holds = {
   hang: (x, y) => { const a = smooth(1.42, 1.58, y); return [[R("chest"), (1 - a) * 0.75], [R("neck"), (1 - a) * 0.25], [R("head"), a]]; },
   hood: (x, y) => { const a = smooth(1.44, 1.52, y) * 0.35; return [[R("chest"), 1 - a], [R("neck"), a]]; },
   bag: () => [[R("bag"), 1]],
-  strap: (x, y, z) => { const a = smooth(0.02, 0.15, z) * 0.85; const c = smooth(0.07, 0.15, Math.abs(x)) * smooth(1.3, 1.42, y) * 0.35; return [[R("bag"), a], [R("clav" + side(x)), (1 - a) * c], ...share(chain(y), (1 - a) * (1 - c))]; },
+  strap: (x, y, z) => { const a = smooth(0.02, 0.15, z) * 0.85; const c = smooth(0.06, 0.15, Math.abs(x)) * smooth(1.28, 1.41, y) * 0.75; return [[R("bag"), a], [R("clav" + side(x)), (1 - a) * c], ...share(chain(y), (1 - a) * (1 - c))]; },
   palm: () => [[R("handR"), 1]],
   hand: (x, y, z, f) => {
     const s = side(x), [w0, f0, t0] = ["handR", "fingersR", "thumbR"].map((n) => place(n));
@@ -90,7 +90,7 @@ export function pieces() {
     if (k === "f") add("slim", "bottom", "leg", body.jeans(k, { ease: 0.0035, fit: 0.72 }), LEGS, 4.6, [1100, 330, 90]);
     add("shorts", "bottom", "leg", body.shorts(k), LEGS, 5, [620, 190, 60]);
     add("pack", "bag", "bag", body.pack("bag", k), PACK, 4.5, [700, 200, 40]);
-    add("straps", "strap", "strap", body.pack("strap", k), PACK, 3.2, [420, 130, 0]);
+    add("straps", "strap", "strap", body.pack("strap", k, "hoodie"), PACK, 2.8, [620, 150, 0]);
   }
   list.tote = ["bag", "strap", body.tote(), [[0.15, 0.7, -0.2], [0.34, 1.45, 0.24]], 4, [300, 100, 24]];
   list.phone = ["strap", "palm", body.phone(), [[0.44, 0.76, -0.12], [0.62, 0.98, 0.1]], 2, [60, 12, 12]];
@@ -178,7 +178,9 @@ function carve(name) {
   const who = name.startsWith("you") ? "you" : name.startsWith("f-") ? "f" : "m";
   // Shade from the clothes and body around it. Pieces that replace one another do not shade each other.
   const swap = { top: /tee|sweater|hoodie|jacket/, bottom: /jeans|slim|shorts/, hair: /hair/ }[zone];
-  const near = dressed[who].filter((n) => n !== name && !(swap && swap.test(n))).map((n) => all[n][2]);
+  // Necks are most often seen above an open collar, so a hood does not darken them.
+  const bare = name.endsWith("-neck") && who !== "you";
+  const near = dressed[who].map((n) => (bare ? n.replace("-hoodie", "-tee") : n)).filter((n) => n !== name && !(bare && n.endsWith("-hood")) && !(swap && swap.test(n))).map((n) => all[n][2]);
   near.push(f);
   const levels = counts.map((target, level) => {
     if (!target) return null;
@@ -206,7 +208,7 @@ function carve(name) {
     if (level) for (let i = 0; i < n; i++) {
       const [x, y, z] = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]];
       const ear = level > 1 ? smooth(0.07, 0.078, Math.abs(x)) * 1.6 : 0;
-      const push = zone === "face" ? (level > 1 ? -0.017 : -0.009) * Math.max(ear, smooth(1.705, 1.735, y), smooth(0.02, 0.05, z) * smooth(1.6, 1.65, y)) : zone === "top" && Math.abs(x) < 0.3 ? 0.007 * smooth(1.02, 0.94, y) : 0;
+      const push = zone === "face" ? (level > 1 ? -0.017 : -0.009) * Math.max(ear, smooth(1.705, 1.735, y), smooth(0.02, 0.05, z) * smooth(1.6, 1.65, y)) : zone === "top" && Math.abs(x) < 0.3 ? 0.012 * smooth(1.03, 0.95, y) : 0;
       if (push) for (let k = 0; k < 3; k++) m.P[i * 3 + k] += N[i * 3 + k] * push;
     }
     return { P: m.P, T: m.T, N, A, W };

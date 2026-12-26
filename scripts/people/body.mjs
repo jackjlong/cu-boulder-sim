@@ -81,7 +81,7 @@ function skull(kind) {
   });
 }
 const neckShape = (kind) => {
-  const k = thick[kind].neck, chest = trunk(kind, () => -0.003);
+  const k = thick[kind].neck, chest = trunk(kind, () => 0.004);
   return mirror((x, y, z) => {
     let d = rod(x, y, z, [0, 1.43, 0.026], [0, 1.585, 0.012], 0.0585 * k, 0.0535 * k);
     d = join(d, rod(x, y, z, [0.012, 1.45, -0.026], [0.05, 1.585, 0.018], 0.012 * k, 0.014 * k), 0.03);
@@ -309,7 +309,7 @@ const sleeveLong = (k, e) => [
 export function top(kind, kindOf) {
   const k = thick[kind].arm;
   const set = { tee: [0.012, 0.012, 0.925], sweater: [0.016, 0.011, 0.93], hoodie: [0.022, 0.015, 0.92], jacket: [0.03, 0.019, 0.915] }[kindOf];
-  const [room, sleeveRoom, hem] = set;
+  const [room, sleeveRoom, hem] = set, skin = neckShape(kind);
   const rib = kindOf !== "tee";
   const body = trunk(kind, (y) => room * (0.8 + 0.35 * smooth(1.35, 1.0, y)) + (rib ? 0.012 * bump(y, 0.995, 0.035) : 0.006 * smooth(1.08, 0.95, y)) - 0.006 * smooth(1.42, 1.48, y) + (kind === "m" ? 0 : 0.006 * bump(y, 1.09, 0.06)), 2.3);
   const sleeves = kindOf === "tee"
@@ -330,7 +330,7 @@ export function top(kind, kindOf) {
       a += 0.0009 * smooth(0.505, 0.512, s) * (1 + Math.cos(turn * 22));
     } else a -= 0.0035 * crease(Math.cos(turn) * 1.3 + seed, Math.sin(turn) * 1.3, s * 9);
     if (kindOf === "tee") a = meet(a, s - 0.186, 0.003);
-    let d = join(b, a, 0.05);
+    let d = join(b, a, kindOf === "tee" ? 0.036 : 0.05);
     // Cloth hangs from the shoulders, gathers over the hem and pulls at the armpit.
     const t = Math.atan2(x, z);
     const drape = smooth(1.4, 1.2, y) * 0.0042 * crease(t * 2.3, y * 4.2 + ax * 3, 4) + 0.0042 * bump(y, rib ? 1.0 : 0.98, 0.055) * crease(t * 4.6, y * 13 + 0.6 * Math.sin(t * 3), 9);
@@ -353,7 +353,8 @@ export function top(kind, kindOf) {
       : Math.hypot(x * 0.95, z - 0.004 + (y - 1.47) * 0.45) - 0.07 * (kind === "m" ? 1 : 0.94);
     // A flat band of ribbing around it.
     if (plain && y > 1.36) { const wide = kindOf === "tee" ? 0.017 : 0.022; d -= (kindOf === "tee" ? 0.0016 : 0.003) * smooth(wide + 0.003, wide - 0.003, open); }
-    d = cut(d, meet(open, (plain ? 1.36 : 1.44) - y, 0.01), 0.008);
+    // Cloth stays just under the skin of the chest, so nothing dark shows between them.
+    d = cut(d, meet(open, plain ? Math.max(1.36 - y, -0.011 - skin(x, y, z)) : 1.44 - y, 0.01), 0.008);
     return d;
   };
   return f;
@@ -394,7 +395,7 @@ export const collar = (kind) => (x, y, z) => {
 
 // Bags
 
-export function pack(part, kind = "m") {
+export function pack(part, kind = "m", worn = "jacket") {
   const body = trunk(kind, () => 0.03);
   const shell = (x, y, z) => {
     // Hugs the back: hollowed to the spine, fuller low down.
@@ -425,13 +426,13 @@ export function pack(part, kind = "m") {
   };
   if (part === "bottle") return (x, y, z) => Math.min(rod(x, y, z, [-0.168, 1.03, 0.208], [-0.166, 1.165, 0.212], 0.0335), rod(x, y, z, [-0.166, 1.2, 0.213], [-0.166, 1.222, 0.213], 0.019));
   // Straps lie on the clothes: over the shoulder, down the chest, back under the arm.
-  const cloth = top(kind, "jacket");
+  const cloth = top(kind, worn);
   return (x, y, z) => {
     const ax = Math.abs(x);
     const c = cloth(x, y, z);
     const inFront = z < 0.02;
     const run = inFront ? lerp(0.094, 0.128, smooth(1.36, 1.12, y)) : lerp(0.098, 0.082, smooth(0.02, 0.13, z));
-    const half = 0.029 - 0.012 * smooth(1.2, 1.13, y) * (inFront ? 1 : 0);
+    const half = (kind === "m" ? 0.028 : 0.023) - 0.01 * smooth(1.2, 1.13, y) * (inFront ? 1 : 0);
     let strap = meet(Math.max(Math.abs(ax - run) - half), c - 0.0125, 0.008);
     strap = Math.max(strap, 1.115 - y, z - 0.15, -c - 0.012);
     // Thin webbing from the strap's end back to the foot of the bag.
