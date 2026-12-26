@@ -26,7 +26,7 @@ import { wallSite } from "./ground/walls.ts";
  * Every site on campus. To add a building, add its line at the end. To replace
  * one, edit its own file. The order settles a few ties, so do not sort it:
  * - which of two touching surfaces is drawn last, by the order materials are made
- * - which of two touching walls pushes the walker first (Macky's steps, then its beds)
+ * - which of two touching walls pushes the walker first (Macky's hedges, then its steps)
  * - which `grade` or `walk` wins where two overlap, since a later one wraps an earlier one
  * - the order hand-placed trees are stored in
  */

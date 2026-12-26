@@ -71,8 +71,13 @@ test("both tower stairs of Old Main reach their doors, hold at the rails and lea
 });
 
 test("Macky's three front doors and both wing doors are reached from the walk", () => {
+  // Up the front stairs from the street.
+  for (const x of [-178, -162.4, -145.3]) {
+    const p = run({ x, z: -103 }, [0, -1], 8);
+    assert(Math.abs(p.x - x) < 0.02 && p.y > 2.05 && p.jump < RISER, JSON.stringify(p));
+  }
   for (const x of [-168.6, -161.9, -155.2]) {
-    const p = run({ x, z: -104 }, [0, -1], 16);
+    const p = run({ x, z: -111 }, [0, -1], 9);
     assert(Math.abs(p.x - x) < 0.02 && Math.abs(p.z - -118.03) < 0.05 && p.jump < 0.1, JSON.stringify(p));
     // The sills lie at 2.55.
     assert(Math.abs(p.y - 2.55) < 0.2, JSON.stringify(p));
@@ -104,7 +109,8 @@ test("the soles meet each drawn step at Norlin, Old Main, Macky, Hellems, Hender
     Norlin: [[-34.6, -1.95], [-31, -1.95], 6],
     "Old Main, south": [[-212.3, -41.8], [-212.3, -46.5], 12],
     "Old Main, north": [[-212.7, -76.6], [-212.7, -73], 13],
-    Macky: [[-123.95, -121.5], [-126.6, -121.5], 8],
+    "Macky, front": [[-162.4, -106.75], [-162.4, -109], 5],
+    "Macky, wing": [[-123.95, -121.5], [-126.6, -121.5], 8],
     Hellems: [[-162.6, 103.6], [-162.6, 109], 7],
     Henderson: [[-147.6, 208.8], [-147.6, 208], 3],
     "University Theatre": [[-214.8, 40.6], [-214.8, 45.3], 9],

@@ -1,5 +1,5 @@
 import {
-  arched, beside, block, blocks, box, even, flat, glassDoors, hallSite, middle, paired, punched, row, scanned, serviceDoor, steps, turnedShaft, vents,
+  arched, beside, block, blocks, box, even, flat, glassDoors, hallSite, middle, paired, punched, row, scanned, serviceDoor, steps, turnedShaft, vents, wall,
   type Band, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
 import { battlement, buttress, drum, own, pointed, quatrefoil, ribs, ring, lantern, standing, thin, distant, whitePaint } from "./parts/quad.ts";
@@ -319,6 +319,11 @@ const porchTop = (): Part => {
   return battlement({ at: [mid, towerS + 0.05], faces: "s", foot: 7.0, spans, deep: 0.9, finish: stone, far: 8.6 });
 };
 
+/** Steps of the front terrace. `at` is the middle of the flight on x. */
+const flight = (at: number, wide: number, rails: "sides" | null): Part[] => [
+  steps({ at: [at, -109.0], faces: "s", wide, top: 2.12, landing: 0.6, bottom: 1.3, tread: 0.42, finish: "panels", cheeks: null, rails }),
+];
+
 const masses: Mass[] = [...turrets, ...towers, porch, ...walls, ...northTurrets, ...wing(-1), ...wing(1), ...links];
 
 export const macky = hallSite(
@@ -358,6 +363,14 @@ export const macky = hallSite(
       lantern({ at: [[mid, towerS], [mid - 13.2, towerS], [mid + 13.2, towerS]], faces: "s", y: 7.2, high: 0.75, radius: 0.22, out: 0.55 }),
       ({ sink }) => turnedShaft(sink, "steel", [-161.6, 21, -150.9], [[0, 2.2], [6.5, 2.2], [6.5, 2.35], [6.8, 2.3], [6.8, 0.01]], sink.far ? 8 : 20),
       vents({ at: [[-180, -131.5], [-144.5, -131.5]], y: 11.1, radius: 0.18 }),
+      // Up from the street to the terrace. Scan: 2.1 to 1.3 between z -108.4 and -106.6, 5.2 m wide in the middle and 3.8 m
+      // before the east tower. The west one lies under trees, where only the ground shows it. Photograph: five red steps
+      // with two rails between square stone posts, and a wall of loose flagstones along the street.
+      ...flight(-162.4, 1.6, "sides"), ...flight(-164.1, 1.8, null), ...flight(-160.7, 1.8, null),
+      ...flight(-145.3, 3.8, "sides"), ...flight(-178.0, 3.8, "sides"),
+      wall({ from: [-176.1, -105.7], to: [-165.9, -105.7], thick: 0.45, top: 1.8, finish: "sandstoneThin", cap: null }),
+      wall({ from: [-158.9, -105.7], to: [-148.0, -105.7], thick: 0.45, top: 1.8, finish: "sandstoneThin", cap: null }),
+      ...[-165.45, -159.35, -147.55, -143.05, -180.25, -175.75].map((x) => wall({ from: [x, -107.1], to: [x, -106.2], thick: 0.75, top: 2.1, finish: stone, cap: trim })),
       // East wing door: steps between stone walls. Scan: 2.5 at the door, 1.4 at the walk.
       steps({ at: [-127.0, -121.5], faces: "e", wide: 2.7, top: 2.55, landing: 0.9, tread: 0.32, finish: "panels", cheeks: { finish: stone, cap: trim, high: 0.55, wide: 0.45, level: true }, rails: null }),
       steps({ at: [-197.05, -121.5], faces: "w", wide: 2.7, top: 2.55, landing: 0.9, tread: 0.32, finish: "panels", cheeks: { finish: stone, cap: trim, high: 0.55, wide: 0.45, level: true }, rails: null }),
@@ -370,6 +383,8 @@ export const macky = hallSite(
   {
     footprints: ["Macky Auditorium"],
     ownWalls: true, rings: standing(masses),
+    // Keep the measured slope under the steps of the terrace.
+    grade: (base) => (x, z) => (z >= -108 && z <= -107 && [-178, -162.4, -145.3].some((at) => Math.abs(x - at) < 3.6) ? Math.min(base(x, z), z < -107.5 ? 1.65 : 1.3) : base(x, z)),
     // Moved from the older builder: the front lawn and its two conifers.
     clearPlanted: [
       [-205, -120, -128, -98],

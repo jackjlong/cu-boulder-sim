@@ -95,6 +95,7 @@ export function publicCourts(grade: Grade) {
   const box = batch(new BoxGeometry(), 1200),
     round = batch(new CylinderGeometry(1, 1, 1, 12), 540);
   const crown = batch(new IcosahedronGeometry(1, 0), 800);
+  const twig = batch(new IcosahedronGeometry(1, 0), 1300);
   const shade = batch(new ConeGeometry(1, 1, 8), 8);
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
@@ -142,24 +143,26 @@ export function publicCourts(grade: Grade) {
   sign("Farrand Field", 362, 292, -Math.PI / 2);
   sign("Old Main", -205.6, -39.9);
   sign("Varsity Lake", -280.4, -106.3, Math.PI / 2 - 0.42);
-  // Shallow stone planting beds either side of the way to Macky's doors.
+  // The clipped hedges on Macky's terrace, either side of its steps. Places and heights: laser scan.
   let seed = 2781;
   const random = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
-  function bed(x: number, z: number, w: number) {
-    const y = grade(x, z);
-    block(x, z, w, 1.1);
-    box(x, y + 0.13, z, w, 0.51, 1.1, 0xae7355);
-    box(x, y + 0.4, z, w + 0.12, 0.09, 1.2, stone);
-    box(x, y + 0.45, z, w - 0.2, 0.04, 0.93, 0x412b25);
-    for (let i = 0; i < w * 4; i++) {
-      const px = x - w / 2 + 0.24 + random() * (w - 0.48),
-        pz = z + (random() - 0.5) * 0.7;
-      const h = 0.23 + random() * 0.35;
-      crown(px, y + 0.5 + h * 0.3, pz, 0.38, h, 0.38, random() > 0.5 ? 0x485725 : 0x667c37, i);
-      crown(px, y + 0.48 + h * 1.2, pz, 0.12, 0.1, 0.11, random() > 0.42 ? 0xe49628 : 0xb73732, i);
-    }
+  function hedge(west: number, east: number, north: number, south: number, top: number) {
+    const w = east - west, d = south - north, x = (west + east) / 2, z = (north + south) / 2;
+    const foot = Math.min(...[[west, north], [east, north], [west, south], [east, south]].map(([px, pz]) => grade(px, pz))) - 0.1;
+    block(x, z, w, d);
+    box(x, (foot + top - 0.22) / 2, z, w - 0.44, top - 0.22 - foot, d - 0.44, 0x1f2c17);
+    const leaf = (px: number, py: number, pz: number) =>
+      twig(px + (random() - 0.5) * 0.14, py + (random() - 0.5) * 0.12, pz + (random() - 0.5) * 0.14, 0.34, 0.27, 0.34, [0x2c3f1f, 0x344a24, 0x263719][Math.floor(random() * 3)], random() * 6, random() * 3);
+    const across = Math.round(w / 0.42), deep = Math.round(d / 0.42);
+    for (let i = 0; i <= across; i++)
+      for (let k = 0; k <= deep; k++) {
+        const px = west + 0.25 + ((w - 0.5) * i) / across, pz = north + 0.25 + ((d - 0.5) * k) / deep;
+        leaf(px, top - 0.25, pz);
+        if (i === 0 || i === across || k === 0 || k === deep) for (let y = top - 0.65; y > grade(px, pz); y -= 0.4) leaf(px, y, pz);
+      }
   }
-  for (const s of [-1, 1]) bed(-161.9 + s * 14.8, -111.1, 13);
+  hedge(-172.2, -165.95, -109.9, -106.0, 3.8);
+  hedge(-158.85, -149.3, -109.9, -106.0, 3.8);
   // UMC south terrace.
   // Fixed picnic tables, four individual seats on steel pedestals.
   for (const x of [-75.5, -70.2, -54.1, -49.1]) {

@@ -243,9 +243,11 @@ function paintEntranceAprons(ctx: CanvasRenderingContext2D) {
   ctx.fillRect(43.9, 252.8, 6.4, 5.1);
   ctx.fillRect(-3, -179.3, 6, 10.6);
   ctx.fillRect(-67, -204.58, 9, 4.15);
-  ctx.fillRect(-180, -120, 35, 9);
-  // Follow the crosswalk axis up to the three portals of Macky.
-  ctx.fillRect(-165.3, -115, 5.5, 13);
+  // The terrace of Macky, and the ways up to it from the street.
+  ctx.fillRect(-181, -120, 38, 10);
+  ctx.fillRect(-165, -115, 5.2, 13);
+  ctx.fillRect(-147.2, -115, 3.8, 13);
+  ctx.fillRect(-179.9, -115, 3.8, 13);
   // UMC south terrace runs the Euclid facade. Keep one continuous pad
   // across the south colonnade and flush with the SW wing wall.
   ctx.fillRect(-84.95, 238.55, 61.95, 13.05);
