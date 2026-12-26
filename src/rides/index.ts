@@ -376,9 +376,9 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     let best = -1,
       away = Infinity;
     for (const [i, s] of seats.entries()) {
-      // A window seat that faces forward, unless one is much nearer.
+      // A window seat that faces forward with a clear view, unless another is much nearer. The front row looks at a screen.
       if (coach.taken.has(i)) continue;
-      const d = Math.abs(s.z - place.z) - (Math.abs(s.x) > 0.8 ? 0.2 : 0) + (s.face ? 2.5 : 0) + (hidden(coach, s) ? 1.4 : 0);
+      const d = Math.abs(s.z - place.z) - (Math.abs(s.x) > 0.8 ? 0.2 : 0) + (s.face ? 2.5 : 0) + (hidden(coach, s) ? 1.4 : 0) + (s.z < 1.6 ? 1.2 : 0);
       if (d < away) [best, away] = [i, d];
     }
     if (best < 0) return;
