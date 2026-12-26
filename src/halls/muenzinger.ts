@@ -125,5 +125,5 @@ export const muenzinger = openHall(
       vents({ at: [[126, 25], [140, 25], [145, 25], [154, 25]], y: 15.8, high: 1.7, radius: 0.2, finish: "steel" }),
     ],
   },
-  { footprints: ["Muenzinger Psychology"], clear: [[160, 170, 30, 55]] },
+  { footprints: ["Muenzinger Psychology"], clear: [[160, 170, 30, 55]], clearPlanted: [{ x: 178, z: 9, r: 3.5 }, { x: 169, z: 8, r: 4.5 }, { x: 116, z: 26, r: 3 }] },
 );

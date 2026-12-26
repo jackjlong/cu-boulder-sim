@@ -1,9 +1,9 @@
 import { ShapeUtils, Vector2 } from "three";
 import {
-  blocks, box, flat, glassDoors, loggia, plant, portal, punched, railing, ribbon, row, scanned, serviceDoor, storefront, wall,
+  block, blocks, box, flat, Frame, glassDoors, lamp, loggia, plant, portal, punched, railing, ribbon, row, scanned, serviceDoor, storefront, wall,
   type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane, type Vec,
 } from "../kit/index.ts";
-import { arcades, framed, openHall, piers, post } from "./parts/science.ts";
+import { arcades, capitals, framed, openHall, piers, post } from "./parts/science.ts";
 
 // Student Recreation Center, 1973, rebuilt in front in 2014. Outline: survey way/46275951. Roofs: laser scan, 2020.
 // The pool's outline is survey way/1355702004, and the three courts on the roof are ways 1357075108 to 1357075110.
@@ -96,6 +96,16 @@ const poolCourt: Part = ({ sink, step }) => {
   slab(66.25, -131, 0.03, 0.46, y + 2.44, y + 2.47, "sandstoneRose");
 };
 const yellow = blocks({ high: 3, long: 3, mix: [{ color: [0.78, 0.42, 0.04], share: 1 }], joint: [0.78, 0.42, 0.04], gap: 0.001, rough: 0, vary: 0 });
+
+/** Two tall wall lamps: a pale glass between black caps, 1.2 m high. */
+const sconces: Part = ({ sink }) => {
+  if (sink.far) return;
+  for (const x of [103.08, 109.95]) {
+    const f = new Frame([x, 0, -97.85], 0, 1);
+    block(sink, "whitePaint", f, [-0.08, 0.08], [-2.5, -1.4], [0, 0.14]);
+    for (const y of [-2.6, -2.15, -1.8, -1.42]) { const cap = y === -2.6 || y === -1.42; block(sink, "black", f, [-0.1, 0.1], [y, y + (cap ? 0.1 : 0.02)], [0, 0.16], { bottom: true }); }
+  }
+};
 
 /** A tennis court on the roof, with its lines. */
 const tennis = (x: number): Part => ({ sink }) => {
@@ -197,6 +207,9 @@ export const recCenter = openHall(
       buffalo, poolCourt, ...arcade.floors, ...entrance.floors,
       // The terrace over the pool, with its rail.
       ({ step, low }) => { step(box(83.2, 87.25, -110.85, -98.6), () => -4.32); low(box(83.2, 87.2, -110.75, -110.65)); low(box(83.25, 83.35, -110.7, -98.7)); },
+      // Photo: dark letters over the arch, a tall lamp on either side of it, and two lamp posts on the plaza.
+      capitals({ text: "STUDENT RECREATION CENTER", at: [106.46, -97.72], faces: 180, y: -0.21, high: 0.3, wide: 4.95 }), sconces,
+      lamp({ at: [97.35, -90.1], high: 5.4 }), lamp({ at: [110.7, -94.1], high: 5.4 }),
       piers({ line: [58, -149.81, 87.1, -149.81], at: Array.from({ length: 7 }, (_, i) => [0.15 + i * 4.8, 0.34] as const), from: -8.1, to: -0.55, out: 0.16 }),
       // Photo: a curved concrete wall holds the bank back from the court, with the fence standing on it.
       ...bank0.slice(1).map(([x, z, y], i) => wall({ from: [bank0[i][0], bank0[i][1]], to: [x, z], thick: 0.35, top: y, finish: concrete })),
@@ -209,7 +222,7 @@ export const recCenter = openHall(
       plant({ at: [100, -135], y: 8.9, size: [3, 1.4, 2.4], kind: "unit" }),
     ],
   },
-  { footprints: ["CU Student Recreation Center"], clear: [[86, 120, -99, -74]] },
+  { footprints: ["CU Student Recreation Center"], clear: [[86, 120, -99, -74], [62, 88, -150, -107]] },
   { arcade: arcade.walls, "portal frame": entrance.walls, "pool terrace": [] },
 );
 

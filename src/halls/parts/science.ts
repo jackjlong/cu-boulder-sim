@@ -274,3 +274,39 @@ export const openHall = (plan: Parameters<typeof hallSite>[0], rest: Parameters<
   const walls = plan.masses.filter(({ foot }) => foot === undefined).flatMap(({ name, outline }) => instead[name ?? ""] ?? [outline]);
   return hallSite(plan, { ...rest, ownWalls: true, rings: [...walls.map((ring) => ring.map(([x, z]) => ({ x, z }))), ...(rest.rings ?? [])] });
 };
+
+/** Strokes of plain capitals, one tall and starting at 0. Only the letters needed so far. */
+const CAPITALS: Record<string, readonly (readonly [number, number])[][]> = {
+  A: [[[0, 0], [0.34, 1], [0.68, 0]], [[0.13, 0.36], [0.55, 0.36]]],
+  C: [[[0.7, 0.72], [0.55, 0.94], [0.34, 1], [0.1, 0.82], [0, 0.5], [0.1, 0.18], [0.34, 0], [0.55, 0.06], [0.7, 0.28]]],
+  D: [[[0, 0], [0, 1], [0.32, 1], [0.56, 0.84], [0.66, 0.5], [0.56, 0.16], [0.32, 0], [0, 0]]],
+  E: [[[0.54, 1], [0, 1], [0, 0], [0.56, 0]], [[0, 0.52], [0.5, 0.52]]],
+  I: [[[0, 0], [0, 1]]],
+  N: [[[0, 0], [0, 1], [0.58, 0], [0.58, 1]]],
+  O: [[[0.37, 0], [0.1, 0.16], [0, 0.5], [0.1, 0.84], [0.37, 1], [0.64, 0.84], [0.74, 0.5], [0.64, 0.16], [0.37, 0]]],
+  R: [[[0, 0], [0, 1], [0.38, 1], [0.56, 0.88], [0.56, 0.62], [0.38, 0.49], [0, 0.49]], [[0.36, 0.49], [0.56, 0.3], [0.6, 0]]],
+  S: [[[0.57, 0.74], [0.48, 0.95], [0.29, 1], [0.07, 0.9], [0.05, 0.68], [0.18, 0.56], [0.44, 0.45], [0.58, 0.29], [0.5, 0.07], [0.29, 0], [0.09, 0.06], [0, 0.27]]],
+  T: [[[0, 1], [0.6, 1]], [[0.3, 1], [0.3, 0]]],
+  U: [[[0, 1], [0, 0.28], [0.1, 0.06], [0.29, 0], [0.48, 0.06], [0.58, 0.28], [0.58, 1]]],
+};
+/** Dark metal letters on a wall. `at` is the middle of the line, `y` its foot, and `wide` how long the line is. */
+export const capitals = (o: { text: string; at: Pt; faces: number; y: number; high: number; wide: number; out?: number }): Part => ({ sink }) => {
+  if (sink.far) return;
+  const a = (o.faces * Math.PI) / 180, f = new Frame([o.at[0], 0, o.at[1]], Math.sin(a), -Math.cos(a)), out = o.out ?? 0.02, half = 0.065 * o.high;
+  const own = [...o.text].map((c) => (c === " " ? 0.2 : Math.max(0.02, ...CAPITALS[c].flat().map(([u]) => u))));
+  const gap = (o.wide / o.high - own.reduce((sum, w) => sum + w, 0)) / (own.length - 1);
+  let u = -o.wide / 2;
+  sink.quiet = true;
+  [...o.text].forEach((c, i) => {
+    for (const line of CAPITALS[c] ?? [])
+      for (let k = 1; k < line.length; k++) {
+        const [p, q] = [line[k - 1], line[k]].map(([x, v]) => [u + x * o.high, o.y + v * o.high]);
+        const long = Math.hypot(q[0] - p[0], q[1] - p[1]), dx = ((q[0] - p[0]) / long) * half, dy = ((q[1] - p[1]) / long) * half;
+        // Each stroke runs on a little, so that corners close.
+        const e = 0.7;
+        sink.face("black", [f.at(p[0] - dx * e + dy, p[1] - dy * e - dx, out), f.at(q[0] + dx * e + dy, q[1] + dy * e - dx, out), f.at(q[0] + dx * e - dy, q[1] + dy * e + dx, out), f.at(p[0] - dx * e - dy, p[1] - dy * e + dx, out)], f.out);
+      }
+    u += (own[i] + gap) * o.high;
+  });
+  sink.quiet = false;
+};

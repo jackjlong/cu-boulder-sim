@@ -128,5 +128,5 @@ export const benson = openHall(
       plant({ at: [410, 77.6], y: 13.2, size: [3, 1.4, 2.2], kind: "unit" }), plant({ at: [421.5, 77.4], y: 13.2, size: [2.6, 1.6, 2.4], kind: "unit" }), plant({ at: [427, 78], y: 13.2, size: [2, 1, 2], kind: "unit" }),
     ],
   },
-  { footprints: ["Benson Earth Sciences"], clear: [[433, 448, 52, 65], [435, 447, 91, 116]] },
+  { footprints: ["Benson Earth Sciences"], clear: [[433, 448, 52, 65], [435, 447, 91, 116]], clearPlanted: [{ x: 458, z: 78, r: 2.5 }] },
 );

@@ -46,5 +46,5 @@ export const cires = openHall(
     ],
     parts: [],
   },
-  { footprints: ["Cooperative Institute for Research in Environmental Sciences Building"] },
+  { footprints: ["Cooperative Institute for Research in Environmental Sciences Building"], clearPlanted: [[-44, -12, 86, 97]] },
 );

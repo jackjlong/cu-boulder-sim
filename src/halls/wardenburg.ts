@@ -87,5 +87,5 @@ export const wardenburg = openHall(
     ],
     parts: [plant({ at: [140, 383.5], y: 8.1, size: [2.8, 1.3, 2.2], kind: "unit" }), plant({ at: [152, 383.5], y: 8.1, size: [2.8, 1.3, 2.2], kind: "unit" })],
   },
-  { footprints: ["Wardenburg Health Center"], clear: [[181, 191, 418, 430]], clearPlanted: [[152, 178, 351, 364]] },
+  { footprints: ["Wardenburg Health Center"], clear: [[181, 191, 418, 430], { x: 290.5, z: 255.1, r: 1 }], clearPlanted: [[152, 178, 351, 364], { x: 180, z: 359, r: 4 }] },
 );

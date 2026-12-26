@@ -143,6 +143,6 @@ export const mathematics = openHall(
       plant({ at: [530, 109], y: -4.15, size: [3, 1.3, 2.2], kind: "unit" }), plant({ at: [537, 111], y: -4.15, size: [2, 2, 3.4], kind: "unit" }), plant({ at: [537, 117], y: -4.15, size: [2, 1.6, 2.4], kind: "unit" }),
     ],
   },
-  { footprints: ["Mathematics Building"] },
+  { footprints: ["Mathematics Building"], clearPlanted: [[549, 578, 108, 138], { x: 557, z: 74, r: 4 }] },
   { "south walk": covered.walls, "library walk": cloister.walls, terrace: [] },
 );

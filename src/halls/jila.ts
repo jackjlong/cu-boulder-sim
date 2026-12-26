@@ -1,5 +1,5 @@
 import {
-  box, flat, glassDoors, lamp, middle, open, plant, ramp, row, scanned, serviceDoor, steps, storefront, vents, balcony,
+  block, blocks, box, flat, Frame, glassDoors, lamp, middle, open, plant, ramp, row, scanned, serviceDoor, steps, storefront, vents, balcony,
   type FaceSpec, type Opening, type Row, type ScanPlane,
 } from "../kit/index.ts";
 import { bare, framed, grid, gridRows, legs, linesOf, openHall, piers, post, tower, type TowerSide } from "./parts/science.ts";
@@ -49,6 +49,8 @@ const up = (y: number) => y - floor;
 const course = (y0: number, y1: number, out = 0.05) => ({ y: up(y0), high: y1 - y0, out, finish: concrete });
 const edge = { over: 0.35, overRake: 0.1, edge: "metal" } as const;
 const pane = (w: number, h: number): Opening => framed(w, h, { surround: { finish: concrete, wide: 0.13, out: 0.05, foot: true } });
+
+const signRed = blocks({ high: 3, long: 3, mix: [{ color: [0.24, 0.036, 0.018], share: 1 }], joint: [0.24, 0.036, 0.018], gap: 0.001, rough: 0, vary: 0 });
 
 /** The window rhythm of the X-Wing: three in the middle, then two, one and one. Photo, in metres from the middle. */
 const rhythm = [-10.4, -7.1, -4.62, -3.38, -1.24, 0, 1.24, 3.38, 4.62, 7.1, 10.4];
@@ -226,10 +228,20 @@ export const jila = openHall(
       steps({ at: [184.95, 223.6], faces: "w", wide: 6.6, top: floor, landing: 2.6, finish: "panels", cheeks: { wide: 0.5, finish: "sandstone", cap: "limestone", high: 0.75, level: true }, rails: "middle" }),
       ramp({ path: [[184.9, floor, 218.7], [181.8, floor, 218.7], [173.2, -1.68, 219.1]], wide: 1.6, rails: true }),
       ...[219.6, 226.6].map((z) => lamp({ at: [184.95, z - 2], faces: "w", style: "wall", y: 2.4, finish: "black" })),
+      // Photo: a red board in a black frame before the porch. Its lettering is too small to read.
+      ({ sink, low }) => {
+        const f = new Frame([170.35, 0, 215.3], -1, 0);
+        block(sink, "black", f, [-0.93, 0.93], [-1.2, -0.42], [-0.05, 0.05], { back: true, bottom: true });
+        block(sink, signRed, f, [-0.82, 0.82], [-1.1, -0.52], [0.05, 0.055]);
+        low([[170.25, 214.35], [170.45, 214.35], [170.45, 216.25], [170.25, 216.25]]);
+        if (sink.far) return;
+        block(sink, "whitePaint", f, [-0.72, 0.72], [-0.79, -0.775], [0.055, 0.058]);
+        for (const u of [-0.88, 0.88]) block(sink, "black", f, [u - 0.05, u + 0.05], [-1.95, -1.2], [-0.05, 0.05], { back: true });
+      },
       plant({ at: [187.4, 200], y: 19.3, size: [1.4, 0.9, 5], kind: "unit" }), plant({ at: [187.3, 176], y: 13.6, size: [1.4, 0.8, 4] }),
       plant({ at: [187.3, 102], y: 6.6, size: [2, 0.9, 5] }), plant({ at: [187.3, 143], y: 6.6, size: [2, 0.8, 4] }),
       vents({ at: [[187.2, 170], [187.2, 172]], y: 13.5, high: 2.6, radius: 0.16, finish: "steel" }),
     ],
   },
-  { footprints: ["Joint Institute for Lab Astrophysics"], clear: [[172, 185, 218.73, 224.73]] },
+  { footprints: ["Joint Institute for Lab Astrophysics"], clear: [[172, 185, 218.73, 224.73]], clearPlanted: [[155, 172, 206, 229], { x: 204.8, z: 202.8, r: 2.5 }] },
 );

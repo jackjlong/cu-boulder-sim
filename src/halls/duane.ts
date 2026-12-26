@@ -206,6 +206,6 @@ export const duane = openHall(
       plant({ at: [258, 82.2], y: 8.75, size: [4, 0.9, 1.2] }),
     ],
   },
-  { footprints: ["Duane Physics and Astrophysics"], clear: [[244, 268, 38, 56]] },
+  { footprints: ["Duane Physics and Astrophysics"], clear: [[244, 268, 38, 56]], clearPlanted: [[280, 323, 102, 111.5], { x: 277.5, z: 65, r: 3.5 }, { x: 275, z: 100, r: 2 }, { x: 248, z: 93.5, r: 2.5 }] },
   { "south hall": recesses.walls },
 );

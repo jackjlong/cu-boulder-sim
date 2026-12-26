@@ -113,5 +113,5 @@ export const duaneD = openHall(
       vents({ at: [[187, 80], [188.4, 80], [215, 90]], y: 8.6, high: 1, radius: 0.12, finish: "steel" }),
     ],
   },
-  { footprints: ["Duane D-Wing"] },
+  { footprints: ["Duane D-Wing"], clearPlanted: [{ x: 175.5, z: 73.6, r: 2.5 }] },
 );

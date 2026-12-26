@@ -90,6 +90,6 @@ export const porter = openHall(
       plant({ at: [128, -27], y: 18.6, size: [4, 1.6, 2.6], kind: "unit" }), plant({ at: [185, -21.5], y: 8.95, size: [4, 1.5, 2.6], kind: "unit" }), plant({ at: [198, -21.5], y: 8.95, size: [2.4, 1.1, 2] }),
     ],
   },
-  { footprints: ["Porter Biosciences"], clear: [[139, 150, -62, -40]] },
+  { footprints: ["Porter Biosciences"], clear: [[139, 150, -62, -40]], clearPlanted: [{ x: 191.7, z: -42, r: 3 }, { x: 179, z: -14, r: 3 }, { x: 203, z: -14.5, r: 4.8 }, { x: 163, z: -42, r: 4.5 }, { x: 119, z: -42, r: 3 }] },
   { "east range": walk.walls },
 );
