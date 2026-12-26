@@ -162,5 +162,9 @@ export const willard = openHall(
       steps({ at: [401.12, 389.1], faces: "e", wide: 3, top: -2.9, landing: 1.4, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Willard Hall"], clear: [[360, 386, 377, 401]] },
+  {
+    footprints: ["Willard Hall"], clear: [[360, 386, 377, 401]],
+    // The photographs show open ground here, and the last places are doorsteps. Trees of the survey stay.
+    clearPlanted: [[353, 361, 385, 392], { x: 420.3, z: 357.5, r: 2.5 }],
+  },
 );

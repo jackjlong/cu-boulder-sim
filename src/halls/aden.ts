@@ -66,5 +66,9 @@ export const aden = openHall(
       steps({ at: [465.5, 178.07], faces: "n", wide: 1.7, top: -7.75, landing: 1.1, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Aden Hall"] },
+  {
+    footprints: ["Aden Hall"],
+    // The photographs show open ground here. Trees of the survey stay.
+    clearPlanted: [[474.5, 497, 219, 246]],
+  },
 );

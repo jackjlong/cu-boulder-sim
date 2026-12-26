@@ -343,6 +343,6 @@ export const c4c = openHall(
       units,
     ],
   },
-  { footprints: ["Center for Community (C4C)"], rings: guardRings },
+  { footprints: ["Center for Community (C4C)"], rings: guardRings, clearPlanted: [{ x: 472.2, z: 464.5, r: 2.5 }] },
   ["south-east terrace", "south terrace", "south-west terrace"],
 );

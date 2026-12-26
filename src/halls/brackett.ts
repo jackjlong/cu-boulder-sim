@@ -61,5 +61,9 @@ export const brackett = openHall(
       steps({ at: [535.13, 170.46], faces: "e", wide: 1.7, top: -8.6, landing: 1.1, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Brackett Hall"] },
+  {
+    footprints: ["Brackett Hall"],
+    // The photographs show open ground here, and the last places are doorsteps. Trees of the survey stay.
+    clearPlanted: [[477, 492, 180, 200], { x: 537.6, z: 170.5, r: 2.5 }],
+  },
 );

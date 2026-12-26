@@ -350,5 +350,9 @@ export const farrand = openHall(
       railing({ path: [[399.2, -2.3, 294.6], [399.2, -2.3, 301.6]], high: 0.9, gap: 2 }),
     ],
   },
-  { footprints: ["Farrand Hall"], clear: [[393, 427, 293, 303]], grade: courtGround },
+  {
+    footprints: ["Farrand Hall"], clear: [[393, 427, 293, 303]], grade: courtGround,
+    // The photographs show open ground here. Trees of the survey stay.
+    clearPlanted: [[360, 378, 306, 337], [361, 370, 266, 275]],
+  },
 );

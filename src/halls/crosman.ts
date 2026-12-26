@@ -67,5 +67,9 @@ export const crosman = openHall(
       wall({ from: [511.0, 296.4], to: [527, 296.4], thick: 0.4, finish: ledge, top: -5.85 }),
     ],
   },
-  { footprints: ["Crosman Hall"] },
+  {
+    footprints: ["Crosman Hall"],
+    // The photographs show open ground here, and the last places are doorsteps. Trees of the survey stay.
+    clearPlanted: [[503, 512.5, 281.5, 286], [527.2, 546, 280, 299], { x: 522, z: 232.5, r: 2.5 }],
+  },
 );

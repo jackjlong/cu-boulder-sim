@@ -69,5 +69,9 @@ export const cockerell = openHall(
       steps({ at: [543.05, 178.14], faces: "n", wide: 1.7, top: -8.95, landing: 1.1, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Cockerell Hall"] },
+  {
+    footprints: ["Cockerell Hall"],
+    // The photographs show open ground here. Trees of the survey stay.
+    clearPlanted: [[484, 522, 186, 214], [550.5, 568, 194, 213]],
+  },
 );

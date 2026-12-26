@@ -172,5 +172,9 @@ export const libby = openHall(
       steps({ at: [380.3, 191.2], faces: "n", wide: 2.4, top: -4.1, landing: 1.2, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Libby Hall"], clear: [[372, 394, 156, 188], [365, 388, 215, 255]] },
+  {
+    footprints: ["Libby Hall"], clear: [[372, 394, 156, 188], [365, 388, 215, 255]],
+    // The photographs show open ground here, and the last places are doorsteps. Trees of the survey stay.
+    clearPlanted: [[360, 373, 161, 186], { x: 424.1, z: 178, r: 2.5 }],
+  },
 );

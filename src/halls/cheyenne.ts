@@ -208,5 +208,5 @@ export const cheyenne = openHall(
       steps({ at: [258.33, 408.95], faces: "s", wide: 9.4, top: 1.75, landing: 2.2, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Cheyenne Arapaho Hall"], clear: [[247, 270, 340, 374]] },
+  { footprints: ["Cheyenne Arapaho Hall"], clear: [[247, 270, 340, 374]], clearPlanted: [{ x: 217.3, z: 363.6, r: 2.5 }, { x: 217.3, z: 414.2, r: 2.5 }, { x: 299.3, z: 363.6, r: 2.5 }] },
 );

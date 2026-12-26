@@ -63,5 +63,9 @@ export const reed = openHall(
       wall({ from: [528.4, 302.3], to: [528.4, 312.6], thick: 0.4, finish: ledge, top: -6.75 }),
     ],
   },
-  { footprints: ["Reed Hall"] },
+  {
+    footprints: ["Reed Hall"],
+    // The photographs show open ground here, and the last places are doorsteps. Trees of the survey stay.
+    clearPlanted: [[523, 540, 297, 313], { x: 510.5, z: 312.7, r: 2.5 }],
+  },
 );
