@@ -26,7 +26,7 @@ const glassUnder = (name: string, w: number, e: number, n: number, s: number, wa
 });
 const corners = (w: number, e: number, n: number, s: number): Pt[] => [[w + 0.24, n + 0.24], [e - 0.24, n + 0.24], [e - 0.24, s - 0.24], [w + 0.24, s - 0.24]];
 
-const slot = (w: number, h: number) => punched({ w, h, deep: 0.25, surround: null, sill: null, fill: { kind: "louvre", finish: "metal", pitch: 0.25 } });
+const slot = (w: number, h: number) => punched({ w, h, deep: 0.25, surround: null, sill: null, fill: { kind: "blind", finish: "metal" } });
 
 export const engineeringTower = hallSite(
   {

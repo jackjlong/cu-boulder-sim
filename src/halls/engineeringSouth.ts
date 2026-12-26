@@ -115,7 +115,6 @@ const masses: Mass[] = [
     ],
   },
   { name: "plant room", outline: box(694.2, 702.8, 196.2, 201.8), foot: -6.7, roof: flat({ y: -3.2 }), walls: "steel" },
-  { name: "roof vent", outline: box(674.5, 680, 176, 180), foot: -2.9, roof: open(-0.95), walls: "metal", far: false },
 ];
 
 // Four exhaust units with bent stacks, fed by one long duct.

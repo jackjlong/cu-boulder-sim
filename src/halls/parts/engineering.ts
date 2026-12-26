@@ -1,5 +1,5 @@
 import {
-  beside, block, box, facing, flat, Frame, louvred, open, panel, punched, ribbon, row, scanned, turnedShaft,
+  beside, block, blocks, box, facing, flat, Frame, louvred, open, panel, punched, ribbon, row, scanned, turnedShaft,
   type FaceSpec, type Finish, type Mass, type Opening, type Part, type Pt, type Roof, type Row, type Vec,
 } from "../../kit/index.ts";
 
@@ -221,4 +221,26 @@ export const frame = ([way, at, from, to]: Stretch, deep: number, count: number,
   }
   // The slabs stand a little behind the posts, so that no two faces share a plane.
   for (const y of levels) block(sink, "boards", f, [-half + 0.03, half - 0.03], [y - 0.32, y - 0.01], [-deep + 0.03, -0.03], { back: !sink.far });
+};
+
+/** Solar panels: dark blue with pale frames. */
+const cells = blocks({ high: 1.0, long: 1.68, mix: [{ color: [0.012, 0.02, 0.055], share: 1 }], joint: [0.3, 0.32, 0.34], gap: 0.05, rough: 0, vary: 0.12 });
+/** Rows of solar panels on a flat roof at `y`, leaning a little to the south. Areas are [west, east, north, south]; `holes` stay free. */
+export const solar = (y: number, areas: readonly Box[], holes: readonly Box[] = []): Part => ({ sink }) => {
+  const ROW = 2.05;
+  for (const [w, e, n, s] of areas) {
+    const count = sink.far ? 1 : Math.max(1, Math.round((s - n) / ROW)), step = (s - n) / count;
+    for (let i = 0; i < count; i++) {
+      const z0 = n + i * step, z1 = z0 + step - (sink.far ? 0 : 0.16), high = sink.far ? 0.3 : 0.42, low = sink.far ? 0.3 : 0.2;
+      let spans: [number, number][] = [[w, e]];
+      if (!sink.far) for (const [hw, he, hn, hs] of holes) if (hn < (z0 + z1) / 2 && hs > (z0 + z1) / 2) spans = spans.flatMap(([a, b]): [number, number][] => (he <= a || hw >= b ? [[a, b]] : [[a, hw], [he, b]])).filter(([a, b]) => b - a > 0.5) as [number, number][];
+      for (const [a, b] of spans) {
+        sink.face(cells, [[a, y + low, z1], [b, y + low, z1], [b, y + high, z0], [a, y + high, z0]], [0, 1, 0]);
+        if (sink.far) continue;
+        sink.face("steel", [[b, y, z0], [a, y, z0], [a, y + high, z0], [b, y + high, z0]], [0, 0, -1]);
+        sink.face("steel", [[a, y, z1], [b, y, z1], [b, y + low, z1], [a, y + low, z1]], [0, 0, 1]);
+        for (const [x, side] of [[a, -1], [b, 1]] as const) sink.face("steel", [[x, y, z0], [x, y, z1], [x, y + low, z1], [x, y + high, z0]], [side, 0, 0]);
+      }
+    }
+  }
 };
