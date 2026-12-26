@@ -45,7 +45,7 @@ export type Roof = Edges &
     | { kind: "hip"; eave: number; pitch: number; /** Cut the top off level at this height. */ flatAt?: number; flatCover?: Finish }
     | { kind: "gable"; eave: number; pitch?: number; ridge?: number; /** Way the ridge runs. */ along: number | string }
     | { kind: "shed"; eave: number; pitch: number; /** Way the water runs. */ falls: number | string }
-    | { kind: "planes"; planes: readonly ScanPlane[]; flatAt?: number; flatCover?: Finish }
+    | { kind: "planes"; planes: readonly ScanPlane[]; flatAt?: number; /** Finish of the level top, and of planes flatter than 3 degrees. */ flatCover?: Finish }
     | { kind: "flat"; y: number; parapet?: number; coping?: Finish; copingHigh?: number; copingOut?: number; wall?: number }
     | { kind: "open"; y: number }
   );
@@ -80,7 +80,7 @@ function planesOf(roof: Roof, sides: readonly Side[]): Plane[] {
   const level = (y: number, cover?: Finish): Plane => ({ a: y, b: 0, c: 0, cover: cover as string | undefined });
   if (roof.kind === "flat" || roof.kind === "open") return [level(roof.y)];
   let planes: Plane[];
-  if (roof.kind === "planes") planes = roof.planes.map(([x, y, z, slope, fall]) => falling(x, y, z, slope, fall));
+  if (roof.kind === "planes") planes = roof.planes.map(([x, y, z, slope, fall]) => ({ ...falling(x, y, z, slope, fall), ...(roof.flatCover && slope < 3 ? { cover: roof.flatCover as string } : {}) }));
   else if (roof.kind === "hip") planes = sides.map((side) => rising(side, roof.eave, roof.pitch));
   else if (roof.kind === "shed") {
     const way = bearingOf(roof.falls), a = (way * Math.PI) / 180;

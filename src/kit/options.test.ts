@@ -5,7 +5,7 @@ import { Sink, turnedShaft } from "./mesh.ts";
 import { loggia, middle, punched, tall } from "./kinds.ts";
 import { steps } from "./parts.ts";
 import { box, sidesOf } from "./plan.ts";
-import { flat, hip, shellOf } from "./roof.ts";
+import { flat, hip, scanned, shellOf } from "./roof.ts";
 import { hallSite } from "./site.ts";
 
 const drawn = (plan: Partial<HallPlan["masses"][number]>, far = false) =>
@@ -82,9 +82,25 @@ test("a course that stands out at the foot of a hanging mass is closed from belo
   assert.ok(Math.abs(size(under(0.1)) - 20.2 * 10.2) < 0.01);
 });
 
+test("an opening whose ends lie behind other masses is named", () => {
+  const masses = [
+    { name: "hall", outline: box(0, 20, 0, 10), roof: flat({ y: 6 }), faces: [{ on: "s", rows: [{ at: middle(), sill: 1, put: punched({ w: 6 }) }] }] },
+    ...[[2, 8], [12, 18]].map(([w, e]) => ({ outline: box(w, e, 8, 14), roof: flat({ y: 6 }) })),
+  ];
+  const { problems, notes } = drawHall({ name: "Test", floor: 0, masses }, new Sink(), () => 0);
+  assert.deepEqual(problems, []);
+  assert.match(notes.join(), /both ends/);
+});
+
 test("a raised loggia floor ends where the wall under it starts", () => {
   const put = loggia({ w: 2.4, h: 3, bays: 2, room: { floor: "panels" } });
   const { sink } = drawHall({ name: "Test", floor: 0, masses: [{ outline: box(0, 20, 0, 10), roof: flat({ y: 6 }), faces: [{ on: "s", rows: [{ at: middle(), sill: 0, put }] }] }] }, new Sink(), () => 0.2);
   const lows = trianglesOf(sink, "panels").flat().map(([, y]) => y);
   assert.ok(lows.length && Math.min(...lows) > -1e-4, `reaches down to ${Math.min(...lows)}`);
+});
+
+test("level planes of a scan can take a finish of their own", () => {
+  const roof = (flatCover?: "gravel") => used(drawn({ roof: scanned([[10, 6, 5, 1, 180]], { flatCover }) }).sink);
+  assert.ok(roof().includes("tile") && !roof().includes("gravel"));
+  assert.ok(!roof("gravel").includes("tile") && roof("gravel").includes("gravel"));
 });

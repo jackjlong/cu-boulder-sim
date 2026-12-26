@@ -102,8 +102,8 @@ export class HallModel extends Object3D {
 
   private make(far: boolean) {
     const start = performance.now();
-    const { sink, problems } = drawHall(this.plan, new Sink(far), this.ground);
-    if (!far) this.problems.splice(0, Infinity, ...problems);
+    const { sink, problems, notes } = drawHall(this.plan, new Sink(far), this.ground);
+    if (!far) this.problems.splice(0, Infinity, ...problems, ...notes);
     return meshes(sink, performance.now() - start, this.name + (far ? "-far" : ""));
   }
 

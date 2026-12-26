@@ -205,6 +205,7 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   verdigris: () => metal({ color: 0x6f9484, roughness: 0.7, metalness: 0.15 } as Look),
   wood: () => timber("varnished-wood", [0.235, 0.068, 0.028], 0, 0.38),
   boarding: () => timber("boarding", [0.30, 0.125, 0.065], 0.09, 0.6),
+  whitePaint: () => plain("white-paint", [0.72, 0.71, 0.67], 0.6, 0.2),
   glass: () => glass(),
   glassOffice: () => glass({ mirror: 0.2, through: [0.42, 0.52, 0.52] }),
   dark: () => plain("dark", [0.012, 0.011, 0.01], 0.95, 0),

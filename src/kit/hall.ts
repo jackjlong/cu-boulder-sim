@@ -83,7 +83,8 @@ export type HallPlan = {
 };
 
 type Built = { mass: Mass; shell: Shell; box: readonly [number, number, number, number]; size: number };
-export type Drawn = { sink: Sink; problems: string[]; tops: Built[] };
+/** `problems` are mistakes, and the test of all halls fails on them. `notes` are things to look at. */
+export type Drawn = { sink: Sink; problems: string[]; notes: string[]; tops: Built[] };
 
 export function places(at: At, side: { a: Pt; b: Pt; length: number }): number[] {
   const { a, b, length } = side;
@@ -164,8 +165,8 @@ function buried(all: readonly Built[], me: number, a: Vec, b: Vec, nx: number, n
 
 /** Draw a hall into a sink. The far version of the same plan comes from a sink made with `far`. */
 export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], collide: Partial<Pick<Site, "wall" | "low" | "step">> = {}): Drawn {
-  const problems: string[] = [];
-  const say = (mass: Mass, text: string) => problems.push(`${mass.name ?? "mass " + plan.masses.indexOf(mass)}: ${text}`);
+  const problems: string[] = [], notes: string[] = [];
+  const say = (mass: Mass, text: string, list = problems) => list.push(`${mass.name ?? "mass " + plan.masses.indexOf(mass)}: ${text}`);
   const all: Built[] = plan.masses.map((mass) => {
     const shell = shellOf(mass.outline, mass.roof);
     const xs = mass.outline.map(([x]) => x), zs = mass.outline.map(([, z]) => z);
@@ -248,6 +249,7 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
             if (hidden(u) && hidden(end)) {
               const thin = all.find((other) => other.mass !== mass && justBehind(other.shell, side, mid, half));
               if (thin) say(mass, `${thin.mass.name ?? "another mass"} has its wall less than 0.25 m in front of the opening at side ${side.index}, ${mid.toFixed(2)} m along. Line the walls up`);
+              else if (!hidden(mid)) say(mass, `both ends of the opening lie behind other masses at side ${side.index}, ${mid.toFixed(2)} m along, so it is not drawn. Make it narrower`, notes);
               continue;
             }
             const where = `side ${side.index}, ${mid.toFixed(2)} m along, sill ${sill}`;
@@ -272,13 +274,13 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
           }
       }
       drawWall(sink, face, regions, holes, zones);
-      for (const { o, u, v } of [...put, ...laid]) {
-        // An opening belongs to the course its middle is in, and stands out with it.
       if (mass.soffit && mass.foot !== undefined && !far) {
         // A course that stands out at the foot of a hanging mass needs an underside of its own.
         const { out } = [...zones].reverse().find((z) => z.from < low + 0.01)!;
         if (out > 0) for (const [u0, u1] of solidAt(regions, holes, low)) sink.face(mass.soffit, [onFace(face, u0, low, 0), onFace(face, u1, low, 0), onFace(face, u1, low, out), onFace(face, u0, low, out)], [0, -1, 0]);
       }
+      for (const { o, u, v } of [...put, ...laid]) {
+        // An opening belongs to the course its middle is in, and stands out with it.
         const own = [...zones].reverse().find((z) => z.from < v + o.h * 0.5)!;
         drawOpening({ sink, face: far ? face : { ...face, frame: face.frame.shift(0, 0, own.out) }, wall: own.finish, ground }, o, u, v);
         if (!far && !o.relief) closeEnds(sink, face, holesOf(o, u, v, far), zones, own.out);
@@ -316,7 +318,7 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
     step: collide.step ?? (() => {}),
   };
   for (const part of plan.parts ?? []) part(site);
-  return { sink, problems, tops: all };
+  return { sink, problems, notes, tops: all };
 }
 
 /** Is this point of a wall buried under another mass's parallel wall, by less than a hand? */

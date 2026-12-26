@@ -45,7 +45,8 @@ export const namedFinishes = [
   "copper",
   "verdigris",
   "wood", // varnished doors
-  "boarding", // painted soffits and porch ceilings
+  "boarding", // red-brown stained boards: soffits and porch ceilings
+  "whitePaint", // painted wood, off-white
   "glass",
   "glassOffice",
   "dark", // the inside of a vent
