@@ -1,89 +1,38 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  BoxGeometry,
-  Color,
-  DirectionalLight,
-  FogExp2,
-  Group,
-  HemisphereLight,
-  Mesh,
-  MeshStandardMaterial,
-  Scene,
-  CustomToneMapping,
-  DataTexture,
-  type Texture,
-} from "three";
-import {
-  MeshStandardNodeMaterial,
-  StandardNodeLibrary,
-  type Node,
-  type WebGPURenderer,
-} from "three/webgpu";
-import { hazeShare, toneCurve } from "./atmosphere.ts";
-import { campusDaylight } from "./daylight.ts";
-import {
-  air,
-  applyLook,
-  glassMaterial,
-  harmonize,
-  light,
-  palette,
-  sunOffset,
-} from "./look.ts";
-import { paintFinish, sandstone } from "./surfaces.ts";
-import { withBlankCanvas } from "./testWorld.ts";
-
-/** The parts of the renderer that the look sets, with three's own material and tone library. */
-const stubRenderer = () => ({ library: new StandardNodeLibrary() }) as unknown as WebGPURenderer;
-/** Every fixed number in a shader graph. */
-function constants(node: Node) {
-  const found: number[] = [];
-  node.traverse((part) => {
-    const { value } = part as unknown as { value?: unknown };
-    if (typeof value === "number") found.push(value);
-  });
-  return found;
-}
+import { BoxGeometry, Color, DataTexture, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
+import type { Node } from "three/webgpu";
+import { applyLook, glassMaterial, harmonize, palette } from "./look.ts";
+import { REAL } from "./surfaces/plain.ts";
+import { campusTime, haze, hazeRange, hazeShare, limestone, metal, plain, sandstone, sunAt, tile } from "./surfaces/index.ts";
 
 const luminance = ({ r, g, b }: Color) => 0.213 * r + 0.715 * g + 0.072 * b;
+const degrees = 180 / Math.PI;
 
-test("one sun, one shade and one haze cover the whole campus", () => {
-  const scene = new Scene();
-  const sun = new DirectionalLight();
-  const renderer = stubRenderer();
-  const daylight = campusDaylight(scene, renderer, sun);
-  withBlankCanvas(daylight.prepareSky);
-  assert(scene.getObjectByName("Campus sky"));
-  assert.equal(scene.children.filter((child) => child instanceof HemisphereLight).length, 1);
-  assert.equal((scene.fog as FogExp2).density, air.density);
-  assert.equal(scene.environmentIntensity, light.environment);
-  assert.equal(renderer.toneMappingExposure, light.exposure);
-  assert.deepEqual(sun.position, sunOffset);
-});
-
-test("shade is cooler than sunlight and never close to black", () => {
-  const sun = new Color(light.sun).multiplyScalar(light.sunIntensity / Math.PI);
-  const shade = new Color(light.skyFill)
-    .lerp(new Color(light.groundFill), 0.5)
-    .multiplyScalar(light.fillIntensity / Math.PI);
-  const lit = sun.clone().add(shade);
-  const contrast = luminance(lit) / luminance(shade);
-  assert(contrast > 2.2 && contrast < 5, "contrast " + contrast);
-  assert(shade.b / shade.r > lit.b / lit.r + 0.15);
+test("the sun stands where the almanac puts it over Boulder", () => {
+  const place = (when: string | Date) => {
+    const { x, y, z } = sunAt(new Date(when), new Vector3());
+    return { up: Math.asin(y) * degrees, bearing: (Math.atan2(x, -z) * degrees + 360) % 360 };
+  };
+  // Declination 23.43 at the June solstice, so noon stands at 90 - 40.0055 + 23.43.
+  const noon = place("2025-06-21T19:03:00Z");
+  assert(Math.abs(noon.up - 73.4) < 0.3, "noon height " + noon.up);
+  assert(Math.abs(noon.bearing - 180) < 2, "noon bearing " + noon.bearing);
+  // The campus standard: 107 minutes after solar noon with the sun 1.3 degrees below the equator.
+  const usual = place(campusTime);
+  assert(Math.abs(usual.up - 42) < 1 && Math.abs(usual.bearing - 217) < 2, JSON.stringify(usual));
+  assert(place("2025-12-21T06:00:00Z").up < 0, "sun up at night");
 });
 
 test("haze keeps landmarks at 700 m and separates the mountains without erasing them", () => {
-  const hazeAt = hazeShare;
-  // The shader that every material runs caps the haze at the same share.
-  const scene = new Scene();
-  campusDaylight(scene, stubRenderer(), new DirectionalLight());
-  assert(scene.fogNode);
-  assert(constants(scene.fogNode).includes(air.most), "the haze shader does not use air.most");
-  assert(hazeAt(40) < 0.02);
-  assert(hazeAt(700) < 0.25);
-  assert(hazeAt(2200) > hazeAt(700) + 0.2);
-  assert(hazeAt(9000) <= air.most && air.most < 0.9);
+  assert(hazeShare(40) < 0.02);
+  assert(hazeShare(700) < 0.25);
+  assert(hazeShare(2200) > hazeShare(700) + 0.2);
+  assert(hazeShare(9000) < 0.9);
+  // The shader reads the same distance.
+  const parts: Node[] = [];
+  (haze().amount as unknown as Node).traverse((part) => parts.push(part));
+  assert(parts.includes(hazeRange as unknown as Node), "the haze shader does not use hazeRange");
 });
 
 test("the look pulls stray tints toward the palette, keeps wall/roof separation and leaves glass alone", () => {
@@ -114,36 +63,27 @@ test("the look pulls stray tints toward the palette, keeps wall/roof separation 
   assert.equal(glass.color.getHex(), original);
 });
 
-test("three.js picks up every shared shader part, and applying the look twice changes nothing", () => {
-  const scene = new Scene();
-  const sun = new DirectionalLight();
-  const renderer = stubRenderer();
-  campusDaylight(scene, renderer, sun);
-  const { library } = renderer as unknown as { library: StandardNodeLibrary };
-  assert.equal(renderer.toneMapping, CustomToneMapping);
-  assert.equal((library as unknown as { getToneMappingFunction(type: number): unknown }).getToneMappingFunction(CustomToneMapping), toneCurve);
-  assert(scene.fogNode, "no haze over the scene");
-  assert((sun as DirectionalLight & { colorNode?: Node }).colorNode, "no soft sunlight");
+test("walls of one finish share a shader, whatever their tint, and applying the look twice changes nothing", () => {
+  const shader = (material: unknown) => (material as { colorNode: Node }).colorNode;
+  for (const make of [sandstone, limestone, tile, metal, plain]) {
+    const first = shader(make());
+    assert(first, make.name + " has no pattern");
+    assert.equal(shader(make({ color: 0x808080 })), first, make.name + " builds a shader for each tint");
+  }
 
-  // The renderer converts each material with this call before it writes a shader.
-  const drawn = (material: MeshStandardMaterial) =>
-    (library as unknown as { fromMaterial(m: MeshStandardMaterial): MeshStandardNodeMaterial }).fromMaterial(material);
-  const map = new DataTexture(new Uint8Array(4), 1, 1) as Texture;
-  const stone = sandstone({ map });
-  const plain = new MeshStandardMaterial({ map });
-  paintFinish(plain);
-  const finish = drawn(stone).colorNode;
-  assert(drawn(stone) instanceof MeshStandardNodeMaterial && finish);
-  // Shared, or each wall would need a shader of its own.
-  assert.equal(drawn(plain).colorNode, finish);
-  assert.equal(drawn(stone.clone()).colorNode, finish);
-  const glass = glassMaterial();
-  assert(drawn(glass).emissiveNode && drawn(glass).emissiveNode === drawn(glass.clone()).emissiveNode);
-
-  const group = new Group().add(new Mesh(new BoxGeometry(), stone));
+  const stone = sandstone({ color: 0xccbbaa });
+  const bare = new MeshStandardMaterial({ color: palette.concrete });
+  const sign = new MeshStandardMaterial({ map: new DataTexture(new Uint8Array(4), 1, 1) });
+  const group = new Group().add(...[stone, bare, sign].map((material) => new Mesh(new BoxGeometry(), material)));
+  const pattern = shader(stone);
   applyLook(group);
-  const { version } = stone;
+  // Shared stone keeps its measured color. Bare paint gets wear. A printed sign only reflects like a real one.
+  assert.equal(stone.color.getHex(), 0xccbbaa);
+  assert.equal(shader(bare), shader(plain()));
+  assert(Math.abs(sign.color.r - REAL) < 1e-6);
+  const state = () => [stone, bare, sign].map((m) => [m.color.getHex(), m.version, shader(m) === undefined]);
+  const once = state();
   applyLook(group);
-  assert.equal(stone.colorNode, finish);
-  assert.equal(stone.version, version);
+  assert.deepEqual(state(), once);
+  assert.equal(shader(stone), pattern);
 });

@@ -15,6 +15,7 @@ import {
   Vector3,
   type Group,
 } from "three";
+import { glass, metal, plain } from "./surfaces/index.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 
 // Building parts shared by the landmarks that are measured from photographs.
@@ -42,8 +43,12 @@ export function campusMaterial(buildings: Group, name: string) {
 }
 
 /** Always a new material: look.ts recolours each one once. */
-export const finish = (color: number, roughness: number, metalness = 0) =>
-  new MeshStandardMaterial({ color, roughness, metalness });
+export function finish(color: number, roughness: number, metalness = 0) {
+  // Smooth and shiny has always meant window glass here.
+  if (roughness <= 0.2 && metalness >= 0.25) return glass();
+  if (metalness >= 0.15) return metal({ color, roughness, metalness });
+  return plain({ color, roughness, metalness });
+}
 
 export function surface(polygons: P3[][], finish: "sandstone" | "tile") {
   const positions = polygons.flatMap((ring) =>

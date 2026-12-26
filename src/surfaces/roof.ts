@@ -1,10 +1,11 @@
 import { float, floor, fract, mix, smoothstep, texture, vec2, vec3 } from "three/tsl";
 import { DoubleSide } from "three/webgpu";
-import grainUrl from "./tex/grain.jpg";
-import reliefUrl from "./tex/roof-n.jpg";
 import { SHARP, bumpShadow, cellHash, near, slope, tilted, wallFrame, type Around, type F, type V2 } from "./frame.ts";
 import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
 import { surfaceMap } from "./textures.ts";
+
+const grainUrl = new URL("./tex/grain.jpg", import.meta.url).href;
+const reliefUrl = new URL("./tex/roof-n.jpg", import.meta.url).href;
 
 const COVER = 0.23;
 const COURSE = 0.36;

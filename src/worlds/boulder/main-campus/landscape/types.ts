@@ -1,3 +1,5 @@
+import type { Species } from "../../../../surfaces/index.ts"
+
 /** GeoJSON coordinates are [x, z]: east meters, south meters. */
 export interface GeoJsonPolygon {
   type: "Polygon"
@@ -57,6 +59,10 @@ export interface TreeInstance {
   /** Trunk radius at the base, meters. */
   trunk: number
   form: "broadleaf" | "conifer"
+  /** Known from a photograph. */
+  species?: Species
+  /** 0 summer green to 1 fully turned. Chosen by place when left out. */
+  turned?: number
   mapped: boolean
 }
 

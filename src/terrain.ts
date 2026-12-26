@@ -1,64 +1,28 @@
 import { districtTrees, extent, width, depth, outerGrade, surfaces, works } from "./districts.ts";
-import { grassVisibility, type Volumes } from "./visibility.ts";
 import { eastSkyline, paintPerimeter, paintCrossing, perimeterRoads } from "./perimeter.ts";
 import { paintBridgeAprons } from "./varsitySite.ts";
 import type { Node } from "three/webgpu";
 import {
-  Fn,
   abs,
-  attribute,
-  cameraPosition,
   clamp as clampNode,
   color,
-  dot,
   float,
-  floor,
-  fract,
   fwidth,
-  ivec2,
   length,
   max as maxNode,
   mix,
-  mod,
-  positionGeometry,
   positionView,
   positionWorld,
-  select,
-  sin,
   smoothstep,
-  step,
-  tanh,
   texture as textureNode,
-  textureLoad,
-  transformNormalToView,
-  varyingProperty,
   vec2,
   vec3,
 } from "three/tsl";
-import { lumps } from "./atmosphere.ts";
-import { campusBreeze } from "./breeze.ts";
-import { palette } from "./look.ts";
-import { ground as groundSurface, leaves, withNodes } from "./surfaces.ts";
+import { palette } from "./palette.ts";
+import { SurfaceMaterial, createGrass, type Nodes } from "./surfaces/index.ts";
+import { asphaltNodes, lawnNodes, walkNodes } from "./surfaces/ground.ts";
 import { vertexNormals } from "./normals.ts";
-import {
-  BufferAttribute,
-  BufferGeometry,
-  DataTexture,
-  DoubleSide,
-  Float32BufferAttribute,
-  FloatType,
-  RedFormat,
-  CanvasTexture,
-  Mesh,
-  MeshStandardMaterial,
-  PlaneGeometry,
-  RepeatWrapping,
-  SRGBColorSpace,
-  TextureLoader,
-  Uint8BufferAttribute,
-  type Texture,
-  type Vector3,
-} from "three";
+import { BufferAttribute, CanvasTexture, Mesh, PlaneGeometry, type Texture } from "three";
 import type { GeoCollection, GreenProps, LineProps, PlazaProps } from "./worlds/boulder/main-campus/grounds/types.ts";
 import { surfaceColor } from "./worlds/boulder/main-campus/grounds/materials.ts";
 import type { TreeInstance } from "./worlds/boulder/main-campus/landscape/types.ts";
@@ -437,6 +401,18 @@ function paintEntranceAprons(ctx: CanvasRenderingContext2D) {
   ctx.fillRect(762.2, 141.35, 6.6, 7.15);
 }
 
+/** Where blades of grass stand, read back from a painted map at every `step` pixels. */
+function turfOf(data: Uint8ClampedArray, w: number, h: number, step: number) {
+  const cols = w / step;
+  const turf = new Uint8Array(cols * (h / step));
+  for (let i = 0; i < turf.length; i++) {
+    const k = 4 * (Math.floor(i / cols) * step * w + (i % cols) * step);
+    // The green offset of a sports field shortens its grass.
+    turf[i] = data[k] > 96 ? 0 : data[k + 1] - data[k] > 20 ? 110 : 255;
+  }
+  return turf;
+}
+
 /** Packed orthographic map. Red is path coverage, green is pavement
  * reflectance, blue stores contact shadows, including under tree crowns. */
 export function groundsMap(
@@ -498,6 +474,7 @@ export function groundsMap(
   paintBridgeAprons(ctx);
   paintEntranceAprons(ctx);
   let bitmap: Uint8ClampedArray | null = ctx.getImageData(0, 0, size, size).data;
+  const innerTurf = turfOf(bitmap, size, size, 2);
   function onPaving(x: number, z: number) {
     if (!bitmap) throw new Error("onPaving called after finish released the ground bitmap");
     if (x < left || z < top || x >= left + span || z >= top + span) return false;
@@ -561,92 +538,69 @@ export function groundsMap(
   }
   const outer = new CanvasTexture(wide);
   outer.flipY = false;
-  return { onPaving, finish, outer, extraTrees };
+  const outerTurf = turfOf(clean.data, width, depth, 1);
+  /** 1 on lawn, less on short sports turf, 0 on paving. */
+  const turf = (x: number, z: number) => {
+    if (x >= left && z >= top && x < left + span && z < top + span)
+      return innerTurf[Math.floor(((z - top) * scale) / 2) * (size / 2) + Math.floor(((x - left) * scale) / 2)] / 255;
+    const i = Math.floor(x - extent.left),
+      j = Math.floor(z - extent.top);
+    return i < 0 || j < 0 || i >= width || j >= depth ? 1 : outerTurf[j * width + i] / 255;
+  };
+  return { onPaving, finish, outer, extraTrees, turf };
 }
 
 type Point = Node<"vec2">;
 
-// Ease the taller west lawn blades into the adjoining walks, in world coordinates.
-const quadLawn = (p: Point) => {
-  const edge = smoothstep(vec2(69, 21), vec2(83, 32), abs(p.sub(vec2(-120, -1))));
-  return float(1).sub(edge.x).mul(float(1).sub(edge.y));
-};
-
 /** What the painted masks hold at a point: red for paving, green for the kind
- * of surface, blue for shade. Both ground and grass read the same high-resolution
- * central mask. A vertex shader has no derivatives, so it must name a mip level. */
-function coverage(inner: Texture | null, outer: Texture | null, level?: number) {
-  const near = textureNode(inner ?? undefined),
-    wide = textureNode(outer ?? undefined);
-  const read = (map: typeof near, uv: Point) => {
-    const sample = map.sample(uv);
-    return (level === undefined ? sample : sample.level(float(level))).rgb;
-  };
+ * of surface, blue for shade. */
+function coverage(inner: Texture, outer: Texture) {
+  const near = textureNode(inner),
+    wide = textureNode(outer);
   return (p: Point) => {
     const uv = p.sub(vec2(left, top)).div(span);
     const far = p.sub(vec2(extent.left, extent.top)).div(vec2(width, depth));
     const edge = abs(uv.sub(0.5));
-    const painted = mix(read(near, uv), read(wide, far), smoothstep(0.495, 0.5, maxNode(edge.x, edge.y)));
+    const painted = mix(near.sample(uv).rgb, wide.sample(far).rgb, smoothstep(0.495, 0.5, maxNode(edge.x, edge.y)));
     // Past the survey the last row of paint would smear into stripes. Plain grass instead.
     const past = abs(far.sub(0.5));
     return mix(painted, vec3(0, 0, 1), smoothstep(0.494, 0.499, maxNode(past.x, past.y))) as Node<"vec3">;
   };
 }
-/** Tree shade on the ground, from the blue channel of the mask. */
-const shaded = (blue: Node<"float">) => mix(vec3(0.5, 0.55, 0.72), vec3(1), blue);
 
-/** Lawn, paths, roads and painted water on the ground, by the masks. */
-const groundColor = (mask: Texture, outer: Texture, grass: Texture, paving: Texture) =>
-  Fn(() => {
-    const p = positionWorld.xz;
-    const at = coverage(mask, outer);
-    const m = at(p).toVar();
-    // 5-tap rotated Gaussian filter eliminates 25 cm / 50 cm bilinear diamond
-    // scallops on diagonal path edges while keeping field lines sharp.
-    const taps = [
-      [0.12, 0.29],
-      [-0.12, -0.29],
-      [-0.29, 0.12],
-      [0.29, -0.12],
-    ].map(([x, z]) => at(p.add(vec2(x, z))));
-    const soft = m.mul(0.24).add(taps[0].add(taps[1]).add(taps[2]).add(taps[3]).mul(0.19)).toVar();
-    const pathEdge = clampNode(fwidth(soft.r).mul(1.15), 0.075, 0.35);
-    const paved = smoothstep(float(0.48).sub(pathEdge), float(0.48).add(pathEdge), soft.r).toVar();
-    const blades = textureNode(grass);
-    const closeup = blades.sample(p.div(3.2)).rgb;
-    const turned = vec2(p.x.mul(0.8).add(p.y.mul(0.6)), p.y.mul(0.8).sub(p.x.mul(0.6)));
-    const broad = blades.sample(turned.div(22)).rgb;
-    // Flat color first. Broad patches of drier turf and soft mowing bands
-    // carry the lawn, and single blades only show around the feet.
-    const away = length(positionView).toVar();
-    const near = float(1).sub(smoothstep(4, 30, away)).toVar();
-    const drift = lumps(vec3(p.mul(0.034), 1)).mul(0.65).add(lumps(vec3(p.mul(0.13), 7)).mul(0.35)).toVar();
-    const dry = smoothstep(0.5, 0.92, drift.add(broad.r.sub(0.2).mul(0.5)));
-    const turf = mix(color(palette.grass), color(palette.dryGrass), dry.mul(0.75)).toVec3().toVar();
-    const marks = m.g.sub(m.r);
-    const field = smoothstep(0.03, 0.18, marks);
-    const mow = mix(
-      tanh(sin(p.y.mul(1.64).add(p.x.mul(0.12))).mul(3)).mul(0.035),
-      tanh(sin(p.x.mul(0.55)).mul(5)).mul(0.075),
-      field,
-    );
-    turf.mulAssign(mow.mul(float(1).sub(smoothstep(90, 260, away))).add(1));
-    turf.mulAssign(mix(1, dot(closeup, vec3(0.4, 1, 0.2)).mul(1.35).add(0.8), near.mul(0.55).add(0.12)));
-    turf.assign(mix(turf, vec3(0.78, 0.76, 0.62), smoothstep(0.19, 0.72, marks).mul(0.85)));
-    turf.mulAssign(smoothstep(0.04, 0.45, soft.r).mul(-0.2).add(1));
-    const slabs = textureNode(paving);
-    const stone = slabs.sample(p.div(5)).rgb;
-    // The smallest mip is the average color of the whole texture.
-    const plain = slabs.sample(p.div(5)).level(float(12)).rgb;
-    const value = soft.g.div(maxNode(soft.r, 0.01));
-    const grain = mix(vec3(1), stone.div(plain), near.mul(0.4).add(0.16)).mul(drift.mul(0.12).add(0.94));
-    const asphalt = mix(vec3(1), grain, 0.6).mul(color(palette.asphalt));
-    const walk = grain.mul(color(palette.path)).mul(clampNode(value.mul(1.36), 0.7, 1.08));
-    const path = mix(asphalt, walk, smoothstep(0.29, 0.49, value));
-    const wet = float(1).sub(smoothstep(0.025, 0.09, soft.g)).mul(paved);
-    const water = color(palette.water).mul(drift.mul(0.3).add(0.85));
-    return mix(mix(turf, path, paved), water, wet).mul(shaded(soft.b));
-  })();
+/** Lawn, walks, roads and painted water, blended by the masks. */
+function groundNodes(mask: Texture, outer: Texture): Nodes {
+  const lawn = lawnNodes(),
+    walk = walkNodes(1.5, 0),
+    asphalt = asphaltNodes();
+  const p = positionWorld.xz;
+  const at = coverage(mask, outer);
+  const m = at(p).toVar();
+  // Five turned taps smooth the pixel steps on diagonal path edges while keeping field lines sharp.
+  const taps = [
+    [0.12, 0.29],
+    [-0.12, -0.29],
+    [-0.29, 0.12],
+    [0.29, -0.12],
+  ].map(([x, z]) => at(p.add(vec2(x, z)) as Point));
+  const soft = m.mul(0.24).add(taps[0].add(taps[1]).add(taps[2]).add(taps[3]).mul(0.19)).toVar();
+  const pathEdge = clampNode(fwidth(soft.r).mul(1.15), 0.075, 0.35);
+  const paved = smoothstep(float(0.48).sub(pathEdge), float(0.48).add(pathEdge), soft.r).toVar();
+  const marks = m.g.sub(m.r);
+  const value = soft.g.div(maxNode(soft.r, 0.01));
+  const pale = smoothstep(0.29, 0.49, value).toVar();
+  const wet = float(1).sub(smoothstep(0.025, 0.09, soft.g)).mul(paved);
+  // Painted lines on sports turf.
+  const turf = mix(lawn.colorNode as Colour, vec3(0.62, 0.61, 0.55), smoothstep(0.19, 0.72, marks).mul(0.8));
+  const tone = clampNode(value.mul(1.36), 0.7, 1.08);
+  const path = mix(asphalt.colorNode as Colour, (walk.colorNode as Colour).mul(tone), pale);
+  // Sun shadows end 260 m out. Beyond that the painted ones carry on.
+  const shade = mix(vec3(0.46, 0.5, 0.58), vec3(1), mix(1, soft.b, smoothstep(170, 250, length(positionView))));
+  const colorNode = mix(mix(turf, path, paved), color(palette.water).mul(0.5), wet).mul(shade);
+  const normalNode = mix(lawn.normalNode as Colour, mix(asphalt.normalNode as Colour, walk.normalNode as Colour, pale), paved).normalize();
+  return { colorNode, normalNode, roughnessNode: mix(mix(float(0.95), float(0.88), paved), float(0.2), wet) };
+}
+type Colour = Node<"vec3">;
 
 const cols = span / 3 + (width - span) / 9,
   rows = span / 3 + (depth - span) / 9;
@@ -660,7 +614,7 @@ function vertex(i: number, n: number, origin: number, start: number) {
   );
 }
 
-export function campusSurface(elevationAt: Elevation, mask: Texture, loader: TextureLoader, outer: Texture) {
+export function campusSurface(elevationAt: Elevation, mask: Texture, outer: Texture) {
   // Fill the buffers of a plane this size directly. Its own values would all be replaced.
   const grid = new PlaneGeometry(width, depth);
   Object.assign(grid.parameters, { widthSegments: cols, heightSegments: rows });
@@ -685,16 +639,7 @@ export function campusSurface(elevationAt: Elevation, mask: Texture, loader: Tex
   grid.setAttribute("uv", new BufferAttribute(uv, 2));
   grid.setIndex(new BufferAttribute(indices, 1));
   vertexNormals(grid);
-  const tile = (id: string) => {
-    const texture = loader.load("./textures/" + id + ".webp");
-    texture.wrapS = texture.wrapT = RepeatWrapping;
-    texture.colorSpace = SRGBColorSpace;
-    texture.anisotropy = 8;
-    return texture;
-  };
-  const grass = tile("grass"),
-    paving = tile("paving");
-  const material = groundSurface({ map: mask }, groundColor(mask, outer, grass, paving));
+  const material = new SurfaceMaterial("ground", {}, groundNodes(mask, outer));
   const surface = new Mesh(grid, material);
   surface.add(eastSkyline(elevationAt));
   surface.name = "core-ground";
@@ -702,131 +647,27 @@ export function campusSurface(elevationAt: Elevation, mask: Texture, loader: Tex
   return surface;
 }
 
-/** Keep one patch of cut grass around the viewer. The patch wraps in world
- * space, with zero height at the seam so turning or walking never slides it.
- * Sample the terrain triangles directly for the foot of each tuft. */
-export function lawnBlades(
-  surface: Mesh<PlaneGeometry, MeshStandardMaterial>,
-  outer: Texture | null = surface.material.map,
-) {
+/** Blades of mown grass near the eye, standing on the drawn ground. */
+export function lawnBlades(surface: Mesh<PlaneGeometry>, turf: (x: number, z: number) => number) {
   const points = surface.geometry.getAttribute("position");
+  const { widthSegments } = surface.geometry.parameters;
   const heights = new Float32Array(points.count);
   for (let i = 0; i < points.count; i++) heights[i] = points.getY(i);
-  const size = surface.geometry.parameters.widthSegments + 1;
-  const elevation = new DataTexture(
-    heights,
-    size,
-    surface.geometry.parameters.heightSegments + 1,
-    RedFormat,
-    FloatType,
-  );
-  elevation.needsUpdate = true;
-  const positions = [],
-    colors = [],
-    centers = [];
-  let seed = 734;
-  const random = () => (seed = Math.imul(48271, seed) >>> 0) / 4294967296;
-  const reach = 7;
-  const count = 20000;
-  for (let i = 0; i < count; i++) {
-    const x = random() * 2 * reach,
-      z = random() * 2 * reach;
-    const shade = 0.74 + random() * 0.7;
-    for (let j = 0; j < 3; j++) {
-      const a = random() * Math.PI * 2;
-      const dx = Math.sin(a),
-        dz = Math.cos(a);
-      const h = 0.026 + 0.052 * random();
-      const r = 0.006 + random() * 0.006;
-      positions.push(-dz * r, -0.009, dx * r, dz * r, -0.009, -dx * r, dx * h * 0.54, h, dz * h * 0.54);
-      for (const brightness of [0.44, 0.47, 1.53]) {
-        const k = brightness * shade;
-        // Linear colors fit in [0, 0.5]. Store at twice their value
-        // for precision, then restore the scale in the vertex shader.
-        colors.push(Math.round(0.133 * k * 510), Math.round(0.207 * k * 510), Math.round(0.047 * k * 510));
-        centers.push(x, z);
-      }
-    }
-  }
-  const geometry = new BufferGeometry();
-  geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new Uint8BufferAttribute(colors, 3, true));
-  geometry.setAttribute("center", new Float32BufferAttribute(centers, 2));
-  const at = coverage(surface.material.map, outer, 0);
-  const tone = varyingProperty("vec3", "bladeTone");
-  /** Height of the terrain triangle under a root, `q` metres from the corner of the fine grid. */
-  const footing = (q: Point) => {
-    const cell = vec2((left - extent.left) / 9, (top - extent.top) / 9)
-      .add(q.div(9))
-      .add(clampNode(q, 0, span).mul(2 / 9))
-      .toVar();
-    const corner = ivec2(floor(cell)).toVar();
-    const f = fract(cell).toVar();
-    const lower = f.x.add(f.y).lessThan(1);
-    const base = corner.add(select(lower, ivec2(0, 0), ivec2(1, 1)));
-    const weights = select(lower, f, vec2(1).sub(f.yx)).toVar();
-    const height = (ij: Node<"ivec2">) => textureLoad(elevation, ij).r;
-    return height(base)
-      .mul(weights.x.oneMinus().sub(weights.y))
-      .add(height(corner.add(ivec2(1, 0))).mul(weights.x))
-      .add(height(corner.add(ivec2(0, 1))).mul(weights.y));
+  const stride = widthSegments + 1;
+  const cell = (q: number, start: number, origin: number) =>
+    (q - origin) / 9 + (Math.min(span, Math.max(0, q - start)) * 2) / 9;
+  /** Height of the terrain triangle at a point inside the survey. */
+  const height = (x: number, z: number) => {
+    const u = Math.min(cols - 1.001, Math.max(0, cell(x, left, extent.left))),
+      v = Math.min(rows - 1.001, Math.max(0, cell(z, top, extent.top)));
+    const i = Math.floor(u),
+      j = Math.floor(v);
+    const a = u - i,
+      b = v - j;
+    const k = j * stride + i;
+    return a + b < 1
+      ? heights[k] * (1 - a - b) + heights[k + 1] * a + heights[k + stride] * b
+      : heights[k + stride + 1] * (a + b - 1) + heights[k + stride] * (1 - a) + heights[k + 1] * (1 - b);
   };
-  // The blades keep the light of the turf below, also in canopy shade.
-  const blades = leaves({ side: DoubleSide }, tone, 0.04);
-  withNodes(blades, {
-    normalNode: transformNormalToView(vec3(0, 1, 0)),
-    positionNode: Fn(() => {
-      const position = positionGeometry;
-      const offset = mod(attribute<"vec2">("center", "vec2").sub(cameraPosition.xz).add(reach), reach * 2)
-        .sub(reach)
-        .toVar();
-      const root = cameraPosition.xz.add(offset).toVar();
-      const mask = at(root).toVar();
-      const field = smoothstep(0.03, 0.18, mask.g.sub(mask.r));
-      const size = float(1)
-        .sub(smoothstep(3.5, 7, length(offset)))
-        .mul(float(1).sub(smoothstep(0.22, 0.48, mask.r)))
-        .mul(field.mul(-0.56).add(1))
-        .toVar();
-      // Bend neighboring tips toward the same side and spread the
-      // three blades of a tuft. Keep the maximum extent under 12 cm.
-      const quad = quadLawn(root).toVar();
-      const tip = step(0.0001, position.y).toVar();
-      const rise = position.y.mul(tip);
-      const spread = position.xz.mul(quad.mul(0.4).add(1)).add(vec2(0.38, 0.15).mul(rise).mul(quad));
-      const y = position.y.mul(quad.mul(tip).mul(0.32).add(1));
-      // Only the tip bends. The seam fade, paving mask and roots stay put.
-      const gust = campusBreeze(root).toVar();
-      const flex = y.mul(tip).mul(size);
-      const flat = root.add(spread.mul(size)).add(gust.mul(flex).mul(0.27));
-      const lift = footing(root.sub(vec2(left, top))).add(y.mul(size)).sub(dot(gust, gust).mul(flex).mul(0.04));
-      const own = attribute<"vec3">("color", "vec3").mul(0.5);
-      const turf = color(palette.grass).mul(mix(0.72, 1.12, tip));
-      tone.assign(mix(own, turf, 0.82).mul(shaded(mask.b)));
-      return vec3(flat.x, lift, flat.y);
-    })(),
-  });
-  const mesh = new Mesh(geometry, blades);
-  mesh.name = "cut-grass";
-  mesh.frustumCulled = false;
-  mesh.receiveShadow = true;
-  const cull = grassVisibility(geometry, reach);
-  function update(view: Volumes, eye: Vector3) {
-    // All roots lie on triangles between these grid vertices, even on the bluff.
-    let low = Infinity,
-      high = -Infinity;
-    const index = (q: number, start: number, origin: number) =>
-      (q - origin) / 9 + (Math.min(span, Math.max(0, q - start)) * 2) / 9;
-    const col = index(eye.x, left, extent.left),
-      row = index(eye.z, top, extent.top);
-    for (let z = Math.floor(row) - 3; z <= Math.ceil(row) + 3; z++) {
-      for (let x = Math.floor(col) - 3; x <= Math.ceil(col) + 3; x++) {
-        const y = heights[z * size + x];
-        low = Math.min(low, y);
-        high = Math.max(high, y);
-      }
-    }
-    cull(view, eye, low, high);
-  }
-  return { mesh, update };
+  return createGrass({ height, cover: turf });
 }

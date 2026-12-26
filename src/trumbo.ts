@@ -33,6 +33,7 @@ import {
   vec4,
 } from "three/tsl";
 import { breezeTime } from "./breeze.ts";
+import { UNLIT } from "./surfaces/index.ts";
 
 // OSM way 264683980, just north of the UMC. Rectify the small survey
 // skew so the copings, shallow tile bed and walking boundary line up.
@@ -62,7 +63,7 @@ export function fountainWater(group: Group, y: number) {
     const glint = pow(max(0, glare), 9);
     const lit = mix(bed, vec3(0.45, 0.66, 0.74), waves.mul(0.17).add(glint.mul(0.18)).add(0.32));
     const foam = float(1).sub(smoothstep(0.09, 0.68, d)).mul(glare.mul(0.3).add(0.7));
-    return lit.add(foam.mul(0.6));
+    return lit.add(foam.mul(0.6)).mul(UNLIT);
   })();
   const surface = new Mesh(new PlaneGeometry(basin.w - 2.1, basin.d - 2.1), water);
   surface.rotation.x = -Math.PI / 2;
@@ -102,7 +103,7 @@ export function fountainWater(group: Group, y: number) {
   const droplet = positionGeometry.xy.mul(max(0.027, away.mul(0.0006)));
   const spray = new MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false });
   spray.vertexNode = cameraProjectionMatrix.mul(vec4(eye.xy.add(droplet), eye.z, 1));
-  spray.colorNode = vec3(0.9, 0.97, 1);
+  spray.colorNode = vec3(0.9, 0.97, 1).mul(UNLIT);
   spray.opacityNode = varying(float(1).sub(smoothstep(42, 85, away)).mul(0.36)).mul(
     float(1).sub(smoothstep(0.2, 1, length(varying(positionGeometry.xy)))),
   );

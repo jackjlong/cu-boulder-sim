@@ -1,0 +1,245 @@
+import {
+  Fn,
+  atan,
+  attribute,
+  bool,
+  cameraViewMatrix,
+  float,
+  floor,
+  fract,
+  instanceIndex,
+  mix,
+  normalGeometry,
+  normalize,
+  outputStruct,
+  positionGeometry,
+  positionPrevious,
+  positionWorld,
+  smoothstep,
+  texture,
+  uniform,
+  uv,
+  varying,
+  vec2,
+  vec3,
+  vec4,
+} from "three/tsl";
+import {
+  BufferGeometry,
+  Color,
+  DoubleSide,
+  Float32BufferAttribute,
+  Group,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
+  LinearFilter,
+  LinearMipmapLinearFilter,
+  Mesh,
+  MeshBasicNodeMaterial,
+  NoBlending,
+  OrthographicCamera,
+  RenderTarget,
+  Scene,
+  Vector3,
+  type Node,
+  type WebGPURenderer,
+} from "three/webgpu";
+import { sunDirection, type F, type V2, type V3 } from "../frame.ts";
+import { SurfaceMaterial } from "../material.ts";
+import { cutoutMap, surfaceMap } from "../textures.ts";
+import { barkTone, leafGlow, leafLight, leafTone, leaves, swapped, ticking } from "./foliage.ts";
+import type { Species, TreeModel } from "./grow.ts";
+
+const leavesUrl = new URL("../tex/leaves.webp", import.meta.url).href;
+const pineBarkUrl = new URL("../tex/bark-pine.jpg", import.meta.url).href;
+const ashBarkUrl = new URL("../tex/bark-ash.jpg", import.meta.url).href;
+
+// Trees farther than a stone's throw. Every model is drawn once from twelve sides into one picture that holds its
+// leaves' tone and the way they face, not their light. A flat card then takes sun, shade and season like the real model.
+
+const SIDES = 12;
+const CELL = 192;
+const SINK = 0.3;
+
+/** Where the walker's camera is. Shadow cameras draw the cards too, so `cameraPosition` will not do. */
+export const treeEye = uniform(new Vector3());
+
+export type Portrait = { x: number; y: number; z: number; yaw: number; wide: number; tall: number; season: [number, number, number]; species: Species; model: TreeModel };
+
+const reachOf = (model: TreeModel) => {
+  let wide = 0;
+  let top = 0;
+  for (const { attributes } of [model.levels[0].wood, model.levels[0].leaves]) {
+    const p = attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      wide = Math.max(wide, Math.hypot(p.getX(i), p.getZ(i)));
+      top = Math.max(top, p.getY(i));
+    }
+  }
+  return { half: wide * 1.02, high: (top + SINK) * 1.02 };
+};
+
+/** Cards for every tree. They show from `from` metres on, and throw shadows out to `shadowRange`. */
+export function createPortraits(trees: Portrait[], { from, band, until, shadowRange, shadeLayer }: { from: number; band: number; until: number; shadowRange: number; shadeLayer: number }) {
+  const group = new Group();
+  group.name = "far-trees";
+  const models = [...new Set(trees.map((tree) => tree.model))];
+  const sizes = new Map(models.map((model, row) => [model, { row, ...reachOf(model) }]));
+  const rows = Math.max(1, models.length);
+  const atlas = new RenderTarget(SIDES * CELL, rows * CELL, { count: 2, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4 });
+
+  const card = new BufferGeometry();
+  card.setAttribute("position", new Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
+  card.setAttribute("normal", new Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
+  card.setIndex([0, 1, 2, 0, 2, 3]);
+
+  for (const species of new Set(trees.map((tree) => tree.species))) {
+    const own = trees.filter((tree) => tree.species === species);
+    const geometry = new InstancedBufferGeometry();
+    geometry.index = card.index;
+    for (const name in card.attributes) geometry.setAttribute(name, card.attributes[name]);
+    const root = new Float32Array(own.length * 4);
+    const shape = new Float32Array(own.length * 4);
+    const season = new Float32Array(own.length * 3);
+    own.forEach((tree, i) => {
+      const { row, half, high } = sizes.get(tree.model)!;
+      root.set([tree.x, tree.y - SINK * tree.tall, tree.z, tree.yaw], i * 4);
+      shape.set([half * tree.wide, high * tree.tall, row, 0], i * 4);
+      season.set(tree.season, i * 3);
+    });
+    geometry.setAttribute("root", new InstancedBufferAttribute(root, 4));
+    geometry.setAttribute("shape", new InstancedBufferAttribute(shape, 4));
+    geometry.setAttribute("season", new InstancedBufferAttribute(season, 3));
+    geometry.instanceCount = own.length;
+    for (const shade of [false, true]) {
+      const mesh = new Mesh(geometry, cardMaterial(species, atlas, rows, shade, from, band, shade ? shadowRange : until));
+      mesh.name = `${species}-far${shade ? "-shade" : ""}`;
+      mesh.frustumCulled = false;
+      mesh.castShadow = shade;
+      mesh.receiveShadow = !shade;
+      if (shade) mesh.layers.set(shadeLayer);
+      group.add(mesh);
+    }
+  }
+
+  return {
+    group,
+    /** Draw the pictures. Call once, when the leaf and bark textures are ready. */
+    paint(renderer: WebGPURenderer) {
+      const scene = new Scene();
+      for (const tree of new Map(trees.map((tree) => [tree.model, tree])).values()) {
+        const { row, half, high } = sizes.get(tree.model)!;
+        const { wood, leaves } = tree.model.levels[0];
+        for (const [source, leafy] of [[wood, false], [leaves, true]] as const) {
+          const geometry = new InstancedBufferGeometry();
+          geometry.index = source.index;
+          for (const name in source.attributes) geometry.setAttribute(name, source.attributes[name]);
+          geometry.instanceCount = SIDES;
+          const mesh = new Mesh(geometry, sitting(tree.species, leafy, row, rows, half, high));
+          mesh.frustumCulled = false;
+          scene.add(mesh);
+        }
+      }
+      const before = { target: renderer.getRenderTarget(), mrt: renderer.getMRT(), colour: renderer.getClearColor(new Color() as never).clone(), alpha: renderer.getClearAlpha() };
+      renderer.setMRT(null);
+      renderer.setClearColor(new Color(0, 0, 0), 0);
+      renderer.setRenderTarget(atlas);
+      renderer.render(scene, new OrthographicCamera());
+      renderer.setRenderTarget(before.target);
+      renderer.setMRT(before.mrt);
+      renderer.setClearColor(before.colour, before.alpha);
+      scene.traverse((child) => {
+        if (child instanceof Mesh) (child.material as MeshBasicNodeMaterial).dispose();
+      });
+    },
+  };
+}
+
+/** One model seen from all sides at once, a column for each. */
+function sitting(species: Species, leafy: boolean, row: number, rows: number, half: number, high: number) {
+  const material = new MeshBasicNodeMaterial({ side: DoubleSide, fog: false, blending: NoBlending });
+  const side = float(instanceIndex);
+  const angle = side.mul((Math.PI * 2) / SIDES);
+  const toward = vec3(angle.sin(), 0, angle.cos());
+  const right = vec3(angle.cos(), 0, angle.sin().negate());
+  const p = positionGeometry;
+  const u = side.add(p.dot(right).div(2 * half).add(0.5)).div(SIDES);
+  const v = float(row).add(p.y.add(SINK).div(high)).div(rows);
+  material.vertexNode = vec4(u.mul(2).sub(1), v.mul(2).sub(1), float(0.5).sub(p.dot(toward).div(60)), 1);
+  const n = normalGeometry;
+  const facing = varying(vec3(n.dot(right), n.y, n.dot(toward))).normalize();
+  // Leaves turn their lit face to whoever looks at them.
+  const packed = facing.mul(facing.z.lessThan(0).select(float(-1), float(1))).mul(0.5).add(0.5);
+  if (leafy) {
+    const leaf = attribute<"vec4">("leaf", "vec4");
+    const texel = texture(cutoutMap(leavesUrl, 4), uv());
+    const tone = Fn(() => {
+      const seen = texel.toVar();
+      seen.a.lessThan(0.4).discard();
+      return vec4(leafLight(seen.r as F, leaf.y as F).mul(0.5), leaf.x, leaf.y, 1);
+    })();
+    material.fragmentNode = outputStruct(tone, vec4(packed, 0)) as never;
+  } else {
+    const bark = texture(surfaceMap(species === "pine" ? pineBarkUrl : ashBarkUrl), uv()).b;
+    material.fragmentNode = outputStruct(vec4(bark, 0.55, 0, 1), vec4(packed, 1)) as never;
+  }
+  return material;
+}
+
+function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade: boolean, from: number, band: number, until: number) {
+  const root = attribute<"vec4">("root", "vec4");
+  const shape = attribute<"vec4">("shape", "vec4");
+  const season = varying(attribute<"vec3">("season", "vec3"));
+  const away = treeEye.xz.sub(root.xz).length().toVar();
+  const ray = (shade ? vec3(sunDirection.x, 0, sunDirection.z) : vec3(treeEye.x.sub(root.x), 0, treeEye.z.sub(root.z))).add(vec3(1e-4, 0, 0));
+  const toward = normalize(ray).toVar() as V3;
+  const right = vec3(toward.z, 0, toward.x.negate()) as V3;
+  const shown = (shade
+    ? away.greaterThan(from).and(away.lessThan(until)).select(float(1), float(0))
+    : smoothstep(from - band, from + band, away).mul(smoothstep(until, until * 0.93, away))) as F;
+  const positionNode = Fn(() => {
+    const size = shown.greaterThan(0).select(float(1), float(0));
+    const at = root.xyz.add(right.mul(positionGeometry.x.mul(shape.x).mul(size))).add(vec3(0, positionGeometry.y.mul(shape.y).mul(size), 0));
+    positionPrevious.assign(at);
+    return at;
+  })();
+  // The two nearest sides, swapped pixel by pixel as the walker goes round.
+  const turn = fract(atan(toward.x, toward.z).sub(root.w).div(Math.PI * 2)).mul(SIDES);
+  const spot = varying(vec4(turn, shape.z, positionGeometry.x.mul(0.5).add(0.5), positionGeometry.y));
+  const side = floor(spot.x);
+  const column = side.add(ticking(11).lessThan(spot.x.sub(side)).select(float(1), float(0))).mod(SIDES);
+  const base = vec2(spot.z.div(SIDES), spot.w.div(rows).negate()) as V2;
+  const at = vec2(column.add(spot.z).div(SIDES), float(1).sub(spot.y.add(spot.w).div(rows)));
+  const read = (map: typeof atlas.texture) => texture(map, at).grad(base.dFdx().mul(0.7), base.dFdy().mul(0.7)) as unknown as Node<"vec4">;
+  const first = read(atlas.textures[0]).toVar();
+  const second = read(atlas.textures[1]).toVar();
+  const cover = first.a.max(0.02);
+  const tone = first.rgb.div(cover);
+  const facing = second.rgb.div(cover).mul(2).sub(1);
+  const wood = second.a.div(cover).clamp(0, 1);
+  const alphaTestNode = ticking().mul(0.8).add(0.1);
+  const look = { name: "far-" + species, side: DoubleSide, alphaTest: 0.4 };
+  if (shade) return new SurfaceMaterial("leaves", look, { colorNode: vec4(0, 0, 0, first.a), alphaTestNode, positionNode });
+
+  const open = tone.g as F;
+  const leaf = leafTone(species, tone.b as F, open, season as V3).mul(tone.r.mul(2));
+  const colour = mix(leaf, barkTone(species).mul(tone.r.mul(2)), wood).toVar() as V3;
+  const ahead = varying(toward);
+  const across = varying(right);
+  const world = across.mul(facing.x).add(vec3(0, 1, 0).mul(facing.y)).add(ahead.mul(facing.z));
+  return new SurfaceMaterial("leaves", look, {
+    colorNode: vec4(colour, first.a),
+    alphaTestNode,
+    positionNode,
+    roughnessNode: float(leaves[species].gloss),
+    throughNode: leafGlow(species, colour).mul(wood.oneMinus()) as V3,
+    normalNode: normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz),
+    aoNode: mix(0.28, 1, open.mul(open)),
+    // Leaves deep in the crown stand in its own shade.
+    bumpShadeNode: mix(0.3, 1, smoothstep(0.1, 0.9, open)) as F,
+    maskNode: swapped(varying(shown) as F),
+    maskShadowNode: bool(true),
+    // A card lies in the middle of its crown. Look for shade in front of it, or it would stand in its own.
+    receivedShadowPositionNode: positionWorld.add(sunDirection.mul(varying(shape.x).mul(1.3))),
+  });
+}

@@ -13,6 +13,7 @@ import {
   TorusGeometry,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import * as surfaces from "./surfaces/index.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import {
   campusMaterial,
@@ -1012,8 +1013,8 @@ export function createDalWard(buildings: Group) {
   const tile = campusMaterial(buildings, "terracotta-roofs").clone();
   tile.side = DoubleSide;
   const limestone = campusMaterial(buildings, "limestone-trim");
-  const glass = new MeshStandardMaterial({ color: 0x1a2226, roughness: 0.18, metalness: 0.28, side: DoubleSide });
-  const metal = new MeshStandardMaterial({ color: 0x1d1c1a, roughness: 0.48, metalness: 0.35 });
+  const glass = surfaces.glass({ side: DoubleSide });
+  const metal = surfaces.metal({ color: 0x1d1c1a, roughness: 0.48, metalness: 0.35 });
   dalWardHall(group, { stone, limestone, tile, glass, metal });
   championsHall(group, { stone: buff, limestone, tile, glass, metal });
   return group;
