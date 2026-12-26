@@ -65,7 +65,7 @@ export const porter = hallSite(
       {
         name: "west range", outline: box(119.1, 158.6, -39.52, -31.3), roof: scanned([[137.93, 14.02, -35.32, 23.3, 0]], edge), bands: [band(8.45, 9.95), band(4.6, 6.1), band(0.75, 2.25)],
         faces: [
-          { on: "n", rows: [...north(west, 5, [2.3, 6.15]), row(up(-1.7), bays(west, 5).map((u) => u + 4).slice(0, 5), storefront({ w: 4.6, h: 1.9, cols: 4, surround: { finish: concrete, wide: 0.2, out: 0.05, foot: true } })), row(up(-3.15), [38.2], glassDoors({ w: 1.6, h: 2.6, surround: null }))] },
+          { on: "n", rows: [...north(west, 5, [2.3, 6.15]), row(up(-1.7), bays(west, 5).map((u) => u + 3.9).slice(0, 5), storefront({ w: 4.2, h: 1.9, cols: 4, surround: { finish: concrete, wide: 0.2, out: 0.05, foot: true } })), row(up(-3.15), [38.55], glassDoors({ w: 0.95, h: 2.6, surround: null }))] },
           { on: "w", rows: [row([up(6.15), up(2.3), up(-1.55)], [4.1], slit(1, 2.2))] },
         ],
       },
