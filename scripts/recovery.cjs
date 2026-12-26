@@ -6,7 +6,7 @@ const { pathToFileURL } = require("node:url");
 const missing = {
   script: /\/assets\/[^/]+\.js$/,
   style: /\/assets\/[^/]+\.css$/,
-  asset: /\/terrain\/front-range\.png$/,
+  asset: /\/assets\/country-[^/]+\.png$/,
 };
 
 async function inject(page, kind, errors) {

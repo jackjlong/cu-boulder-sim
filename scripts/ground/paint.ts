@@ -17,6 +17,8 @@ import { png, Sheet } from "./pixels.ts";
 import { chooseTrees } from "./trees.ts";
 
 const began = performance.now();
+/** Decimetres. */
+const cm10 = (v: number) => Math.round(v * 10);
 const out = new URL("../../src/ground/", import.meta.url);
 mkdirSync(new URL("tex/", out), { recursive: true });
 const here = (name: string) => new URL(name, import.meta.url);
@@ -28,6 +30,11 @@ const seen = JSON.parse(readFileSync(here("measured.json"), "utf8")) as {
   bars: [x: number, z: number, angle: number, long: number, wide: number, kind: string][];
   lanes: { line: Line; share: number; yellow: number; off: number; half: number; name: string }[];
   stalls: number[][][];
+  /** Both ends, the height of the top at each, the lowest ground beside it, and how much of it stands on paving. */
+  walls: number[][];
+  /** One end and its height, the other, and the width. */
+  steps: number[][];
+  shrubs: [x: number, z: number, height: number, radius: number][];
 };
 
 // ---- The areas ---------------------------------------------------------------
@@ -152,6 +159,19 @@ const at = (which: "street" | "walk", x: number, z: number) => (inside(main, x, 
 const pitches: Line[] = [...surfaces.fields, ...campusSites.flatMap(({ field }) => (field ? [field] : [])), json("main-campus/core/perimeter.json").field.ring];
 const trees = chooseTrees({ street: (x, z) => at("street", x, z), walk: (x, z) => at("walk", x, z), hall: (x, z) => hallField.sample(x, z), halls, pitches, main, extent });
 const leeds = leedsTrees();
+/** What the halls and other sites draw or keep free themselves. */
+const own = campusSites.filter(({ name }) => name !== "Ground walls");
+const taken = near.street.like(2);
+for (const { rings = [], low = [], footprints } of own) {
+  for (const ring of [...rings, ...low]) taken.ring(ring.map((p) => [p.x, p.z]));
+  void footprints;
+}
+const cleared = (x: number, z: number) => own.some(({ clear = [] }) => clear.some((a) => (typeof a === "function" ? a(x, z) : "r" in a ? Math.hypot(x - a.x, z - a.z) < a.r : x > a[0] && x < a[1] && z > a[2] && z < a[3])));
+const middle = ([a, b, c, d]: number[]) => [(a + c) / 2, (b + d) / 2] as const;
+const alone = (w: number[]) => [[w[0], w[1]], [w[2], w[3]], middle(w)].every(([x, z]) => taken.sample(x, z) > 1 && hallField.sample(x, z) > 0.8);
+const wallsKept = seen.walls.filter((w) => alone(w) && !works.some((ring) => inRing(ring, ...middle(w))));
+const stepsKept = seen.steps.filter((w) => alone(w) && !cleared(...middle(w)) && !works.some((ring) => inRing(ring, ...middle(w))));
+const shrubsKept = seen.shrubs.filter(([x, z]) => near.walk.sample(x, z) > 0.3 && near.street.sample(x, z) > 0.5 && hallField.sample(x, z) > 0.4 && taken.sample(x, z) > 0.4 && !works.some((ring) => inRing(ring, x, z)));
 
 // ---- Beds ----------------------------------------------------------------------
 // GUESS: a strip of bark mulch along the halls of campus, and a ring of it round trees that stand in lawn, as in the
@@ -171,6 +191,9 @@ for (let i = 0; i < bed.at.length; i++) {
 }
 for (const p of seen.added) if (p.brown > 0.24 && !p.hole) bed.ring(p.ring);
 for (const { x, z, height, crown } of trees.placed) if (height > 3.5 && inside(main, x, z, -3) && near.walk.sample(x, z) > 1.2 && near.street.sample(x, z) > 1.4 && !hill(x, z) && z > -235) bed.line([[x, z], [x + 0.01, z]], Math.min(1.15, 0.55 + crown * 0.09));
+
+// Bark lies under the shrubs the scan saw.
+for (const [x, z, , radius] of shrubsKept) bed.line([[x, z], [x + 0.01, z]], radius + 0.3);
 
 // ---- Shade, seen where the sun shadows of the game end ----------------------------
 const shadeOf = (x0: number, z0: number, w: number, h: number) => {
@@ -475,4 +498,6 @@ const save = (name: string, value: unknown) => {
 save("marks.json", { about: "Baked by scripts/ground/paint.ts. Kerbs: steps in centimetres and 1 on a ramp. Stripes: see the script.", kerbs: flat, stripes });
 save("turf.json", turf);
 save("trees.json", trees.packed);
+save("low.json", { about: "Baked by scripts/ground/paint.ts. Walls: ends, top at each, foot, share on paving. Steps: end, end, heights, width. Shrubs: x, z, height and radius in decimetres.", walls: wallsKept, steps: stepsKept, shrubs: shrubsKept.flatMap((s) => s.map(cm10)) });
+console.log(wallsKept.length, "walls", stepsKept.length, "flights", shrubsKept.length, "shrubs");
 console.log(`${kerbs.length} kerbs, ${Math.round(stones)} m, ${kerbs.reduce((n, k) => n + k.line.length, 0)} corners; ${stripes.length} stripes; ${trees.placed.length} trees;`, trees.report, Math.round(performance.now() - began), "ms");

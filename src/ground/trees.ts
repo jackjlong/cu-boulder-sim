@@ -1,3 +1,4 @@
+import low from "./low.json" with { type: "json" };
 import packed from "./trees.json" with { type: "json" };
 import type { TreeInstance } from "../worlds/boulder/main-campus/landscape/types.ts";
 
@@ -24,4 +25,15 @@ export function groundTrees(): TreeInstance[] {
     });
   }
   return trees;
+}
+
+/** Shrubs and hedges that the scan saw, by place, height and width. Their kind is a guess. */
+export function groundShrubs(): TreeInstance[] {
+  const { shrubs } = low;
+  const out: TreeInstance[] = [];
+  for (let i = 0; i < shrubs.length; i += 4) {
+    const [x, z, height, crown] = [0, 1, 2, 3].map((k) => shrubs[i + k] / 10);
+    out.push({ x, z, height, crown, trunk: 0.05, mapped: true, form: "broadleaf", species: "lilac" });
+  }
+  return out;
 }

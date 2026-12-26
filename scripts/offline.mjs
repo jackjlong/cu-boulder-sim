@@ -11,7 +11,7 @@ const kind = (file) => kinds[extname(file)] ?? assert.fail("No media type for " 
 /** Folders whose files the code imports by name. */
 const IMPORTED = ["src/surfaces/tex", "src/leeds/interior/tex", "src/ground/tex"];
 // Files the game loads by a fixed address.
-const media = ["./terrain/front-range.png"];
+const media = [];
 
 // Accept only the expected relative Vite entries. A second chunk or an absolute
 // URL can work on a dev server while failing from a subdirectory or file://.

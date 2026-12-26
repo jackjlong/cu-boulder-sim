@@ -10,9 +10,11 @@ import { surfaceMap } from "../surfaces/textures.ts";
 // when the walker first comes near it, and is skipped when it is far away.
 
 const CELL = 96;
-/** How far off each is drawn. A kerb is 13 cm tall, and the paint of a car park shows from the air. */
-const KERBS = 150,
-  PAINT = 420;
+/** How far off each is drawn for someone on foot. A kerb is 13 cm tall and paint lies flat. Seen from the air both
+ * reach farther. */
+const KERBS = 110,
+  PAINT = 170,
+  FROM_AIR = 420;
 
 type Stretch = { x: number; z: number; low: number }[];
 type Stripe = number[];
@@ -176,14 +178,15 @@ export function createStreets(ground: Elevation) {
     group,
     update(camera: PerspectiveCamera) {
       const { x, y, z } = camera.position;
+      const lift = Math.max(0, y - ground(x, z) - 6);
+      const [stoneReach, paintReach] = [KERBS + lift, Math.min(FROM_AIR, PAINT + lift * 4)];
       for (const square of all) {
-        const away = Math.hypot(Math.max(0, Math.abs(x - square.x) - CELL / 2), Math.max(0, Math.abs(z - square.z) - CELL / 2));
-        const lift = Math.max(0, y - 25);
-        if (Math.hypot(away, lift) < KERBS && square.kerbs.length) {
+        const away = Math.hypot(Math.max(0, Math.abs(x - square.x) - CELL / 2), Math.max(0, Math.abs(z - square.z) - CELL / 2), lift);
+        if (away < Math.min(stoneReach, 200) && square.kerbs.length) {
           if (!square.stones) group.add((square.stones = stoneMesh(square.kerbs, ground, stone)));
           square.stones.visible = true;
         } else if (square.stones) square.stones.visible = false;
-        if (Math.hypot(away, lift) < PAINT && square.stripes.length) {
+        if (away < paintReach && square.stripes.length) {
           if (!square.paint) group.add((square.paint = paintMesh(square.stripes, ground, paint)));
           square.paint.visible = true;
         } else if (square.paint) square.paint.visible = false;

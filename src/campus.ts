@@ -87,7 +87,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   renderer.shadowMap.type = PCFShadowMap;
 
   const scene = new Scene();
-  const hillsInView = addFoothills(scene, manager, (x, z) => elevationAt(x, z));
+  const hillsInView = addFoothills(scene);
   const light = createLight(scene, camera, renderer);
 
   installFinishes();

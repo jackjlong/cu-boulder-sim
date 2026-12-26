@@ -1,5 +1,5 @@
 import { leedsPatch, leedsTrees } from "./leedsGround.ts";
-import { groundTrees } from "./ground/trees.ts";
+import { groundShrubs, groundTrees } from "./ground/trees.ts";
 import { nearSet, ringSet } from "./rings.ts";
 import type { Area, Ring, Site } from "./site.ts";
 import type { TreeInstance } from "./worlds/boulder/main-campus/landscape/types.ts";
@@ -29,7 +29,7 @@ export function plantCampus(sites: readonly Site[], walls: Ring[]) {
   const blocked = treeBlocker(sites);
   // Around Leeds the traced trees take over from the scanned ones.
   const { x0, z0, x1, z1 } = leedsPatch;
-  const trees = groundTrees().filter(
+  const trees = [...groundTrees(), ...groundShrubs()].filter(
     (tree) => (tree.x < x0 || tree.z < z0 || tree.x > x1 || tree.z > z1) && !built(tree.x, tree.z) && !onPitch(tree.x, tree.z) && !blocked(tree),
   );
   trees.push(...leedsTrees().filter(({ x, z }) => !built(x, z)));

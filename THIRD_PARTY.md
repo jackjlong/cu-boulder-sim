@@ -22,13 +22,14 @@ public domain. Building records there use outlines, ids and names
 © OpenStreetMap contributors, ODbL 1.0. The broadleaf or conifer guess was
 trained on the City of Boulder [tree inventory](https://gis.bouldercolorado.gov/ags_svr2/rest/services/parks/TreesOpenData/MapServer/0), CC0.
 
-The Front Range uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
-The western terrain image combines Terrarium tiles at zoom 12, columns 849–850
-and rows 1549–1551. It stores cropped, resampled elevation in five-metre steps
-above 1,500 metres.
+The land round campus and the Front Range use bare-earth heights of the
+[USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program), which are
+in the public domain. Rock, trees and grass there were told apart in the
+public-domain [NAIP aerial](https://naip-usdaonline.hub.arcgis.com/) of the US
+Department of Agriculture. The game holds only that sorting, not the picture.
 
-United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data
-courtesy of the U.S. Geological Survey. See [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+Kinds of 632 street trees come from the City of Boulder's open tree inventory
+(CC0).
 
 ## Materials
 
