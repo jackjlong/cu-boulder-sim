@@ -90,7 +90,8 @@ async function start() {
     labReady: true,
   });
 }
-start().catch((error) => {
+// lab.html?hall=hale shows one hall of src/halls instead.
+(query.has("hall") ? import("./hall.ts") : start()).catch((error: unknown) => {
   console.error(error);
   document.querySelector("#note")!.textContent = String(error);
 });
