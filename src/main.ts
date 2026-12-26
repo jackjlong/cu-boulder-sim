@@ -72,6 +72,8 @@ async function start() {
   resize();
 
   let lastFrame: number | undefined;
+  /** Totals of the last frame, shadows included. The renderer clears its own before the next one. */
+  let drawn = { triangles: 0, draws: 0 };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const flight = addSwifts(world.scene);
   let strideZoom = 0;
@@ -107,8 +109,7 @@ async function start() {
         distance: walker.distance,
         airborne: walker.airborne,
         jumpHeight: walker.jumpHeight,
-        triangles: renderer.info.render.triangles,
-        draws: renderer.info.render.drawCalls,
+        ...drawn,
         backend: "isWebGPUBackend" in renderer.backend ? "WebGPU" : "WebGL 2",
       }),
     });
@@ -175,6 +176,7 @@ async function start() {
     }
     people.cull(world.cull(camera, pinned?.clear));
     renderer.render(scene, camera);
+    drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
     if (!startup.ready) startup.reveal();
     navigation.afterRender();
   }
