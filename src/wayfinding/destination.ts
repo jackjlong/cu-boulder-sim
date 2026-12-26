@@ -25,6 +25,7 @@ const approaches = new Map<string, Point>([
   ["Porter Biosciences", { x: 191.8, z: -37.6 }],
   ["Albert and Vera Ramírez Temporary Building 1", { x: 19.08, z: -198.63 }],
   ["Claire Small Arts and Sciences", { x: 51.3, z: -190.4 }],
+  ["Duane Physics and Astrophysics", { x: 252.6, z: 75.9 }],
   ["Duane D-Wing", { x: 219.8, z: 95.6 }],
   ["Dal Ward Athletic Center", { x: 336.25, z: -202.32 }],
   ["Gold Biosciences Building", { x: 237.2, z: 14.62 }],
