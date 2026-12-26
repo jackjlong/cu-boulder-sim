@@ -99,8 +99,8 @@ const balustrade: Part = own([west, arches[1]], "w", (sink, f) => {
   const [u0, u1] = [court0 - arches[1], court1 - arches[1]];
   block(sink, stone, f, [u0, u1], [6.93, 7.07], [-0.36, 0.05], { back: true, bottom: true });
   block(sink, stone, f, [u0, u1], [6.05, 6.24], [-0.3, 0.05], { back: true, bottom: true });
-  // Kerb at the foot of the arcade.
-  block(sink, "concrete", f, [u0, u1], [1.9, floor + 0.01], [0, 0.06]);
+  // Kerb at the foot of the arcade. It runs in under the arches, a little above the floor, so the two do not flicker.
+  block(sink, "concrete", f, [u0, u1], [1.9, floor + 0.01], [-0.5, 0.06], { back: true });
   let from = u0;
   for (const g of [...gaps, null]) {
     const to = g === null ? u1 : g - half;
