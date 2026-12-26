@@ -1,0 +1,172 @@
+import data from "./data/gaits.json" with { type: "json" };
+import {
+  ANKLE, BALL, bone, fromVector, HEEL, LEG, mul, newPlaced, newPose, place, reach, rest, turn,
+  type Bone, type Placed, type Pose, type Quat, type Vec,
+} from "./skeleton.ts";
+
+// Walking and running at any speed. The body's swing comes from averaged CMU motion capture curves (THIRD_PARTY.md).
+// Feet are placed by rule: while a foot carries weight, the part of the sole that touches does not move over the ground.
+
+type Gait = { speed: number; stride: number; turn: number[][]; pelvis: number[][]; foot: number[][] };
+const table = data as { keys: string[]; harmonics: number; gaits: Record<"walk" | "brisk" | "jog" | "run", Gait> };
+const gaits = [table.gaits.walk, table.gaits.brisk, table.gaits.jog, table.gaits.run];
+const keys = table.keys.map((name) => bone[name as Bone]);
+/** Share of the cycle a foot carries weight, how far the hips sink from standing, and the pitch the recording calls flat. */
+const stances = [0.62, 0.6, 0.38, 0.34];
+const sinks = [0.026, 0.04, 0.075, 0.085];
+const flats = [-0.33, -0.27, -0.39, -0.43];
+
+const mod = (x: number) => x - Math.floor(x);
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const ease = (t: number) => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
+
+/** Which two recorded gaits a speed falls between, and how much of the swing to use below the slowest and above the fastest. */
+function band(speed: number) {
+  const v = Math.max(0, speed);
+  if (v <= gaits[0].speed) return { i: 0, t: 0, size: Math.pow(v / gaits[0].speed, 0.6), over: 0 };
+  for (let i = 0; i < 3; i++) if (v <= gaits[i + 1].speed) return { i, t: (v - gaits[i].speed) / (gaits[i + 1].speed - gaits[i].speed), size: 1, over: 0 };
+  return { i: 2, t: 1, size: 1, over: Math.min(1, (v - gaits[3].speed) / 2) };
+}
+
+/** Metres covered by one full cycle, two steps. */
+export function strideAt(speed: number) {
+  const { i, t, size, over } = band(speed);
+  return Math.max(0.35, lerp(gaits[i].stride, gaits[i + 1].stride, t) * size) + over * 0.86;
+}
+export function stanceAt(speed: number) {
+  const { i, t, size, over } = band(speed);
+  return lerp(stances[i], stances[i + 1], t) + (1 - size) * 0.1 - over * 0.075;
+}
+
+const wave = (rows: number[][], phase: number, k: number, still: number) => {
+  let v = rows[0][k];
+  for (let h = 1; h <= table.harmonics; h++) {
+    const a = h * phase * Math.PI * 2;
+    v += still * (rows[h * 2 - 1][k] * Math.cos(a) + rows[h * 2][k] * Math.sin(a));
+  }
+  return v;
+};
+const track = (rows: number[][], phase: number, k: number) => {
+  const x = mod(phase) * rows.length, i = Math.floor(x);
+  return lerp(rows[i][k], rows[(i + 1) % rows.length][k], x - i);
+};
+
+/** Ankle against a sole that lies flat at 0, for a foot pitched toe up (above 0) about its heel or heel up about its ball. */
+export function roll(pitch: number): [ahead: number, up: number] {
+  const c = Math.cos(pitch), s = Math.sin(pitch);
+  return pitch > 0 ? [HEEL * c - ANKLE * s - HEEL, HEEL * s + ANKLE * c] : [BALL - BALL * c - ANKLE * s, -BALL * s + ANKLE * c];
+}
+
+export type Step = { down: boolean; /** Ankle ahead of the hips' even motion. */ ahead: number; up: number; pitch: number; toes: number; part: number };
+
+/** One foot at `phase`, where 0 is its heel strike. Level ground, seen from a body moving at an even speed. */
+export function footAt(phase: number, speed: number): Step {
+  const { i, t, size, over } = band(speed);
+  const p = mod(phase), stride = strideAt(speed), stance = stanceAt(speed);
+  // Recorded phases are stretched so the recorded lift-off meets ours.
+  const own = lerp(stances[i], stances[i + 1], t);
+  const q = p < stance ? (p / stance) * own : own + ((p - stance) / (1 - stance)) * (1 - own);
+  const read = (k: number, at = q) => lerp(track(gaits[i].foot, at, k), track(gaits[i + 1].foot, at, k), t);
+  const flat = lerp(flats[i], flats[i + 1], t);
+  const tilt = (at: number) => {
+    const v = (read(3, at) - flat) * size;
+    // Settle the small wobble of a planted foot to truly flat.
+    return Math.sign(v) * Math.max(0, Math.abs(v) - 0.05);
+  };
+  // Runners land nearly flat. The foot sits a little ahead of the hips at strike.
+  const front = stride * stance * lerp([0.5, 0.49, 0.38, 0.36][i], [0.5, 0.49, 0.38, 0.36][i + 1], t);
+  const pitch = tilt(q);
+  if (p < stance) {
+    const [a, u] = roll(pitch);
+    return { down: true, ahead: front - stride * p + a, up: u, pitch, toes: Math.max(0, Math.min(0.85, -pitch)), part: p / stance };
+  }
+  const part = (p - stance) / (1 - stance);
+  const scale = stride / lerp(gaits[i].stride, gaits[i + 1].stride, t);
+  const [offA, offU] = roll(tilt(own - 1e-4)), [onA, onU] = roll(tilt(0));
+  const from = [front - stride * stance + offA, offU], to = [front + onA, onU];
+  const raw = (at: number) => [read(0, at) * scale, read(1, at) * size * (1 + over * 0.25)];
+  const a = raw(own), b = raw(0.99999), here = raw(q), w = ease(part);
+  const ahead = here[0] + lerp(from[0] - a[0], to[0] - b[0], w);
+  let up = here[1] + lerp(from[1] - a[1], to[1] - b[1], w);
+  // The sole's lowest point clears the ground through the swing.
+  const low = pitch > 0 ? HEEL * Math.sin(pitch) + ANKLE * Math.cos(pitch) : (BALL + 0.07) * -Math.sin(pitch) + ANKLE * Math.cos(pitch);
+  up = Math.max(up, low * Math.min(1, 0.82 + part) + 0.014 * Math.sin(part * Math.PI));
+  return { down: false, ahead, up, pitch, toes: Math.max(0, Math.min(0.85, -tilt(own - 1e-4))) * (1 - ease(part * 3)), part };
+}
+
+/** Half the gap between the feet. */
+export const footGap = (speed: number) => lerp(0.085, 0.045, Math.min(1, speed / 4));
+
+/** The swing of trunk, head and arms at `phase`, where 0 is the left heel strike. Leaves the legs alone. */
+export function trunkAt(phase: number, speed: number, pose: Pose, arms = 1) {
+  const { i, t, size, over } = band(speed);
+  const get = (k: number, still = size) => lerp(wave(gaits[i].turn, phase, k, still), wave(gaits[i + 1].turn, phase, k, still), t);
+  for (let n = 0; n < keys.length; n++) {
+    const b = keys[n], arm = n > 4;
+    let x = get(n * 3, arm ? size * arms : size), y = get(n * 3 + 1, arm ? size * arms : size), z = get(n * 3 + 2, arm ? size * arms : size);
+    // Marker offsets in the recordings bend every neck the same wrong way, so only the movement is kept there.
+    if (b === bone.neck) x += -lerp(gaits[i].turn[0][n * 3], gaits[i + 1].turn[0][n * 3], t) - 0.1;
+    if (b === bone.head) x += -lerp(gaits[i].turn[0][n * 3], gaits[i + 1].turn[0][n * 3], t) + 0.1 + over * 0.08;
+    if (b === bone.pelvis) x = x * 0.7 - over * 0.05;
+    if (b === bone.spine) x -= over * 0.06;
+    pose.turns[b] = fromVector(x, y, z);
+  }
+  pose.pelvis[0] = lerp(wave(gaits[i].pelvis, phase, 0, size), wave(gaits[i + 1].pelvis, phase, 0, size), t) * 0.8;
+  const lift = lerp(wave(gaits[i].pelvis, phase, 1, size) - gaits[i].pelvis[0][1], wave(gaits[i + 1].pelvis, phase, 1, size) - gaits[i + 1].pelvis[0][1], t);
+  pose.pelvis[1] = rest[1] - lerp(sinks[i], sinks[i + 1], t) * (0.35 + 0.65 * size) - over * 0.02 + lift;
+  pose.pelvis[2] = rest[2] - lerp(wave(gaits[i].pelvis, phase, 2, size), wave(gaits[i + 1].pelvis, phase, 2, size), t);
+}
+
+/** Loose hands: fingers a little curled. */
+export function looseHands(pose: Pose, curl = 0.4) {
+  for (const s of [-1, 1]) {
+    const f = s < 0 ? bone.fingersL : bone.fingersR, h = s < 0 ? bone.thumbL : bone.thumbR;
+    // Fingers close toward the palm, which faces the thigh.
+    pose.turns[f] = turn(0, 0, 1, -s * curl);
+    pose.turns[h] = turn(0, 1, 0, -s * curl * 0.35);
+  }
+}
+
+/** World turn of a foot: heading `yaw`, toes out by `out`, pitched toe up by `pitch`, tipped by `bank`. */
+export function footTurn(yaw: number, pitch: number, bank = 0): Quat {
+  return mul(turn(0, 1, 0, yaw), mul(turn(1, 0, 0, pitch), turn(0, 0, 1, bank)));
+}
+
+/** Set both legs to reach their ankles. The hips drop just enough if a leg is too short. */
+export function standOn(pose: Pose, placed: Placed, ankles: [Vec, Vec], turns: [Quat, Quat], toes: [number, number], poles: [Vec, Vec]) {
+  place(pose, placed);
+  // Lower the hips until both feet can be reached.
+  let drop = 0;
+  for (const [k, thigh] of [bone.thighL, bone.thighR].entries()) {
+    const h = placed.at[thigh], a = ankles[k];
+    const flat = Math.hypot(a[0] - h[0], a[2] - h[2]);
+    const tall = Math.sqrt(Math.max(0, (LEG * 0.994) ** 2 - flat * flat));
+    drop = Math.max(drop, h[1] - a[1] - tall);
+  }
+  if (drop > 0) {
+    pose.pelvis[1] -= drop;
+    for (const p of placed.at) p[1] -= drop;
+  }
+  for (const [k, thigh] of [bone.thighL, bone.thighR].entries()) {
+    reach(pose, placed, thigh, ankles[k], poles[k], turns[k]);
+    pose.turns[thigh + 3] = turn(1, 0, 0, toes[k]);
+  }
+  place(pose, placed, bone.thighL);
+  return drop;
+}
+
+const scratch = newPlaced();
+/** A whole walking or running figure on level ground, moving toward -z while it stays at the origin. For clips baked ahead. */
+export function gaitPose(phase: number, speed: number, { arms = 1, pose = newPose() } = {}): Pose {
+  trunkAt(phase, speed, pose, arms);
+  looseHands(pose, speed > 2.2 ? 0.9 : 0.42);
+  const ankles: Vec[] = [], turns: Quat[] = [], toes: number[] = [];
+  for (const s of [-1, 1]) {
+    const f = footAt(phase + (s > 0 ? 0.5 : 0), speed);
+    ankles.push([s * footGap(speed), f.up, -f.ahead + rest[bone.footL * 3 + 2]]);
+    turns.push(footTurn(-s * 0.1, f.pitch));
+    toes.push(f.toes);
+  }
+  standOn(pose, scratch, ankles as [Vec, Vec], turns as [Quat, Quat], toes as [number, number], [[-0.12, 0, -1], [0.12, 0, -1]]);
+  return pose;
+}
