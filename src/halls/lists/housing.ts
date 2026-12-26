@@ -8,7 +8,8 @@ import { farrand } from "../farrand.ts";
 import { hallett } from "../hallett.ts";
 import { libby } from "../libby.ts";
 import { reed } from "../reed.ts";
+import { sewall } from "../sewall.ts";
 import { willard } from "../willard.ts";
 
 /** The central residence halls and the Center for Community. */
-export const housing: readonly HallSite[] = [aden, brackett, cheyenne, cockerell, crosman, farrand, hallett, libby, reed, willard];
+export const housing: readonly HallSite[] = [aden, brackett, cheyenne, cockerell, crosman, farrand, hallett, libby, reed, sewall, willard];
