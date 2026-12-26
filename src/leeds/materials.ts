@@ -1,0 +1,47 @@
+import type { Material } from "three";
+import { concrete, glass, limestone, metal, sandstone, tile } from "../surfaces.ts";
+import { finish } from "../masonry.ts";
+
+/** Every finish Leeds is made of. */
+export type Finishes = Record<string, Material>;
+
+/** The finishes of the running game. `src/surfaces` has better ones, which `lab.ts` here uses already. */
+export function gameFinishes(): Finishes {
+  const clay = tile({ color: 0xa4553d });
+  return {
+    front: sandstone({ color: 0xb48474 }),
+    stone: sandstone({ color: 0xb58e72 }),
+    panels: sandstone({ color: 0x8c5647 }),
+    lime: limestone({ color: 0xd8ceb8 }),
+    concrete: concrete({ color: 0xbba18a }),
+    cast: concrete({ color: 0xc2b6a4 }),
+    paving: concrete({ color: 0xbdb5a8 }),
+    mulch: finish(0x4a3428, 1),
+    tile: clay,
+    dome: clay,
+    glass: glass(),
+    ...plainFinishes((color, roughness, metalness) => metal({ color, roughness, metalness })),
+  };
+}
+
+/** Finishes with one plain color. */
+export const plainFinishes = (make: (color: number, roughness: number, metalness: number) => Material): Finishes => ({
+  frame: make(0x24211f, 0.45, 0.35),
+  iron: make(0x1b1c1e, 0.42, 0.3),
+  steel: make(0xa9abab, 0.36, 0.75),
+  copper: make(0x4b342a, 0.5, 0.45),
+  fascia: make(0x6f4236, 0.7, 0.05),
+  flashing: make(0x8d5a48, 0.5, 0.35),
+  louvre: make(0x3a2c26, 0.6, 0.2),
+  soffit: finish(0x8a7a6a, 0.9),
+  mouth: finish(0x2a1712, 1),
+  stucco: finish(0xc79a80, 0.95),
+  membrane: finish(0xd4d0c6, 0.92),
+  ballast: finish(0xa89d90, 1),
+  plant: finish(0xb9bcbb, 0.6),
+  timber: finish(0x8f6f4d, 0.85),
+  lamp: finish(0xf0e6cf, 0.5),
+  leaf: finish(0x55683a, 0.9),
+  straw: finish(0xb59a62, 0.95),
+  sign: finish(0xe9e7e0, 0.7),
+});

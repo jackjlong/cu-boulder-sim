@@ -10,7 +10,7 @@ import { fiskeSite } from "./fiske.ts";
 import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
 import { kittredgeSite } from "./kittredge.ts";
-import { leedsSite } from "./koelbel.ts";
+import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
 import { oldMainSite } from "./oldMain.ts";
 import { sewallSite } from "./sewall.ts";
