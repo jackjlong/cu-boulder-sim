@@ -1,0 +1,19 @@
+import type { Finish } from "../../kit/finish.ts";
+import { block, facing, type Part, type Pt } from "../../kit/index.ts";
+
+// Pieces that only the halls of the west side need.
+
+/** A plain block on a wall. `at` is a point on the wall, `u` runs to the right as seen from outside, `out` away from it. */
+export const slab = (o: { at: Pt; faces: number; u: readonly [number, number]; y: readonly [number, number]; out: readonly [number, number]; finish: Finish; far?: boolean }): Part => ({ sink }) => {
+  if (o.far === false && sink.far) return;
+  block(sink, o.finish, facing(o.at[0], 0, o.at[1], o.faces), o.u, o.y, o.out, { back: o.out[0] > 0.01 });
+};
+
+/** Large flat stones up a corner, on both of its walls, every `step` metres. `faces` names the two walls. Left out from afar. */
+export const quoins = (o: { at: Pt; faces: readonly [left: number, right: number]; from: number; to: number; step?: number; high?: number; wide?: number; finish?: Finish }): Part => ({ sink }) => {
+  if (sink.far) return;
+  const { step = 0.95, high = 0.42, wide = 0.55, finish = "panels" } = o;
+  for (let y = o.from; y + high <= o.to; y += step)
+    // The left wall ends at this corner, and the right one starts there.
+    for (const [faces, u] of [[o.faces[0], [-wide, 0.012]], [o.faces[1], [-0.012, wide]]] as const) block(sink, finish, facing(o.at[0], 0, o.at[1], faces), u, [y, y + high], [0, 0.012]);
+};
