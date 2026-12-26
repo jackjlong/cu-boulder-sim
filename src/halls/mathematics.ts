@@ -111,7 +111,7 @@ export const mathematics = hallSite(
       { name: "low hall", outline: [[523.6, S - 0.1], [543.2, S - 0.1], [543.2, 118.4], [541.7, 118.4], [541.7, 121], [523.6, 121.2]], roof: flat({ y: -4.15, parapet: 0.35, coping: stone, copingHigh: 0.14 }), faces: [{ on: 5, rows: [row(up(-8), [4, 8, 12, 15.5], pane(1.6, 2))] }] },
       {
         // Gemmill Library: a wedge that rises from west to east.
-        name: "library", outline: [[541.8, 117.2], [543.1, 126.2], [542.3, 141.3], [538.6, 141.34], [518.14, 134.72], [517.95, 123.54], [523.6, 121.29]], bands: [{ y: up(2.35), high: 0.5, out: 0.05, finish: stone }],
+        name: "library", outline: [[540.95, 115.7], [543.1, 126.2], [542.3, 141.3], [538.6, 141.34], [518.14, 134.72], [517.95, 123.54], [523.6, 121.29]], bands: [{ y: up(2.35), high: 0.5, out: 0.05, finish: stone }],
         roof: scanned([[530.49, -1.24, 128.61, 22.7, 270]], { over: 0.3, overRake: 0.1, edge: stone }),
         faces: [
           { on: 1, rows: [row(up(-1.1), [9.6, 13.55], pane(0.9, 2.85)), row(up(-1.1), [11.6], pane(1.5, 2.85, { fill: { kind: "sash", frame: 0.05, lights: [2, 1] } }))] },
@@ -119,7 +119,7 @@ export const mathematics = hallSite(
           { on: 6, rows: [row(up(-3.6), [4, 9], pane(1.5, 1.9))] },
         ],
       },
-      { name: "library parapet", outline: [[540.3, 117.5], [541.88, 117.15], [543.18, 126.2], [542.38, 141.38], [540.9, 141.38], [541.6, 126.4]], foot: 2.7, walls: stone, roof: flat({ y: 3.85, parapet: 0.1, coping: stone, copingHigh: 0.12, copingOut: 0.1 }) },
+      { name: "library parapet", outline: [[538.2, 116.5], [541, 115.62], [543.18, 126.2], [542.38, 141.38], [538.5, 141.38], [538.5, 138.9], [540.3, 138.9], [540.9, 126.4], [539.7, 121.5], [539.7, 117.1], [538.2, 117.55]], foot: 2.7, walls: stone, roof: flat({ y: 3.85, parapet: 0.1, coping: stone, copingHigh: 0.12, copingOut: 0.1 }) },
       {
         name: "library west end", outline: [[507.47, 120.31], [518, 123.54], [518.14, 134.72], [507.66, 138.43]], walls: concrete, roof: flat({ y: -5.9, parapet: 0.3, coping: stone }),
         faces: [{ on: 3, rows: [row(up(-8.5), [9.05], ribbon({ w: 16, h: 2.1, cols: 9, sill: null }))] }, { on: [0, 2], rows: [row(up(-8.5), [5.5], ribbon({ w: 8.6, h: 2.1, cols: 5, sill: null }))] }],

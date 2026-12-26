@@ -21,7 +21,7 @@ const side: TowerSide = {
 const shaft = tower({
   name: "JILA tower", box: towerBox, soffit: -1.53, first: -0.74, storey: 3.03, count: 8, eave: 26.78, pitch: 23.4,
   window: [0.17, 1.63, 0.22, 0.44], attic: [25.5, 0.4, 0.8], thin: true, course: 0.39, sides: { n: side, e: side, s: side, w: side },
-  house: { box: [202.5, 209.7, 135.3, 142.3], top: 31.1 }, hidden: { w: 3.3 },
+  house: { box: [202.5, 209.7, 135.3, 142.3], top: 29.5 }, hidden: { w: 3.3 },
 });
 
 /** The tower stands on legs beside the range and is drawn as its own hall. */
@@ -30,14 +30,17 @@ export const jilaTower = hallSite({
   floor: -3.75, // scan: ground -3.8
   walls: "sandstone",
   masses: [
-    ...shaft.masses,
+    ...shaft.masses.slice(0, -1),
+    // Scan: the house on the roof is open in its west half, behind a high parapet.
+    { name: "roof house", outline: box(202.5, 210.9, 135.2, 142.5), foot: 27.6, walls: concrete, roof: flat({ y: 29.35, parapet: 1.45, wall: 0.2, coping: concrete, copingHigh: 0.06, copingOut: 0.02 }) },
+    { name: "roof house, east half", outline: box(207.1, 210.72, 135.38, 142.32), foot: 29.2, walls: concrete, roof: flat({ y: 30.72 }) },
     {
       name: "tower lobby", outline: box(201.9, 210.3, 134.6, 143), walls: "boards", roof: open(-1.51),
       faces: [{ on: ["n", "e", "s"], rows: [row(0, middle(-1.9), glassDoors({ w: 1.9, h: 2.1, surround: null, doors: { leaf: 2.05 } })), row(0.4, middle(1.7), storefront({ w: 3, h: 1.7 }))] }],
     },
     { name: "link", outline: box(193.5, 202.2, 133.9, 142.6), roof: flat({ y: 3.2, parapet: 0.25, coping: concrete, copingHigh: 0.1 }), faces: [{ on: ["n", "s"], rows: [row([0.9, 4.1], [2.2], framed(0.6, 1.8))], bands: [{ y: 3.0, high: 0.4, finish: concrete }] }] },
   ],
-  parts: [...shaft.parts, legs({ box: towerBox, soffit: -1.52, inset: 2.9, reach: 4.75 }), vents({ at: [[207.4, 138]], y: 30.6, high: 1.7, radius: 0.06, finish: "steel" })],
+  parts: [...shaft.parts, legs({ box: towerBox, soffit: -1.52, inset: 2.9, reach: 4.75 }), vents({ at: [[208.4, 138]], y: 30.72, high: 1.7, radius: 0.06, finish: "steel" })],
 });
 
 // ---------------------------------------------------------------- X-Wing and the low range
