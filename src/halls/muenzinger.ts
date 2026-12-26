@@ -39,8 +39,8 @@ export const muenzinger = hallSite(
         faces: [{ on: "s", rows: bays(35.9, 6.25, [1.42]), bands: [band(7.22, 7.7), band(3.62, 4.32), band(0.6, 1.3), band(-2.8, -1.95, 0.28)] }],
       },
       // Scan: a gutter deck behind the tile, then the plant roof in two steps.
-      { name: "east parapet", outline: box(172.4, 208.3, 23, 23.45), foot: 10, walls: concrete, roof: flat({ y: 11.55, parapet: 0.08, coping: concrete, copingHigh: 0.06, copingOut: 0.02 }) },
-      { name: "east gutter", outline: box(172.4, 208.3, 20.2, 23.1), foot: 9, roof: flat({ y: 11.05 }) },
+      { name: "east parapet", outline: box(172.4, 208.3, 23, 23.45), foot: 10, walls: concrete, roof: flat({ y: 12.25, parapet: 0.08, coping: concrete, copingHigh: 0.06, copingOut: 0.02 }) },
+      { name: "east gutter", outline: box(172.4, 208.3, 20.2, 23.1), foot: 9, roof: flat({ y: 12 }) },
       {
         name: "east range, north", outline: box(172.2, 208.3, 13.1, 20.4), roof: flat({ y: 12.6, parapet: 0.35, coping: concrete, copingHigh: 0.08, copingOut: 0.02 }),
         faces: [
