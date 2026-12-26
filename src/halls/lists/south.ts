@@ -8,6 +8,7 @@ import { imig } from "../imig.ts";
 import { regent } from "../regent.ts";
 import { umc } from "../umc.ts";
 import { universityClub } from "../universityClub.ts";
+import { westEnergyPlant } from "../westEnergyPlant.ts";
 
 /** Halls south of Norlin Library. */
-export const south: readonly Site[] = [umc, regent, atlas, artMuseum, engagementCenter, imig, environmentalDesign, continuingEducation, universityClub];
+export const south: readonly Site[] = [umc, regent, atlas, artMuseum, engagementCenter, imig, environmentalDesign, continuingEducation, universityClub, westEnergyPlant];

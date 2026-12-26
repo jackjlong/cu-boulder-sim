@@ -1,4 +1,4 @@
-import { block, even, facing, Frame, from, gable, rect, row, scanned, vent, type Edges, type FaceSpec, type Finish, type Mass, type Part, type Pt, type ScanPlane, type Vec } from "../../kit/index.ts";
+import { block, even, facing, Frame, from, gable, rect, row, scanned, turnedShaft, vent, type Edges, type FaceSpec, type Finish, type Mass, type Part, type Pt, type ScanPlane, type Vec } from "../../kit/index.ts";
 import { bearingOf } from "../../kit/plan.ts";
 
 // Parts that only the halls south of Norlin Library need. All of them draw little or nothing in the far version.
@@ -235,5 +235,54 @@ export const parapet = (o: { path: readonly (readonly [x: number, y: number, z: 
     }
     if (!sink.far) sink.face(cap, [f.at(a, y0, -h - lip), f.at(b, y1, -h - lip), f.at(b, y1, h + lip), f.at(a, y0, h + lip)], [0, 1, 0]);
     low([[a, -h], [b, -h], [b, h], [a, h]].map(([u, w]): Pt => { const p = f.at(u, 0, w); return [p[0], p[2]]; }));
+  }
+};
+
+/** Stone buttresses that step back as they rise. Each stage is [top, depth], from the ground up, with a sloped cap. */
+export const buttresses = (o: { at: readonly Pt[]; faces: number | string; wide: number; stages: readonly (readonly [top: number, deep: number])[]; plinth?: number; finish?: Finish; cap?: Finish }): Part => ({ sink, ground, low }) => {
+  const h = o.wide / 2, { finish = "sandstone", cap = "limestone" } = o;
+  for (const [x, z] of o.at) {
+    const f = facing(x, 0, z, bearingOf(o.faces)), foot = ground(x, z) - 0.5, deepest = o.stages[0][1];
+    low([[-h, 0], [h, 0], [h, deepest], [-h, deepest]].map(([u, w]): Pt => { const p = f.at(u, 0, w); return [p[0], p[2]]; }));
+    if (o.plinth !== undefined && !sink.far) block(sink, cap, f, [-h - 0.05, h + 0.05], [o.plinth, o.plinth + 0.16], [0, deepest + 0.05]);
+    if (o.plinth !== undefined && !sink.far) block(sink, finish, f, [-h - 0.05, h + 0.05], [foot, o.plinth], [0, deepest + 0.05], { bottom: false });
+    o.stages.forEach(([top, deep], i) => {
+      const from = i ? o.stages[i - 1][0] : foot, next = o.stages[i + 1]?.[1] ?? 0, rise = Math.min(0.55, (deep - next) * 1.5);
+      block(sink, finish, f, [-h, h], [from, top], [0, deep], { top: false, bottom: false });
+      const lip = sink.far ? 0 : 0.03, a = -h - lip, b = h + lip, d = deep + lip;
+      sink.face(cap, [f.at(a, top, d), f.at(b, top, d), f.at(b, top + rise, next), f.at(a, top + rise, next)]);
+      if (!sink.far) for (const [u, k] of [[a, -1], [b, 1]] as const) sink.face(cap, [f.at(u, top, next), f.at(u, top, d), f.at(u, top + rise, next)], [f.right[0] * k, 0, f.right[2] * k]);
+    });
+  }
+};
+
+/** An upright steel drum with a rim and a dark mouth. */
+export const drum = (o: { at: Pt; radius: number; foot: number; top: number; collar?: number; finish?: Finish }): Part => ({ sink }) => {
+  const { radius: r, foot, top, finish = "steel" } = o, high = top - foot, at: Vec = [o.at[0], foot, o.at[1]];
+  if (sink.far) { turnedShaft(sink, finish, at, [[0, r], [high, r]], 8, true); return; }
+  const c = o.collar === undefined ? undefined : o.collar - foot;
+  turnedShaft(sink, finish, at, [[0, c ? r * 1.08 : r], ...(c ? [[c, r * 1.08], [c + 0.02, r * 1.22], [c + 0.14, r * 1.22], [c + 0.16, r]] as const : []), [high - 0.12, r], [high - 0.1, r + 0.07], [high, r + 0.07], [high, r - 0.06], [high - 0.25, r - 0.06]], 24);
+  turnedShaft(sink, "dark", [at[0], top - 0.26, at[2]], [[0, r - 0.06], [0.01, r - 0.06]], 24, true);
+};
+
+/** A stone frame with a low pointed arch, laid over a square-headed opening. `at` is the middle of the sill on the wall face. */
+export const tudor = (o: { at: readonly Pt[]; faces: number | string; y: number; w: number; h: number; rise: number; wide: number; deep: number; finish?: Finish }): Part => ({ sink }) => {
+  const { w, h, rise, wide, finish = "limestone" } = o, out = 0.08, a = w / 2, spring = h - rise;
+  const inner = [[-a, 0], [-a, spring], [-a + w * 0.045, spring + rise * 0.36], [-a + w * 0.16, spring + rise * 0.62], [0, h]], outer = [[-a - wide, 0], [-a - wide, spring], [-a - wide + w * 0.03, spring + rise * 0.36 + wide * 0.35], [-a + w * 0.12 - wide * 0.4, spring + rise * 0.62 + wide * 0.85], [0, h + wide * 1.06]];
+  const both = (line: number[][]) => [...line, ...line.slice(0, -1).reverse().map(([u, v]) => [-u, v])];
+  const p = both(inner), q = both(outer);
+  for (const [x, z] of o.at) {
+    const f = facing(x, o.y, z, bearingOf(o.faces));
+    for (let i = 1; i < p.length; i++) {
+      const [a0, a1, b0, b1] = [p[i - 1], p[i], q[i - 1], q[i]], mx = (a0[0] + a1[0]) / 2, my = (a0[1] + a1[1]) / 2;
+      sink.face(finish, [f.at(a0[0], a0[1], out), f.at(a1[0], a1[1], out), f.at(b1[0], b1[1], out), f.at(b0[0], b0[1], out)], f.out);
+      if (sink.far) continue;
+      const side = (c0: number[], c1: number[], w0: number, s: number) => {
+        const nx = (c1[1] - c0[1]) * s, ny = -(c1[0] - c0[0]) * s, k = nx * mx + ny * (my - h * 0.4) > 0 === (s > 0) ? 1 : -1;
+        sink.face(finish, [f.at(c0[0], c0[1], w0), f.at(c1[0], c1[1], w0), f.at(c1[0], c1[1], out), f.at(c0[0], c0[1], out)], [f.right[0] * nx * k * s, ny * k * s, f.right[2] * nx * k * s]);
+      };
+      side(b0, b1, 0, 1);
+      side(a0, a1, -o.deep, -1);
+    }
   }
 };
