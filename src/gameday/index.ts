@@ -29,7 +29,7 @@ const gates = [[336.3, 41], [371, 32], [301.6, 32], [257, -32], [300, -190], [37
 
 export function createGameDay({ canvas, world, walker, student, camera, prepare }: GameDayOptions) {
   const day = createDay(), sound = createSound(), reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  let scene: GameScene | undefined, boards: ReturnType<typeof createBoards> | undefined, play: Play | undefined, busy = false, card: Card = { is: "clock" }, contest: Contest | undefined, extra = 0, nextWave = 45, words = 0;
+  let scene: GameScene | undefined, boards: ReturnType<typeof createBoards> | undefined, play: Play | undefined, busy = false, card: Card = { is: "clock" }, contest: Contest | undefined, extra = 0, nextWave = 45, nextRun = 9, words = 0;
   let act: (() => void) | undefined;
   const circles: { x: number; z: number; r: number }[] = [], place = new Vector3();
   const hud = createHud({ sound: () => { sound.toggle(); }, volume: (v) => { sound.volume = v; }, offer: () => act?.() });
@@ -55,11 +55,12 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare 
         await built;
       }
       day.set("game");
-      nextWave = 45;
+      nextWave = 45; nextRun = 9;
     } finally { busy = false; }
   }
   function finish() {
     play?.leave();
+    scene?.ralphie.stop();
     day.set("ordinary");
     if (scene) scene.group.visible = false;
     card = { is: "clock" };
@@ -144,14 +145,17 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare 
       play!.update(dt);
       if (play!.on && !held) play!.camera(camera, dt);
       scene!.update(camera, dt);
-      if (play!.on) { offer("", ""); hud.day(undefined); }
+      if (play!.on) { offer("", ""); hud.day(undefined); scene!.ralphie.stop(); }
       else {
         offers(x, y, z);
         const best = play!.best, toBall = z > -147 && z < -11 && Math.abs(x - centre.x) < fieldWall.s && y < -19;
         hud.day(`<b>Game day</b><i></i><span>Kickoff in ${clockText(day.clock)}</span><i></i>${toBall ? "Walk to the ball by the south goal" : !within(x, z) ? "Walk in by any open gate" : best.points ? `Best ${best.points} points` : "Field goal contest on the field"}`);
         crowdRound(x, y, z);
         // Now and then the crowd sends a wave round.
-        nextWave -= dt;
+        const run = scene!.ralphie;
+        if (!run.running) nextWave -= dt;
+        // A little after the player walks in, the buffalo runs. She comes out again every few minutes.
+        if (!run.running && within(x, z) && (nextRun -= dt) < 0) { nextRun = 300; run.start(); scene!.crowd.cheer(14); sound.cheer(0.9); card = { is: "words", big: "HERE COMES RALPHIE", small: "RUN, RALPHIE, RUN" }; words = run.seconds; }
         if (nextWave < 0) { nextWave = 110; scene!.crowd.wave(1.6); sound.cheer(0.35); card = { is: "words", big: "MAKE THE WAVE", small: "HERE IT COMES" }; words = 14; }
         if (words > 0 && (words -= dt) <= 0) card = { is: "clock" };
       }

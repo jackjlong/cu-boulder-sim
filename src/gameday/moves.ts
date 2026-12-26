@@ -182,6 +182,15 @@ export function place(t: number): Pose {
   return s < MELT ? blend(run(t), kick(s), ease(s / MELT)) : kick(s);
 }
 
+/** A handler who runs beside the buffalo with a rope in both hands. `HAUL` says where the hands are when she is on the right. */
+export const HAUL = { speed: 6.4, near: [0.3, 1.1, -0.34], other: [-0.06, 1.0, -0.33] } as const;
+export function haul(part: number, side: 1 | -1): Pose {
+  const pose = gaitPose(part, HAUL.speed), [n, o] = [HAUL.near, HAUL.other], bob = 0.02 * wave(part * 2);
+  const [near, other] = side > 0 ? (["right", "left"] as const) : (["left", "right"] as const);
+  grip(pose, near, [side * n[0], n[1] + bob, n[2]], [side, -0.75, 0.35], handTurn(near, [-side * 0.1, 0.1, -1], [-side * 0.8, -0.4, 0]), 1.3);
+  return grip(pose, other, [side * o[0], o[1] + bob, o[2]], [-side, -0.75, 0.35], handTurn(other, [side * 0.7, 0.1, -0.7], [side * 0.4, -0.6, 0.4]), 1.3);
+}
+
 type Loop = { seconds: number; frames: number; pose: (part: number) => Pose };
 const loop = (seconds: number, frames: number, pose: (t: number) => Pose): Loop => ({ seconds, frames, pose: (part) => pose(part * seconds) });
 const parts = (seconds: number, frames: number, pose: (part: number) => Pose): Loop => ({ seconds, frames, pose });
@@ -197,6 +206,7 @@ export const moves = {
   jack: parts(1.15, 28, jack), bend: parts(5, 32, reachDown), pass: loop(THROW.length, 96, pass),
   horn: parts(1, 24, horn), bigHorn: parts(1, 24, bigHorn), snare: parts(1, 32, snare), bass: parts(1, 24, bassDrum),
   routine: loop(8, 128, routine), bearer: parts(8, 32, bearer), film: parts(12, 24, film),
+  haulL: parts(1, 40, (part) => haul(part, 1)), haulR: parts(1, 40, (part) => haul(part, -1)),
   good: parts(2.6, 48, good), noGood: parts(2.6, 64, noGood),
   ...(Object.fromEntries(Object.entries(paces).map(([name, v]) => [name, parts(1, 40, (part) => gaitPose(part, v))])) as Record<Pace, Loop>),
 };

@@ -53,8 +53,8 @@ export function createCompany(people: Member[]) {
 
   const frustum = new Frustum(), view = new Matrix4(), eye = new Vector3(), ball = new Sphere(new Vector3(), 1.6);
   let seconds = 0, shown = 0;
-  /** Move everyone and choose who is drawn for this camera. */
-  function update(camera: Camera, dt: number) {
+  /** Move everyone and choose who is drawn for this camera. Those lower than `floor` are left out. */
+  function update(camera: Camera, dt: number, floor = -Infinity) {
     seconds += dt;
     camera.updateMatrixWorld();
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, new Matrix4().copy(camera.matrixWorld).invert()), camera.coordinateSystem, camera.reversedDepth);
@@ -65,7 +65,7 @@ export function createCompany(people: Member[]) {
       const loop = moves[p.move], part = p.step?.(p, seconds, dt) ?? p.phase + seconds / loop.seconds;
       ball.center.set(p.x, p.y + 1, p.z);
       const away = ball.center.distanceTo(eye);
-      if (away > (p.far ?? 240)) continue;
+      if (away > (p.far ?? 240) || p.y < floor) continue;
       const visible = frustum.intersectsSphere(ball);
       // Someone just outside the picture can still throw a shadow into it.
       if (!visible && away > 30) continue;

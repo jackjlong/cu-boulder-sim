@@ -212,6 +212,15 @@ function skirt() {
   (u) => (u > 0.85 ? "gold" : u > 0.7 ? "white" : "black"));
   return s;
 }
+/** Work gloves over closed hands. */
+function gloves() {
+  const s = new Shape();
+  for (const k of [-1, 1]) s.sheet(10, 8, (u, v) => {
+    const a = u * Math.PI * 2, e = (v - 0.5) * Math.PI;
+    return [k * 0.505 + Math.sin(a) * Math.cos(e) * 0.036, 0.925 + Math.sin(e) * 0.062, -0.022 + Math.cos(a) * Math.cos(e) * 0.048];
+  }, [[k < 0 ? "handL" : "handR", 1]], "gold");
+  return s;
+}
 /** A flag's pole, held upright. The cloth is drawn by src/gameday/props.ts. */
 function pole() {
   const s = new Shape();
@@ -220,7 +229,7 @@ function pole() {
 }
 
 export const gears = {
-  helmet, pads, cap, trumpet, trombone, sousaphone, snareDrum, bigDrum, skirt, pole,
+  helmet, pads, cap, trumpet, trombone, sousaphone, snareDrum, bigDrum, skirt, pole, gloves,
   bandHat: () => cowboy("white"), blackHat: () => cowboy("felt"), pompoms: () => pompoms("gold"),
 };
 export type Gear = keyof typeof gears;

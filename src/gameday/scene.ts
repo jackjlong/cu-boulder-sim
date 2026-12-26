@@ -1,12 +1,15 @@
 import { Group, Vector3, type Camera } from "three/webgpu";
 import { dice } from "../people/dice.ts";
 import { createStand } from "../people/stand.ts";
+import { centre } from "../stadium/plan.ts";
+import { WALL } from "../stadium/rim.ts";
 import { spotFor } from "./ball.ts";
 import { arrivals } from "./arrivals.ts";
 import { createCompany } from "./company.ts";
 import { crowdSeats, fanLook, students, visitors } from "./crowd.ts";
 import { flightTime, held, THROW } from "./moves.ts";
 import { aimLine, ballMarker, ballStand, cameraPlatforms, createBalls, createNet, createTrail, flagCloths } from "./props.ts";
+import { createRalphie } from "./ralphie.ts";
 import { fieldRoster, passTime, platforms } from "./roster.ts";
 
 // Everything of game day that is drawn: the crowd in the seats, the people on the field and on foot, balls, net and flags.
@@ -18,14 +21,14 @@ export function createScene(ground: (x: number, z: number) => number, player: { 
   const { places, section, chair } = crowdSeats(), luck = dice(991);
   const up = Uint8Array.from(section, (s) => (students.has(s) ? (luck() < 0.94 ? 1 : 0) : luck() < (visitors.has(s) ? 0.3 : 0.17) ? 1 : 0));
   const crowd = createStand(places, { filled: 0.975, seed: 26, seatHeight: 0.44, look: (seat) => fanLook(seat + 7, section[seat]), upright: (seat) => !chair[seat] && up[seat] === 1 });
-  const roster = fieldRoster(), walkers = arrivals(ground, player);
-  const company = createCompany([...roster.members, ...walkers]);
+  const roster = fieldRoster(), walkers = arrivals(ground, player), ralphie = createRalphie();
+  const company = createCompany([...roster.members, ...walkers, ...ralphie.members]);
   const figure = company.figure, flags = flagCloths(figure, roster.flags.map((m) => roster.members.indexOf(m)));
   const balls = createBalls(roster.pairs.length + 5), net = createNet(), stand = ballStand(), aim = aimLine(), marker = ballMarker(), trail = createTrail();
   marker.position.set(spotFor(20).x, 0, spotFor(20).z);
   net.raise(0);
   stand.visible = aim.visible = false;
-  group.add(crowd.group, company.group, flags.mesh, balls.mesh, net.mesh, stand, aim, marker, trail.mesh, cameraPlatforms(platforms));
+  group.add(crowd.group, company.group, flags.mesh, balls.mesh, net.mesh, stand, aim, marker, trail.mesh, cameraPlatforms(platforms), ralphie.group);
 
   const axis = new Vector3(), from = new Vector3(), to = new Vector3();
   /** Where a held ball is in the world. */
@@ -60,10 +63,13 @@ export function createScene(ground: (x: number, z: number) => number, player: { 
   /** The first balls belong to the pairs. The contest has the rest. */
   const spare = roster.pairs.length;
   return {
-    group, crowd, company, roster, balls, spare, net, stand, aim, marker, trail, walkers, seated,
+    group, crowd, company, roster, balls, spare, net, stand, aim, marker, trail, walkers, ralphie, seated,
     update(camera: Camera, dt: number) {
       crowd.update(camera, dt);
-      company.update(camera, dt);
+      ralphie.update(dt, player);
+      // From the street by the south wall nobody can see the field.
+      const eye = to.setFromMatrixPosition(camera.matrixWorld), street = eye.y < 0 && eye.z > centre.z && Math.hypot(eye.x - centre.x, eye.z - centre.z) > WALL + 0.6;
+      company.update(camera, dt, street ? -15 : undefined);
       passing();
       flags.update(dt);
       net.update(dt);
