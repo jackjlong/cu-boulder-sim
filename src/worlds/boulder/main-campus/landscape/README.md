@@ -25,12 +25,14 @@ The source generator includes 458 mapped OpenStreetMap trees plus deterministic 
 
 ## Rendering
 
-`createMainCampusLandscape()` supplies instanced tapered trunks, textured bark and folded leaf or needle sprays. The walker refreshes nearby instances every six metres. Trees within 72 m use detailed geometry and cast shadows. The three west portico trees keep their near meshes beyond this threshold. A narrow cutaway clears branches between the student and the camera. Simpler meshes extend to 190 m. Selected taller crowns and the western tree line extend to 340 m. Wind affects grass tips, leaves and leaf shadows. The renderer packs visible trees first, followed by offscreen trees whose shadows could reach the view. The opening library reflection and views near the lake keep every nearby shadow caster. Turning the camera or resizing the viewport refreshes the shadow map even when the student stands still.
+`asPlanting()` in `species.ts` gives each planted tree a species, and `createForest()` in `src/surfaces/` draws them all. Trees within 22 m use the full model, those to 56 m a lighter one, and the rest flat pictures of the same models. Neighboring levels share a tree for a few metres while it changes. Trees out to 260 m throw shadows, from lighter models still. `clearView.ts` opens the branches between the student and the camera.
 
-The broadleaf texture keeps its original 512 × 512 spray on the left and a narrower, more open branch pattern for Norlin on the right. The texture transform marks the split. Both the color and shadow shaders select the same region from the tree's world position, so changing detail levels keeps the same leaf pattern. Conifers use their own map.
+Around Leeds the trees stand where the 2020 laser scan found them, at the scanned height and crown width. Their species are guesses from photographs.
 
 The continuous terrain in `src/terrain.ts` draws both lawn and paths. The starting point on the quad is approximately 101 metres west of the origin.
 
-In `src/terrain.ts`, the same world-space mask blends the quad's cut pattern and grass tips into the surrounding lawns. All grass meshes store linear colors as three normalized bytes per vertex at twice their original intensity. The vertex shader restores the scale before applying the local tint. Keep the height and wind displacement within the grass visibility bounds when adjusting blade size.
+Blades of grass stand within about 20 m of the eye, over a lawn material that keeps the same color from afar. `src/terrain.ts` masks both by one map of the paving.
+
+Around Leeds, `src/leedsGround.ts` replaces the ground with the scanned surface on a 1 m grid, blended into the older ground over 16 m. It also holds the traced kerbs, walks, beds and parking lines.
 
 Data and OpenStreetMap attribution live in `data/processed/boulder/main-campus/landscape/`.

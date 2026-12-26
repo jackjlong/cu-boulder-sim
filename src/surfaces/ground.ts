@@ -47,7 +47,7 @@ export function walkNodes(joints: number, angle: number) {
   const border = smoothstep(0.07, 0.05, gap).mul(near(f, 0.05));
   const a = texture(map, turned(p, 0).div(2).add(cellHash(id, 1))).grad(f.dx.div(2), f.dy.div(2)).toVar();
   const slab = cellHash(id, 2).sub(0.5).mul(0.13).mul(near(f, joints * 1.6));
-  const shade = a.b.mul(2).sub(1).mul(border.mul(0.5).oneMinus()).mul(0.9).add(1).add(slab).add(drift(f).mul(0.45)).add(border.mul(0.03));
+  const shade = a.b.mul(2).sub(1).mul(border.mul(0.5).oneMinus()).mul(0.62).add(1).add(slab).add(drift(f).mul(0.45)).add(border.mul(0.03));
   const colorNode = vec3(0.47, 0.44, 0.41).mul(tint()).mul(shade).mul(line.mul(0.72).oneMinus()).mul(cracks(f, 23, 0.8).open.mul(0.35).oneMinus());
   const roughnessNode = float(0.86);
   const normalNode = tilted(f, slope(a, border.mul(0.6).oneMinus()));
@@ -81,14 +81,14 @@ export function lawnTint(p: V2) {
   const wide = texture(grain, turned(p, 0.4).div(47)).b.sub(0.5);
   const mid = texture(grain, turned(p, 1.1).div(13)).b.sub(0.5);
   const small = texture(grain, turned(p, 2.0).div(3.7)).b.sub(0.5);
-  const patch = wide.mul(1.4).add(mid.mul(1.1)).add(small.mul(0.7)).toVar();
+  const patch = wide.mul(1.5).add(mid.mul(1.5)).add(small.mul(1.2)).toVar();
   // Late-season bluegrass: mostly mid green, straw where it is dry, darker where it is lush.
   const dry = smoothstep(0.05, 0.42, patch);
   const lush = smoothstep(0.0, -0.35, patch);
   // Mower passes 1.4 m wide lean the blades one way and then the other.
   const pass = smoothstep(-0.5, 0.5, sin(turned(p, 0.32).x.mul(Math.PI / 1.4))).sub(0.5);
   return {
-    tint: mix(mix(vec3(1), vec3(1.42, 1.12, 1.15), dry.mul(0.75)), vec3(0.78, 0.92, 0.78), lush.mul(0.8)).mul(pass.mul(0.08).add(1)).mul(vec3(0.98, 1.08, 0.70)),
+    tint: mix(mix(vec3(1), vec3(1.42, 1.12, 1.15), dry.mul(0.9)), vec3(0.78, 0.92, 0.78), lush).mul(pass.mul(0.16).add(1)).mul(vec3(1.0, 1.06, 0.40)),
     dry,
   };
 }

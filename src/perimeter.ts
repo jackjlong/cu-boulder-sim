@@ -1054,7 +1054,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
 
 /** Average colors of the campus stone and tile, so a face can be tinted toward the color it was given. */
 const STONE = vec3(0.47, 0.30, 0.19);
-const CLAY = vec3(0.40, 0.125, 0.085);
+const CLAY = vec3(0.38, 0.105, 0.055);
 
 // Kept outside eastSkyline. A callback made in there would hold its build arrays, 59 MB, for good.
 function districtSurface() {

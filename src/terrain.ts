@@ -730,6 +730,8 @@ export function leedsSurface(elevationAt: Elevation, mask: Texture) {
       for (const [side, h] of [[1.25, -0.2], [1, 0.11], [0.8, 0.13], [-0.8, 0.13], [-1, 0.11], [-1.25, -0.2]])
         position.push(x + nx * side, y + h, z + nz * side);
       if (i) for (let k = 0; k < 5; k++) index.push(row + k - 6, row + k - 5, row + k, row + k, row + k - 5, row + k + 1);
+      // Close both ends.
+      if (i === 0 || i === spots.length - 1) for (let k = 1; k < 5; k++) index.push(row, row + k, row + k + 1);
     });
   }
   const stones = new BufferGeometry();

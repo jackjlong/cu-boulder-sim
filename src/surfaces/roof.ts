@@ -32,15 +32,15 @@ function tileNodes(burnt: number, around?: Around) {
   const salt = pan.select(float(0.5), float(0));
   const a = cellHash(cell.add(vec2(salt, 0)) as V2, 1);
   const b = cellHash(cell.add(vec2(0, salt)) as V2, 2);
-  const red = vec3(0.42, 0.108, 0.072);
-  const orange = vec3(0.60, 0.190, 0.122);
-  const buff = vec3(0.54, 0.29, 0.21);
-  const brown = vec3(0.17, 0.095, 0.088);
+  const red = vec3(0.40, 0.092, 0.045);
+  const orange = vec3(0.55, 0.150, 0.072);
+  const buff = vec3(0.50, 0.25, 0.15);
+  const brown = vec3(0.15, 0.078, 0.062);
   const each = mix(mix(red, orange, b), buff, smoothstep(0.965, 0.985, a)).mul(b.mul(0.35).add(0.82));
   const own = mix(each, brown, smoothstep(burnt, burnt - 0.01, a));
   // The average of the blend above, for distances where one tile is under a pixel or two.
   const average = mix(mix(red, orange, 0.5), buff, 0.03).mul(1 - burnt).add(brown.mul(burnt));
-  const seen = near(f, 0.55);
+  const seen = near(f, 0.8);
   const patches = texture(grain, f.uv.div(vec2(14, 9))).b.sub(0.5).mul(0.7).add(1);
   const speck = texture(grain, f.uv.div(0.45)).b;
 
@@ -53,6 +53,6 @@ function tileNodes(burnt: number, around?: Around) {
   const lip = smoothstep(mouth, 0, up.sub(r.b.mul(-0.05).add(0.035)).abs()).mul(float(0.05).div(mouth));
   const colorNode = mix(average, own, seen).mul(patches).mul(dirt).mul(lip.mul(0.8).oneMinus()).mul(mix(1.18, 0.78, up.div(COURSE))).mul(mix(1, speck.mul(2), near(f, 0.006).mul(0.7))).mul(tint());
   const bumpShadeNode = bumpShadow(f, (o) => read(o).b as F, r.b as F, 0.1, 0.16, 0.7, 0.2);
-  return { colorNode, roughnessNode: float(0.74), normalNode: tilted(f, slope(r, 1.15)), bumpShadeNode };
+  return { colorNode, roughnessNode: float(0.86), normalNode: tilted(f, slope(r, 1.15)), bumpShadeNode };
 }
 

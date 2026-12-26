@@ -8,7 +8,7 @@ import {
   type Object3D,
 } from "three";
 import { palette } from "./palette.ts";
-import { SurfaceMaterial, isPainted, withNodes, type Nodes } from "./surfaces/material.ts";
+import { SurfaceMaterial, isPainted, standingStill, withNodes, type Nodes } from "./surfaces/material.ts";
 import { REAL, plainNodes } from "./surfaces/plain.ts";
 
 export * from "./palette.ts";
@@ -141,6 +141,7 @@ export function applyLook(...roots: Object3D[]) {
       const material = object.material as MeshStandardMaterial & Nodes;
       const lit = object.material instanceof MeshStandardMaterial;
       if (!lit && !isPainted(material)) return;
+      if (object instanceof InstancedMesh && !material.positionNode && !object.userData.moves) withNodes(material, standingStill());
       const surface = material instanceof SurfaceMaterial;
       // The colors of the other shared surfaces are tints, not paint.
       const own = !surface || material.kind === "plain";

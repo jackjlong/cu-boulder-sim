@@ -168,7 +168,7 @@ const beds: Line[] = [
   // Along the west side of the parking rows.
   [[594.8, 402], [598.4, 402], [598.4, 418], [594.8, 418]],
   // Beside the south steps.
-  [[624.4, 381.6], [628.6, 381.4], [628.6, 385.6], [626, 386.2]],
+  [[624.4, 379.2], [628.6, 379.2], [628.6, 385.6], [626, 386.2]],
   [[635.2, 380.8], [637.6, 381], [637.2, 385], [635.2, 385.4]],
   // Between the west walk and the terrace.
   [[594.1, 286], [596.4, 286], [596.4, 332], [594.1, 332]],
@@ -244,7 +244,7 @@ export function paintLeeds(ctx: CanvasRenderingContext2D) {
 export const leedsBenches: [number, number, number][] = [[614.6, 387.6, 0.25], [625.2, 385.7, 0.2], [644.3, 385.6, -0.15]];
 export const leedsBollards: [number, number][] = [[624.55, 402.35], [630.02, 401.2], [636.2, 401.9]];
 /** From the dome photograph. Heights are guessed at the campus standard. */
-export const leedsLamps: [number, number][] = [[589.6, 397.6], [600.2, 384.8], [609.4, 398.2], [642.8, 391.9]];
+export const leedsLamps: [number, number][] = [[589.6, 397.6], [600.2, 384.8], [642.8, 391.9]];
 
 type Tree = [species: Species, x: number, z: number, height: number, radius: number, turned?: number];
 
