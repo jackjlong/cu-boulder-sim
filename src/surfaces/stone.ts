@@ -1,0 +1,110 @@
+import { float, floor, fract, mix, smoothstep, texture, vec2, vec3 } from "three/tsl";
+import colourUrl from "./tex/stone-c.jpg";
+import reliefUrl from "./tex/stone-n.jpg";
+import grainUrl from "./tex/grain.jpg";
+import { SHARP, bumpShadow, cellHash, near, slope, tilted, wallFrame, type Around, type F, type V2 } from "./frame.ts";
+import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
+import { surfaceMap } from "./textures.ts";
+
+/** Colours are linear reflectance. */
+export type StoneMix = {
+  rose: [number, number, number];
+  gold: [number, number, number];
+  grey: [number, number, number];
+  joint: [number, number, number];
+  /** Moves the whole wall toward gold (above 0) or rose (below 0). */
+  warmth: number;
+  /** 0 for deep dry joints, 1 for joints pointed nearly flush. */
+  pointing: number;
+};
+
+/** Koelbel's 2007 front: cool rose and mauve with deep joints. Fitted to the June 2025 photograph. */
+export const koelbelMix: StoneMix = {
+  rose: [0.54, 0.285, 0.238],
+  gold: [0.62, 0.40, 0.27],
+  grey: [0.60, 0.51, 0.50],
+  joint: [0.17, 0.115, 0.095],
+  warmth: 0,
+  pointing: 0,
+};
+
+/** The usual campus mix, as on the 1970 wing: more buff and gold, sandy joints near the face. */
+export const campusMix: StoneMix = {
+  rose: [0.42, 0.225, 0.165],
+  gold: [0.58, 0.415, 0.235],
+  grey: [0.55, 0.45, 0.38],
+  joint: [0.40, 0.32, 0.25],
+  warmth: 0.2,
+  pointing: 0.65,
+};
+
+const WIDE = 8;
+const BANDS = 4;
+const DEPTH = 0.06;
+
+/** Lyons sandstone in random courses. Joints follow world height, so they line up around corners. */
+export function sandstone({ mix: mixture = campusMix, around, ...look }: Look & { mix?: StoneMix; around?: Around } = {}) {
+  const material = new SurfaceMaterial("sandstone", look, shared("sandstone", [mixture, around], () => stoneNodes(mixture, around)));
+  if (!material.name) material.name = "sandstone";
+  return material;
+}
+
+function stoneNodes(mixture: StoneMix, around?: Around) {
+  const colours = surfaceMap(colourUrl, { anisotropy: 12 });
+  const relief = surfaceMap(reliefUrl, { anisotropy: 12 });
+  const grain = surfaceMap(grainUrl);
+  const f = wallFrame(around);
+
+  // Each metre of height picks one of four bands and slides it, so the pattern never lines up with itself.
+  const row = floor(f.uv.y);
+  const pick = floor(cellHash(vec2(row, 3) as V2).mul(BANDS));
+  const slide = cellHash(vec2(row, 11) as V2).mul(WIDE);
+  const at = (offset: V2) => {
+    const v = f.uv.y.add(offset.y).sub(row).clamp(0.001, 0.999);
+    return vec2(f.uv.x.add(offset.x).add(slide).div(WIDE), pick.add(v).div(BANDS)) as V2;
+  };
+  const scale = vec2(1 / WIDE, 1 / BANDS);
+  const read = (map: typeof colours, offset: V2) => texture(map, at(offset)).grad(f.dx.mul(scale).mul(SHARP), f.dy.mul(scale).mul(SHARP));
+
+  const zero = vec2(0) as V2;
+  const c = read(colours, zero).toVar();
+  const r = read(relief, zero).toVar();
+  const fine = texture(grain, f.uv.div(0.5)).toVar();
+  const close = near(f, 0.006).toVar();
+
+  const rgb = (v: [number, number, number]) => vec3(...v);
+  const buff = c.r.add(mixture.warmth).sub(0.12).div(0.8).clamp(0, 1);
+  const stone = mix(mix(rgb(mixture.rose), rgb(mixture.gold), buff), rgb(mixture.grey), c.b.sub(0.12).mul(0.95).clamp(0, 1));
+  // Height tells stone from joint, and still gives the right share when averaged far away.
+  const jointed = smoothstep(0.25, 0.11, r.b);
+  // Slow drift in tone over several metres, and a little dirt.
+  const drift = texture(grain, f.uv.div(vec2(31, 17))).b.sub(0.5).mul(0.5).add(texture(grain, f.uv.div(vec2(9, 13))).b.sub(0.5).mul(0.35));
+  const value = c.g.div(0.54).pow(1.15);
+  const joint = rgb(mixture.joint).mul(1.05);
+  const base = mix(stone.mul(value), joint.mul(mix(value, float(1), mixture.pointing)), jointed.mul(0.85));
+
+  const depth = 1 - 0.55 * mixture.pointing;
+  const normalNode = tilted(f, slope(r, 1.25 * depth).add(slope(fine, close.mul(0.9))) as V2);
+  const bumpShadeNode = bumpShadow(f, (o) => read(relief, o).b as F, r.b as F, DEPTH * depth, 0.12, 0.66 + 0.22 * mixture.pointing, 0.11);
+  const colorNode = base.mul(drift.add(1)).mul(mix(1, fine.b.mul(2), close.mul(0.8))).mul(tint());
+  return { colorNode, roughnessNode: float(0.92), normalNode, bumpShadeNode };
+}
+
+/** A dressed stone panel, such as the red sandstone slabs behind Koelbel's columns. */
+export function stonePanels({ wide = 1.05, high = 1.1, ...look }: Look & { wide?: number; high?: number } = {}) {
+  return new SurfaceMaterial("sandstone", { name: "stone-panels", color: 0x9a6558, ...look }, shared("panels", [wide, high], () => panelNodes(wide, high)));
+}
+
+function panelNodes(wide: number, high: number) {
+  const grain = surfaceMap(grainUrl);
+  const f = wallFrame();
+  const size = vec2(wide, high);
+  const cell = f.uv.div(size);
+  const id = floor(cell) as V2;
+  const edge = fract(cell).sub(0.5).abs().sub(0.5).negate().mul(size);
+  const line = smoothstep(f.pixel.max(0.004), 0, edge.x.min(edge.y)).mul(float(0.004).div(f.pixel.max(0.004)).min(1));
+  const veins = texture(grain, f.uv.div(vec2(2.4, 1.7)).add(cellHash(id))).b.sub(0.5);
+  const colorNode = tint().mul(cellHash(id).sub(0.5).mul(0.22).add(1).add(veins.mul(0.7))).mul(line.mul(0.45).oneMinus());
+  return { colorNode, roughnessNode: float(0.7), normalNode: tilted(f, slope(texture(grain, f.uv.div(0.5)), near(f, 0.006).mul(0.35))) };
+}
+

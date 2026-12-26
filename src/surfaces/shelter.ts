@@ -1,0 +1,72 @@
+import { cameraPosition, cos, float, Fn, fract, interleavedGradientNoise, mix, normalWorldGeometry, positionWorld, screenCoordinate, sin, smoothstep, texture, uniform, vec2 } from "three/tsl";
+import { Color, DoubleSide, HalfFloatType, LinearFilter, MeshBasicNodeMaterial, OrthographicCamera, RenderTarget, Vector3, type Object3D, type Scene, type WebGPURenderer } from "three/webgpu";
+import type { F } from "./frame.ts";
+import { frameTick } from "./softShadow.ts";
+
+// How much open sky a point sees. A height picture taken once from straight above is enough to dim the fill light under
+// porches, along the foot of walls and in narrow courts, where screen space shade cannot reach.
+
+const SIZE = 1024;
+export const target = new RenderTarget(SIZE, SIZE, { type: HalfFloatType, depthBuffer: true });
+target.texture.minFilter = target.texture.magFilter = LinearFilter;
+const corner = uniform(new Vector3(0, 0, 1));
+const ready = uniform(0);
+
+// Materials cannot write numbers below zero, so heights are stored this much higher.
+const LIFT = 100;
+const DIRECTIONS = 4;
+const RINGS = [0.9, 2.6, 7.5];
+
+/** 1 in the open, falling to about 0.15 deep under cover. */
+export const skyOpen = Fn(() => {
+  const n = normalWorldGeometry;
+  const p = positionWorld.add(n.mul(0.3)).toVar();
+  const upright = smoothstep(0.8, 0.3, n.y.abs());
+  const noise = fract(interleavedGradientNoise(screenCoordinate.xy).add(frameTick.mul(0.61803))).toVar();
+  const open = float(0).toVar();
+  for (let i = 0; i < DIRECTIONS; i++) {
+    const angle = noise.add(i).mul((2 * Math.PI) / DIRECTIONS);
+    const flat = vec2(cos(angle), sin(angle)).toVar();
+    // A wall only sees the half in front of it.
+    const side = flat.x.mul(n.x).add(flat.y.mul(n.z));
+    flat.assign(mix(flat, flat.sub(vec2(n.x, n.z).mul(side.min(0).mul(2))), upright));
+    const blocked = float(0).toVar();
+    for (const ring of RINGS) {
+      const r = float(ring).mul(fract(noise.mul(7.3).add(i * 0.37)).mul(0.9).add(0.55)).toVar();
+      const at = p.xz.add(flat.mul(r));
+      const top = texture(target.texture, at.sub(corner.xy).div(corner.z)).level(float(0)).r.sub(LIFT);
+      const rise = top.sub(p.y).toVar();
+      const steep = rise.div(rise.mul(rise).add(r.mul(r)).sqrt()).max(0);
+      blocked.assign(blocked.max(steep.mul(smoothstep(0.2, 1.0, rise))));
+    }
+    open.addAssign(float(1).sub(blocked.mul(mix(blocked, float(1), upright))));
+  }
+  const far = smoothstep(260, 160, positionWorld.sub(cameraPosition).length());
+  return mix(1, mix(0.15, 1, open.div(DIRECTIONS)), far.mul(ready));
+})() as F;
+
+/** Take the height picture. `solids` are the buildings and ground; leave trees out. Call again after moving `centre`. */
+export function surveySky(renderer: WebGPURenderer, scene: Scene, solids: Object3D[], centre: { x: number; z: number }, span = 400) {
+  const camera = new OrthographicCamera(-span / 2, span / 2, span / 2, -span / 2, 1, 900);
+  camera.position.set(centre.x, 500, centre.z);
+  camera.up.set(0, 0, -1);
+  camera.lookAt(centre.x, 0, centre.z);
+  camera.updateMatrixWorld();
+  const height = new MeshBasicNodeMaterial({ side: DoubleSide, fog: false });
+  height.colorNode = positionWorld.yyy.add(LIFT);
+  const shown = scene.children.map((child) => child.visible);
+  for (const child of scene.children) child.visible = solids.includes(child);
+  const before = { override: scene.overrideMaterial, target: renderer.getRenderTarget(), colour: renderer.getClearColor(new Color() as never).clone(), alpha: renderer.getClearAlpha(), shadows: renderer.shadowMap.enabled };
+  scene.overrideMaterial = height;
+  renderer.shadowMap.enabled = false;
+  renderer.setClearColor(new Color(0, 0, 0), 1);
+  renderer.setRenderTarget(target);
+  renderer.render(scene, camera);
+  renderer.setRenderTarget(before.target);
+  renderer.setClearColor(before.colour, before.alpha);
+  renderer.shadowMap.enabled = before.shadows;
+  scene.overrideMaterial = before.override;
+  scene.children.forEach((child, i) => (child.visible = shown[i]));
+  corner.value.set(centre.x - span / 2, centre.z - span / 2, span);
+  ready.value = 1;
+}
