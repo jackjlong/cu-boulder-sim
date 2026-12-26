@@ -37,8 +37,8 @@ export const kittredgeStone = blocks({
 });
 /** The bigger rose stones of the terrace walls. */
 export const terraceStone = blocks({
-  high: 0.19, long: 0.85, gap: 0.02, rough: 1.2, vary: 0.17, broken: true, joint: [0.4, 0.33, 0.26],
-  mix: [{ color: [0.55, 0.345, 0.26], share: 5 }, { color: [0.47, 0.27, 0.2], share: 2.4 }, { color: [0.63, 0.45, 0.35], share: 2.4 }, { color: [0.62, 0.53, 0.41], share: 1.2 }],
+  high: 0.155, long: 0.5, gap: 0.016, rough: 1.7, vary: 0.2, broken: true, joint: [0.4, 0.31, 0.25],
+  mix: [{ color: [0.57, 0.37, 0.28], share: 5 }, { color: [0.47, 0.27, 0.2], share: 2.4 }, { color: [0.63, 0.45, 0.35], share: 2.4 }, { color: [0.62, 0.53, 0.41], share: 1.2 }],
 });
 /** Pale pine boards under the eaves. */
 export const pine = blocks({ high: 60, long: 0.13, gap: 0.006, rough: 0, vary: 0.09, joint: [0.26, 0.15, 0.07], mix: [{ color: [0.6, 0.37, 0.18], share: 3 }, { color: [0.55, 0.33, 0.155], share: 1 }] });

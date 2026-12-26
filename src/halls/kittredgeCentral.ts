@@ -37,6 +37,8 @@ const mainS: ScanPlane = [656.14, 6.8, 622.87, 22.5, 180], mainN: ScanPlane = [6
 const towerW: ScanPlane = [631.94, 12.52, 649.23, 21.4, 270], towerE: ScanPlane = [636.71, 12.38, 649, 21.4, 90];
 const midN: ScanPlane = [664.08, 3.34, 651.76, 22.6, 0], midS: ScanPlane = [661.54, 3.6, 659.52, 22.5, 180];
 const westW: ScanPlane = [636.85, 3.59, 668.97, 22.4, 270], westE: ScanPlane = [644.42, 3.45, 671.94, 22.5, 90];
+const blockN: ScanPlane = [685.5, 0.81, 622.29, 22.6, 0], blockS: ScanPlane = [683.68, 0.49, 631.49, 22.5, 180];
+const eastW: ScanPlane = [670.67, 3.31, 672.33, 22.4, 270];
 const southN: ScanPlane = [641.37, 3.44, 684.14, 22.5, 0], southS: ScanPlane = [641.24, 3.36, 692.3, 22.4, 180];
 
 const loft = storefront({ w: 4.05, h: 1.75, cols: 4, deep: 0.35, stoneFinish: "black", fill: { ...dark, glass: "glassOffice", lights: [1, 1] } });
@@ -83,13 +85,15 @@ const masses: Mass[] = [
   }),
   mass({ name: "north bay", at: [664.6, 670.2, 611.35, 618], planes: [mainN], faces: [{ on: "n", rows: [...stack(at("x", 667.4), 1.7), row(up(-4.16), at("x", 667.4), doors())] }] }),
   mass({
-    name: "north wing, east end", at: [670, 682.15, 611.35, 627.25], planes: [[676.61, 6.4, 614.79, 22.5, 0], mainS],
+    name: "north wing, east end", at: [670, 682.15, 611.35, 617.3], planes: [[676.61, 6.4, 614.79, 22.5, 0], mainS],
     faces: [
       { on: "n", rows: [...stack(at("x", 673.4, 678.6), 1.7), row(up(-3.45), at("x", 673.4, 678.6), cut(1.7, 1.65))] },
       { on: "e", rows: [row([up(3), up(-0.1)], at("z", 614.6), slim())] },
-      { on: "s", rows: [row([up(2.6)], at("x", 671.7, 674.4), slim(1.65))] },
     ],
   }),
+  // Scan: south of there the wall steps in, with a lower roof in the corner.
+  mass({ name: "north wing, east end, south half", at: [670, 680.7, 616, 627.25], planes: [[676.61, 6.4, 614.79, 22.5, 0], mainS], faces: [{ on: "s", rows: [row([up(2.6)], at("x", 671.7, 674.4), slim(1.65))] }] }),
+  mass({ name: "north wing, corner roof", at: [679.5, 681.8, 616.5, 622], planes: [[682, 5.42, 620.5, 18, 180]] }),
   mass({
     name: "west pavilion", at: [621.5, 629.5, 609.55, 621.4], planes: [[625.56, -0.6, 611.71, 22.3, 0], [623.6, -0.47, 620.11, 22.4, 180]],
     faces: [
@@ -103,12 +107,15 @@ const masses: Mass[] = [
 
   // Dining hall between the wing and the walk.
   mass({
-    name: "east block", at: [679.3, 688.6, 618.5, 636.4], planes: [[685.5, 0.81, 622.29, 22.6, 0], [683.68, 0.49, 631.49, 22.5, 180]],
+    name: "east block", at: [679.3, 689, 625.4, 636.4], planes: [blockN, blockS],
     faces: [
       { on: "s", rows: [row(up(-8.2), at("x", 681, 686.4), framed(2.4, 4.6, 2)), row(0, at("x", 683.7), doors())] },
-      { on: "e", rows: [row(up(-7.4), at("z", 623, 627.2, 631.4), framed(2.2, 4.4, 2))] },
-      { on: "n", rows: [row(up(-4.2), at("x", 685.6), framed(2, 2.4, 2))] },
+      { on: "e", rows: [row(up(-7.4), at("z", 628, 632.6), framed(2.2, 4.4, 2))] },
     ],
+  }),
+  mass({
+    name: "east block, north end", at: [679.3, 687.6, 618.5, 626.4], planes: [blockN, blockS],
+    faces: [{ on: "e", rows: [row(up(-7.4), at("z", 622), framed(2.2, 4.4, 2))] }, { on: "n", rows: [row(up(-4.2), at("x", 685.4), framed(2, 2.4, 2))] }],
   }),
   mass({ name: "step shed", at: [676.1, 680, 626, 636.05], planes: [[676.5, -2.4, 632.25, 22.5, 180]], faces: [{ on: "s", rows: [row(0, at("x", 677.2), doors(1.7))] }] }),
   mass({
@@ -136,7 +143,7 @@ const masses: Mass[] = [
     faces: [{ on: ["w", "e"], walls: "black", bases: [{ to: up(-0.72), finish: "limestone" }], bands: [{ y: up(-1.28), high: 0.025, out: 0.012 }], rows: bridgeRows }],
   }),
   mass({
-    name: "tower", at: [630.35, 638.7, 646.15, 651.8], planes: [towerW, towerE], edges: { tails: 0.85, pipes: [[3, 0.15]] },
+    name: "tower", at: [630.35, 638.7, 646.65, 651.8], planes: [towerW, towerE], edges: { tails: 0.85, pipes: [[3, 0.15]] },
     faces: [
       { on: "w", rows: [row(up(9.05), at("z", 648.95), loft), row(up(2.4), at("z", 647.9), panel({ w: 1.8, h: 5.58, deep: 0.03, fill: { kind: "blind", finish: "limestone" } })), row(up(-0.55), at("z", 647.85), cut(1.8, 2.02)), row(up(-7.85), at("z", 647.85), niche(2))] },
       { on: "e", rows: [row(up(9.05), at("z", 648.95), loft), row(up(7.05), at("z", 648.95), panel({ w: 1.8, h: 1.2, deep: 0.03, fill: { kind: "blind", finish: "limestone" } }))] },
@@ -167,35 +174,46 @@ const masses: Mass[] = [
     faces: [{ on: "e", rows: [row([up(-0.4), up(-3.5)], at("z", 652.4), wide(1.85)), row(up(-6.9), at("z", 652), wide(2.2)), row(0, at("z", 655.6), doors())] }, { on: "n", rows: three(at("x", 681.2)) }],
   }),
   mass({
-    name: "west wing", at: [632.4, 648.15, 656, 688], planes: [westW, westE], edges: { pipes: [[3, 6], [1, 12]] },
+    name: "west wing", at: [632.4, 648.15, 656, 679.4], planes: [westW, westE], edges: { pipes: [[3, 6], [1, 12]] },
     faces: [
       { on: "w", rows: [row([up(-0.4), up(-3.5)], at("z", 660.4, 663.2, 666, 668.8, 671.6, 674.4, 677.2), slim(1.7)), row(up(-6.7), at("z", 669.4, 672, 674.6, 677.2), slim(1.8)), row(up(-7.05), at("z", 662.2), doors())] },
       { on: "e", rows: three(at("z", 666.4, 669.2, 672, 674.8, 677.6)) },
     ],
   }),
+  // Scan: from here its west slope lies 0.6 m lower, down to the south wing.
+  mass({ name: "west wing, south end", at: [632.4, 648.15, 678.6, 688], planes: [[638, 3.48, 682, 22.4, 270], westE] }),
   // Scan and photo: a tiled hood over the west door.
   mass({ name: "west hood", at: [630.6, 632.5, 660.4, 666.2], foot: -4.8, soffit: "boarding", walls: paint, planes: [[631, -4.6, 663, 22, 270]], edges: { over: 0.35, overRake: 0.35, thick: 0.2, gutter: null } }),
   mass({
-    name: "east wing", at: [667.3, 682.95, 655, 683.7], planes: [[670.67, 3.31, 672.33, 22.4, 270], [678.87, 3.45, 675.05, 22.4, 90]], edges: { pipes: [[1, 8], [3, 8]] },
+    name: "east wing", at: [667.3, 682.95, 666.1, 683.4], planes: [eastW, [678.87, 3.45, 675.05, 22.4, 90]], edges: { pipes: [[1, 8], [3, 8]] },
     faces: [
       { on: "w", rows: three(at("z", 666.6, 669.4, 672.2, 675, 677.8, 680.6)) },
-      { on: "e", rows: three(at("z", 661, 663.8, 666.6, 669.4, 672.2, 675, 677.8, 680.6)) },
-      { on: "s", rows: [row([up(-0.4)], at("x", 671.4, 678.6), wide(1.85)), row([up(-3.5)], at("x", 671.4), wide(1.85))] },
+      { on: "e", rows: three(at("z", 669.4, 672.2, 675, 677.8, 680.6)) },
+      { on: "s", rows: [row([up(-0.4), up(-3.5)], at("x", 671.4), wide(1.85))] },
     ],
   }),
+  mass({ name: "east wing, south end", at: [673.9, 682.95, 682.5, 684.6], planes: [[675, 2.72, 684.5, 22.7, 270], [678.87, 3.45, 675.05, 22.4, 90]], faces: [{ on: "s", rows: [row(up(-0.55), at("x", 678.2), wide(1.85))] }] }),
+  // Scan: north of z 665.6 the east slope is 0.6 m lower, and the middle wing's south slope runs on over the corner.
+  mass({
+    name: "east wing, north end", at: [667.3, 682.4, 655, 666.8], planes: [eastW, [677, 3.68, 662, 22.4, 90]],
+    faces: [{ on: "e", rows: [row(up(-0.55), at("z", 661, 663.8), slim(1.4)), ...three(at("z", 661, 663.8)).slice(1)] }],
+  }),
+  mass({ name: "middle wing, south-east corner", at: [677, 682.4, 657, 663.7], planes: [midS] }),
   mass({
     name: "south-east porch", at: [674.2, 683.5, 683, 692.6], planes: [[676.62, -4.25, 689.11, 22.3, 270], [681.67, -3.88, 688.98, 22.4, 90]],
     faces: [{ on: "s", rows: [row(0, at("x", 678.8), doors()), row(up(-7.6), at("x", 676.1, 681.5), cut(1.2, 1.6, [2, 1]))] }, { on: ["e", "w"], rows: [row(up(-7.6), at("z", 687.2, 690.2), cut(1.2, 1.6, [2, 1]))] }],
   }),
   mass({
-    name: "south wing", at: [628.6, 656.7, 680.3, 696], planes: [southN, southS], edges: { pipes: [[2, 2], [2, 14]] },
+    name: "south wing", at: [628.6, 655.4, 680.3, 696], planes: [southN, southS], edges: { pipes: [[2, 2], [2, 14]] },
     faces: [
       { on: "s", rows: three(at("x", 631.4, 635.6, 639.8, 644, 648.2, 652.4), wide) },
       { on: "n", rows: three(at("x", 650.6, 654.2)) },
-      { on: "e", rows: [...three(at("z", 684, 692)).slice(0, 2), row(up(-6.9), at("z", 684, 692), slim(2.2)), row(up(-7.4), at("z", 688), doors())] },
+      { on: "e", rows: three(at("z", 693.4)) },
       { on: "w", rows: [row([up(-0.4), up(-3.5)], at("z", 681.6), slim(1.7))] },
     ],
   }),
+  // Scan: a lower piece along its east end.
+  mass({ name: "south wing, east end", at: [654, 656.9, 680.3, 690.9], planes: [southN, [656.7, 2.78, 688, 22.4, 180]], faces: [{ on: "e", rows: [...three(at("z", 684)), row(up(-7.4), at("z", 688), doors())] }] }),
   mass({ name: "south wing, west end", at: [626.15, 630, 689.5, 694.4], planes: [southN, southS], faces: [{ on: "w", rows: [row([up(-0.4), up(-3.5)], at("z", 691.9), wide(1.85))] }] }),
 ];
 
@@ -244,8 +262,8 @@ export const kittredgeCentral = hallSite(
     footprints: [-12097289],
     // The ground floor only, so that people can walk under the bridge.
     rings: ([
-      [[621.5, 609.55], [629.3, 609.55], [629.3, 611.35], [682.15, 611.35], [682.15, 618.5], [688.6, 618.5], [688.6, 636.4], [679.3, 636.4], [679.3, 636.05], [676.1, 636.05], [676.1, 633.05], [661.3, 633.05], [661.3, 636.2], [658.4, 636.2], [658.4, 635.6], [641.8, 635.6], [641.8, 632.55], [631.9, 632.55], [631.9, 625.55], [627.4, 625.55], [627.4, 621.4], [621.5, 621.4]],
-      [[630.35, 646.15], [644.6, 646.15], [644.6, 648.5], [678, 648.5], [678, 649.75], [683.95, 649.75], [683.95, 658.6], [682.95, 658.6], [682.95, 683], [683.5, 683], [683.5, 692.6], [674.2, 692.6], [674.2, 683.7], [667.3, 683.7], [667.3, 664], [648.15, 664], [648.15, 680.3], [656.7, 680.3], [656.7, 696], [628.6, 696], [628.6, 694.4], [626.15, 694.4], [626.15, 689.5], [628.6, 689.5], [628.6, 680.3], [632.4, 680.3], [632.4, 658.4], [630.55, 658.4], [630.55, 651.8], [630.35, 651.8]],
+      [[621.5, 609.55], [629.3, 609.55], [629.3, 611.35], [682.15, 611.35], [682.15, 618.5], [687.6, 618.5], [687.6, 625.4], [689, 625.4], [689, 636.4], [679.3, 636.4], [679.3, 636.05], [676.1, 636.05], [676.1, 633.05], [661.3, 633.05], [661.3, 636.2], [658.4, 636.2], [658.4, 635.6], [641.8, 635.6], [641.8, 632.55], [631.9, 632.55], [631.9, 625.55], [627.4, 625.55], [627.4, 621.4], [621.5, 621.4]],
+      [[630.35, 646.65], [638, 646.65], [638, 646.15], [644.6, 646.15], [644.6, 648.5], [678, 648.5], [678, 649.75], [683.95, 649.75], [683.95, 658.6], [682.4, 658.6], [682.4, 665.6], [682.95, 665.6], [682.95, 683], [683.5, 683], [683.5, 692.6], [674.2, 692.6], [674.2, 683.4], [667.3, 683.4], [667.3, 664], [648.15, 664], [648.15, 680.3], [656.9, 680.3], [656.9, 690.9], [655.4, 690.9], [655.4, 696], [628.6, 696], [628.6, 694.4], [626.15, 694.4], [626.15, 689.5], [628.6, 689.5], [628.6, 680.3], [632.4, 680.3], [632.4, 658.4], [630.55, 658.4], [630.55, 651.8], [630.35, 651.8]],
     ] as Pt[][]).map((ring) => ring.map(([x, z]) => ({ x, z }))),
   },
 );

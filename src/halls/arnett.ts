@@ -31,22 +31,22 @@ const masses: Mass[] = [
   // The common room: a wide roof on slim posts, and the glazed room set back under it.
   mass({ name: "common room roof", at: [826.3, 839.5, 577.6, 597.4], foot: -4.9, soffit: pine, walls: pine, planes: [hallW, hallE, hallS], edges: { over: 1.1, thick: 0.22, edge: "limestone" } }),
   {
-    name: "common room", outline: [[826.3, 577.6], [839.4, 577.6], [839.4, 596.3], [829.1, 596.3], [829.1, 590.8], [826.3, 590.8]], roof: flat({ y: -4.7, parapet: 0 }),
+    name: "common room", outline: [[826.3, 577.6], [839.4, 577.6], [839.4, 596.3], [838.5, 596.3], [829.75, 596.3], [829.1, 596.3], [829.1, 590.8], [826.3, 590.8]], roof: flat({ y: -4.7, parapet: 0 }),
     faces: [
       {
-        on: 2,
+        // One black frame between two stone ends.
+        on: 3, walls: "black",
         rows: [
           ...([[831.5, 3.25], [834.72, 2.95]] as const).flatMap(([x, w]) => [
-            row(up(-6.98), spots("x", [x]), storefront({ w, h: 2, cols: 3, rows: 1, stone: 0.07, deep: 0.2, stoneFinish: "black", surround: null, fill: { kind: "sash", finish: "black", frame: 0.04, lights: [1, 1] } })),
-            row(0.05, spots("x", [x]), storefront({ w, h: 3.6, cols: 3, rows: [0.62, 0.38], stone: 0.07, cross: 0.09, deep: 0.2, stoneFinish: "black", surround: null, fill: { kind: "sash", finish: "black", frame: 0.04, lights: [1, 1] } })),
+            row(up(-6.98), spots("x", [x]), storefront({ w, h: 2, cols: 3, rows: 1, stone: 0.07, deep: 0.2, stoneFinish: "black", surround: null, fill: { kind: "sash", finish: "black", glass: "glassOffice", frame: 0.04, lights: [1, 1] } })),
+            row(0.05, spots("x", [x]), storefront({ w, h: 3.6, cols: 3, rows: [0.62, 0.38], stone: 0.07, cross: 0.09, deep: 0.2, stoneFinish: "black", surround: null, fill: { kind: "sash", finish: "black", glass: "glassOffice", frame: 0.04, lights: [1, 1] } })),
           ]),
           row(0, spots("x", [837.35]), glassDoors({ w: 1.95, h: 2.4, deep: 1.5, surround: null, doors: { leaf: 2.15, finish: "black" } })),
-          row(up(-8.4), spots("x", [837.35]), storefront({ w: 1.95, h: 3.42, cols: 2, rows: [0.4, 0.6], stone: 0.07, cross: 0.14, deep: 1.5, stoneFinish: "black", surround: null, fill: { kind: "sash", finish: "black", frame: 0.04, lights: [1, 1] } })),
+          row(up(-8.4), spots("x", [837.35]), storefront({ w: 1.95, h: 3.42, cols: 2, rows: [0.4, 0.6], stone: 0.07, cross: 0.14, deep: 1.5, stoneFinish: "black", surround: null, fill: { kind: "sash", finish: "black", glass: "glassOffice", frame: 0.04, lights: [1, 1] } })),
         ],
-        walls: kittredgeStone,
       },
       { on: 1, rows: [row(up(PASSAGE), spots("z", [585.8]), door)] },
-      { on: 5, rows: [row(up(PASSAGE), spots("z", [585.8]), door)] },
+      { on: 7, rows: [row(up(PASSAGE), spots("z", [585.8]), door)] },
     ],
   },
   slatBridge({ name: "east bridge", at: [838.5, 847.5, 582.6, 590.1], planes: [[843, -4.25, 584.05, 22.7, 0], [843.2, -4.17, 588.2, 23, 180]], along: "x", clear: [839.4, 846.9], under: -7.68, sill: -6.88, head: -5.2, floor }),
