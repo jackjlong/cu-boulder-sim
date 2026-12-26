@@ -15,7 +15,9 @@ import {
 import type { CoreBuilding } from "./worlds/boulder/main-campus/core/footprints.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import { tintedBatch } from "./landmarkMesh.ts";
+import { abs, color, positionLocal, sin } from "three/tsl";
 import { breezeTime } from "./breeze.ts";
+import { withNodes } from "./surfaces.ts";
 import data from "../data/processed/boulder/main-campus/core/sewall.json" with { type: "json" };
 
 // OSM contributors, relation 2735662 (ways 46275959/60), field 203657391,
@@ -453,28 +455,11 @@ export function createSewall(elevationAt: (x: number, z: number) => number, buil
     }
   }
   const water = new MeshStandardMaterial({ color: 0xc0e9ed, roughness: 0.19, metalness: 0.23 });
-  water.onBeforeCompile = (shader) => {
-    shader.uniforms.breezeTime = breezeTime;
-    shader.vertexShader =
-      "varying float jetDistance;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        `
-      #include <begin_vertex>
-      jetDistance = 1.4 - abs((instanceMatrix * vec4(position,1.)).x + 22.58);
-    `,
-      );
-    shader.fragmentShader =
-      "varying float jetDistance; uniform float breezeTime;\n" +
-      shader.fragmentShader.replace(
-        "#include <color_fragment>",
-        `
- #include <color_fragment>
- float phase = jetDistance*35. - breezeTime*14.;
- diffuseColor.rgb *= .82+.46*sin(phase);
- `,
-      );
-  };
+  // Bands of light run along each jet, away from the spout.
+  const along = abs(positionLocal.x.add(22.58)).oneMinus().add(0.4);
+  withNodes(water, {
+    colorNode: color(0xc0e9ed).mul(sin(along.mul(35).sub(breezeTime.mul(14))).mul(0.46).add(0.82)),
+  });
   const streams = tintedBatch(group, new CylinderGeometry(1, 1, 1, 6), water, "sewall-jets", false);
   for (const sign of [-1, 1]) {
     const jet = (t: number) => 1.96 + 0.68 * t - 2.12 * t * t;

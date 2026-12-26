@@ -9,8 +9,10 @@ import {
   Quaternion,
   Vector3,
 } from "three"
+import { distance, float, smoothstep, varying } from "three/tsl"
+import { withNodes } from "../../../../surfaces.ts"
 import { instanceVisibility } from "../../../../visibility.ts"
-import { canopyFocus } from "./createLandscape.ts"
+import { canopyFocus, instanceRoot, screenDoor } from "./createLandscape.ts"
 import type { TreeInstance } from "./types.ts"
 
 const BROAD_FAR = ["#5f7f3e", "#4c713c", "#7b9246", "#6b8a46", "#80903f"]
@@ -125,7 +127,8 @@ export function farCanopy(
   const group = new Group()
   group.name = "far-canopy"
   const maxRange = Math.min(limit, 1100)
-  const edge = (maxRange - 7).toFixed(1)
+  const edge = maxRange - 7
+  const away = distance(instanceRoot, canopyFocus.xz)
   // Neighbors share a Morton-ordered 64 m cell so 16-tree runs stay compact.
   const morton = (x: number, z: number) => {
     let gx = Math.max(0, Math.floor((x + 4096) / 64))
@@ -156,27 +159,13 @@ export function farCanopy(
     )
     if (!members.length) continue
     const crown = pine ? coniferCrownGeometry() : broadleafCrownGeometry()
-    const material = new MeshLambertMaterial()
-    material.onBeforeCompile = (shader) => {
-      shader.uniforms.canopyFocus = canopyFocus
-      shader.vertexShader =
-        "uniform vec3 canopyFocus; varying float arrival;\n" +
-        shader.vertexShader.replace(
-          "#include <begin_vertex>",
-          `#include <begin_vertex>
-          float away = distance(instanceMatrix[3].xz, canopyFocus.xz);
-          arrival = 1. - smoothstep(7., 25., ${leaves.toFixed(1)} - away);
-          arrival *= 1. - smoothstep(${edge} - 60., ${edge}, away);`,
-        )
-      shader.fragmentShader =
-        "varying float arrival;\n" +
-        shader.fragmentShader.replace(
-          "#include <clipping_planes_fragment>",
-          `#include <clipping_planes_fragment>
-          if (arrival < 1. && 1. - arrival > fract(52.982 * fract(dot(gl_FragCoord.xy, vec2(.06711,.00584))))) discard;`,
-        )
-    }
-    material.customProgramCacheKey = () => "far-canopy-" + leaves + "-" + edge
+    // Arrive as the detailed tree leaves, by the opposite half of its pattern.
+    const arrival = varying(
+      float(1).sub(smoothstep(7, 25, float(leaves).sub(away))).mul(float(1).sub(smoothstep(edge - 60, edge, away))),
+    )
+    const material = withNodes(new MeshLambertMaterial(), {
+      maskNode: float(1).sub(arrival).lessThanEqual(screenDoor),
+    })
     const mesh = new InstancedMesh(crown, material, members.length)
     mesh.name = pine ? "far-conifers" : "far-broadleaf"
     mesh.castShadow = false
