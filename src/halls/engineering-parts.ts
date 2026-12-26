@@ -1,0 +1,164 @@
+import {
+  beside, block, box, facing, flat, Frame, louvred, panel, punched, ribbon, row, scanned,
+  type FaceSpec, type Finish, type Mass, type Opening, type Part, type Pt, type Roof, type Row, type Vec,
+} from "../kit/index.ts";
+
+// What the wings of the Engineering Center share, 1965. Board-marked concrete, sandstone panels between the floors, and one
+// kind of window: a narrow light in a deep cast hood. Sizes: photographs west2013 and tower2025, cameras solved to 0.2 m.
+
+export type Way = "n" | "e" | "s" | "w";
+/** A straight stretch of wall. `at` is its x or z, and `from` and `to` run along it, both in scene metres. */
+export type Stretch = readonly [way: Way, at: number, from: number, to: number];
+const bearing = { n: 0, e: 90, s: 180, w: 270 } as const;
+export const spot = (way: Way, at: number, along: number): Pt => (way === "n" || way === "s" ? [along, at] : [at, along]);
+
+/** Tile falls one way, with a dark metal edge and hardly any overhang. */
+export const tiles = (...planes: Parameters<typeof scanned>[0]): Roof =>
+  scanned(planes, { over: 0.2, overRake: 0.12, thick: 0.22, edge: "metal", soffit: "metal", gutter: null, caps: null });
+/** Gravel behind a low curb with a dark cap, or a bare concrete one. */
+export const deck = (y: number, coping: Finish = "metal", parapet = 0.18): Roof => flat({ y, parapet, wall: 0.3, coping, copingHigh: 0.1, copingOut: coping === "metal" ? 0.04 : 0 });
+type Box = readonly [west: number, east: number, north: number, south: number];
+/** A block whose tile roof has a square court cut into it, down to `y`. Windows have to end below `y`, but for those in `upper`, on the south strip. */
+export function withCourt(mass: Omit<Mass, "roof" | "outline">, [w, e, n, s]: Box, plane: Parameters<typeof scanned>[0][number], [cw, ce, cn, cs]: Box, y: number, upper: readonly FaceSpec[] = []): Mass[] {
+  const strip = (name: string, outline: readonly Pt[], faces?: readonly FaceSpec[]): Mass => ({ name: `${mass.name}, ${name}`, outline, foot: y - 0.4, roof: tiles(plane), faces });
+  return [
+    { ...mass, outline: box(w, e, n, s), roof: { ...tiles(plane), flatAt: y, flatCover: "gravel" } as Roof },
+    strip("north of the court", box(w, e, n, cn)), strip("south of the court", box(w, e, cs, s), upper),
+    strip("west of the court", box(w, cw, cn - 0.5, cs + 0.5)), strip("east of the court", box(ce, e, cn - 0.5, cs + 0.5)),
+  ];
+}
+
+const WIDE = 1.0, CHEEK = 0.13, OUT = 0.44;
+/** Distance between the windows of a pair or a row. */
+export const PITCH = 1.52;
+type Hood = { way: Way; at: number; along: number; top: number; glass: number; foot: number };
+
+/** The cast hoods: two cheeks, a sloping top and a panel under the glass. */
+const hoods = (list: readonly Hood[]): Part => ({ sink }) => {
+  for (const { way, at, along, top, glass, foot } of list) {
+    const [x, z] = spot(way, at, along);
+    const f = facing(x, top, z, bearing[way]);
+    const a = WIDE / 2, b = a + CHEEK, sill = OUT - 0.14;
+    const p = (u: number, v: number, w: number): Vec => f.at(u, v, w);
+    const right: Vec = f.right, left: Vec = [-right[0], 0, -right[2]];
+    const finish: Finish = "boards";
+    sink.face(finish, [p(-b, 0.3, 0), p(b, 0.3, 0), p(b, 0.04, OUT), p(-b, 0.04, OUT)], [0, 1, 0]);
+    sink.face(finish, [p(-b, -foot, 0), p(-b, 0.3, 0), p(-b, 0.04, OUT), p(-b, 0.1 - foot, OUT)], left);
+    sink.face(finish, [p(b, -foot, 0), p(b, 0.3, 0), p(b, 0.04, OUT), p(b, 0.1 - foot, OUT)], right);
+    if (sink.far) {
+      // From afar: only the light edges of the cheeks.
+      for (const s of [-1, 1]) sink.face(finish, [p(a * s, 0.1 - foot, OUT), p(b * s, 0.1 - foot, OUT), p(b * s, 0.04, OUT), p(a * s, 0.04, OUT)], f.out);
+      continue;
+    }
+    // The front edge of the top, and its underside.
+    sink.face(finish, [p(-b, -0.06, OUT), p(b, -0.06, OUT), p(b, 0.04, OUT), p(-b, 0.04, OUT)]);
+    sink.face(finish, [p(-a, 0, 0), p(a, 0, 0), p(a, -0.06, OUT), p(-a, -0.06, OUT)], [0, -1, 0]);
+    for (const [s, way2] of [[-1, right], [1, left]] as const) {
+      sink.face(finish, [p(a * s, 0, 0), p(a * s, -0.06, OUT), p(a * s, 0.1 - foot, OUT), p(a * s, -foot, 0)], way2);
+      sink.face(finish, [p(a * s, 0.1 - foot, OUT), p(b * s, 0.1 - foot, OUT), p(b * s, -0.06, OUT), p(a * s, -0.06, OUT)], f.out);
+      sink.face(finish, [p(a * s, -foot, 0), p(b * s, -foot, 0), p(b * s, 0.1 - foot, OUT), p(a * s, 0.1 - foot, OUT)], [0, -1, 0]);
+    }
+    block(sink, finish, f, [-a, a], [0.02 - foot, -glass], [-0.1, sill], { left: false, right: false });
+  }
+};
+
+type Dress = {
+  /** Distance from the head of the glass down to its foot, and down to the foot of the hood. */
+  glass?: number;
+  foot?: number;
+  /** Stone panel above and below the head of the glass, or null for bare concrete. */
+  stone?: readonly [up: number, down: number] | null;
+  /** Concrete left at the ends of the wall. */
+  ends?: number | readonly [number, number];
+};
+
+/** Collects the hoods of one hall, so that they can be drawn as one part. Heights are scene heights. */
+export function dresser(floor: number) {
+  const list: Hood[] = [];
+  const light = (h: number): Opening => punched({ w: WIDE, h, deep: 0.16, surround: null, sill: null, fill: { kind: "sash", frame: 0.05, lights: [1, 1], finish: "metal", glass: "glassOffice" } });
+  return {
+    hoods: ((site) => hoods(list)(site)) as Part,
+    /** Rows of hooded windows, with stone between them. `tops` are the heads of the glass. */
+    dress([way, at, from, to]: Stretch, tops: readonly number[], windows: readonly number[], { glass = 1.95, foot = 2.42, stone = [0.29, 2.13], ends = 0.42 }: Dress = {}): Row[] {
+      const rows: Row[] = [], own = [...windows].sort((p, q) => p - q);
+      const [e0, e1] = typeof ends === "number" ? [ends, ends] : ends;
+      const half = WIDE / 2 + CHEEK;
+      for (const top of tops) {
+        for (const along of own) list.push({ way, at, along, top, glass, foot });
+        if (own.length) rows.push(row(top - glass - floor, beside(...own.map((u) => spot(way, at, u))), light(glass)));
+        if (!stone) continue;
+        let u = from + e0;
+        for (const next of [...own, Infinity]) {
+          const end = Math.min(next - half, to - e1);
+          if (end - u > 0.35) rows.push(row(top - stone[1] - floor, beside(spot(way, at, (u + end) / 2)), slab(end - u, stone[0] + stone[1])));
+          u = next + half;
+        }
+      }
+      return rows;
+    },
+  };
+}
+
+/** A panel of sandstone set a little behind the concrete. */
+export const slab = (w: number, h: number): Opening => panel({ w, h, deep: 0.05, fill: { kind: "blind", finish: "sandstone" } });
+/** One stone panel between two places along a wall. */
+export const stone = (floor: number, [way, at, from, to]: Stretch, low: number, high: number): Row => row(low - floor, beside(spot(way, at, (from + to) / 2)), slab(to - from, high - low));
+/** A square of dark glass, almost flush. */
+export const pane = (floor: number, [way, at, from, to]: Stretch, low: number, high: number, cols = 1): Row =>
+  row(low - floor, beside(spot(way, at, (from + to) / 2)), ribbon({ w: to - from, h: high - low, cols, stone: 0.06, deep: 0.1, sill: null, fill: { kind: "sash", frame: 0.06, glass: "glassOffice" } }));
+export const grille = (floor: number, [way, at, from, to]: Stretch, low: number, high: number, cols = 1): Row =>
+  row(low - floor, beside(spot(way, at, (from + to) / 2)), louvred({ w: to - from, h: high - low, cols, stone: 0.07, stoneFinish: "metal", fill: { kind: "louvre", finish: "metal", pitch: 0.2 } }));
+/** Level joints between the lifts of concrete. */
+export const joints = (floor: number, ...ys: number[]) => ys.map((y) => ({ y: y - floor, high: 0.025, out: 0.015, finish: "metal" as Finish }));
+/** Walls of a storey that stands back under the one above: glass between dark posts. */
+export const recess = (floor: number, stretches: readonly Stretch[], low: number, high: number): FaceSpec[] =>
+  stretches.map(([way, at, from, to]) => ({
+    on: way,
+    rows: [row(low - floor, beside(spot(way, at, (from + to) / 2)), ribbon({ w: to - from - 0.3, h: high - low, cols: Math.max(1, Math.round((to - from) / 1.5)), stone: 0.07, deep: 0.05, sill: null, fill: { kind: "sash", frame: 0.05, glass: "glassOffice" } }))],
+  }));
+/** Square concrete posts. */
+export const posts = (at: readonly Pt[], foot: number, top: number, half = 0.23): Part => ({ sink, wall }) => {
+  for (const [x, z] of at) {
+    block(sink, "boards", facing(x, 0, z, 0), [-half, half], [foot, top], [-half, half], { back: true, bottom: false, top: false });
+    wall([[x - half, z - half], [x + half, z - half], [x + half, z + half], [x - half, z + half]]);
+  }
+};
+/** A white dish on a stand. `tilt` is how far its axis leans from straight up, toward `faces`. */
+export const dish = (o: { at: Pt; y: number; foot: number; radius: number; faces: number; tilt: number }): Part => ({ sink }) => {
+  const f = facing(o.at[0], o.y, o.at[1], o.faces), t = (o.tilt * Math.PI) / 180, n = sink.far ? 10 : 24, rings = sink.far ? 1 : 4;
+  const point = (r: number, a: number, back: number): Vec => {
+    // Across the dish, up its face, and along its axis.
+    const p = r * Math.cos(a), q = r * Math.sin(a), d = 0.16 * ((r * r) / o.radius - o.radius) - back;
+    return f.at(p, q * Math.sin(t) + d * Math.cos(t), d * Math.sin(t) - q * Math.cos(t));
+  };
+  const axis = f.at(0, Math.cos(t), Math.sin(t)).map((v, i) => v - f.origin[i]) as [number, number, number];
+  const away: Vec = [-axis[0], -axis[1], -axis[2]];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 2 * Math.PI, b = ((i + 1) / n) * 2 * Math.PI;
+    for (let k = 0; k < rings; k++) {
+      const r0 = (o.radius * k) / rings, r1 = (o.radius * (k + 1)) / rings;
+      for (const [back, front] of [[0, axis], [0.05, away]] as const) {
+        const ring = [point(r0, a, back), point(r1, a, back), point(r1, b, back), point(r0, b, back)];
+        sink.face("limestone", k ? ring : ring.slice(0, 3), front);
+      }
+    }
+  }
+  const base = facing(o.at[0], 0, o.at[1], o.faces);
+  block(sink, "steel", base, [-0.2, 0.2], [o.foot, o.y - 0.3], [-0.6, -0.2], { back: true, bottom: false });
+  if (sink.far) return;
+  // The horn in front, on three thin arms.
+  const horn: Vec = f.at(0, 0, 0).map((v, i) => v + axis[i] * o.radius * 0.75) as unknown as Vec;
+  for (const a of [Math.PI / 2, (Math.PI * 7) / 6, (Math.PI * 11) / 6]) {
+    const p = point(o.radius * 0.97, a, 0);
+    sink.quiet = true;
+    for (const [dx, dy] of [[0.025, 0], [0, 0.025]]) for (const s of [-1, 1] as const)
+      sink.face("steel", [[p[0] - dx, p[1] - dy, p[2]], [p[0] + dx, p[1] + dy, p[2]], [horn[0] + dx, horn[1] + dy, horn[2]], [horn[0] - dx, horn[1] - dy, horn[2]]], [s * dy * 40, s * dx * 40, 0.01 * s]);
+    sink.quiet = false;
+  }
+  block(sink, "steel", new Frame(horn, f.nx, f.nz), [-0.14, 0.14], [-0.14, 0.14], [-0.2, 0.2], { back: true });
+};
+/** A plain duct or box on a roof, along x and z. */
+export const duct = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: number, finish: Finish = "steel"): Part => ({ sink }) =>
+  block(sink, finish, facing((x0 + x1) / 2, 0, z1, 180), [(x0 - x1) / 2, (x1 - x0) / 2], [y0, y1], [z0 - z1, 0], { back: true, bottom: false });
+/** Several parts as one. */
+export const parts = (...list: readonly Part[]): Part => (site) => list.forEach((part) => part(site));
