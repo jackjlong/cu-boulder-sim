@@ -31,8 +31,8 @@ export const koelbelMix: StoneMix = {
 
 /** The usual campus mix, as on the 1970 wing: more buff and gold, sandy joints near the face. */
 export const campusMix: StoneMix = {
-  rose: [0.47, 0.235, 0.160],
-  gold: [0.63, 0.425, 0.225],
+  rose: [0.50, 0.235, 0.146],
+  gold: [0.665, 0.425, 0.205],
   grey: [0.55, 0.45, 0.38],
   joint: [0.40, 0.32, 0.25],
   warmth: 0.2,

@@ -273,15 +273,15 @@ function growPine(random: Random) {
             for (let q = 0; q < 3; q++) {
               const at = nodes[twig[q]].p;
               const ahead = tip(q, twig).normalize();
-              tuft(at, ahead.clone(), 0.47 + random() * 0.15, open * (0.8 + q * 0.1));
+              tuft(at, ahead.clone(), 0.32 + random() * 0.09, open * (0.8 + q * 0.1));
               // Short spurs carry brushes to the sides and above.
-              for (let s = 0; s < 2; s++) {
-                const off = spread(random, 0.2).setY((random() - 0.25) * 0.3);
-                tuft(at.clone().add(off), ahead.clone().addScaledVector(off.normalize(), 0.9), 0.43 + random() * 0.15, open * (0.72 + q * 0.12));
+              for (let s = 0; s < 4; s++) {
+                const off = spread(random, 0.24).setY((random() - 0.25) * 0.3);
+                tuft(at.clone().add(off), ahead.clone().addScaledVector(off.normalize(), 0.9), 0.29 + random() * 0.09, open * (0.72 + q * 0.12));
               }
             }
           }
-        if (i > 3) for (let s = 0; s < 3; s++) tuft(nodes[main[i]].p.clone().add(spread(random, 0.12 * s)), tip(i, main), 0.5 + random() * 0.15, open);
+        if (i > 3) for (let s = 0; s < 5; s++) tuft(nodes[main[i]].p.clone().add(spread(random, 0.09 * s)), tip(i, main), 0.34 + random() * 0.09, open);
       }
     }
   }
@@ -500,13 +500,13 @@ export function growTree(species: Species, seed: number): TreeModel {
   const trunk = nodes[0].r;
   const mass = species === "lilac" ? 0.6 : conifer ? 0.95 : 1.15;
   const count = species === "lilac" ? 110 : species === "spruce" ? 380 : conifer ? 420 : 560;
-  const keep = species === "pine" ? 0.17 : species === "spruce" ? 0.45 : 0.4;
+  const keep = species === "pine" ? 0.11 : species === "spruce" ? 0.45 : 0.4;
   return {
     height,
     radius,
     levels: [
       { wood: woodOf(nodes, conifer ? 0.006 : 0.0085, true, trunk), leaves: leavesOf(cards, random, false, height) },
-      { wood: woodOf(nodes, 0.022, false, trunk), leaves: leavesOf(thinned(cards, keep, species === "pine" ? 2.1 : 1.45, species === "pine" ? 9 : undefined), random, false, height) },
+      { wood: woodOf(nodes, 0.022, false, trunk), leaves: leavesOf(thinned(cards, keep, species === "pine" ? 3 : 1.45, species === "pine" ? 9 : undefined), random, false, height) },
       { wood: woodOf(nodes, 0.06, false, trunk), leaves: leavesOf(massed(cards, count, mass, conifer ? 15 : 14, random), random, false, height) },
     ],
   };

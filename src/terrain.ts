@@ -21,7 +21,7 @@ import {
 import { palette } from "./palette.ts";
 import { SurfaceMaterial, concrete, createGrass, type Nodes } from "./surfaces/index.ts";
 import { asphaltNodes, lawnNodes, mulchNodes, walkNodes } from "./surfaces/ground.ts";
-import { kerbs, leedsPatch, paintLeeds } from "./leedsGround.ts";
+import { kerbs, leedsPatch, onTriangles, paintLeeds } from "./leedsGround.ts";
 import { vertexNormals } from "./normals.ts";
 import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Mesh, PlaneGeometry, type Texture } from "three";
 import type { GeoCollection, GreenProps, LineProps, PlazaProps } from "./worlds/boulder/main-campus/grounds/types.ts";
@@ -692,12 +692,12 @@ export function campusSurface(elevationAt: Elevation, mask: Texture, outer: Text
 
 /** Measured ground around Leeds on a 1 m grid, with its kerbs. */
 export function leedsSurface(elevationAt: Elevation, mask: Texture) {
-  const { x0, z0, x1, z1, columns, rows: deep } = leedsPatch;
-  const grid = new PlaneGeometry(x1 - x0, z1 - z0, columns - 1, deep - 1);
+  const { x0, z0, x1, z1, xs, zs } = leedsPatch;
+  const grid = new PlaneGeometry(x1 - x0, z1 - z0, xs.length - 1, zs.length - 1);
   const points = grid.getAttribute("position") as BufferAttribute;
   for (let i = 0; i < points.count; i++) {
-    const x = x0 + (i % columns),
-      z = z0 + Math.floor(i / columns);
+    const x = xs[i % xs.length],
+      z = zs[Math.floor(i / xs.length)];
     points.setXYZ(i, x, elevationAt(x, z), z);
   }
   vertexNormals(grid);
@@ -749,6 +749,8 @@ export function leedsSurface(elevationAt: Elevation, mask: Texture) {
 /** Blades of mown grass near the eye, standing on the drawn ground. */
 export function lawnBlades(surface: Mesh<PlaneGeometry>, leeds: Mesh<PlaneGeometry>, turf: (x: number, z: number) => number) {
   const patch = leeds.geometry.getAttribute("position");
+  const { x0, z0, x1, z1, xs } = leedsPatch;
+  const drawn = onTriangles((i, j) => patch.getY(j * xs.length + i));
   const points = surface.geometry.getAttribute("position");
   const { widthSegments } = surface.geometry.parameters;
   const heights = new Float32Array(points.count);
@@ -758,16 +760,7 @@ export function lawnBlades(surface: Mesh<PlaneGeometry>, leeds: Mesh<PlaneGeomet
     (q - origin) / 9 + (Math.min(span, Math.max(0, q - start)) * 2) / 9;
   /** Height of the terrain triangle at a point inside the survey. */
   const height = (x: number, z: number) => {
-    const { x0, z0, x1, z1, columns } = leedsPatch;
-    if (x > x0 && z > z0 && x < x1 && z < z1) {
-      const i = Math.floor(x - x0),
-        k = Math.floor(z - z0) * columns + i;
-      const a = x - x0 - i,
-        b = (z - z0) % 1;
-      return a + b < 1
-        ? patch.getY(k) * (1 - a - b) + patch.getY(k + 1) * a + patch.getY(k + columns) * b
-        : patch.getY(k + columns + 1) * (a + b - 1) + patch.getY(k + columns) * (1 - a) + patch.getY(k + 1) * (1 - b);
-    }
+    if (x > x0 && z > z0 && x < x1 && z < z1) return drawn(x, z);
     const u = Math.min(cols - 1.001, Math.max(0, cell(x, left, extent.left))),
       v = Math.min(rows - 1.001, Math.max(0, cell(z, top, extent.top)));
     const i = Math.floor(u),

@@ -25,7 +25,7 @@ The source generator includes 458 mapped OpenStreetMap trees plus deterministic 
 
 ## Rendering
 
-`asPlanting()` in `species.ts` gives each planted tree a species, and `createForest()` in `src/surfaces/` draws them all. Trees within 22 m use the full model, those to 56 m a lighter one, and the rest flat pictures of the same models. Neighboring levels share a tree for a few metres while it changes. Trees out to 260 m throw shadows, from lighter models still. `clearView.ts` opens the branches between the student and the camera.
+`asPlanting()` in `species.ts` gives each planted tree a species, and `createForest()` in `src/surfaces/` draws them all. Trees within 22 m use the full model, those to 44 m a lighter one, and the rest flat pictures of the same models. Neighboring levels share a tree for a few metres while it changes. Trees out to 260 m throw shadows, from lighter models still. `clearView.ts` opens the branches between the student and the camera.
 
 Around Leeds the trees stand where the 2020 laser scan found them, at the scanned height and crown width. Their species are guesses from photographs.
 
@@ -33,6 +33,6 @@ The continuous terrain in `src/terrain.ts` draws both lawn and paths. The starti
 
 Blades of grass stand within about 20 m of the eye, over a lawn material that keeps the same color from afar. `src/terrain.ts` masks both by one map of the paving.
 
-Around Leeds, `src/leedsGround.ts` replaces the ground with the scanned surface on a 1 m grid, blended into the older ground over 16 m. It also holds the traced kerbs, walks, beds and parking lines.
+Around Leeds, `src/leedsGround.ts` replaces the ground with the scanned surface on a 1 m grid, blended into the older ground over 16 m. `src/leeds/grounds.ts` levels it under the courts, stairs and paving of the new buildings. `leedsGround.ts` also holds the traced kerbs, walks, beds and parking lines.
 
 Data and OpenStreetMap attribution live in `data/processed/boulder/main-campus/landscape/`.

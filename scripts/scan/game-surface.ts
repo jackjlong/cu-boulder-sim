@@ -12,7 +12,7 @@ import { createFiske } from "../../src/fiske.ts";
 import { createFolsom, gradeFolsom } from "../../src/folsom.ts";
 import { createHistoric } from "../../src/historic.ts";
 import { createKittredge } from "../../src/kittredge.ts";
-import { createKoelbel } from "../../src/koelbel.ts";
+import { createLeeds, createLeedsGrounds } from "../../src/leeds/index.ts";
 import { gradeLeeds } from "../../src/leedsGround.ts";
 import { createNorth } from "../../src/north.ts";
 import { oldMainDetails } from "../../src/oldMain.ts";
@@ -110,7 +110,8 @@ withBlankCanvas(() => {
     south: () => createSouth(at, buildings),
     sewall: () => createSewall(at, buildings),
     folsom: () => createFolsom(at, buildings),
-    koelbel: () => createKoelbel(at, buildings),
+    leeds: () => createLeeds(),
+    leedsGrounds: () => createLeedsGrounds(at).group,
     engineering: () => createEngineering(at, buildings),
     dalWard: () => createDalWard(buildings),
     eventsCenter: () => createEventsCenter(at, buildings),
