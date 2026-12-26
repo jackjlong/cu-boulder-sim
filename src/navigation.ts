@@ -134,21 +134,13 @@ export function setupNavigation(
   };
   el("walk").onclick = () => {
     play(true);
-    hint(
-      matchMedia("(pointer:coarse)").matches
-        ? "Move on the left · Look on the right"
-        : "WASD to move · Shift to run · Drag to look",
-    );
+    hint("WASD to move · Shift to run · Drag to look");
   };
   el("resume").onclick = resume;
   el("photo").onclick = () => {
     capture = true;
   };
   el("home").onclick = menu;
-  el("jump").onpointerdown = (e) => {
-    e.preventDefault();
-    walker.jump();
-  };
   canvas.addEventListener("pointerdown", () => {
     if (!playing) play(true);
   });

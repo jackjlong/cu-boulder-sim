@@ -151,10 +151,9 @@ async function shadows(page, url, ready, save) {
 module.exports = async function benchmark(browser, url, output, ready, navigate) {
   const route = { startX: -100.75, z: -1.12, warmup: 10, metres: 32 };
   const results = { webkit: browser.version(), route, profiles: {} };
-  for (const [name, width, height, dpr] of [["phone", 390, 844, 2], ["desktop", 1440, 900, 1]]) {
-    const phone = name === "phone";
+  for (const [name, width, height, dpr] of [["desktop", 1440, 900, 1]]) {
     const page = await browser.newPage({
-      viewport: { width, height }, hasTouch: phone, isMobile: phone, deviceScaleFactor: dpr,
+      viewport: { width, height }, deviceScaleFactor: dpr,
     });
     const requests = [];
     await page.route(/^https?:/, (route) => {
@@ -173,17 +172,13 @@ module.exports = async function benchmark(browser, url, output, ready, navigate)
         const canvas = document.querySelector("#view");
         return {
           viewport: [innerWidth, innerHeight], dpr: devicePixelRatio,
-          canvas: [canvas.width, canvas.height], maxTouchPoints: navigator.maxTouchPoints,
-          coarsePointer: matchMedia("(pointer: coarse)").matches,
+          canvas: [canvas.width, canvas.height],
         };
       });
       assert.deepEqual(profile.viewport, [width, height]);
       assert.equal(profile.dpr, dpr);
-      assert.equal(profile.coarsePointer, phone);
       results.profiles[name] = profile;
-      if (phone) await page.tap("#walk");
-      else await page.click("#walk");
-      assert.equal(await page.isVisible("#jump"), phone);
+      await page.click("#walk");
       // The first navigation tick paints the radar and labels together.
       await page.waitForFunction(() => document.querySelector("#nearby").textContent === "Norlin Quad");
       await save("controls");

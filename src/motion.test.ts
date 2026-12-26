@@ -19,7 +19,6 @@ import {
   RUN,
   landingPoint,
   jumpFollow,
-  thumbstick,
   WALK_LIMITS,
   MAX_ZOOM,
   travelTarget,
@@ -149,7 +148,7 @@ test("camera rises clear of the player when a wall blocks retraction", () => {
   }
 });
 
-test("speed is normalized for diagonal keys and scales with analog stick pressure", () => {
+test("speed is normalized for diagonal keys and scales with partial input", () => {
   for (const speed of [WALK, RUN]) {
     for (const [forward, right, fraction] of [
       [1, 0, 1],
@@ -175,30 +174,6 @@ test("a jump cannot restart in midair, lands on time and can be reset", () => {
   assert(arc.airborne);
   arc.reset();
   assert(!arc.airborne && arc.height === 0);
-});
-
-test("portrait framing clears the stacked title while keeping jumps and the roof in view", () => {
-  const { up, back, pitch } = followCamera(CHASE, 0.06, CHASE, 67);
-  const row = (height: number, depth = back) =>
-    0.5 + Math.tan(Math.atan2(up - height, depth) + pitch) / (2 * Math.tan((33.5 * Math.PI) / 180));
-  assert(Math.abs(row(0) - 0.71) < 0.001);
-  assert(row(1.82 + 0.803) > 0.33);
-  assert(row(23, back + 70) > 0.12);
-});
-
-test("thumb control reaches walking speed at the rim then accelerates to sprint", () => {
-  let previous = 0;
-  for (let d = 0; d < 120; d++) {
-    const stick = thumbstick(0.6 * d, -0.8 * d);
-    const v = travelTarget(0, -stick.y, stick.x, stick.pace);
-    const speed = Math.hypot(v.x, v.z);
-    assert(speed >= previous - 1e-8 && speed <= RUN + 1e-8);
-    if (d <= 5) assert.equal(speed, 0);
-    if (d === 48) assert(Math.abs(speed - WALK) < 1e-8);
-    if (d > 48 && d < 84) assert(speed > WALK && speed < RUN);
-    if (d >= 84) assert(Math.abs(speed - RUN) < 1e-8);
-    previous = speed;
-  }
 });
 
 test("release from a corner works immediately in the opposite direction", () => {

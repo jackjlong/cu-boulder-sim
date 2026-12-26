@@ -6,7 +6,7 @@ type Outline = Building & { left: number; right: number; top: number; bottom: nu
 // stepping back and forth at the edge does not switch it on and off.
 export const NEAR = 45;
 export const FAR = 60;
-// Half the view of an upright phone, so a named wall is always on screen.
+// Narrow enough that a named wall is on screen even in a tall, thin window.
 const SPREAD = 0.27;
 const RAYS = 11;
 

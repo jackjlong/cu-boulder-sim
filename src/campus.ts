@@ -98,12 +98,9 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager):
   scene.environment = outdoorEnvironment(renderer);
   scene.environmentIntensity = 0.46;
 
-  const mobile = Math.min(window.innerWidth, window.innerHeight) < 760;
-  // Ground and buildings run out into the haze. Phones stop sooner.
-  const massing = massingReach(mobile);
   const sun = new DirectionalLight(0xffdfb5, 3.5);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(mobile ? 1536 : 3072, mobile ? 1536 : 3072);
+  sun.shadow.mapSize.set(3072, 3072);
   sun.shadow.camera.near = 10;
   sun.shadow.camera.far = 340;
   sun.shadow.camera.left = -94;
@@ -125,13 +122,13 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager):
   const props = outdoors.flatMap((built) => built.props ?? []);
   const collision = collisionRings(outdoors);
   const fields = campusSites.flatMap((site) => (site.field ? [site.field] : []));
-  const ground = groundsMap(roads, JSON.parse(plazasRaw) as GeoCollection<PlazaProps>, greens, mobile, fields);
+  const ground = groundsMap(roads, JSON.parse(plazasRaw) as GeoCollection<PlazaProps>, greens, fields);
   const { trees, detailed } = plantCampus(campusSites, collision.planting, ground);
   // The same continuous surface carries both lawns and paths here.
   const landscape = createMainCampusLandscape({ trees });
   scene.add(landscape);
   const field = campusSurface(elevationAt, ground.finish(trees, collision.shade), loader, ground.outer);
-  const grass = lawnBlades(field, mobile, ground.outer);
+  const grass = lawnBlades(field, ground.outer);
   scene.add(field, grass.mesh);
 
   const buildings = createCoreBuildings(elevationAt);
@@ -188,7 +185,8 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager):
   // True while the camera, trees and light stay where the last pass saw them.
   let settled = false;
   function cull(camera: Camera, clear = false) {
-    const limit = clear ? Infinity : massing;
+    // Ground and buildings run out into the haze.
+    const limit = clear ? Infinity : massingReach;
     if (limit !== view.reach) settled = false;
     view.reach = limit;
     // Turning or resizing while standing still can reveal new shadows
@@ -217,7 +215,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager):
     range.set(tree, west || specimen ? 340 : TREE_RADIUS_M);
   }
   // Simple crowns take over where the detailed trees fade out.
-  const horizonTrees = farCanopy(trees, elevationAt, (tree) => range.get(tree)!, massing);
+  const horizonTrees = farCanopy(trees, elevationAt, (tree) => range.get(tree)!, massingReach);
   scene.add(horizonTrees.group);
   instanceBatches.push(...horizonTrees.filters);
   // Trees never move, so keep the place and tint of each one near the walker.

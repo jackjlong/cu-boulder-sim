@@ -6,8 +6,6 @@ import {
   createJump,
   landingPoint,
   jumpFollow,
-  thumbstick,
-  STICK_RADIUS,
   travelTarget,
   CHASE,
   CLOSE,
@@ -28,7 +26,6 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   const down = (key: string) => Number(keys.has(key));
   const position = new Vector3();
   const velocity = { x: 0, z: 0 };
-  let stick = thumbstick(0, 0);
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let yaw = 0;
   let pitch = 0;
@@ -40,32 +37,11 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   let distance = CHASE;
   let clearance = MAX_ZOOM;
   let fresh = true;
-  let pinch: Drag | undefined;
-  let drive: Drag | undefined;
   let drag: Drag | undefined;
-
-  // The stick appears at the first left-thumb contact and follows that pointer
-  // even when the second thumb crosses the center of the screen.
-  const base = document.createElement("div");
-  const knob = document.createElement("div");
-  base.setAttribute("aria-hidden", "true");
-  base.style.cssText = `position:fixed;pointer-events:none;border-radius:50%;width:${STICK_RADIUS * 2}px;height:${STICK_RADIUS * 2}px;transform:translate(-50%,-50%);background:#14171944;border:1px solid #ffffff88`;
-  knob.style.cssText =
-    "position:absolute;left:50%;top:50%;margin:-16px;width:32px;height:32px;border-radius:50%;background:#ffffffcc";
-  base.hidden = true;
-  base.append(knob);
-  document.body.append(base);
-
-  function releaseStick() {
-    drive = undefined;
-    stick = thumbstick(0, 0);
-    base.hidden = true;
-  }
 
   function stop() {
     keys.clear();
-    releaseStick();
-    drag = pinch = undefined;
+    drag = undefined;
     speed = velocity.x = velocity.z = 0;
   }
 
@@ -150,63 +126,30 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
 
   canvas.addEventListener("pointerdown", (event) => {
     if (document.pointerLockElement === canvas || event.button !== 0) return;
-    const point = { id: event.pointerId, x: event.clientX, y: event.clientY };
-    if (event.pointerType === "touch" && point.x < window.innerWidth / 2) {
-      if (drive) return;
-      drive = point;
-      base.style.left = point.x + "px";
-      base.style.top = point.y + "px";
-      knob.style.transform = "";
-      knob.style.background = "#ffffffcc";
-      base.style.borderColor = "#ffffff88";
-      base.hidden = false;
-    } else {
-      if (!drag) drag = point;
-      else if (event.pointerType === "touch" && !pinch) pinch = point;
-      else return;
-    }
+    if (drag) return;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY };
     canvas.setPointerCapture(event.pointerId);
   });
   canvas.addEventListener("pointermove", (event) => {
-    if (event.pointerType === "mouse" && !(event.buttons & 1)) {
+    if (drag?.id !== event.pointerId) return;
+    if (!(event.buttons & 1)) {
       release(event);
       return;
     }
-    if (drive?.id === event.pointerId) {
-      stick = thumbstick(event.clientX - drive.x, event.clientY - drive.y);
-      const running = stick.pace > WALK;
-      base.style.borderColor = running ? "#ffd36b" : "#ffffff88";
-      knob.style.background = running ? "#ffd36b" : "#ffffffcc";
-      knob.style.transform = `translate(${stick.x * STICK_RADIUS}px,${stick.y * STICK_RADIUS}px)`;
-    } else if (pinch && drag && (pinch.id === event.pointerId || drag.id === event.pointerId)) {
-      // A second finger on the orbit side zooms independently of the left stick.
-      const before = Math.hypot(pinch.x - drag.x, pinch.y - drag.y);
-      const current = pinch.id === event.pointerId ? pinch : drag;
-      current.x = event.clientX;
-      current.y = event.clientY;
-      const after = Math.hypot(pinch.x - drag.x, pinch.y - drag.y);
-      zoom = MathUtils.clamp(zoom + (before - after) * 0.025, MIN_ZOOM, MAX_ZOOM);
-    } else if (drag?.id === event.pointerId) {
-      const sensitivity = event.pointerType === "touch" ? 0.005 : 0.0035;
-      look((event.clientX - drag.x) * sensitivity, (event.clientY - drag.y) * sensitivity);
-      drag.x = event.clientX;
-      drag.y = event.clientY;
-    }
+    look((event.clientX - drag.x) * 0.0035, (event.clientY - drag.y) * 0.0035);
+    drag.x = event.clientX;
+    drag.y = event.clientY;
   });
   function release(event: PointerEvent) {
-    if (drive?.id === event.pointerId) releaseStick();
-    if (drag?.id === event.pointerId) {
-      drag = pinch;
-      pinch = undefined;
-    } else if (pinch?.id === event.pointerId) pinch = undefined;
+    if (drag?.id === event.pointerId) drag = undefined;
   }
   canvas.addEventListener("lostpointercapture", release);
 
   function update(dt: number) {
     look((down("KeyL") - down("KeyJ")) * dt * 1.8, (down("KeyK") - down("KeyI")) * dt * 1.35);
-    const forward = down("KeyW") + down("ArrowUp") - down("KeyS") - down("ArrowDown") - stick.y;
-    const right = down("KeyD") + down("ArrowRight") - down("KeyA") - down("ArrowLeft") + stick.x;
-    const pace = down("ShiftLeft") || down("ShiftRight") ? RUN : stick.pace;
+    const forward = down("KeyW") + down("ArrowUp") - down("KeyS") - down("ArrowDown");
+    const right = down("KeyD") + down("ArrowRight") - down("KeyA") - down("ArrowLeft");
+    const pace = down("ShiftLeft") || down("ShiftRight") ? RUN : WALK;
     speed = advance(position, velocity, travelTarget(yaw, forward, right, pace), dt, world);
     jump.update(dt);
     const surface = world.elevationAt(position.x, position.z);
@@ -247,7 +190,6 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     get speed() {
       return speed;
     },
-    jump: jump.begin,
     get airborne() {
       return jump.airborne;
     },

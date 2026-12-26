@@ -13,6 +13,9 @@ import { createStudent } from "./student.ts";
 import { startupScreen } from "./startup.ts";
 import { setupNavigation } from "./navigation.ts";
 
+/** Height of the walking view, in degrees. */
+const FOV = 52;
+
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
 const startup = startupScreen(canvas);
 const query = new URLSearchParams(location.search);
@@ -50,7 +53,7 @@ async function start() {
     manager.setURLModifier((url) => assets[url] ?? url);
   }
   const world = createCampus(renderer, manager);
-  const camera = new PerspectiveCamera(52, 1, 0.1, 14500);
+  const camera = new PerspectiveCamera(FOV, 1, 0.1, 14500);
   const walker = createWalker(canvas, world);
   const navigation = setupNavigation(canvas, walker, shot, world);
   const student = createStudent(world.elevationAt);
@@ -61,9 +64,8 @@ async function start() {
   function resize() {
     if (startup.failed) return;
     camera.aspect = innerWidth / innerHeight;
-    camera.fov = camera.aspect < 0.85 ? 67 : 52;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 720 ? 1.65 : 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     renderer.setSize(innerWidth, innerHeight);
   }
   window.addEventListener("resize", resize);
@@ -121,7 +123,7 @@ async function start() {
     // A subtle widening at a sprint eases back out as the runner coasts.
     const desired = reduced.matches ? 0 : Math.max(0, Math.min(1, (walker.speed - 2) / 3.4)) * 2.6;
     strideZoom += (desired - strideZoom) * (1 - Math.exp(-4 * dt));
-    const fov = pinned?.fov ?? (camera.aspect < 0.85 ? 67 : 52) + strideZoom;
+    const fov = pinned?.fov ?? FOV + strideZoom;
     const shift = pinned?.shift ?? 0;
     if (Math.abs(camera.fov - fov) > 0.01 || shift !== shifted) {
       camera.fov = fov;

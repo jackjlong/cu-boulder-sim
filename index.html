@@ -2,8 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>CU Boulder Sim</title>
+    <!-- The game needs a keyboard and a mouse or trackpad. A device with only a touchscreen gets this note
+         instead. Browsers fetch tags they see ahead of the parser, but not tags inside a template, so the
+         page starts with an open one after this script. On a computer the script comments that template out.
+         On a touchscreen it stays, and nothing after it loads. -->
+    <script>
+      const touchOnly = matchMedia("(any-pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+      document.write(!touchOnly ? "<" + "!--" : `
+        <body style="margin: 0; background: #192c32; color: white; font: 18px/1.5 system-ui; text-align: center">
+          <main id="computerOnly" style="max-width: 32em; margin: auto; padding: 22vh 24px 24px">
+            <p style="margin: 0; color: #ffd36b; font-weight: 700">CU Boulder Sim</p>
+            <h1 style="margin: 12px 0; font: 40px/1.1 Georgia, serif">Come back on a computer</h1>
+            <p>You walk around this campus with a keyboard and a mouse or trackpad, so it does not run on phones
+            or tablets. Open this page on a laptop or desktop to explore.</p>
+          </main>`);
+    </script>
+    <template> -->
     <link rel="icon" href="./mark.svg" />
     <!-- Keep the recovery action usable even if the stylesheet is unavailable. -->
     <style>
@@ -66,11 +82,9 @@
             Explore campus <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
           </button>
         </div>
-        <div class="tip desktop">WASD to move · Drag to look · Space to jump</div>
-        <div class="tip touch">Move on the left · Look on the right</div>
+        <div class="tip">WASD to move · Drag to look · Space to jump</div>
       </section>
       <button id="radarButton" aria-label="Local map"><canvas id="radar" width="240" height="240"></canvas></button>
-      <button id="jump" class="touch" aria-label="Jump">Jump ↑</button>
       <button id="home" aria-label="Menu">Menu</button>
       <div id="bearing"><span id="direction"></span><span id="nearby"></span></div>
       <div id="dragHint" role="status" hidden>Drag to look around · WASD to move</div>
@@ -123,12 +137,10 @@
           <dd>Hold Shift</dd>
           <dt>Look</dt>
           <dd>Mouse drag or I J K L</dd>
-          <dt>Touch</dt>
-          <dd>Push farther to run, look on right</dd>
           <dt>Jump</dt>
           <dd>Space</dd>
           <dt>Camera distance</dt>
-          <dd>V, wheel or pinch</dd>
+          <dd>V or wheel</dd>
           <dt>Campus map</dt>
           <dd>M</dd>
           <dt>Reset to quad</dt>

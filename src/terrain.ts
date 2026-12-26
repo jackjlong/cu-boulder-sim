@@ -443,10 +443,9 @@ export function groundsMap(
   roads: GeoCollection<LineProps>,
   plazas: GeoCollection<PlazaProps>,
   greens: GeoCollection<GreenProps>,
-  mobile: boolean,
   fields: number[][][],
 ) {
-  const size = mobile ? 2048 : 4096;
+  const size = 4096;
   const scale = size / span;
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = size;
@@ -708,7 +707,6 @@ export function campusSurface(elevationAt: Elevation, mask: Texture, loader: Tex
  * Sample the terrain triangles directly for the foot of each tuft. */
 export function lawnBlades(
   surface: Mesh<PlaneGeometry, MeshStandardMaterial>,
-  mobile: boolean,
   outer: Texture | null = surface.material.map,
 ) {
   const points = surface.geometry.getAttribute("position");
@@ -729,7 +727,7 @@ export function lawnBlades(
   let seed = 734;
   const random = () => (seed = Math.imul(48271, seed) >>> 0) / 4294967296;
   const reach = 7;
-  const count = mobile ? 9000 : 20000;
+  const count = 20000;
   for (let i = 0; i < count; i++) {
     const x = random() * 2 * reach,
       z = random() * 2 * reach;

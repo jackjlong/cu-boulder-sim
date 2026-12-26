@@ -61,4 +61,4 @@ export const air = {
 } as const;
 
 /** How far each kind of thing is drawn, in metres. Mountains have no limit. */
-export const massingReach = (mobile: boolean) => (mobile ? 1700 : 3000);
+export const massingReach = 3000;

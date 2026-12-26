@@ -118,10 +118,9 @@ async function verify(browser, url, output) {
     ["fiske-stop", "Fiske Planetarium", 588, 567],
   ];
   // Pick a stop on the open map and check that it leads where it says.
-  async function goToStop(page, i, touch = false) {
+  async function goToStop(page, i) {
     const [, title, x, z] = stops[i];
-    const button = page.locator("#stops button").nth(i);
-    await (touch ? button.tap() : button.click());
+    await page.locator("#stops button").nth(i).click();
     await drawn(page);
     assert.equal(await page.locator("#place").textContent(), title);
     const pose = await state(page);
@@ -144,64 +143,54 @@ async function verify(browser, url, output) {
     return;
   }
   if (process.env.DISTRICTS) {
-    const both = async (portrait) => {
-      const page = await browser.newPage({
-        viewport: portrait ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-        deviceScaleFactor: portrait ? 2 : 1,
-        hasTouch: portrait,
-        reducedMotion: "reduce",
-      });
-      const prefix = portrait ? "phone-" : "";
-      await ready(page, pathToFileURL(path.resolve(snapshot)).href);
-      await page.click("#walk");
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    await ready(page, pathToFileURL(path.resolve(snapshot)).href);
+    await page.click("#walk");
+    await page.click("#map");
+    await save(page, "local");
+    await page.click("#mapScale");
+    await save(page, "all");
+    await page.click(".close");
+    // Hide the minimap from the Controls panel here, and bring it back with H below.
+    await page.click("#help");
+    await page.click("#landmarks");
+    assert(await page.isHidden("#bearing") && await page.isHidden("#radarButton"));
+    assert.equal(await page.locator("#stops button").count(), stops.length);
+    for (const [i, [id]] of stops.entries()) {
       await page.click("#map");
-      await save(page, prefix + "local");
-      await page.click("#mapScale");
-      await save(page, prefix + "all");
-      await page.click(".close");
-      if (portrait) {
-        await page.tap("#help");
-        await page.tap("#landmarks");
-      } else await page.keyboard.press("h");
-      assert(await page.isHidden("#bearing") && await page.isHidden("#radarButton"));
-      assert.equal(await page.locator("#stops button").count(), stops.length);
-      for (const [i, [id]] of stops.entries()) {
-        await page.click("#map");
-        const pose = await goToStop(page, i);
-        await page.click("#walk");
-        console.log(prefix + id, pose.x, pose.z, pose.y, pose.triangles);
-        await save(page, prefix + id);
-      }
-      for (const [name, x, z, yaw, pitch] of [
-        ["engineering-passage", 796, 156, 1.57, 0.17],
-        ["bridge-19", 97, -294, 0, 0.12],
-        ["bridge-east", 1714, -305, 0.32, 0.1],
-        ["north-main", -213, -100, Math.PI, 0.23],
-        ["oblique", -178, -23, 0.78, 0.2],
-        ["fiske", 580, 567, -1.57, 0.13],
-        ["stearns", 1600, 1107, 0, 0.32],
-      ]) {
-        await visit(page, x, z, yaw, pitch);
-        await save(page, prefix + name);
-      }
-      await page.keyboard.press("h");
-      assert(await page.isVisible("#bearing") && await page.isVisible("#radarButton"));
-      await page.close();
-    };
-    await together([() => both(false), () => both(true)]);
+      const pose = await goToStop(page, i);
+      await page.click("#walk");
+      console.log(id, pose.x, pose.z, pose.y, pose.triangles);
+      await save(page, id);
+    }
+    for (const [name, x, z, yaw, pitch] of [
+      ["engineering-passage", 796, 156, 1.57, 0.17],
+      ["bridge-19", 97, -294, 0, 0.12],
+      ["bridge-east", 1714, -305, 0.32, 0.1],
+      ["north-main", -213, -100, Math.PI, 0.23],
+      ["oblique", -178, -23, 0.78, 0.2],
+      ["fiske", 580, 567, -1.57, 0.13],
+      ["stearns", 1600, 1107, 0, 0.32],
+    ]) {
+      await visit(page, x, z, yaw, pitch);
+      await save(page, name);
+    }
+    await page.keyboard.press("h");
+    assert(await page.isVisible("#bearing") && await page.isVisible("#radarButton"));
+    await page.close();
     assert.deepEqual(errors, []);
     return;
   }
   const meters = async (page) => parseInt(await page.textContent("#destinationMeters"), 10);
-  async function pin(page, query, touch = false) {
+  async function pin(page, query, mouse = false) {
     const before = await state(page);
-    if (touch) await page.tap("#map");
+    if (mouse) await page.click("#map");
     else await page.keyboard.press("m");
     await page.fill("#lookup", query);
-    if (touch) {
-      await page.locator("#matches button").first().tap();
-      await save(page, query === "CASE" ? "phone-case" : "phone-lookup");
-      await page.tap("#pinDestination");
+    if (mouse) {
+      await page.locator("#matches button").first().click();
+      await save(page, query === "CASE" ? "portable-case" : "portable-lookup");
+      await page.click("#pinDestination");
     } else {
       await page.keyboard.press("Enter");
     }
@@ -858,60 +847,57 @@ async function verify(browser, url, output) {
     await page.close();
     console.log("Desk movement, zoom, jump, collision, map search and postcard passed.");
   }
-  async function phoneCheck() {
+  // The standalone file, with the mouse, and with every request to the web blocked.
+  async function portableCheck() {
     assert(fs.existsSync(snapshot));
-    const phone = await browser.newPage({
-      viewport: { width: 390, height: 844 },
-      hasTouch: true,
-      isMobile: true,
-    });
-    await phone.route(/^https?:/, (route) => route.abort());
-    phone.on("request", (r) => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.route(/^https?:/, (route) => route.abort());
+    page.on("request", (r) => {
       if (/^https?:/.test(r.url())) errors.push(r.url());
     });
-    await ready(phone, pathToFileURL(path.resolve(snapshot)).href);
-    assert.equal(await phone.title(), "CU Boulder Sim");
-    await save(phone, "phone");
-    await phone.tap("#walk");
-    await phone.tap("#jump");
-    await phone.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.42);
-    await save(phone, "phone-jump");
-    await phone.waitForFunction(() => !window.campusSnapshot().airborne);
-    await pin(phone, "CASE", true);
-    await save(phone, "phone-guide");
-    await phone.tap("#clearDestination");
-    assert(await phone.isHidden("#destinationGuide"));
-    await pin(phone, "Norlin Library", true);
-    await phone.keyboard.down("w");
-    await phone.waitForFunction(() => window.campusSnapshot().x > -98);
-    await phone.keyboard.up("w");
-    assert((await meters(phone)) < 73);
-    await phone.tap("#map");
-    await save(phone, "phone-map");
-    const fit = await phone.locator("#panel").evaluate((e) => [e.scrollHeight, e.clientHeight]);
-    console.log("Portrait map content, available", fit);
+    await ready(page, pathToFileURL(path.resolve(snapshot)).href);
+    assert.equal(await page.title(), "CU Boulder Sim");
+    await save(page, "portable");
+    await page.click("#walk");
+    await page.keyboard.press("Space");
+    await page.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.42);
+    await save(page, "portable-jump");
+    await page.waitForFunction(() => !window.campusSnapshot().airborne);
+    await pin(page, "CASE", true);
+    await save(page, "portable-guide");
+    await page.click("#clearDestination");
+    assert(await page.isHidden("#destinationGuide"));
+    await pin(page, "Norlin Library", true);
+    await page.keyboard.down("w");
+    await page.waitForFunction(() => window.campusSnapshot().x > -98);
+    await page.keyboard.up("w");
+    assert((await meters(page)) < 73);
+    await page.click("#map");
+    await save(page, "portable-map");
+    const fit = await page.locator("#panel").evaluate((e) => [e.scrollHeight, e.clientHeight]);
+    console.log("Map content, available", fit);
     assert(fit[0] <= fit[1] + 1);
-    assert.equal(await phone.locator("#stops button").count(), stops.length);
-    await goToStop(phone, 1, true);
-    assert.equal((await state(phone)).x, -61);
-    assert(await phone.locator("#destinationGuide").evaluate((el) => el.hidden));
-    console.log("Offline touch pin, cancel, movement and quick jump passed.");
-    await phone.keyboard.down("w");
-    await phone.waitForFunction(() => window.campusSnapshot().x > -60);
-    await phone.keyboard.up("w");
-    await norlin(phone, "phone-");
+    assert.equal(await page.locator("#stops button").count(), stops.length);
+    await goToStop(page, 1);
+    assert.equal((await state(page)).x, -61);
+    assert(await page.locator("#destinationGuide").evaluate((el) => el.hidden));
+    console.log("Offline pin, cancel, movement and quick jump passed.");
+    await page.keyboard.down("w");
+    await page.waitForFunction(() => window.campusSnapshot().x > -60);
+    await page.keyboard.up("w");
+    await norlin(page, "portable-");
     for (let i = 6; i < 12; i++) {
-      await phone.tap("#map");
-      await goToStop(phone, i, true);
-      await save(phone, "phone-" + stops[i][0]);
+      await page.click("#map");
+      await goToStop(page, i);
+      await save(page, "portable-" + stops[i][0]);
     }
-    await phone.close();
-    console.log("Offline phone controls and movement passed.");
+    await page.close();
+    console.log("Offline controls and movement passed.");
   }
   const quarters = (part) => [0, 1, 2, 3].map((share) => () => desktop(part, share));
   const { env } = process;
   const jobs = [];
-  if (env.PHONE_ONLY) jobs.push(phoneCheck);
+  if (env.PORTABLE_ONLY) jobs.push(portableCheck);
   else if (env.APPROACHES) jobs.push(...quarters("doors"));
   else if (env.DETAIL || env.PROFILE || env.UMC || env.QUAD) jobs.push(desktop);
   else if (env.TOUR || env.EXTRA) jobs.push(...quarters("tour"));
@@ -919,7 +905,7 @@ async function verify(browser, url, output) {
   else {
     jobs.push(desktop, ...quarters("doors"), () => desktop("avenue"));
     if (!env.SKIP_TOUR) jobs.push(...quarters("tour"));
-    jobs.push(phoneCheck);
+    jobs.push(portableCheck);
   }
   await together(jobs);
   assert.deepEqual(errors, []);
