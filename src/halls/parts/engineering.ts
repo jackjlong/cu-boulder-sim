@@ -132,8 +132,8 @@ export const stone = (floor: number, [way, at, from, to]: Stretch, low: number, 
 /** A square of dark glass, almost flush. */
 export const pane = (floor: number, [way, at, from, to]: Stretch, low: number, high: number, cols = 1): Row =>
   row(low - floor, beside(spot(way, at, (from + to) / 2)), ribbon({ w: to - from, h: high - low, cols, stone: 0.06, deep: 0.1, sill: null, fill: { kind: "sash", frame: 0.06, glass: "glassOffice" } }));
-export const grille = (floor: number, [way, at, from, to]: Stretch, low: number, high: number, cols = 1): Row =>
-  row(low - floor, beside(spot(way, at, (from + to) / 2)), louvred({ w: to - from, h: high - low, cols, stone: 0.07, stoneFinish: "metal", fill: { kind: "louvre", finish: "metal", pitch: 0.2 } }));
+export const grille = (floor: number, [way, at, from, to]: Stretch, low: number, high: number, cols = 1, rows = 1, finish: Finish = "metal"): Row =>
+  row(low - floor, beside(spot(way, at, (from + to) / 2)), louvred({ w: to - from, h: high - low, cols, rows, stone: 0.07, stoneFinish: finish, fill: { kind: "louvre", finish, pitch: 0.2 } }));
 /** Level joints between the lifts of concrete. */
 export const joints = (floor: number, ...ys: number[]) => ys.map((y) => ({ y: y - floor, high: 0.025, out: 0.015, finish: "metal" as Finish }));
 /** Walls of a storey that stands back under the one above: glass between dark posts. */

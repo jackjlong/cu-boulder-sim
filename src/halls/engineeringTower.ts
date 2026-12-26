@@ -26,6 +26,7 @@ const glassUnder = (name: string, w: number, e: number, n: number, s: number, wa
 });
 const corners = (w: number, e: number, n: number, s: number): Pt[] => [[w + 0.24, n + 0.24], [e - 0.24, n + 0.24], [e - 0.24, s - 0.24], [w + 0.24, s - 0.24]];
 
+const vents2025 = [152.85, 154.4, 156.19, 158.19];
 const slot = (w: number, h: number) => punched({ w, h, deep: 0.25, surround: null, sill: null, fill: { kind: "blind", finish: "metal" } });
 
 export const engineeringTower = hallSite(
@@ -36,19 +37,20 @@ export const engineeringTower = hallSite(
     masses: [
       ...withCourt({
         name: "core",
-        bands: joints(floor, 18.0),
+        bands: joints(floor, 18.12),
         faces: [
-          { on: "s", bands: joints(floor, 18.0), rows: [grille(floor, ["s", 159.6, 646.4, 647.9], 16.6, 18.0)] },
+          { on: "s", bands: joints(floor, 18.12), rows: [grille(floor, ["s", 159.6, 646.4, 647.9], 16.6, 17.9, 1, 1, "concrete")] },
           { on: "e", rows: [grille(floor, ["e", 650.7, 148, 150.45], 16.05, 18.3)] },
         ],
       }, [638.1, 650.7, 146.6, 159.6], [644.1, 26.76, 152.7, 26.7, 0], [639.2, 648.2, 152.8, 156.8], {
         low: 20.65, court: 25.06, // scan: the roof is 30.2 at the south and 23.9 at the north
         upper: {
           s: [
-            { on: "s", rows: [grille(floor, ["s", 159.6, 638.5, 643.85], 22.35, 24.8, 5), grille(floor, ["s", 159.6, 644.65, 649.9], 22.35, 24.8, 5), row(27.5 - floor, beside([646.45, 159.6], [647.7, 159.6], [649, 159.6]), slot(0.32, 1.9))] },
-            { on: "w", rows: [row(22.55 - floor, beside(spot("w", 638.1, 158.19)), slot(0.98, 3))] },
+            { on: "s", bands: joints(floor, 20.95), rows: [grille(floor, ["s", 159.6, 638.5, 643.85], 22.35, 24.8, 6, 2, "concrete"), grille(floor, ["s", 159.6, 644.65, 649.9], 22.35, 24.8, 6, 2, "concrete")] },
+            { on: "w", bands: joints(floor, 20.95, 23.3) },
           ],
-          w: [{ on: "w", rows: [row(22.55 - floor, beside(...[152.85, 154.4, 156.19].map((z) => spot("w", 638.1, z))), slot(0.98, 3))] }],
+          w: [{ on: "w", bands: joints(floor, 20.95, 23.3) }],
+          n: [{ on: "w", bands: joints(floor, 20.95, 23.3) }],
           e: [{ on: "e", rows: [row(22 - floor, beside(...[153.7, 155.3, 156.9].map((z) => spot("e", 650.7, z))), slot(0.34, 1.9))] }],
         },
       }),
@@ -117,8 +119,17 @@ export const engineeringTower = hallSite(
     ],
     parts: [
       own.hoods,
-      // Photo of 2025: pale fins stand in the vents of the west face.
-      ({ sink }) => { for (const z of [152.85, 154.4, 156.19, 158.19]) block(sink, "concrete", facing(638.1, 0, z, 270), [-0.25, 0.25], [22.85, 25.4], [-0.2, 0.22]); },
+      // Photo of 2025: covered antennas on dark plates over the old vents of the west face, one above them, and three on the south.
+      ({ sink }) => {
+        const west = (z: number, half: number, from: number, to: number, out0: number, out: number) => block(sink, "concrete", facing(638.1, 0, z, 270), [-half, half], [from, to], [out0, out]);
+        const tone = (k: number) => { sink.tone = [k, k, k * 0.97]; };
+        if (!sink.far) { tone(0.42); for (const z of vents2025) west(z, 0.49, 22.5, 25.55, -0.05, 0.04); }
+        tone(0.62);
+        for (const z of vents2025) west(z, 0.25, 22.95, 25.6, 0, 0.32);
+        west(158.35, 0.22, 26.8, 29.3, 0, 0.35);
+        for (const x of [646.45, 647.7, 649]) block(sink, "concrete", facing(x, 0, 159.6, 180), [-0.15, 0.15], [27.5, 29.4], [0, 0.35]);
+        sink.tone = [1, 1, 1];
+      },
       ({ sink }) => { if (!sink.far) turnedShaft(sink, "steel", [639.3, 28.8, 157.3], [[0, 0.05], [3, 0.04], [6.8, 0.02]], 6); },
       posts([...corners(632.85, 644.3, 159.6, 172.25).slice(2), [633.09, 159.84], ...corners(650.35, 662.6, 152.9, 165.55).slice(2), ...corners(643.8, 655.25, 134.55, 147.35)], floor - 0.8, under + 0.02),
     ],
