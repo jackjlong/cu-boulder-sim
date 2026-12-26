@@ -191,7 +191,7 @@ const coloured = Fn(() => {
       const ball = vec3(0.64, 0.6, 0.56).mul(smoothstep(0.0058, -0.001, v).mul(0.5).add(0.5)).toVar();
       ball.assign(mix(ball, mix(vec3(0.075, 0.045, 0.028), vec3(0.16, 0.12, 0.07), fract(seed.mul(3.1))), edge(iris.sub(0.0057) as unknown as F)));
       ball.assign(mix(ball, vec3(0.008), edge(iris.sub(0.0025) as unknown as F)));
-      ball.assign(mix(ball, vec3(0.9), edge(vec2(p.x.sub(p.x.sign().mul(0.0316)).add(0.0016), v.sub(0.0026)).length().sub(0.0009) as unknown as F).mul(0.85)));
+      ball.assign(mix(ball, vec3(0.9), edge(vec2(p.x.sub(p.x.sign().mul(0.0316)).add(0.0016), v.sub(0.0026)).length().sub(0.0009) as unknown as F).mul(0.85).mul(near(0.0013, pixel))));
       const lash = spot(above as unknown as F, 0.0011).mul(smoothstep(1.12, 0.9, u.abs())).mul(0.72);
       out.assign(mix(mix(out, ball, inside), base.mul(0.12), lash));
       out.mulAssign(float(1).sub(spot(above.sub(0.0042) as unknown as F, 0.0011).mul(smoothstep(1.0, 0.7, u.abs())).mul(0.22)));
@@ -199,14 +199,14 @@ const coloured = Fn(() => {
   })
     .ElseIf(z.equal(zone("hair")), () => {
       const turn = p.x.div(p.z.sub(0.02).abs().add(0.05));
-      const strand = mx_noise_float(vec3(turn.mul(26), p.y.mul(16), p.z.mul(20))).mul(0.6).add(mx_noise_float(vec3(p.x.mul(420), p.y.mul(34), p.z.mul(300))).mul(near(0.004, pixel)).mul(0.7));
+      const strand = mx_noise_float(vec3(turn.mul(26), p.y.mul(16), p.z.mul(20))).mul(0.6).add(mx_noise_float(vec3(p.x.mul(420), p.y.mul(34), p.z.mul(300))).mul(near(0.0024, pixel)).mul(0.7));
       out.assign(base.mul(strand.mul(0.42).add(1).max(0.4)));
     })
     .ElseIf(z.equal(zone("bottom")), () => {
       // Denim: pale on the thigh and knee, darker at the seams, a twill close up.
       const front = smoothstep(0.02, -0.05, p.z);
       const worn = spot(p.y.sub(0.68) as F, 0.17).mul(0.34).add(spot(p.y.sub(0.5) as F, 0.06).mul(0.16)).mul(front.mul(0.7).add(0.3)).mul(pattern);
-      const slub = mx_noise_float(vec3(p.x.mul(260), p.y.mul(40), p.z.mul(260))).mul(near(0.006, pixel)).mul(0.16);
+      const slub = mx_noise_float(vec3(p.x.mul(260), p.y.mul(40), p.z.mul(260))).mul(near(0.0035, pixel)).mul(0.16);
       const cloud = mx_noise_float(p.mul(vec3(15, 9, 15))).mul(0.1);
       out.assign(mix(base, base.add(vec3(0.16, 0.18, 0.2)), worn).mul(slub.add(cloud).mul(pattern.mul(0.7).add(0.3)).add(1)));
       out.mulAssign(sin(p.y.add(p.x.abs()).mul(2600)).mul(near(0.0012, pixel)).mul(pattern).mul(0.12).add(1));
@@ -232,7 +232,7 @@ const coloured = Fn(() => {
         mark.assign(cuff.add(hem).clamp(0, 1));
       });
       out.assign(mix(base, vec3(0.62, 0.42, 0.12).mul(select(trim.greaterThan(3.5), 1, 0)).add(select(trim.greaterThan(3.5), vec3(0), base.mul(0.35).add(0.32))), mark));
-      const knit = mx_noise_float(p.mul(vec3(420, 300, 420))).mul(near(0.004, pixel)).mul(0.12).add(mx_noise_float(p.mul(11)).mul(0.05));
+      const knit = mx_noise_float(p.mul(vec3(420, 300, 420))).mul(near(0.0024, pixel)).mul(0.12).add(mx_noise_float(p.mul(11)).mul(0.05));
       out.mulAssign(knit.add(1));
       If(trim.greaterThan(3.5).and(p.z.lessThan(0)), () => { out.assign(mix(out, vec3(0.2, 0.19, 0.17), smoothstep(0.0035, 0.0025, ax).mul(0.8))); });
     })
@@ -260,7 +260,7 @@ const grained = Fn(() => {
   const p = restAt, z = about.x.add(0.5).floor();
   const pixel = dFdx(p).length().max(dFdy(p).length()) as unknown as F;
   const cloth = z.greaterThan(1.5).and(z.notEqual(zone("metal"))).and(z.notEqual(zone("bottle")));
-  const height = mx_noise_float(p.mul(select(z.equal(zone("hair")), vec3(330, 26, 260), vec3(260, 200, 260)))).mul(near(0.005, pixel)).mul(select(cloth, 0.0005, 0.00006)).toVar();
+  const height = mx_noise_float(p.mul(select(z.equal(zone("hair")), vec3(330, 26, 260), vec3(260, 200, 260)))).mul(near(0.0026, pixel)).mul(select(cloth, 0.0005, 0.00006)).toVar();
   const n = normalViewGeometry.normalize().toVar();
   const dx = dFdx(positionView), dy = dFdy(positionView);
   const r1 = cross(dy, n), r2 = cross(n, dx), det = dot(dx, r1);

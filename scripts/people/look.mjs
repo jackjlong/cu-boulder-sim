@@ -98,6 +98,7 @@ const sheets = {
   held: () => grid(8, 2, 230, 420, (cv, r, i) => draw(cv, r, outfit.m, 0, held[i][1](), { yaw: 2.2, pitch: 0.12, look: [0, 0.9, 0], tint: { top: 0x8a7a4a } })),
   held2: () => grid(8, 2, 230, 420, (cv, r, i) => draw(cv, r, outfit.you, 0, held[i][1](), { yaw: 0.9, pitch: 0.12, look: [0, 0.9, 0] })),
   kick: () => grid(8, 1, 230, 420, (cv, r, i) => draw(cv, r, outfit.m, 0, po.kick([0, 0.2, 0.46, 0.62, 0.74, 0.94, 1.2, 1.5][i]), { yaw: 1.35, pitch: 0.1, look: [0, 0.9, 0.2] })),
+  clothes: () => grid(6, 2, 300, 400, (cv, r, i) => draw(cv, r, outfit[["m", "tee", "f", "ftee", "tee", "ftee"][i % 6]].map((n) => (i % 6 === 0 ? n.replace("m-hoodie", "m-sweater") : n)).filter((n) => !(i % 6 === 0 && n === "m-hood") && !(i % 6 > 3 && /pack|straps|tote/.test(n))), i < 6 ? 0 : 1, i % 6 === 4 ? po.cheer(0.2) : i % 6 === 5 ? po.sit(1) : calm, { yaw: [2.7, 3.6, 2.6, 3.5, 2.7, 2.4][i % 6], pitch: 0.1, dist: 3, look: [0, i % 6 === 4 ? 1.35 : i % 6 === 5 ? 0.95 : 1.28, 0], fov: 0.36, tint: { top: [0x9a9c9e, 0xc8c8c4, 0x8a7a4a, 0x8c3b34, 0x6a5278, 0x7d8f6a][i % 6], hair: i % 6 === 1 ? 0x66392a : 0x3a2618 } })),
   crowd: () => grid(6, 1, 260, 560, (cv, r, i) => draw(cv, r, outfit[["m", "f", "tee", "ftee", "m", "f"][i]], i > 3 ? 2 : 1, gaitPose(i / 6, 1.35), { yaw: i % 2 ? 0.4 : 2.6, tint: { top: [0x7d8f6a, 0xb7a58c, 0xc8c8c4, 0x8c3b34, 0x46607a, 0x55585c][i] } })),
 };
 const [out, ...names] = process.argv.slice(2);
