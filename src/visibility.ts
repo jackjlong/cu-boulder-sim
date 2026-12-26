@@ -1,7 +1,6 @@
 import {
   Box3,
   BufferAttribute,
-  DynamicDrawUsage,
   Frustum,
   Matrix4,
   Sphere,
@@ -141,7 +140,8 @@ export function landmarkVisibility(landmarks: Object3D[], limit?: number) {
   };
 }
 
-/** Send items `from` up to `to`. A hidden mesh uploads nothing, so also keep
+/** Send items `from` up to `to`. Leave `usage` alone: the renderer sends all of a
+ * `DynamicDrawUsage` buffer again at every frame, changed or not. A hidden mesh uploads nothing, so also keep
  * whatever is still waiting from an earlier frame. */
 function uploadSpan(attribute: BufferAttribute | null | undefined, from: number, to: number) {
   if (!attribute || to <= from) return;
@@ -165,7 +165,6 @@ export function dynamicVisibility(mesh: InstancedMesh, padding = 0, limit?: numb
   const transform = new Matrix4();
   const matrix = mesh.instanceMatrix;
   const range = mesh.geometry.getAttribute("treeRange") as BufferAttribute | undefined;
-  matrix.setUsage(DynamicDrawUsage);
   mesh.geometry.computeBoundingSphere();
   let total = 0,
     visible = 0,
@@ -318,7 +317,6 @@ function indexVisibility(
   limit?: number,
 ) {
   const indices = geometry.getIndex()!;
-  indices.setUsage(DynamicDrawUsage);
   // Where each tile sits in the packed index, or -1 when it is not there.
   const offsets = tiles.map(() => -1);
   return (view: Volumes, shadow?: Frustum) => {
@@ -366,8 +364,6 @@ export function instanceVisibility(mesh: InstancedMesh, span = 24, limit?: numbe
   const allColors = mesh.instanceColor?.array.slice();
   let source = allMatrices;
   let colors = allColors;
-  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-  mesh.instanceColor?.setUsage(DynamicDrawUsage);
   mesh.frustumCulled = false;
   // `offset` is where a run sits in the packed buffer, or -1 when it is not there.
   const runs: { box: Box3; start: number; end: number; active: number; offset: number }[] = [];

@@ -1,7 +1,6 @@
 import {
   BufferGeometry,
   DoubleSide,
-  DynamicDrawUsage,
   Float32BufferAttribute,
   Mesh,
   MeshBasicMaterial,
@@ -23,7 +22,6 @@ export function addSwifts(scene: Scene) {
   const count = groups.reduce((n, g) => n + g.n, 0);
   const geometry = new BufferGeometry();
   const pos = new Float32BufferAttribute(new Float32Array(3 * 18 * count), 3);
-  pos.setUsage(DynamicDrawUsage);
   geometry.setAttribute("position", pos);
   const mesh = new Mesh(geometry, new MeshBasicMaterial({ color: 0x26272a, side: DoubleSide }));
   mesh.name = "swifts";
