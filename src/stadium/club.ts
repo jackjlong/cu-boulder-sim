@@ -14,8 +14,8 @@ const base = -14;
 const deckY = -11.2;
 
 /** Street front, from the survey, south to north. */
-const south: P2[] = [[437.4, 4.2], [438.6, -6.4], [442, -16.6], [443.7, -23], [445.1, -31], [446.2, -40.5], [447.2, -48.6]];
-const north: P2[] = [[449.9, -81], [450.2, -87.4], [450.4, -94], [450.5, -103], [450.5, -111], [450.4, -120.6]];
+const south: P2[] = [[437.4, 4.2], [438.6, -6.4], [442, -16.6], [443.7, -23], [445.1, -31], [445.7, -36], [446.2, -40.5], [447.2, -48.6]];
+const north: P2[] = [[449.9, -82], [450.2, -87.4], [450.4, -94], [450.5, -103], [450.5, -111], [450.4, -120.6]];
 /** Suites stand one storey higher between these two lines. */
 const tall = { south: -36, north: -94 };
 
@@ -106,13 +106,13 @@ function roofs(kit: Kit, us: readonly Along[], box: readonly Along[]) {
   const [si, ni] = [inset(south, 5.2), inset(north, 4.4)];
   // One flat deck for the whole club, and one for the suites above it.
   kit.plate("deck", [...edge(us), [446, -129.4], ...ni.slice().reverse(), [443, -80], [441.6, -49], ...si.slice().reverse(), [430.8, 0], [420.5, 0.6]], f.roof);
-  kit.plate("deck", [...edge(box), ...ni.slice(1, 3).reverse(), ni[0], [441, -80], [441, -49], ...si.slice(5).reverse(), [441.2, tall.south]], f.boxRoof);
+  kit.plate("deck", [...edge(box), ...ni.slice(1, 3).reverse(), ni[0], [441, -80], [441, -49], ...si.slice(6).reverse(), [441.2, tall.south]], f.boxRoof);
   // Dark panels on the decks, plant behind a screen and the penthouse between the towers.
   for (const [x0, x1, z0, z1, y] of [[431, 441, -91, -76.5, f.boxRoof], [430.5, 439, -51.5, -38, f.boxRoof], [432, 443, -34, -22, f.roof], [431.5, 434.6, -125, -97, f.roof]] as const)
     kit.box("solar", (x0 + x1) / 2, (z0 + z1) / 2, y + 0.12, y + 0.2, x1 - x0, z1 - z0);
-  kit.box("deck", 436.6, -64.4, f.boxRoof, 31.5, 5.6, 9.4, 0, "b");
-  kit.box("siding", 431.6, -65, f.boxRoof, 28.8, 0.3, 17.5, 0, "b");
-  for (const z of [-73.8, -56.2]) kit.box("siding", 436, z, f.boxRoof, 28.8, 9, 0.3, 0, "b");
+  kit.box("deck", 436.6, -64.4, f.boxRoof, 31.4, 3.8, 3.6, 0, "b");
+  kit.box("siding", 430.5, -59.5, f.boxRoof, 28.3, 0.3, 7, 0, "b");
+  kit.box("siding", 433, -58, f.boxRoof, 28.3, 6, 0.3, 0, "b");
   for (const z of [-71, -58.6]) {
     kit.box("pale", 435, z, f.boxRoof, f.boxRoof + 2.6, 3.4, 2.6, 0, "b");
     kit.bar("steel", [435, f.boxRoof + 2.6, z], [435, f.boxRoof + 3, z], 1.9, 1.9, 12);
@@ -129,7 +129,7 @@ function streetSide(kit: Kit) {
       const mid = (a[1] + b[1]) / 2;
       const high = mid < tall.south && mid > tall.north;
       const top = high ? 3 : 2;
-      const eave = high ? 24.6 : a[1] > -7 ? 18 : 20.2;
+      const eave = high ? 24.6 : a[1] > -7 ? 18.5 : 20.2;
       const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
       const n = Math.max(1, Math.round(l / 4.8));
       const holes: Hole[] = [];
@@ -149,17 +149,17 @@ function streetSide(kit: Kit) {
       const posts = n;
       for (let k = 0; k <= posts; k++) {
         const s = Math.min(l - 0.2, Math.max(0.2, (k * l) / posts));
-        kit.bar("pale", at(s, base, -0.4), at(s, band[0], -0.4), 0.42, 0.5);
-        kit.bar("pale", at(s, deckY, -7.4), at(s, band[0], -7.4), 0.42);
+        kit.bar("steel", at(s, base, -0.4), at(s, band[0], -0.4), 0.42, 0.5);
+        kit.bar("steel", at(s, deckY, -7.4), at(s, band[0], -7.4), 0.42);
         if (k === posts) break;
         const s1 = Math.min(l - 0.2, ((k + 1) * l) / posts);
         const [y0, y1] = [3.9, band[0] - 0.35];
         if ((i + k) % 2) {
-          kit.bar("pale", at(s, y0, -0.4), at((s + s1) / 2, y1, -0.4), 0.26);
-          kit.bar("pale", at((s + s1) / 2, y1, -0.4), at(s1, y0, -0.4), 0.26);
-        } else kit.bar("pale", at((s + s1) / 2, y0, -0.4), at((s + s1) / 2, y1, -0.4), 0.22);
+          kit.bar("steel", at(s, y0, -0.4), at((s + s1) / 2, y1, -0.4), 0.26);
+          kit.bar("steel", at((s + s1) / 2, y1, -0.4), at(s1, y0, -0.4), 0.26);
+        } else kit.bar("steel", at((s + s1) / 2, y0, -0.4), at((s + s1) / 2, y1, -0.4), 0.22);
       }
-      for (const y of [3.75, band[0] - 0.3]) kit.bar("pale", at(0, y, -0.4), at(l, y, -0.4), 0.3, 0.45);
+      for (const y of [3.75, band[0] - 0.3]) kit.bar("steel", at(0, y, -0.4), at(l, y, -0.4), 0.3, 0.45);
       kit.slab("trim", at, 0, l, base, -8.7, -0.35, 0);
       kit.slab("trim", at, 0, l, -8.7, -8.4, -0.45, 0.12);
     }
@@ -170,8 +170,8 @@ function streetSide(kit: Kit) {
     for (let i = 1; i < line.length; i++) {
       const mid = (line[i - 1][1] + line[i][1]) / 2;
       const high = mid < tall.south && mid > tall.north;
-      const eave = high ? 24.75 : line[i - 1][1] > -7 ? 18.1 : 20.35;
-      const ridge = high ? 27.2 : line[i - 1][1] > -7 ? 21 : 23.1;
+      const eave = high ? 24.75 : line[i - 1][1] > -7 ? 18.7 : 20.35;
+      const ridge = high ? 27.2 : line[i - 1][1] > -7 ? 22.8 : 23.1;
       kit.roof([at3(out[i - 1], eave - 0.25), at3(out[i], eave - 0.25), at3(inn[i], ridge), at3(inn[i - 1], ridge)]);
       kit.wall("siding", inn[i], inn[i - 1], high ? field.boxRoof : field.roof, ridge);
       // Closed ends where the roof changes height.
@@ -184,40 +184,50 @@ function streetSide(kit: Kit) {
   }
 }
 
-/** A stone tower with a gable roof whose ridge runs along x, square to the street. */
-function gableTower(kit: Kit, x0: number, x1: number, z0: number, z1: number, eave: number, ridge: number, foot: number, holes: Hole[]) {
-  const m = (z0 + z1) / 2;
-  kit.wall("sandstone", [x1, z1], [x1, z0], foot, eave, holes);
-  kit.wall("sandstone", [x0, z0], [x0, z1], 8, eave);
-  kit.wall("sandstone", [x0, z1], [x1, z1], foot, eave);
-  kit.wall("sandstone", [x1, z0], [x0, z0], foot, eave);
+/** A stone tower with a gable roof whose ridge runs along x, square to the street. The two sides may differ in height. */
+function gableTower(kit: Kit, x0: number, x1: number, z0: number, z1: number, eaves: readonly [north: number, south: number], ridge: number, m: number, foot: number, holes: Hole[], over = 0.35) {
+  const [e0, e1] = eaves;
+  kit.wall("sandstone", [x1, z1], [x1, z0], foot, [e1, e0], holes);
+  kit.wall("sandstone", [x0, z0], [x0, z1], 8, [e0, e1]);
+  kit.wall("sandstone", [x0, z1], [x1, z1], foot, e1);
+  kit.wall("sandstone", [x1, z0], [x0, z0], foot, e0);
   for (const [x, s] of [[x1, 1], [x0, -1]]) {
-    const c: P3[] = [[x, eave, z1], [x, eave, z0], [x, ridge - 0.12, m]];
+    const c: P3[] = [[x, e1, z1], [x, e0, z0], [x, ridge - 0.12, m]];
     if (s > 0) kit.tri("sandstone", c[0], c[1], c[2]);
     else kit.tri("sandstone", c[2], c[1], c[0]);
   }
-  kit.gable(x0, x1, z0, z1, eave, ridge, "x", 0.35, 0.3);
+  const [a, b] = [x0 - 0.3, x1 + 0.3];
+  const [d0, d1] = [((ridge - e0) * over) / (m - z0), ((ridge - e1) * over) / (z1 - m)];
+  kit.roof([[a, e1 - d1, z1 + over], [b, e1 - d1, z1 + over], [b, ridge, m], [a, ridge, m]]);
+  kit.roof([[b, e0 - d0, z0 - over], [a, e0 - d0, z0 - over], [a, ridge, m], [b, ridge, m]]);
+  kit.ridge([a, ridge, m], [b, ridge, m]);
 }
 
 function towers(kit: Kit) {
   const slit = (s: number, y: number): Hole => ({ s, y0: y, y1: y + 1.9, w: 0.7, arch: true, deep: 0.25, fill: "clubglass", trim: "trim" });
   // The pair on each side of the middle bay.
-  for (const [z0, z1] of [[-81, -71.6], [-58, -48.6]]) {
-    const w = z1 - z0;
-    gableTower(kit, 440.3, 450.6, z0, z1, 29.9, 33.1, base, [slit(w / 2 - 0.62, 22.4), slit(w / 2 + 0.62, 22.4), { s: w / 2, y0: 29.3 - 1.2, y1: 29.3, w: 0.5, deep: 0.3, fill: "dark" }]);
+  for (const [x1, z0, z1, e0, e1, m] of [[449.6, -81.9, -69.8, 27.9, 30, -74.4], [447.9, -58.4, -46.3, 30, 27.9, -53.8]]) {
+    const s = z1 - m;
+    gableTower(kit, 440.8, x1, z0, z1, [e0, e1], 33, m, base, [{ ...slit(s - 0.62, 22.4) }, slit(s + 0.62, 22.4), { s, y0: 26.6, y1: 27.7, w: 0.5, deep: 0.3, fill: "dark" }], 0.25);
   }
   // Middle bay with balconies over a limestone portal.
-  const [a, b]: [P2, P2] = [[449.5, -58], [449.7, -71.6]];
-  const l = 13.6;
-  const { at } = kit.wall("panels", a, b, 7.2, 28.2, [
-    { s: l / 2, y0: 9, y1: 12.6, w: 2.2, deep: 0.3, bars: [3, 3], fill: "clubglass" },
-    { s: l / 2, y0: 14.6, y1: 17.2, w: 1.7, deep: 0.3, bars: [2, 3], sill: "trim", fill: "clubglass" },
+  const [a, b]: [P2, P2] = [[449.1, -58.4], [449.3, -69.8]];
+  const l = 11.4;
+  const { at } = kit.wall("panels", a, b, 7.2, 28.4, [
+    { s: l / 2, y0: 10.4, y1: 13.2, w: 2.2, deep: 0.3, bars: [3, 3], fill: "clubglass" },
+    { s: l / 2, y0: 15.2, y1: 17.8, w: 1.7, deep: 0.3, bars: [2, 3], sill: "trim", fill: "clubglass" },
     { s: l / 2, y0: 20.1, y1: 23.2, w: 1.9, deep: 0.3, bars: [2, 3], fill: "clubglass" },
   ]);
+  kit.wall("panels", [447.8, -58.4], a, 7.2, 28.4);
   for (const y of [13.7, 19.25, 24.4]) kit.slab("trim", at, 0, l, y - 0.05, y + 0.45, 0, 0.14);
-  for (const s of [3.4, 10.2]) kit.slab("trim", at, s - 0.28, s + 0.28, 7.2, 28, 0, 0.12);
-  kit.roof([[450.3, 28, -58], [450.3, 28, -71.6], [440.4, 29.7, -71.6], [440.4, 29.7, -58]]);
-  for (const [y, half, out] of [[8.5, 5, 1.9], [19.8, 2.9, 1.4]] as const) {
+  for (const s of [2.6, l - 2.6]) kit.slab("trim", at, s - 0.28, s + 0.28, 7.2, 28.2, 0, 0.12);
+  kit.roof([[449.6, 28.2, -58.4], [449.8, 28.2, -69.8], [447.4, 29.75, -69.8], [447.4, 29.75, -58.4]]);
+  kit.roof([[447.4, 29.75, -58.4], [447.4, 29.75, -69.8], [440.4, 29.45, -69.8], [440.4, 29.45, -58.4]]);
+  // Glazed bridge to Champions. The scan gives its plan and top. Its sides and depth are a guess.
+  for (const [p, q] of [[[443.2, -133], [443.2, -141.7]], [[438.6, -141.7], [438.6, -133]]] as [P2, P2][]) kit.wall("panels", p, q, 7.2, 10.8, [1.5, 4.35, 7.2].map((s): Hole => ({ s, y0: 8.2, y1: 10.2, w: 2.3, deep: 0.2, bars: [2, 1], fill: "clubglass" })));
+  kit.plate("deck", [[438.4, -141.7], [443.4, -141.7], [443.4, -133], [438.4, -133]], 10.95, 10.75, "trim", [], true);
+  kit.plate("trim", [[438.4, -141.7], [443.4, -141.7], [443.4, -133], [438.4, -133]], 7.3, 6.9, "trim", [], true);
+  for (const [y, half, out] of [[9.8, 6, 2.3], [19.85, 4.2, 2.1]] as const) {
     const n = 14;
     const curve = (k: number, r: number): P2 => {
       const s = l / 2 - half + (2 * half * k) / n;
@@ -233,16 +243,16 @@ function towers(kit: Kit) {
   // The portal stands 1.4 m proud, with a tall arched window set in rose stone.
   const foot = -12.6;
   const face = 451.1;
-  const [p, q]: [P2, P2] = [[face, -56.4], [face, -73.2]];
+  const [p, q]: [P2, P2] = [[face, -55.7], [face, -72.5]];
   const w = 16.8;
   const portal = kit.wall("trim", p, q, foot, 7.2, [
     { s: w / 2, y0: -10.6, y1: 2.6, w: 6.4, deep: 0.35, fill: "sandstone" },
     ...[2, w - 2].flatMap((s): Hole[] => [{ s, y0: -9, y1: -6.6, w: 0.95, deep: 0.25, bars: [1, 3] }, { s, y0: -3.6, y1: -1.2, w: 0.95, deep: 0.25, bars: [1, 3] }]),
   ]);
-  kit.wall("trim", [449.6, -56.4], p, foot, 7.2);
-  kit.wall("trim", q, [449.6, -73.2], foot, 7.2);
-  kit.slab("trim", portal.at, -0.3, w + 0.3, 6.6, 7.2, -1.6, 0.35);
-  kit.quad("trim", portal.at(0, 7.2, 0.1), portal.at(w, 7.2, 0.1), portal.at(w, 7.2, -1.6), portal.at(0, 7.2, -1.6));
+  kit.wall("trim", [449, p[1]], p, foot, 7.2);
+  kit.wall("trim", q, [449, q[1]], foot, 7.2);
+  kit.slab("trim", portal.at, -0.3, w + 0.3, 6.6, 7.2, -1.8, 0.35);
+  kit.quad("trim", portal.at(0, 7.2, 0.1), portal.at(w, 7.2, 0.1), portal.at(w, 7.2, -2.2), portal.at(0, 7.2, -2.2));
   // The window and the doors sit in front of the rose stone.
   const inner = (s: number, y: number, o = 0) => portal.at(s, y, -0.35 + o);
   const arch = (r: number, o: number) => [...Array(15).keys()].map((i): P3 => inner(w / 2 + r * Math.cos((Math.PI * i) / 14), -1.3 + r * Math.sin((Math.PI * i) / 14), o));
@@ -255,57 +265,57 @@ function towers(kit: Kit) {
   for (let y = -9; y < -0.5; y += 1.1) kit.slab("frame", inner, w / 2 - 1.4, w / 2 + 1.4, y - 0.04, y + 0.04, 0.03, 0.1);
 
   // North tower.
-  gableTower(kit, 435.6, 450.8, -133, -121.2, 27, 29.4, base, [
+  gableTower(kit, 436.2, 450.6, -132.7, -121.2, [26.6, 26.6], 29.3, -126.95, base, [
     { s: 5.9, y0: 10.2, y1: 13, w: 1.2, deep: 0.3, bars: [2, 3], fill: "clubglass" }, { s: 5.9, y0: 0, y1: 2.8, w: 1.2, deep: 0.3, bars: [2, 3], fill: "clubglass" },
   ]);
   // South tower: four corners and a slanting ridge read off the scan.
   const s = southTower;
-  const walls: [P2, P2, number, number][] = [[s.a, s.d, 28, 27.5], [s.d, s.c, 27.5, 25], [s.c, s.b, 25, 25.7], [s.b, s.a, 25.7, 28]];
+  const walls: [P2, P2, number, number][] = [[s.a, s.d, 28.2, 27.2], [s.d, s.c, 27.2, 25.2], [s.c, s.b, 25.2, 25.2], [s.b, s.a, 25.2, 28.2]];
   for (const [m, n, y0, y1] of walls) {
     const length = Math.hypot(n[0] - m[0], n[1] - m[1]);
     const windows: Hole[] = m === s.d
-      ? [{ s: 5.4, y0: 15.4, y1: 20.6, w: 1.7, deep: 0.35, bars: [2, 4], fill: "clubglass" }]
+      ? [{ s: length / 2, y0: 15.4, y1: 20.6, w: 1.7, deep: 0.35, bars: [2, 4], fill: "clubglass" }]
       : m === s.a ? [{ s: length / 2 + 1, y0: 15.8, y1: 19.6, w: 1.5, deep: 0.35, bars: [2, 3], fill: "clubglass" }] : [];
     kit.wall("sandstone", m, n, base, [y0, y1], windows);
   }
   const [P, Q] = s.ridge;
-  kit.tri("sandstone", at3(s.d, 27.5), at3(s.c, 25), at3(P, 29.2));
-  kit.tri("sandstone", at3(s.b, 25.7), at3(s.a, 28), at3(Q, 29.2));
+  kit.tri("sandstone", at3(s.d, 27.2), at3(s.c, 25.2), at3(P, 29.1));
+  kit.tri("sandstone", at3(s.b, 25.2), at3(s.a, 28.2), at3(Q, 29.1));
   const over = (p: P2, y: number, by: number): P3 => {
     const m: P2 = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2];
     const l1 = Math.hypot(p[0] - m[0], p[1] - m[1]);
     return [p[0] + ((p[0] - m[0]) / l1) * by, y, p[1] + ((p[1] - m[1]) / l1) * by];
   };
-  kit.roof([over(s.d, 27.45, 0.5), over(P, 29.4, 0.4), over(Q, 29.4, 0.4), over(s.a, 27.95, 0.5)]);
-  kit.roof([over(s.c, 24.9, 0.5), over(s.b, 25.6, 0.5), over(Q, 29.4, 0.4), over(P, 29.4, 0.4)]);
-  kit.ridge(over(P, 29.4, 0.4), over(Q, 29.4, 0.4));
+  kit.roof([over(s.d, 27.1, 0.4), over(P, 29.3, 0.4), over(Q, 29.3, 0.4), over(s.a, 28.1, 0.4)]);
+  kit.roof([over(s.c, 25, 0.4), over(s.b, 25, 0.4), over(Q, 29.3, 0.4), over(P, 29.3, 0.4)]);
+  kit.ridge(over(P, 29.3, 0.4), over(Q, 29.3, 0.4));
   // Lower wing between the tower and the street front, with a tile roof that falls to the east.
   const wing: P2[] = [s.c, [433.4, 14.2], [438.4, 4.4], [436.9, 3.6]];
   kit.wall("sandstone", wing[0], wing[1], base, [21.4, 18], [{ s: 4, y0: 10.2, y1: 13.6, w: 1.3, deep: 0.3, bars: [2, 3], fill: "clubglass" }, { s: 4, y0: 1, y1: 4.4, w: 1.3, deep: 0.3, bars: [2, 3], fill: "clubglass" }]);
   kit.wall("sandstone", wing[1], wing[2], base, 18);
-  kit.roof([[425.6, 21.6, 15], [434, 17.85, 14.8], [439.1, 17.85, 4.5], [430, 22.9, 0.8]]);
+  kit.roof([[425.2, 21.6, 12.6], [434, 17.85, 14.8], [439.1, 17.85, 4.5], [430, 22.9, 0.8]]);
 }
 
 export const southTower = {
-  a: [422.3, -1.8] as P2, b: [429.4, 3] as P2, c: [425.9, 14.3] as P2, d: [413.4, 8] as P2,
-  ridge: [[417.6, 10.1], [425.6, 0.8]] as [P2, P2],
+  a: [422.9, 0.2] as P2, b: [430, 0.6] as P2, c: [424.9, 11.3] as P2, d: [416.6, 6.5] as P2,
+  ridge: [[420.6, 8], [424.2, 1.3]] as [P2, P2],
 };
 
 function roofLights(kit: Kit) {
-  for (const [a, b] of [[[438.6, -126], [438.6, -99.4]], [[424.4, -5], [431, -29.4]]] as [P2, P2][]) {
+  for (const [a, b] of [[[437.6, -123], [437.6, -99]], [[425.1, -6], [431.6, -30]]] as [P2, P2][]) {
     const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
     const n = Math.round(l / 6.5);
     // Toward the field.
     const [fx, fz] = [-Math.abs((b[1] - a[1]) / l), ((b[0] - a[0]) / l) * Math.sign(a[1] - b[1]) * -1];
     for (let i = 0; i <= n; i++) {
       const [x, z] = add(a, b, i / n);
-      kit.bar("steel", [x, 20.8, z], [x, 30, z], 0.36, 0.36, 8);
-      kit.bar("steel", [x - fx * 1.7, 20.8, z - fz * 1.7], [x, 28.6, z], 0.16);
+      kit.bar("steel", [x, 20.8, z], [x, 29.6, z], 0.36, 0.36, 8);
+      kit.bar("steel", [x - fx * 1.7, 20.8, z - fz * 1.7], [x, 28.1, z], 0.16);
     }
-    for (const y of [28.4, 30.2]) kit.bar("steel", [a[0], y, a[1]], [b[0], y, b[1]], 0.22);
+    for (const y of [27.9, 29.6]) kit.bar("steel", [a[0], y, a[1]], [b[0], y, b[1]], 0.22);
     // From afar the lamps run together.
     const m = kit.far ? 4 : Math.round(l / 1.05);
-    for (const y of [29, 30.05])
+    for (const y of [28.4, 29.4])
       for (let i = 0; i < m; i++) {
         const [x, z] = add(a, b, (i + 0.5) / m);
         if (kit.far) {
@@ -347,7 +357,7 @@ function under(kit: Kit) {
     if ([72.4, 79.5, 95.5, 112.8, 130, 147.3, 164.7].some((g) => Math.abs(g - u) < 1.6)) continue;
     kit.bar("under", p(u, front - 0.3, soffit(front) - 0.6), p(u, 84.4, soffit(84.4) - 0.4), 0.5, 0.75);
     for (const r of [68.6, 76.4]) kit.bar("under", p(u, r, y), p(u, r, soffit(r) - 0.4), 0.6);
-    kit.bar("pale", p(u, back + 8, wallY.ground - 0.1), p(u, back + 8, 13), 0.4);
+    kit.bar("steel", p(u, back + 8, wallY.ground - 0.1), p(u, back + 8, 13), 0.4);
   }
   // Wall behind the first rows, open at the portals.
   const gaps = [79.5, upEast(-50.5), upEast(-67.8), upEast(-85), upEast(-102.3), upEast(-119.7)];

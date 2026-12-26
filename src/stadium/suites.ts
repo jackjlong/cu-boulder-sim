@@ -1,5 +1,5 @@
 import type { Hole, Kit } from "./kit.ts";
-import { centre, suites, westPaving, type P2, type P3 } from "./plan.ts";
+import { centre, suites, westBack, westPaving, type P2, type P3 } from "./plan.ts";
 
 /** Five floors of suites on the back of the west stand, against Balch. Roof from the scan, floors counted on the photographs. */
 export function westSuites(kit: Kit) {
@@ -52,22 +52,26 @@ export function westSuites(kit: Kit) {
     kit.bar("precast", [x - 0.1, foot, z - s * 0.1], [x - 0.1, eave - 0.3, z - s * 0.1], 0.35);
   }
   kit.wall("sandstone", [back, north], [back, south], 0, 10);
-  const over = 0.7;
+  const over = 0;
   const pitchF = (ridge - eave) / (x - 274.1);
   const pitchB = (ridge - 10.2) / (274.1 - back);
-  const [z0, z1] = [north - 0.5, south + 0.5];
+  const [z0, z1] = [north - 0.05, south + 0.05];
   kit.roof([[x + over, eave - over * pitchF, z1], [x + over, eave - over * pitchF, z0], [274.1, ridge, z0], [274.1, ridge, z1]]);
-  kit.roof([[back - 0.6, 10.2 - 0.6 * pitchB, z0], [back - 0.6, 10.2 - 0.6 * pitchB, z1], [274.1, ridge, z1], [274.1, ridge, z0]]);
+  kit.roof([[back - 0.1, 10.2 - 0.1 * pitchB, z0], [back - 0.1, 10.2 - 0.1 * pitchB, z1], [274.1, ridge, z1], [274.1, ridge, z0]]);
   kit.ridge([274.1, ridge, z0], [274.1, ridge, z1]);
   // Lift tower behind the north end, cast in boards, with a low hipped cap.
-  const lift = [260, 265.6, north, -106] as const;
+  const lift = { x0: 260, x1: 265.6, z0: north - 0.4, bend: -108, z1: -106 };
+  const [low, high2] = [13.8, 17.5];
   const slot = (s: number, y: number): Hole => ({ s, y0: y, y1: y + 1.3, w: 1, deep: 0.25, fill: "dark" });
-  kit.wall("cast", [lift[1], lift[3]], [lift[1], lift[2]], -7.4, 15.6, [slot(3.7, 9.4)]);
-  kit.wall("cast", [lift[0], lift[3]], [lift[1], lift[3]], -7.4, 15.6, [slot(2.8, 6.8)]);
-  kit.wall("cast", [lift[0], lift[2]], [lift[0], lift[3]], -7.4, 15.6);
-  kit.wall("cast", [lift[1], lift[2]], [lift[0], lift[2]], -7.4, 15.6);
-  kit.plate("deck", [[lift[0], lift[2]], [lift[1], lift[2]], [lift[1], lift[3]], [lift[0], lift[3]]], 15.6);
-  kit.box("soffit", 262.8, (lift[2] + lift[3]) / 2, 15.6, 16.15, 5.9, 7.8, 0, "b");
+  kit.wall("cast", [lift.x1, lift.z1], [lift.x1, lift.bend], -7.4, high2);
+  kit.wall("cast", [lift.x1, lift.bend], [lift.x1, lift.z0], -7.4, [high2, low], [slot(1.7, 9.4)]);
+  kit.wall("cast", [lift.x0, lift.z1], [lift.x1, lift.z1], -7.4, high2, [slot(2.8, 6.8)]);
+  kit.wall("cast", [lift.x0, lift.bend], [lift.x0, lift.z1], -7.4, high2);
+  kit.wall("cast", [lift.x0, lift.z0], [lift.x0, lift.bend], -7.4, [low, high2]);
+  kit.wall("cast", [lift.x1, lift.z0], [lift.x0, lift.z0], -7.4, low);
+  const cap = (x: number, y: number, z: number): P3 => [x, y + 0.2, z];
+  kit.roof([cap(lift.x0, high2, lift.bend), cap(lift.x1, high2, lift.bend), cap(lift.x1, low, lift.z0), cap(lift.x0, low, lift.z0)], { mat: "deck" });
+  kit.roof([cap(lift.x0, high2, lift.z1), cap(lift.x1, high2, lift.z1), cap(lift.x1, high2, lift.bend), cap(lift.x0, high2, lift.bend)], { mat: "deck" });
   // Link from the lift to the suites.
   kit.box("precast", 267, -109.4, 3.9, 7.9, 3.2, 5.4, 0, "b");
   backBuilding(kit);
@@ -75,31 +79,36 @@ export function westSuites(kit: Kit) {
 
 /** Low stone building at the back of the north rows. */
 function backBuilding(kit: Kit) {
-  const [x0, x1, z0, z1] = [262.6, 271, -144, -128];
+  const { x0, x1, z0, z1 } = westBack;
   const window = (s: number): Hole => ({ s, y0: -4.2, y1: -2.2, w: 1.3, deep: 0.25, bars: [2, 2], sill: "precast" });
-  const top = 0.6;
+  const top = -0.6;
   const at = westPaving - 1.5;
-  kit.wall("sandstone", [x1, z1], [x1, z0], at, top, [window(3), window(7), { s: 11.2, y0: -7.1, y1: -4.6, w: 1.9, deep: 0.3, bars: [2, 1] }]);
-  kit.wall("sandstone", [x1, z0], [x0, z0], at, top, [window(2.6), window(5.8)]);
-  kit.wall("sandstone", [x0, z0], [x0, z1], at, top, [window(4), window(8), window(12)]);
+  kit.wall("sandstone", [x1, z1], [x1, z0], at, top, [window(2.6), window(6), { s: 9.4, y0: -7.1, y1: -4.6, w: 1.9, deep: 0.3, bars: [2, 1] }]);
+  kit.wall("sandstone", [x1, z0], [x0, z0], at, top, [window(3), window(8.4)]);
+  kit.wall("sandstone", [x0, z0], [x0, z1], at, top, [window(3.5), window(7.6), window(11.8)]);
   kit.wall("sandstone", [x0, z1], [x1, z1], at, top);
   // Tile skirts round a flat roof.
-  const o = 0.7, d = 2, y0 = top - 0.25, y1 = 1.35;
+  const o = 0.7, d = 2, y0 = top - 0.25, y1 = 0.65;
   const c = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]];
   const mid = [(x0 + x1) / 2, (z0 + z1) / 2];
   for (let i = 0; i < 4; i++) {
     const [p, q] = [c[i], c[(i + 1) % 4]];
     const out = ([x, z]: number[], by: number, y: number): P3 => [x + Math.sign(x - mid[0]) * by, y, z + Math.sign(z - mid[1]) * by];
     kit.roof([out(p, o, y0), out(q, o, y0), out(q, -d, y1), out(p, -d, y1)]);
-    kit.wall("precast", [out(q, -d, 0)[0], out(q, -d, 0)[2]], [out(p, -d, 0)[0], out(p, -d, 0)[2]], 0.9, y1);
+    kit.wall("precast", [out(q, -d, 0)[0], out(q, -d, 0)[2]], [out(p, -d, 0)[0], out(p, -d, 0)[2]], top, y1);
   }
-  kit.plate("deck", [[x0 + d, z0 + d], [x1 - d, z0 + d], [x1 - d, z1 - d], [x0 + d, z1 - d]], 0.95);
+  kit.plate("deck", [[x0 + d, z0 + d], [x1 - d, z0 + d], [x1 - d, z1 - d], [x0 + d, z1 - d]], top + 0.05);
 }
 
-/** Two tall masts behind the west stand, each with five rows of lamps that face the field. */
+/** Two tall masts behind the west stand, with rows of lamps that face the field. Heights are from the scan and the
+ * drone photograph of 2025, which shows more lamps on the southern one. */
 export function masts(kit: Kit) {
-  for (const [x, z, foot] of [[257.6, -128.2, -7.2], [257.35, -23.6, -7.3]] as const) {
-    const top = 34.8;
+  const lamps = (low: number, step: number, rows: number) => [...Array(rows).keys()].map((i) => low + step * i);
+  for (const { x, z, foot, rows } of [
+    { x: 257.5, z: -128.06, foot: -7.2, rows: lamps(30.4, 1, 5) },
+    { x: 257.37, z: -23.58, foot: -7.3, rows: [...lamps(30.7, 1, 4), ...lamps(34.95, 1, 3), ...lamps(38, 1, 3)] },
+  ]) {
+    const top = rows.at(-1)! + 0.4;
     const n = 6;
     for (let i = 0; i < n; i++) {
       const [y0, y1] = [foot + ((top - foot) * i) / n, foot + ((top - foot) * (i + 1)) / n];
@@ -110,8 +119,7 @@ export function masts(kit: Kit) {
     const [dx, dz] = [centre.x - x, -86 - z];
     const l = Math.hypot(dx, dz);
     const [fx, fz] = [dx / l, dz / l];
-    for (let r = 0; r < 5; r++) {
-      const y = top - 0.6 - r * 1.55;
+    for (const y of rows) {
       const p = (s: number, o: number, h: number): P3 => [x - fz * s + fx * o, h, z + fx * s + fz * o];
       kit.bar("steel", p(-2.7, 0.3, y - 0.35), p(2.7, 0.3, y - 0.35), 0.16);
       if (kit.far) kit.bar("lamp", p(-2.6, 0.6, y), p(2.6, 0.6, y), 0.6);
@@ -122,13 +130,13 @@ export function masts(kit: Kit) {
       }
     }
     // Ladder cage up the back.
-    for (const s of [-0.22, 0.22]) kit.bar("steel", [x - fx * 0.6 - fz * s, foot + 2.4, z - fz * 0.6 + fx * s], [x - fx * 0.45 - fz * s, top - 7, z - fz * 0.45 + fx * s], 0.05);
+    for (const s of [-0.22, 0.22]) kit.bar("steel", [x - fx * 0.6 - fz * s, foot + 2.4, z - fz * 0.6 + fx * s], [x - fx * 0.45 - fz * s, rows[0] - 1, z - fz * 0.45 + fx * s], 0.05);
   }
 }
 
 /** Paving between the west rows, Balch and the south-west gate. */
 export function westPavingMesh(kit: Kit) {
   const y = westPaving;
-  kit.plate("concrete", [[274.6, suites.north], [274.6, -168.4], [268, -168.8], [266.9, -143.9], [271, -143.9], [271, -128], [270.4, -128], [270.4, suites.north]], y);
+  kit.plate("concrete", [[274.6, suites.north], [274.6, -168.4], [268, -168.8], [266.9, westBack.z0], [westBack.x1, westBack.z0], [westBack.x1, westBack.z1], [270.4, westBack.z1], [270.4, suites.north]], y);
   kit.plate("concrete", [[273.4, -45], [274.3, -34.2], [259.8, -30.2], [259, -39], [270.7, -40], [270.7, -55.6], [272.9, -55.4]], -7.6);
 }

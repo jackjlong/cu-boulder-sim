@@ -4,10 +4,11 @@ import { rampMesh, ramps, turfMesh } from "./field.ts";
 import { GATE, wallGates } from "./gates.ts";
 import type { Kit } from "./kit.ts";
 import {
-  aisleWidth, centre, chords, clear, club, concourse, cornerStairs, crossWalk, dalStand, eastEnd, fan, fanSpot, fanY, fieldWall, flightPlan,
+  aisleWidth, centre, chords, clear, club, concourse, corner, cornerEnd, crossWalk, dalStand, eastEnd, fan, fanSpot, fanY, fieldWall, flightPlan,
   flights, link, lower, lowerAisles, lowerLimits, lowerR, lowerY, portal, portals, radiusAt, reach, shift, shoulder, southWalk, spotAt, suites, terrace,
-  turfAt, upper, upperNorth, upperR, upperRows, upperWest, upperY, upWest, westEnd, westPaving, type Along, type P2,
+  turfAt, upper, upperNorth, upperR, upperRows, upperWest, upperY, upWest, wallTop, westBack, westEnd, westPaving, type Along, type P2,
 } from "./plan.ts";
+import { plazaShapes } from "./plaza.ts";
 import { WALL, wallY } from "./rim.ts";
 
 // What carries and stops the walker in the stadium. Rows are smooth slopes through the middle of each tread, so an aisle climbs
@@ -63,20 +64,21 @@ export function stadiumShapes() {
   upperRowsAndConcourse();
   north();
   outside();
+  plazaShapes(s);
   return s;
 
   function field() {
-    const { s: side, top, walk, back } = fieldWall;
+    const { s: side, walk, back } = fieldWall;
+    const upright = (stop: Stop, a: P3, b: P3, y0: number, h: number) => s.face(stop, [[a[0], y0, a[2]], [b[0], y0, b[2]], [b[0], b[1] + h, b[2]], [a[0], a[1] + h, a[2]]]);
     for (const [from, to] of [[westEnd + 18, -90], [90, eastEnd]] as const) {
       const us = arc(from, to);
-      wall("wall", us, side + 0.08, -20.8, top, plain);
-      wall("block", us, side + 0.08, top, top + 0.45, plain);
+      for (let i = 1; i < us.length; i++) {
+        const [a, b] = [us[i - 1], us[i]].map((u) => at(u, side + 0.08, wallTop(u)));
+        upright("wall", a, b, -20.8, 0);
+        s.face("block", [a, b, [b[0], b[1] + 0.45, b[2]], [a[0], a[1] + 0.45, a[2]]]);
+      }
       strip("floor", us, [[side, walk], [back, walk]], plain);
-      const end = from === 90 ? 90 : -90, way = Math.sign(end);
-      // Two steps from the corner up to the walk behind the wall.
-      const [a, b] = [end, shift(end - way * 0.001, -way * 1.4, 31)];
-      s.face("floor", [at(a, side, walk), at(a, back, walk), at(b, back, turfAt(at(b, back, 0)[0]) - 0.02), at(b, side, turfAt(at(b, side, 0)[0]) - 0.02)]);
-      const far = from === 90 ? to : from;
+      const far = from === 90 ? to : from, top = wallTop(far);
       s.face("wall", [at(far, side, -20.8), at(far, back, -20.8), at(far, back, top + 0.5), at(far, side, top + 0.5)]);
     }
     const { half, wall: r, y } = southWalk;
@@ -84,23 +86,25 @@ export function stadiumShapes() {
     wall("wall", us, r + 0.1, -20.8, y);
     wall("block", us, r + 0.1, y, y + 1.07);
     strip("floor", us, [[r, y], [lower.start + 0.33, lowerY(0)]]);
+    // The front rows past the turn, and the stair by the field wall.
+    const { row, end, landing, foot, s0, s1 } = corner;
+    const top = lowerY(row), base = turfAt(centre.x + 31.6) - 0.02;
+    const rows: [number, number][] = [[lowerR(row + 1), lowerY(row + 1)], ...lowerLine(row + 1).filter(([q]) => q < lower.start)];
+    rows.push([lower.start + 0.33, lowerY(0)]);
     for (const w of [-1, 1]) {
-      const { from, to, r0, r1 } = cornerStairs;
-      const foot = turfAt(centre.x + 36) - 0.02;
-      const order = (a: number, b: number) => (w > 0 ? [a, b] : [-b, -a]);
-      const mid = [from, (from + to) / 2, to];
-      for (let i = 1; i < 3; i++) {
-        const y0 = y + ((foot - y) * (i - 1)) / 2, y1 = y + ((foot - y) * i) / 2;
-        const [a, b] = [w * mid[i - 1], w * mid[i]];
-        s.face("floor", [at(a, r0, y0), at(a, r1 + 0.4, y0), at(b, r1 + 0.4, y1), at(b, r0, y1)]);
-        s.face("block", [at(a, r0 + 0.05, -20.8), at(b, r0 + 0.05, -20.8), at(b, r0 + 0.05, y1 + 1), at(a, r0 + 0.05, y0 + 1)]);
+      const p = (q: number, h: number, z: number): P3 => [centre.x + w * q, h, z];
+      for (let i = 1; i < rows.length; i++) {
+        const [[q0, y0], [q1, y1]] = [rows[i - 1], rows[i]];
+        s.face("floor", [p(q0, y0, centre.z), p(q1, y1, centre.z), p(q1, y1, cornerEnd(q1)), p(q0, y0, cornerEnd(q0))]);
       }
-      s.face("wall", [at(w * from, r, -20.8), at(w * from, r0, -20.8), at(w * from, r0, y + 1.07), at(w * from, r, y + 1.07)]);
-      // The rows above the stair, and the end of the rows on the straight.
-      const above = order(from, 90);
-      wall("wall", chords(above[0], above[1], 4), lower.start + 0.02, -20.8, lower.foot);
-      wall("block", chords(above[0] + (w > 0 ? 0.8 : 0), above[1] - (w > 0 ? 0 : 0.8), 4), lower.start + 0.05, lower.foot, lower.foot + 1.07);
-      across("wall", w * 90, lowerLine(lower.first).filter(([q]) => q < lower.start + 0.4), -20.8, 1, (u, q) => Math.max(back, Math.min(lower.start, reach(u, q))));
+      s.face("floor", [p(s0, top, centre.z), p(s1 + 0.1, top, centre.z), p(s1 + 0.1, top, landing), p(s0, top, landing)]);
+      s.face("floor", [p(s0, top, landing), p(s1, top, landing), p(s1, base, foot), p(s0, base, foot)]);
+      const line: [number, number][] = [[centre.z, wallTop(90)], [landing, top + 0.25], [foot, base + 0.95]];
+      for (let i = 1; i < line.length; i++) upright(i > 1 ? "block" : "wall", p(side + 0.08, line[i - 1][1], line[i - 1][0]), p(side + 0.08, line[i][1], line[i][0]), -20.8, 0.45);
+      upright("block", p(s1, top, end), p(s1, top, landing), -20.8, 1);
+      upright("block", p(s1, top, landing), p(s1, base, foot), -20.8, 1);
+      upright("block", p(s1, top, end), p(r, lowerY(-4), end), -20.8, 1);
+      upright("block", p(r, y, end), p(35.4, y, cornerEnd(35.4)), -20.8, 1);
     }
   }
 
@@ -109,7 +113,7 @@ export function stadiumShapes() {
       const line = lowerLine(first);
       const cut = (u: Along, r: number) => {
         // Just inside the last joint, so a run takes the limits of its own side.
-        const [near, far] = lowerLimits(Math.min(to - 0.01, Math.max(from + 0.01, u)));
+        const [near, far] = lowerLimits(Math.min(to - 0.01, Math.max(from + 0.01, u)), true);
         return Math.min(far, Math.max(near, reach(u, r)));
       };
       const joints = [...arc(from, to), upWest(suites.north), upWest(suites.south)].filter((u) => u >= from && u <= to).sort((a, b) => a - b);
@@ -242,7 +246,8 @@ export function stadiumShapes() {
     // Paving at the gate beside Balch and behind the north-west rows.
     flat("floor", [[273.5, -45], [274.3, -34.2], [259.8, -30.2], [258.6, -30.2], [258.6, -39.2], [270.7, -40]], -7.62);
     flat("floor", [[270.7, -40], [270.7, -55.6], [273.5, -55.5], [273.5, -45]], -7.62);
-    flat("floor", [[275.4, suites.north], [275.4, -168.4], [268, -168.8], [266.9, -143.9], [271, -143.9], [271, suites.north]], westPaving);
+    flat("floor", [[275.4, suites.north], [275.4, -168.4], [268, -168.8], [266.9, westBack.z0], [westBack.x1, westBack.z0], [westBack.x1, westBack.z1], [271, westBack.z1], [271, suites.north]], westPaving);
+    s.box("wall", westBack.x0, westBack.x1, -10, 0, westBack.z0, westBack.z1);
     // Rows below Champions, their walls, and the terrace above them.
     const n = 18;
     const on = (t: number, k: number, y: number): P3 => {
@@ -260,12 +265,21 @@ export function stadiumShapes() {
     for (const k of [0, n]) s.face("wall", [on(0, k, -21), on(1, k, -21), on(1, k, fan.y1 + 1), on(0, k, fan.y0 + 1)]);
     for (let i = 1; i < terrace.length; i++) flat("floor", [terrace[i - 1][0], terrace[i][0], terrace[i][1], terrace[i - 1][1]], fan.y1);
     flat("floor", [terrace[17][1], terrace[18][1], [406.9, -143.1]], fan.y1);
-    // Down from the terrace to the walk between the tiers.
-    const { west, east, north: n0, south: s0, steps } = link;
-    flat("floor", [[west, n0], [east, n0], [east, s0], [west, s0]], crossWalk.y);
-    s.face("floor", [[steps.x0, crossWalk.y, steps.z0], [steps.x1, crossWalk.y, steps.z0], [steps.x1, fan.y1, steps.z1 - 0.05], [steps.x0, fan.y1, steps.z1 - 0.05]]);
-    s.fence("wall", [[394.5, -21, -139.65], [399.2, -21, -139.65], [399.2, -21, -140.4], [400, -21, -143.1]], 15.5);
-    s.fence("wall", [[406.4, -21, -143.1], [406.4, -21, n0], [east, -21, n0], [east, -21, s0]], 14.4);
+    // Down from the terrace to the level floor, and from there to the street.
+    const { steps, stair, floor, corner: tip } = link, y = crossWalk.y;
+    flat("floor", tip, fan.y1);
+    flat("floor", floor, y);
+    const slope = (x0: number, x1: number, y0: number, y1: number, za: number, zb: number) => s.face("floor", [[x0, y0, za], [x1, y1, za], [x1, y1, zb], [x0, y0, zb]]);
+    slope(steps.x0 - 0.05, steps.x1, fan.y1, y, steps.z0, steps.z1);
+    const { x0, x1, x2, x3, z0, z1, mid, foot } = stair;
+    slope(x0 - 0.05, x1, y, mid, z0, z1);
+    slope(x1, x2, mid, mid, z0, z1);
+    slope(x2, x3, mid, foot, z0, z1);
+    slope(x3, 415.5, foot, foot, z0, z1);
+    s.fence("wall", [[394.5, -21, -139.65], [398.2, -21, -139.65], [398.2, -21, -139.25], [402, -21, -139.25]], 15.5);
+    s.fence("wall", [[steps.x0, -21, steps.z1], [steps.x0, -21, -143.1], [406.9, -21, -143.1]], 15.5);
+    s.fence("wall", [[406.9, -21, -143.1], [414.45, -21, -143.1], [414.45, -21, -138.05], [404.75, -21, -138.05], [404.75, -21, z1], [414.2, -21, z1]], 14.4);
+    s.fence("wall", [[404.75, -21, z0], [414.2, -21, z0]], 14.4);
     // Champions, which stands west of its survey outline.
     s.fence("wall", ([[383.7, -200.7], [383.7, -192.2], [378.5, -183.9], [377.28, -178.11], [392.48, -170.44], [403.15, -161.15], [406.81, -146.44], [406.9, -143], [433, -143]] as P2[]).map(([x, z]): P3 => [x, -21, z]), 30);
     // Dal Ward's stand is reached from inside that building, so its outside is a wall here.

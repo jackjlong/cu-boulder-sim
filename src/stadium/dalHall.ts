@@ -51,7 +51,7 @@ const middleRoofs: Mass[] = [
 const upper = [2, 5, 8, 11.1, 14.1, 17.2, 29.5, 32.6, 35.6, 38.7, 41.7, 44.8];
 const street: Mass[] = [
   {
-    name: "street block", outline: box(312.73, 359.9, -201.3, -198), roof: flat({ y: -4.48, parapet: 0.1, copingHigh: 0.3, copingOut: 0.14 }), bases: [{ to: up(-15), finish: "limestone", out: 0.08 }],
+    name: "street block", outline: box(312.73, 359.9, -202.2, -198), roof: flat({ y: -3.9, parapet: 0.1, copingHigh: 0.3, copingOut: 0.14 }), bases: [{ to: up(-15), finish: "limestone", out: 0.08 }],
     faces: [{
       on: "n",
       // Seen from the street the left end is the east one.
@@ -65,7 +65,7 @@ const street: Mass[] = [
   },
   {
     // Curved entrance with a terrace on top.
-    name: "entrance", outline: [...arc(336.1, -196.9, 7, -49, 49, 8), [341.4, -198.5], [330.8, -198.5]], roof: flat({ y: -9.8, parapet: 1.35, coping: "limestone" }), bands: [band(-10.95, 0.2)],
+    name: "entrance", outline: [...arc(336.1, -197.5, 7, -49, 49, 8), [341.4, -198.5], [330.8, -198.5]], roof: flat({ y: -10.05, parapet: 1.35, coping: "limestone" }), bands: [band(-10.95, 0.2)],
     faces: [{ on: ["n", "ne", "nw"], rows: [row(0.05, middle(), storefront({ w: 1.12, h: 3.9, cols: 1, deep: 0.35 }))], bands: [band(-10.95, 0.2)] }],
   },
   { name: "landing", outline: box(359.9, 366.9, -200.6, -198.3), walls: "limestone", roof: flat({ y: -14, parapet: 0 }) },
@@ -74,18 +74,21 @@ const street: Mass[] = [
 const pair = (sill: number, h: number) => punched({ w: 1.95, h, surround: null, sash: { lights: [2, 2] }, lintel: { finish: "panels", high: 0.5, horn: 0, out: 0.02 } });
 const front: Mass[] = [
   {
-    name: "field front west", outline: box(313.1, 323.1, -172, -168.55), roof: flat({ y: -3.9, parapet: 0.4 }), bands: [band(-4.7)],
+    name: "field front west", outline: box(313.1, 323.1, -172, -168.55), roof: flat({ y: -3.7, parapet: 0.2 }), bands: [band(-4.7)],
     faces: [{ on: "s", rows: [row(up(-14.1), [1.85, 4.85, 7.95], large), row(up(-8.6), [1.85, 7.95], punched({ w: 2.3, h: 2, surround: null })), row(up(-9.4), [4.85], punched({ w: 2.3, h: 2.8, rail: 1, surround: null }))], bands: [band(-4.7)] }],
   },
   {
-    name: "field front middle", outline: box(323, 350.1, -172, -170.6), roof: flat({ y: -3.9, parapet: 0.4 }), bands: [band(-4.7)],
+    name: "field front middle", outline: box(323, 350.1, -172, -170.6), roof: flat({ y: -3.7, parapet: 0.2 }), bands: [band(-4.7)],
     faces: [{ on: "s", rows: [row(up(-14.1), [1.5, 4.1, 7.15, 10.2, 13.35, 16.35, 19.45, 22.5, 25.1], pair(-14.1, 2.95)), row(up(-9.2), [1.5, 4.1, 7.15, 19.45, 22.5, 25.1], pair(-9.2, 2.25)), row(up(-9.2), [10.2, 13.35, 16.35], punched({ w: 2.05, h: 2.9, rail: 1, surround: null }))], bands: [band(-4.7)] }],
   },
   {
-    name: "field front east", outline: box(350, 359.5, -172, -168.9), roof: flat({ y: -3.9, parapet: 0.4 }), bands: [band(-4.7)],
+    name: "field front east", outline: box(350, 359.5, -172, -168.9), roof: flat({ y: -3.7, parapet: 0.2 }), bands: [band(-4.7)],
     faces: [{ on: "s", rows: [row(up(-13.7), [1.6, 4.7, 7.75], large), row(up(-8.1), [1.6, 7.75], punched({ w: 2.3, h: 2, surround: null })), row(up(-9), [4.7], punched({ w: 2.3, h: 2.8, rail: 1, surround: null }))], bands: [band(-4.7)] }],
   },
 ];
+
+/** Roof over the walk in front of the middle, level with the fronts beside it. */
+front.push({ name: "field canopy", outline: box(323, 350.1, -170.7, -168.6), foot: -4.6, soffit: "concrete", roof: flat({ y: -3.7, parapet: 0.2 }), bands: [] });
 
 export const dalWardHall: HallPlan = {
   name: "Dal Ward",

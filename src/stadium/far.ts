@@ -7,6 +7,7 @@ import {
   shoulder, southWalk, fieldWall, spotAt, suites, upper, upperAisles, upperNorth, upperR, upperRows, upperSections, upperWest, upperY, upWest,
   westEnd, westPaving, type Along, type P2, type P3,
 } from "./plan.ts";
+import { plaza } from "./plaza.ts";
 import { rim } from "./rim.ts";
 import { championsFan, cheek, cut, northStand, sweep } from "./stands.ts";
 import { aprons, streetWall } from "./street.ts";
@@ -24,6 +25,7 @@ export function farBowl(kit: Kit, ground: Elevation) {
   championsFan(kit);
   streetWall(kit);
   aprons(kit, ground);
+  plaza(kit, ground);
   southBoard(kit);
   eastClub(kit);
   westSuites(kit);

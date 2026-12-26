@@ -1,9 +1,9 @@
 import { Kit } from "./kit.ts";
 import {
-  aisleWidth, bankY, centre, chords, clear, club, clubAisles, concourse, cornerStairs, crossWalk, dalStand, eastEnd, fan, fanSpot, fanY,
+  aisleWidth, bankY, centre, chairs, chords, clear, club, clubAisles, concourse, corner, cornerEnd, crossWalk, dalStand, eastEnd, fan, fanSpot, fanY,
   fieldWall, firstRow, flightPlan, flights, highWest, lower, lowerAisles, lowerLimits, lowerR, lowerSections, lowerY, metresPer,
   overSuites, portal, portals, radiusAt, reach, shift, shoulder, southWalk, spotAt, suites, terrace, link, turfAt, upper, upperAisles, upperNorth,
-  upperR, upperRows, upperSections, upperWest, upperY, westEnd, westPaving, upWest, type Along, type P2, type P3,
+  upperR, upperRows, upperSections, upperWest, upperY, wallTop, westEnd, westPaving, upWest, type Along, type P2, type P3,
 } from "./plan.ts";
 import { rim } from "./rim.ts";
 
@@ -71,10 +71,10 @@ function aisle(kit: Kit, u: Along, rows: readonly number[], R: (i: number) => nu
     cheek(kit, "step", us[1], [[r, y + h], [R(i + 1), y + h]], y, 1, at);
   }
 }
-const lowerNear = (u: Along, at: Reach) => (at === reach ? -Infinity : lowerLimits(u)[0]);
+const lowerNear = (u: Along, at: Reach) => (at === reach ? -Infinity : lowerLimits(u, true)[0]);
 /** The rows of the lower tier stop at the field wall and at the suites. */
 export const cut: Reach = (u, r) => {
-  const [near, far] = lowerLimits(u);
+  const [near, far] = lowerLimits(u, true);
   return Math.min(far, Math.max(near, reach(u, r)));
 };
 
@@ -131,10 +131,6 @@ function ends(kit: Kit) {
   const steps = (from: number, to: number): [number, number][] =>
     [...Array(to - from).keys()].flatMap((k): [number, number][] => [[lowerR(from + k), lowerY(from + k)], [lowerR(from + k + 1), lowerY(from + k)]]);
   const lip = (list: [number, number][]) => list.map(([r, y]): [number, number] => [r, y + 0.3]);
-  // Inside the corners, the rows on the straights end at the stairs to the field.
-  for (const side of [-1, 1] as const) {
-    cheek(kit, "wallpaint", side * 90, steps(lower.first, 0), -20.6, side > 0 ? -1 : 1, cut);
-  }
   const wall = (u: Along, side: 1 | -1, back: [number, number][]) => {
     // A low wall with a level top runs up the end of the rows.
     const outline = [...lip(steps(lower.first, lower.rows)), ...back];
@@ -153,24 +149,20 @@ function ends(kit: Kit) {
 
 /** Field wall, the walks at the foot of the rows and the walk between the tiers. */
 function walks(kit: Kit) {
-  const { s, top, walk, back } = fieldWall;
+  const { s, walk, back } = fieldWall;
   const plain: Reach = (_u, r) => r;
   for (const [from, to] of [[westEnd + 18, -90], [90, eastEnd]] as const) {
     const us = chords(from, to, 3, 6);
-    sweep(kit, "wallpaint", us, [[s, -20.7], [s, top], [s + 0.16, top]], plain);
-    sweep(kit, "wallpaint", us, [[s + 0.16, top], [s + 0.16, walk], ], plain);
-    sweep(kit, "concrete", us, [[s + 0.16, walk], [back, walk]], plain);
-    kit.rail("gold", us.map((u) => p3(u, s + 0.08, top)), { high: 0.45, mids: 0, gap: 3 });
-    for (const u of [from, to]) cheek(kit, "wallpaint", u, [[s, top], [s + 0.16, top]], -20.7, u === from ? -1 : 1, plain);
-    // Two steps from the corner up to this walk.
-    const end = from === 90 ? from : to;
-    const way = Math.sign(end);
-    for (let k = 0; k < 2; k++) {
-      const [a, b] = [shift(end - way * 0.001, -way * 0.34 * (k + 1), 31), shift(end - way * 0.001, -way * 0.34 * k, 31)];
-      const y = walk - 0.17 * (k + 1);
-      sweep(kit, "step", [a, b].sort((p, q) => p - q), [[s + 0.02, y], [back, y]], plain);
-      kit.sheet("step", p3(a, s + 0.02, y), p3(a, back, y), p3(a, back, -20.6), p3(a, s + 0.02, -20.6));
+    for (let i = 1; i < us.length; i++) {
+      const [a, b] = [us[i - 1], us[i]], [ya, yb] = [wallTop(a), wallTop(b)];
+      kit.quad("wallpaint", p3(a, s, ya), p3(b, s, yb), p3(b, s, -20.7), p3(a, s, -20.7));
+      kit.quad("wallpaint", p3(a, s + 0.16, ya), p3(b, s + 0.16, yb), p3(b, s, yb), p3(a, s, ya));
+      kit.quad("wallpaint", p3(a, s + 0.16, walk), p3(b, s + 0.16, walk), p3(b, s + 0.16, yb), p3(a, s + 0.16, ya));
     }
+    sweep(kit, "concrete", us, [[s + 0.16, walk], [back, walk]], plain);
+    kit.rail("gold", us.map((u) => p3(u, s + 0.08, wallTop(u))), { high: 0.45, mids: 0, gap: 3 });
+    const far = from === 90 ? to : from;
+    cheek(kit, "wallpaint", far, [[s, wallTop(far)], [s + 0.16, wallTop(far)]], -20.7, far === from ? -1 : 1, plain);
   }
   // South end: the walk in front of the first row stands on a black wall, with stairs to the field at both ends.
   const { half, wall, y } = southWalk;
@@ -179,7 +171,7 @@ function walks(kit: Kit) {
   sweep(kit, "wallpaint", us, [[wall + 0.2, y + 0.12], [wall + 0.2, y]]);
   sweep(kit, "concrete", us, [[wall + 0.2, y], [lower.start, y]]);
   kit.rail("black", us.map((u) => p3(u, wall + 0.1, y + 0.12)), { high: 0.95, mids: 1, gap: 2.2 });
-  for (const side of [-1, 1] as const) cornerStair(kit, side);
+  for (const side of [-1, 1] as const) cornerRows(kit, side);
 
   // The walk between the tiers, with a low wall behind the last row.
   const { r0, r1 } = crossWalk;
@@ -203,25 +195,43 @@ function walks(kit: Kit) {
   sweep(kit, "concrete", north, [[past, lowerY(lower.rows - 1)], [past, y1], [past + 0.66, y1], [past + 0.66, westPaving]]);
 }
 
-/** Stair from the walk in front of the south rows down to the field. */
-function cornerStair(kit: Kit, side: 1 | -1) {
-  const { from, to, r0, r1, steps } = cornerStairs;
-  const top = southWalk.y;
-  const base = turfAt(centre.x + 36) - 0.02;
-  const order = (a: number, b: number) => (side > 0 ? [a, b] : [-b, -a]);
-  const uAt = (k: number) => from + ((to - from) * k) / (steps - 1);
-  const yAt = (k: number) => top + ((base - top) * k) / steps;
-  for (let k = 1; k < steps; k++) {
-    const us = order(uAt(k - 1), uAt(k));
-    sweep(kit, "step", us, [[r0, base - 0.4], [r0, yAt(k)], [r1, yAt(k)]]);
-    // Riser toward the foot of the stair.
-    const u = side * uAt(k);
-    cheek(kit, "step", u, [[r0, yAt(k)], [r1, yAt(k)]], yAt(k + 1) - (k === steps - 1 ? 0.4 : 0), side);
+/** The front rows past the turn, their black end wall, and the stair by the field wall down to the turf. */
+export function cornerRows(kit: Kit, side: 1 | -1) {
+  const { row, landing, foot, s0, s1, steps } = corner;
+  const p = (s: number, y: number, z: number): P3 => [centre.x + side * s, y, z];
+  const from = centre.z;
+  for (let i = row; i < 0; i++) {
+    const [a, b, y] = [i === row ? s0 : lowerR(i), lowerR(i + 1), lowerY(i)];
+    const [za, zb] = i === row ? [landing, landing] : a < southWalk.wall - 0.01 ? [corner.end, corner.end] : [cornerEnd(a), cornerEnd(b)];
+    kit.sheet("concrete", p(a, y, from), p(a, y, za), p(b, y, zb), p(b, y, from));
+    if (i > row) kit.sheet("concrete", p(a, lowerY(i - 1), from), p(a, lowerY(i - 1), Math.max(za, i === row + 1 ? landing : za)), p(a, y, za), p(a, y, from));
+    kit.sheet("wallpaint", p(a, -20.6, za), p(b, -20.6, zb), p(b, y, zb), p(a, y, za));
+    if (i === row) continue;
+    const end = Math.min(za, zb) - 0.35;
+    kit.box("gold", centre.x + side * (a + 0.48), (from + end) / 2, y + 0.395, y + 0.44, 0.3, end - from);
+    for (let z = from + 0.9; z < end; z += 1.9) kit.sheet("steel", p(a + 0.39, y, z), p(a + 0.53, y, z), p(a + 0.61, y + 0.395, z), p(a + 0.35, y + 0.395, z));
   }
-  // End of the level walk above the first step.
-  cheek(kit, "wallpaint", side * from, [[southWalk.wall, top + 0.12], [r0, top + 0.12]], -20.7, side);
-  const line = (r: number): P3[] => [p3(side * (from - 0.6), r, top), p3(side * from, r, top), p3(side * to, r, base + 0.1)];
-  kit.rail("black", line(r0 + 0.05), { high: 0.95, mids: 1, gap: 1.5 });
+  kit.sheet("wallpaint", p(s1, -20.6, corner.end), p(s1, -20.6, landing), p(s1, lowerY(row), landing), p(s1, lowerY(row), corner.end));
+  const top = lowerY(row), base = turfAt(centre.x + s0) - 0.02;
+  for (let k = 1; k < steps; k++) {
+    const [z0, z1] = [landing + ((foot - landing) * (k - 1)) / (steps - 1), landing + ((foot - landing) * k) / (steps - 1)];
+    const y = top + ((base - top) * k) / steps;
+    kit.box("step", centre.x + (side * (s0 + s1)) / 2, (z0 + z1) / 2, base - 0.4, y, s1 - s0, z1 - z0, 0, "b");
+  }
+  // The field wall goes on beside the stair and comes down with it.
+  const wall = [[from, wallTop(side * 90)], [landing, top + 0.25], [foot, base + 0.95]] as const;
+  for (let i = 1; i < wall.length; i++) {
+    const [[z0, y0], [z1, y1]] = [wall[i - 1], wall[i]];
+    for (const s of [fieldWall.s, s0]) kit.sheet("wallpaint", p(s, -20.7, z0), p(s, -20.7, z1), p(s, y1, z1), p(s, y0, z0));
+    kit.sheet("wallpaint", p(fieldWall.s, y0, z0), p(fieldWall.s, y1, z1), p(s0, y1, z1), p(s0, y0, z0));
+  }
+  kit.sheet("wallpaint", p(fieldWall.s, -20.7, foot), p(s0, -20.7, foot), p(s0, base + 0.95, foot), p(fieldWall.s, base + 0.95, foot));
+  const { half, wall: edge, y: walk } = southWalk;
+  const at = (s: number, y: number): P3 => p(s, y, cornerEnd(s) - 0.05);
+  kit.rail("black", [p(s1, base, foot), p(s1, top, landing), p(s1, top, corner.end), p(edge - 0.05, lowerY(-5), corner.end)], { high: 0.98, mids: 1, gap: 1.3 });
+  // The walk stands higher than the front rows. The first metre has a rail, and people step down behind it.
+  kit.rail("black", [at(edge * Math.sin((half * Math.PI) / 180) + 0.2, walk), at(35.4, walk)], { high: 0.95, mids: 1, gap: 1.2 });
+  cheek(kit, "wallpaint", side * half, [[edge, walk], [lower.start, walk]], -20.7, side);
 }
 
 export function upperTier(kit: Kit) {
@@ -387,7 +397,7 @@ export function northStand(kit: Kit) {
     kit.box(mat, (x0 + x1) / 2, (z0 + z1) / 2, base, y, x1 - x0, Math.abs(z1 - z0), 0, "bn");
   const deep = (bank.z0 - bank.z1) / bank.rows;
   // Walk at the foot of the chairs, behind a black wall.
-  block("concrete", 323.2, 349.6, south, bank.z0, bank.y0 - 0.3);
+  block("concrete", 323.2, 349.6, south, bank.z0, -19.07);
   for (let i = 0; i < bank.rows; i++) {
     const z = bank.z0 - i * deep;
     block("concrete", 323.2, 349.6, z, z - deep, bankY(i));
@@ -395,7 +405,8 @@ export function northStand(kit: Kit) {
       if (i + 1 < bank.rows) kit.box("step", x, z - deep + 0.18, bankY(i), (bankY(i) + bankY(i + 1)) / 2, 1.4, 0.36, 0, "bn");
     }
   }
-  block("concrete", 323.2, 349.6, bank.z1, north, walk);
+  block("concrete", 323.2, 349.6, bank.z1, -170.7, walk);
+  if (!kit.far) for (const seat of chairs()) if (seat.section >= 121 && seat.section <= 124) chair(kit, seat.x, seat.y, seat.z, seat.yaw);
   for (const [x0, x1] of terraces.blocks) {
     for (const [i, { z0, z1, y }] of terraces.steps.entries()) {
       block("concrete", x0, x1, z0, z1, y);
@@ -411,14 +422,39 @@ export function northStand(kit: Kit) {
       for (let k = 1; k < n; k++) kit.box("step", x, z1 + 0.28 * (n - k) - 0.14, y, y + ((up.y - y) * k) / n, 1.1, 0.28, 0, "b");
     }
   }
-  kit.box("wallpaint", (west + east) / 2, south + 0.1, base, -18.05, east - west, 0.2, 0, "b");
+  kit.box("wallpaint", (west + east) / 2, south + 0.1, base, -18.95, east - west, 0.2, 0, "b");
   for (const x of [west + 0.1, east - 0.1])
     for (const { z0, z1, y } of terraces.steps) kit.box("precast", x, (z0 + z1) / 2, base, y + 0.35, 0.2, z0 - z1, 0, "b");
   kit.rail("black", [[west + 0.1, walk, north + 0.2], [west + 0.1, walk, -162]], { high: 1.07, mids: 3 });
   kit.rail("black", [[east - 0.1, walk, -162], [east - 0.1, walk, north + 0.2]], { high: 1.07, mids: 3 });
   kit.rail("black", [[325.2, walk, bank.z1 - 0.15], [335.3, walk, bank.z1 - 0.15]], { high: 1 });
   kit.rail("black", [[336.9, walk, bank.z1 - 0.15], [347.9, walk, bank.z1 - 0.15]], { high: 1 });
-  kit.rail("black", [[west, -18.05, south + 0.1], [east, -18.05, south + 0.1]], { high: 0.5, mids: 0, gap: 3 });
+  kit.rail("black", [[west, -18.95, south + 0.1], [east, -18.95, south + 0.1]], { high: 0.95, mids: 2, gap: 2.4 });
+}
+
+/** Level floor from the walk between the tiers to Champions, the steps up to the terrace, and the wide stair up from the street. */
+function linkFloor(kit: Kit) {
+  const { steps, stair, floor: ring } = link, y0 = crossWalk.y;
+  kit.plate("concrete", ring, y0, -12.4, "concrete");
+  const [w, d] = [steps.z0 - steps.z1, (steps.x1 - steps.x0) / steps.count];
+  for (let i = 0; i < steps.count; i++) kit.box("step", (steps.x0 + steps.x1 - i * d) / 2, (steps.z0 + steps.z1) / 2, y0 - 0.2, y0 + ((fan.y1 - y0) * (i + 1)) / (steps.count + 1), steps.x1 - i * d - steps.x0, w, 0, "bw");
+  for (const z of [steps.z0 - 0.08, (steps.z0 + steps.z1) / 2, steps.z1 + 0.08]) kit.rail("black", [[steps.x1, y0, z], [steps.x0, fan.y1, z]], { high: 0.95, mids: 1, gap: 1 });
+  const { x0, x1, x2, x3, z0, z1, mid, foot } = stair;
+  for (const [a, b, ya, yb] of [[x0, x1, y0, mid], [x2, x3, mid, foot]] as const) {
+    const n = Math.round((ya - yb) / 0.165);
+    for (let i = 1; i < n; i++) kit.box("step", a + ((b - a) * (i - 0.5)) / (n - 1), (z0 + z1) / 2, foot - 1, ya + ((yb - ya) * i) / n, (b - a) / (n - 1), z0 - z1, 0, "b");
+  }
+  kit.box("step", (x1 + x2) / 2, (z0 + z1) / 2, foot - 1, mid, x2 - x1, z0 - z1, 0, "b");
+  for (const z of [z0 - 0.1, (z0 * 2 + z1) / 3, (z0 + z1 * 2) / 3, z1 + 0.1]) kit.rail("black", [[x0, y0, z], [x1, mid, z], [x2, mid, z], [x3, foot, z]], { high: 0.95, mids: 0, gap: 1.6 });
+  // Planter beside the stair, and the rails along the edge of the floor.
+  kit.box("precast", (x0 + x3) / 2, (z1 - 137.6) / 2, foot - 1, -9.3, x3 - x0, z1 + 137.4, 0, "b");
+  for (const line of [[[414.4, -143], [414.4, -138.1], [404.8, -138.1], [404.8, z1]], [[398, -139.2], [402, -139.2]]]) kit.rail("black", line.map(([x, z]): P3 => [x, y0, z]), { high: 1.07, mids: 3 });
+  kit.quad("concrete", ...(link.corner.map(([x, z]): P3 => [x, fan.y1, z]) as [P3, P3, P3, P3]));
+  kit.sheet("concrete", [398.3, y0, -139.3], [400.4, y0, -139.3], [400.4, fan.y1, -139.3], [398.3, fan.y1, -139.3]);
+  kit.sheet("concrete", [steps.x0, y0, steps.z1], [steps.x0, y0, -143.1], [steps.x0, fan.y1, -143.1], [steps.x0, fan.y1, steps.z1]);
+  kit.sheet("concrete", [steps.x0, y0, -143.1], [406.9, y0, -143.1], [406.9, fan.y1, -143.1], [steps.x0, fan.y1, -143.1]);
+  kit.rail("black", [[398.3, fan.y1, -139.4], [steps.x0, fan.y1, -139.4]], { high: 1.07, mids: 3 });
+  kit.rail("black", [[steps.x0, fan.y1, steps.z1], [steps.x0, fan.y1, -143], [406.8, fan.y1, -143]], { high: 1.07, mids: 3 });
 }
 
 /** The rows below Champions Center, fanned about the corner of the field. */
@@ -440,25 +476,21 @@ export function championsFan(kit: Kit) {
     for (let i = 0; i < fan.rows; i++) {
       const w = 0.045;
       const [p, q] = [Math.max(0, s - w), Math.min(1, s + w)];
-      const t = (i + 0.55) / fan.rows, u = (i + 1) / fan.rows, y = fanY(i) + (fan.y1 - fan.y0) / fan.rows / 2;
-      const [a, b, c, d] = [fanSpot(t, p), fanSpot(t, q), fanSpot(u, q), fanSpot(u, p)];
-      kit.quad("step", up(a, fanY(i)), up(b, fanY(i)), up(b, y), up(a, y));
-      kit.quad("step", up(a, y), up(b, y), up(c, y), up(d, y));
-      kit.quad("step", up(b, fanY(i)), up(c, fanY(i)), up(c, y), up(b, y));
-      kit.quad("step", up(d, fanY(i)), up(a, fanY(i)), up(a, y), up(d, y));
+      const u = (i + 1) / fan.rows;
+      for (const k of [1, 2]) {
+        const t = (i + k / 3) / fan.rows, y = fanY(i) + ((fan.y1 - fan.y0) / fan.rows) * (k / 3);
+        const [a, b, c, d] = [fanSpot(t, p), fanSpot(t, q), fanSpot(u, q), fanSpot(u, p)];
+        kit.quad("step", up(a, fanY(i)), up(b, fanY(i)), up(b, y), up(a, y));
+        kit.quad("step", up(a, y), up(b, y), up(c, y), up(d, y));
+        kit.quad("step", up(b, fanY(i)), up(c, fanY(i)), up(c, y), up(b, y));
+        kit.quad("step", up(d, fanY(i)), up(a, fanY(i)), up(a, y), up(d, y));
+      }
     }
+  if (!kit.far) for (const seat of chairs()) if (seat.section >= 125 && seat.section < 300) chair(kit, seat.x, seat.y, seat.z, seat.yaw);
   // Terrace to the foot of the building, and the steps from it to the walk between the tiers.
   for (let i = 1; i < terrace.length; i++) kit.quad("concrete", up(terrace[i - 1][0], fan.y1), up(terrace[i][0], fan.y1), up(terrace[i][1], fan.y1), up(terrace[i - 1][1], fan.y1));
   kit.tri("concrete", up(terrace[17][1], fan.y1), up(terrace[18][1], fan.y1), up([406.9, -143.1], fan.y1));
-  const { steps } = link, y0 = crossWalk.y, mid = (steps.x0 + steps.x1) / 2, wide = steps.x1 - steps.x0, tread = (steps.z0 - steps.z1) / steps.count;
-  kit.plate("concrete", [[link.west, link.north], [link.east, link.north], [link.east, link.south], [link.west, link.south]], y0, -12, "concrete");
-  for (let i = 0; i < steps.count; i++) kit.box("step", mid, (steps.z0 - i * tread + steps.z1) / 2, y0 - 0.2, y0 + ((fan.y1 - y0) * (i + 1)) / steps.count, wide, steps.z0 - i * tread - steps.z1, 0, "b");
-  for (const x of [steps.x0, mid, steps.x1]) kit.rail("black", [[x, y0, steps.z0 + 0.1], [x, fan.y1, steps.z1]], { high: 0.95, mids: x === mid ? 0 : 2, gap: 1.2 });
-  kit.wall("concrete", [link.east, link.north], [link.east, link.south], -12, y0 + 1.05);
-  kit.wall("concrete", [link.east - 0.2, link.south], [link.east - 0.2, link.north], y0, y0 + 1.05);
-  kit.box("concrete", link.east - 0.1, (link.north + link.south) / 2, y0 + 1, y0 + 1.06, 0.2, link.south - link.north);
-  kit.rail("black", [[steps.x1, y0, link.north + 0.05], [link.east, y0, link.north + 0.05]], { high: 1, mids: 3 });
-  kit.rail("black", [up(fanSpot(1, 1), fan.y1), [400, fan.y1, -143.1]], { high: 1, mids: 3 });
+  linkFloor(kit);
   // Rails at the front and along both ends.
   kit.rail("black", edge(0).map((p) => up(p, fan.y0)), { high: 1.07, mids: 3, gap: 2 });
   for (const s of [0, 1]) kit.rail("black", [up(fanSpot(0, s), fan.y0 + 0.2), up(fanSpot(1, s), fan.y1)], { high: 1, mids: 1, gap: 2 });

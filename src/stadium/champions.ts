@@ -23,18 +23,24 @@ const clere = punched({ w: 1.9, h: 0.95, surround: null, sill: null, sash: { lig
 const floors = [-5, -0.4, 4.05].map(up);
 
 const north = [[414.71, 13.04, -187.02, 22.2, 180.1], [413.15, 12.28, -193.07, 33.5, 0.1]] as const;
+/** The corner behind the tower stands 1.2 m higher. */
+const raised = (planes: readonly (readonly [number, number, number, number, number])[]) => planes.map(([x, y, z, pitch, to]) => [x, y + 1.22, z, pitch, to] as const);
 const east = [[434.53, 13.01, -169.48, 22.0, 270.2], [439.8, 12.9, -166.28, 33.5, 90.2]] as const;
 
 // Street front to the north: a tile skirt over the lower floors, a tall glazed middle over a pillared bay.
-const northWall = -197.7, skirtNorth = -199.9;
+const northWall = -197.5, skirtNorth = -199.1;
 const northWing: Mass[] = [
   {
     name: "north wing west", outline: box(398, 408.9, northWall, -183.7), roof: scanned(north, { over: 0.45 }), bands: [band(3.5)],
     faces: [{ on: "n", rows: [row(floors, [2.3, 5.5, 8.7], light)], bands: [band(3.5)] }],
   },
   {
-    name: "north wing east", outline: box(427.6, 438, northWall, -183.7), roof: scanned(north, { over: 0.45 }),
-    faces: [{ on: "n", rows: [row(floors, [3.2, 6.4, 9.2], light)], bands: [band(3.5)] }],
+    name: "north wing east", outline: box(427.6, 430.7, northWall, -183.7), roof: scanned(north, { over: 0.45 }),
+    faces: [{ on: "n", rows: [row(floors, [1.75], light)], bands: [band(3.5)] }],
+  },
+  {
+    name: "north corner", outline: box(430.6, 438, northWall, -183.2), roof: scanned(raised(north), { over: 0.45 }),
+    faces: [{ on: "n", rows: [row(floors, [3.2, 6.1], light)], bands: [band(3.5)] }],
   },
   {
     name: "north clerestory", outline: box(408.8, 427.7, -195.2, -183.7), roof: scanned(north, { over: 0.3 }), walls: pale,
@@ -62,8 +68,11 @@ const eastWing: Mass[] = [
     faces: [{ on: "e", rows: [row(floors, [2.4, 5.4, 8.4], light)], bands: [band(3.5)] }],
   },
   {
-    name: "east wing north", outline: box(431.9, eastWall, -190.5, -181), roof: scanned(east, { over: 0.45 }),
-    faces: [{ on: "e", rows: [row(floors, [1.9, 4.9, 7.6], light)], bands: [band(3.5)] }],
+    name: "east wing north", outline: box(431.9, eastWall, -182.7, -181), roof: scanned(east, { over: 0.45 }), faces: [{ on: "e", bands: [band(3.5)] }],
+  },
+  {
+    name: "east corner", outline: box(431.9, eastWall, -190.5, -182.6), roof: scanned(raised(east), { over: 0.45 }),
+    faces: [{ on: "e", rows: [row(floors, [1.5, 4.1, 6.5], light)], bands: [band(3.5)] }],
   },
   {
     name: "east clerestory", outline: box(431.9, 440.4, -181.1, -165.3), roof: scanned(east, { over: 0.3 }), walls: pale,
@@ -165,6 +174,11 @@ const deck: Mass = {
     },
   ],
 };
+/** The eave of the deck stands up to 1.5 m outside the wall. Two pieces, because a soffit has to be convex. */
+const eave = ([
+  [[393, -170.5], [394.5, -172], [404.5, -161], [402.4, -159]],
+  [[402.4, -159], [404.5, -161], [407.5, -148], [406.4, -148]],
+] as Pt[][]).map((outline, i): Mass => ({ name: `deck eave ${i + 1}`, foot: 8.25, soffit: "concrete", walls: pale, roof: flat({ y: 9.05, parapet: 0 }), outline }));
 const south: Mass = { name: "south skirt", outline: box(413, 433.5, -143.2, -138.9), roof: shed({ eave: -6.73, pitch: 22.5, falls: "s", over: 0.3 }), faces: [{ on: "s", rows: [row(up(-10.6), even(5), low)] }] };
 
 // Corner tower: a pale crown with narrow lights under a low hip, over a tall stone shaft and a pale arcade.
@@ -175,11 +189,11 @@ const archway: Opening = portal({
 });
 const tower: Mass[] = [
   {
-    name: "corner tower", outline: box(437.2, 447.3, -199.9, -189.6), roof: flat({ y: 16.5, parapet: 0 }),
+    name: "corner tower", outline: box(437.2, 446.6, -199.9, -189.6), roof: flat({ y: 16.5, parapet: 0 }),
     faces: [{ on: "all", rows: [...[-4.7, 0.05, 4.75, 10].map((y) => three(y)), three(-10.9, 0.85, 2.5, 2.2)], bands: [-5.5, -0.75, 3.95, 9.2].map((y) => band(y)) }],
   },
   {
-    name: "tower crown", foot: 16.3, walls: pale, outline: box(437.15, 447.35, -199.95, -189.55), roof: hip({ eave: 21.05, pitch: 33, over: 0.55 }),
+    name: "tower crown", foot: 16.3, walls: pale, outline: box(437.15, 446.65, -199.95, -189.55), roof: hip({ eave: 21.05, pitch: 33, over: 0.55 }),
     bands: [band(16.35, 0.3)], faces: [{ on: "all", rows: [row(up(17.2), middle(-2.25, 0, 2.25), punched({ w: 0.75, h: 2.8, surround: { finish: pale, wide: 0.1 }, sash: { lights: [1, 2] } }))], bands: [band(16.35, 0.3)] }],
   },
   {
@@ -199,6 +213,6 @@ const rail: Part = railing({ path: [[392.9, 9.55, -170.8], [403.3, 9.55, -161.7]
 export const champions: HallPlan = {
   name: "Champions Center",
   floor,
-  masses: [...tower, ...pavilion, ...field, ...northWing, ...eastWing, ...southEast, deck, south, link],
+  masses: [...tower, ...pavilion, ...field, ...northWing, ...eastWing, ...southEast, deck, ...eave, south, link],
   parts: [rail, plant({ at: [414, -178.5], y: 8.55, size: [5, 0.9, 1.6], kind: "unit" }), plant({ at: [422, -178.5], y: 8.55, size: [4, 0.9, 1.6], kind: "unit" })],
 };

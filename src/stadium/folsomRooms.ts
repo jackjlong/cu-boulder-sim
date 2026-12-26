@@ -9,7 +9,8 @@ export const folsomRooms: Interior = {
   name: "Folsom Field",
   near: 90,
   far: 260,
-  plan: [[255, 453, -205, 36.5]],
+  // The bowl, and the courts between Champions and the practice hall.
+  plan: [[255, 453, -205, 36.5], [453, 478, -205, -136.5]],
   entry: crossWalk.y,
   doors: [],
   shell: [],

@@ -8,7 +8,8 @@ import { Kit } from "./kit.ts";
 import type { P2 } from "./plan.ts";
 import { Signs } from "./screens.ts";
 import { championsFan, clubSeats, lowerTier, northStand, upperTier } from "./stands.ts";
-import { aprons, gateSigns, streetFence, streetWall, underTier } from "./street.ts";
+import { plaza } from "./plaza.ts";
+import { aprons, gateSigns, streetWall, underTier } from "./street.ts";
 import { masts, westPavingMesh, westSuites } from "./suites.ts";
 
 type Elevation = (x: number, z: number) => number;
@@ -21,7 +22,7 @@ const nearParts = (kit: Kit, ground: Elevation, outline: readonly P2[]): [string
   ["upper tier", () => upperTier(kit)],
   ["club chairs", () => clubSeats(kit)],
   ["north stands", () => (northStand(kit), championsFan(kit))],
-  ["street wall", () => (streetWall(kit), aprons(kit, ground), streetFence(kit, outline, ground))],
+  ["street wall", () => (streetWall(kit), aprons(kit, ground), plaza(kit, ground))],
   ["concourse", () => underTier(kit)],
   ["south board", () => southBoard(kit)],
   ["east club", () => eastClub(kit)],

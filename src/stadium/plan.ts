@@ -100,28 +100,39 @@ export const lowerY = (i: number) => lowerHeights.get(i)!;
 /** Field wall on the straights, and the walk behind it. */
 export const fieldWall = { s: 30.4, top: -19.2, walk: -19.85, back: 31.9 };
 /** Level walk in front of the first row round the south end, on its own wall. */
-export const southWalk = { wall: 34.35, r: 35.3, y: -16.76, half: 79.5 };
-/** Stair from the walk in front of the south rows down to the field, in the corner by the sideline. */
-export const cornerStairs = { from: southWalk.half, to: 88.2, r0: 35.45, r1: 37.1, steps: 20 };
+export const southWalk = { wall: 34.35, r: 35.3, y: -16.76, half: 79 };
+/** The front rows of the straights run on past the turn to the end of that walk. There a stair by the field wall leads down
+ * to the turf. From the scan and the drone photograph. `s` is the distance from the long axis. */
+export const corner = { row: -8, end: -37.4, landing: -36.1, foot: -33.3, s0: fieldWall.s + 0.16, s1: 32.68, steps: 9 };
+export const cornerEnd = (s: number) => (s < southWalk.wall - 0.01 ? corner.end : centre.z + s / Math.tan(southWalk.half * rad));
 /** The walk between the tiers. */
 export const crossWalk = { y: -7.66, r0: 58.42, r1: 62.9 };
 
 export const westEnd = upWest(-167.5);
 export const eastEnd = upEast(-139.6);
 /** The suites stand on the back rows of the west side. */
-export const suites = { north: -113.5, south: -55.5, face: 59.35 };
+export const suites = { north: -112.8, south: -54.9, face: 59.35 };
 export const overSuites = (u: Along) => u < 0 && Math.abs(u) > 90 && zAt(u) > suites.north && zAt(u) < suites.south;
 /** Rows here climb two steps more, to the paving beside Balch. */
 export const highWest = (u: Along) => u < 0 && zAt(u) < suites.north + 0.01;
 export const westPaving = -7.1;
+/** Low stone building behind the north rows on the west. */
+export const westBack = { x0: 262.2, x1: 273.7, z0: -143.3, z1: -128 };
 
-/** Nearest and furthest the rows go, as distances from the axis. */
-export function lowerLimits(u: Along): [near: number, far: number] {
-  let near = Math.abs(u) > 90 ? fieldWall.back : 0;
+/** Nearest and furthest the benches go, as distances from the axis. The steps themselves go on to the field wall. */
+export function lowerLimits(u: Along, steps = false): [near: number, far: number] {
+  let near = Math.abs(u) > 90 ? (steps ? fieldWall.s + 0.16 : fieldWall.back) : 0;
   const z = zAt(u);
   // North of the ramp the west stand is cut back on a slant.
-  if (u < 0 && z < -149.5) near = centre.x - (z > -150.4 ? 298.1 : 298.1 + (2.3 * (-150.4 - z)) / 15.5);
+  if (u < 0 && z < -149.5) near = centre.x - 303.6 + 0.324 * Math.max(0, -156 - z);
   return [near, overSuites(u) ? suites.face : Infinity];
+}
+/** Top of the field wall on the straights. Toward both ends the rows meet the wall higher up. */
+export function wallTop(u: Along) {
+  const i = (radiusAt(u, corner.s0) - lower.start) / lower.tread;
+  if (i <= lower.first) return fieldWall.top;
+  const k = Math.floor(i);
+  return Math.max(fieldWall.top, lowerY(k) + (lowerY(k + 1) - lowerY(k)) * (i - k) + 0.2);
 }
 export const firstRow = (u: Along) => (Math.abs(u) > 90 ? lower.first : 0);
 
@@ -154,8 +165,8 @@ export const upper = { tread: 0.686, rise: 0.321, start: 62.9, foot: -5.7, south
 export const upperR = (i: number) => upper.start + i * upper.tread;
 export const upperY = (i: number) => upper.foot + i * upper.rise;
 /** The east stand climbs twelve rows higher than the south end, from this angle on. */
-export const shoulder = 61.2;
-export const upperWest = -80;
+export const shoulder = 59.6;
+export const upperWest = -78;
 export const upperNorth = upEast(-129.5);
 export const upperRows = (u: Along) => (u < shoulder ? upper.south : upper.east);
 const upperJoints: [Along, boolean][] = [
@@ -210,6 +221,14 @@ export function* seats(pitchM = PLACE): Generator<Seat> {
         const s = reach(u, r);
         return i >= firstRow(u) && s - 0.5 > near && s + 0.2 < far && !blocked(u, r, lowerAisles, aisleWidth / 2);
       });
+  // The front rows past the turn.
+  for (const side of [-1, 1])
+    for (let i = corner.row + 1; i < 0; i++) {
+      const s = lowerR(i) + 0.5;
+      const section = lowerSections.find(({ from, to }) => side * 90 > from && side * 90 < to)!;
+      for (let z = centre.z + pitchM / 2; z < cornerEnd(s) - 0.4; z += pitchM)
+        yield { x: centre.x + side * s, y: lowerY(i), z, yaw: side * (Math.PI / 2), section: section.number, row: i - lower.first + 1, kind: "bench" };
+    }
   for (const section of upperSections)
     for (let i = 0; i < upper.east; i++)
       yield* along(section, upperR(i) + 0.52, upperY(i), i + 1, (u, r) =>
@@ -234,7 +253,7 @@ export function* seats(pitchM = PLACE): Generator<Seat> {
 /** Dal Ward's stand: a bank of chairs in the middle and terraces with counters on both sides. */
 export const dalStand = {
   west: 312.8, east: 360, north: -168.6, south: -147, walk: -13.98,
-  bank: { z0: -149.6, z1: -161.4, y0: -18.25, y1: -14.12, rows: 14, blocks: [[325.6, 335.1], [337.1, 347.6]] as const },
+  bank: { z0: -148.9, z1: -163.4, y0: -18.86, y1: -14.12, rows: 15, blocks: [[325.6, 335.1], [337.1, 347.6]] as const },
   terraces: {
     blocks: [[313, 323.2], [349.6, 359.8]] as const,
     steps: [
@@ -247,8 +266,8 @@ export const dalStand = {
 /** Fan of rows below Champions Center, between a low arc by the field and a high one by the building. */
 export const fan = {
   low: [[369.6, -148.4], [372.6, -145.9], [375.2, -143.4], [377.1, -140.4]] as P2[],
-  high: [[374.5, -168], [387, -163], [395, -153], [399.2, -140.4]] as P2[],
-  y0: -13.1, y1: -6.6, rows: 13, aisles: [0, 0.34, 0.67, 1],
+  high: [[374, -168.3], [386, -163.2], [393.8, -152.7], [398.3, -140.4]] as P2[],
+  y0: -14.9, y1: -6.6, rows: 12, aisles: [0, 0.34, 0.67, 1],
 };
 export function fanSpot(t: number, s: number): P2 {
   const on = (line: P2[]): P2 => {
@@ -272,9 +291,16 @@ const besideChampions = (t: number): P2 => {
   const [a, b] = [champions[k], champions[k + 1]];
   return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 };
-export const terrace: [P2, P2][] = Array.from({ length: 19 }, (_, i) => [fanSpot(1, i / 18), i < 18 ? besideChampions(i / 18) : [400, -143.1]]);
-/** Level floor between the walk of the tiers and that terrace, with steps up to it. */
-export const link = { west: 399.1, east: 413.4, north: -141, south: -130.2, steps: { x0: 400, x1: 406.4, z0: -141, z1: -143.1, count: 6 } };
+export const terrace: [P2, P2][] = Array.from({ length: 19 }, (_, i) => [fanSpot(1, i / 18), i < 18 ? besideChampions(i / 18) : [400.4, -143.1]]);
+/** Level floor between the walk of the tiers and that terrace, with steps up to it, and a wide stair down to the street. The levels
+ * are from the scan. The steps up to the terrace are a guess, because the scan only shows the two levels. */
+export const link = {
+  floor: [[402, -143.1], [414.5, -143.1], [414.5, -138], [404.7, -138], [404.7, -129.9], [398, -129.9], [398, -139.3], [402, -139.3]] as P2[],
+  /** Corner of the terrace beyond the end of the rows. */
+  corner: [[398.3, -140.4], [398.3, -139.3], [400.4, -139.3], [400.4, -143.1]] as P2[],
+  steps: { x0: 400.4, x1: 402, z0: -139.3, z1: -142.3, count: 6 },
+  stair: { x0: 404.7, x1: 407.8, x2: 409.5, x3: 413, z0: -130, z1: -133.3, mid: -9.4, foot: -11.25 },
+};
 
 export function* chairs(): Generator<Seat> {
   const { bank, terraces } = dalStand;

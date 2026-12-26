@@ -1,6 +1,6 @@
 import { arches, GATE, HALF, pavilions, PROUD, STEP } from "./gates.ts";
 import type { Hole, Kit } from "./kit.ts";
-import { chords, concourse, outward, shoulder, spotAt, upper, upperR, upperWest, upperY, type Along, type P2, type P3 } from "./plan.ts";
+import { centre, chords, concourse, outward, shoulder, spotAt, upper, upperR, upperWest, upperY, type Along, type P2, type P3 } from "./plan.ts";
 import { beam, WALL, wallY } from "./rim.ts";
 import type { Signs } from "./screens.ts";
 
@@ -148,7 +148,7 @@ export function gateSigns(signs: Signs) {
 }
 
 /** Posts of the south board. The game's walls already stop the walker here. */
-export const struts = [-13, -5.8, 5.8, 13].map((s) => ({ x: 336 + s, z: 35.36 - 0.009 * s * s }));
+export const struts = [-13.7, -5.92, 5.92, 13.7].map((s) => ({ x: 336.04 + s, z: centre.z + Math.sqrt(82.45 ** 2 - (336.04 + s - centre.x) ** 2) }));
 
 function ringBeam(kit: Kit) {
   const { y0, y1, r0, r1 } = beam;
@@ -195,7 +195,8 @@ for (let k = -5; k < 5; k++) {
   const [a, b] = [Math.max(k * STEP + 2.9, upperWest + 0.6), Math.min((k + 1) * STEP - 2.9, shoulder - 2)];
   if (b - a < 2) continue;
   // The survey edge runs 2 to 3 m out from the wall on the east and close to it on the west.
-  const deep = k < -1 ? 80.1 : 80.9;
+  // Under the board the beds reach out to its posts on both sides of the way to gate 4.
+  const deep = k === -1 || k === 0 ? 82.9 : k < -1 ? 80.1 : 80.9;
   const us = chords(a, b, 4);
   bedRings.push([...us.map((u) => spotAt(u, deep)), ...us.slice().reverse().map((u) => spotAt(u, WALL - 0.1))]);
 }
@@ -320,22 +321,5 @@ function concessions(kit: Kit, at: (u: Along, r: number, h: number) => P3, y: nu
     for (const s of [-w, 0, w]) box("goldwall", c + s - 0.12, c + s + 0.12, r - 2.62, r, y, y + 3.3);
     box("steel", c - w + 0.4, c + w - 0.4, r - 0.75, r - 0.02, y, y + 0.95);
     box("lamp", c - w + 0.5, c + w - 0.5, r - 1.6, r - 1.45, y + 3.2, y + 3.26);
-  }
-}
-
-/** Iron fence on the survey edge under the board, open at the gates. */
-export function streetFence(kit: Kit, outline: readonly P2[], ground: (x: number, z: number) => number) {
-  for (let i = 9; i < 18; i++) {
-    const [a, b] = [outline[i], outline[i + 1]];
-    if (Math.abs((a[0] + b[0]) / 2 - 336.1) < 2.2) {
-      // Leave the way to gate 4 open.
-      continue;
-    }
-    kit.fence("black", a, b, (x, z) => Math.max(ground(x, z), wallY.ground), 2.2);
-  }
-  // The two spans beside the middle stop short of it.
-  for (const [x0, x1] of [[332.11, 334.2], [338, 340.35]]) {
-    const z = (x: number) => 34.54 + ((x - 332.11) * 0.06);
-    kit.fence("black", [x0, z(x0)], [x1, Math.min(34.78, z(x1))], () => wallY.ground, 2.2);
   }
 }

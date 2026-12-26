@@ -1,5 +1,6 @@
 import { centre, dalStand, fan, radiusAt, upEast, type P2 } from "./plan.ts";
 import { ramps } from "./field.ts";
+import { courtLimit } from "./plaza.ts";
 
 type Elevation = (x: number, z: number) => number;
 
@@ -27,7 +28,8 @@ const fanRing: P2[] = [...fan.low, ...fan.high.slice().reverse()];
 
 /** Highest the ground may stand here, so that it stays out of the field and the rooms under the stands. */
 function limit(x: number, z: number) {
-  let most = Infinity;
+  let most = courtLimit(x, z);
+  if (x > 456) return most;
   const dx = x - centre.x;
   const s = z > centre.z ? Math.hypot(dx, z - centre.z) : Math.abs(dx);
   const u = z > centre.z ? 0 : dx > 0 ? upEast(z) : -upEast(z);
@@ -36,13 +38,17 @@ function limit(x: number, z: number) {
   if (z > north) {
     // The pit under the field and the lower rows.
     if (r < 53 && s < 58) most = -21.4;
+    // The back rows are just above the ground of the walk behind them.
+    else if (r < 61) most = -12.5;
     // Under the walk between the tiers, the concourse and the upper rows.
     else if (dx < 0 && z < -36 ? s < 66 : z > centre.z ? r < 76.5 : r < 86) most = -8.7;
   }
   if (x > dalStand.west - 14 && x < 372 && z > -169 && z <= -139) most = Math.min(most, Math.abs(dx) < 25 || z > -150 ? -21.4 : Infinity);
+  // The stair from the street beside Champions.
+  if (x > 402 && x < 416 && z > -141 && z < -128) most = Math.min(most, -11.35);
   const ramp = rampAt(x, z, 2.2);
   if (ramp !== undefined) most = Math.min(most, ramp - 0.5);
-  if (within(fanRing, x, z)) most = Math.min(most, -14.4);
+  if (within(fanRing, x, z)) most = Math.min(most, -15.4);
   return most;
 }
 
@@ -56,7 +62,7 @@ export function gradeBowl(base: Elevation): Elevation {
     return y;
   };
   return (x, z) => {
-    if (x < 255 || x > 456 || z < -208 || z > 36) return base(x, z);
+    if (x < 255 || x > 483 || z < -210 || z > 36 || (x > 459 && z > -132)) return base(x, z);
     // Follow the same 3 m triangles as the drawn ground, so the two agree on the steep edges as well.
     const a = Math.floor(x / 3) * 3, b = Math.floor(z / 3) * 3;
     if (![[a, b], [a + 3, b], [a, b + 3], [a + 3, b + 3]].some(([p, q]) => limit(p, q) < Infinity)) return base(x, z);
