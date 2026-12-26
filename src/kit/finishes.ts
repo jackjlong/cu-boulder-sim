@@ -1,5 +1,5 @@
-import { Fn, interleavedGradientNoise, float, floor, fract, max, mix, screenCoordinate, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
-import { BufferAttribute, BufferGeometry, Group, Mesh, type MeshStandardMaterial, type Node } from "three/webgpu";
+import { Fn, interleavedGradientNoise, float, floor, fract, materialReference, max, mix, screenCoordinate, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
+import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type MeshStandardMaterial, type Node } from "three/webgpu";
 import { SHARP, cellHash, near, slope, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
 import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, sandstone, stonePanels, tile } from "../surfaces/index.ts";
 import { SurfaceMaterial, shared, tint, type Look, type Nodes } from "../surfaces/material.ts";
@@ -17,19 +17,52 @@ const grainUrl = new URL("../surfaces/tex/grain.jpg", import.meta.url).href;
 
 const rgb = (v: readonly [number, number, number]) => vec3(...v) as unknown as V3;
 
-/** Coursed blocks: ashlar, brick, slates and shingles. */
+/** Colours a mix may have. A shader reads them all, so that every mix can use the same one. */
+const MOST = 8;
+type Numbers = Record<string, number | Vector3>;
+
+/** What a wall's shader reads of its blocks. It travels with the material, so halls can bring their own without a new shader. */
+function numbers(o: Blocks): Numbers {
+  if (o.mix.length > MOST) throw new Error(`A finish takes at most ${MOST} colours, not ${o.mix.length}`);
+  const total = o.mix.reduce((sum, { share }) => sum + share, 0);
+  const average = new Vector3();
+  const out: Numbers = { high: o.high, long: o.long, gap: o.gap, rough: o.rough, vary: o.vary, joint: new Vector3(...o.joint), average };
+  let sum = 0;
+  for (let i = 0; i < MOST; i++) {
+    const m = o.mix[i];
+    // A colour starts where the ones before it end. Those not used start past the last.
+    out["from" + i] = m ? sum / total : 2;
+    out["color" + i] = new Vector3(...(m?.color ?? [0, 0, 0]));
+    if (!m) continue;
+    average.addScaledVector(out["color" + i] as Vector3, m.share / total);
+    sum += m.share;
+  }
+  return out;
+}
+
+/** Coursed blocks: ashlar, brick, slates and shingles. There are four shaders for all of them: even or broken courses, sawn or split. */
 function laid(o: Blocks): SurfaceMaterial {
-  return new SurfaceMaterial("sandstone", { name: "blocks" }, shared("blocks", o, () => {
+  const broken = !!o.broken, split = o.rough > 0.05;
+  const material = new SurfaceMaterial("sandstone", { name: "blocks" }, laidNodes(broken, split));
+  material.userData.blocks = numbers(o);
+  return material;
+}
+
+const laidNodes = (broken: boolean, rough: boolean) =>
+  shared("blocks", [broken, rough], () => {
+    const own1 = (name: string) => materialReference("userData.blocks." + name, "float") as unknown as F;
+    const own3 = (name: string) => materialReference("userData.blocks." + name, "vec3") as unknown as V3;
+    const o = { high: own1("high"), long: own1("long"), gap: own1("gap"), rough: own1("rough"), vary: own1("vary"), joint: own3("joint"), broken };
     const grain = surfaceMap(grainUrl);
     const f = wallFrame();
     // Courses go in pairs that share a height, so broken courses still line up around corners.
-    const pair = f.uv.y.div(o.high * 2), group = floor(pair), inPair = fract(pair);
+    const pair = f.uv.y.div(o.high.mul(2)), group = floor(pair), inPair = fract(pair);
     const cut = o.broken ? cellHash(vec2(group, 5) as V2).mul(0.3).add(0.35) : float(0.5);
     const upper = inPair.greaterThan(cut);
     const row = group.mul(2).add(upper.select(float(1), float(0))).toVar() as F;
-    const tall = upper.select(float(1).sub(cut), cut).mul(o.high * 2);
-    const v = upper.select(inPair.sub(cut), inPair).mul(o.high * 2);
-    const long = cellHash(vec2(row, 7) as V2).mul(o.broken ? 0.6 : 0).add(o.broken ? 0.7 : 1).mul(o.long * 2);
+    const tall = upper.select(float(1).sub(cut), cut).mul(o.high.mul(2));
+    const v = upper.select(inPair.sub(cut), inPair).mul(o.high.mul(2));
+    const long = cellHash(vec2(row, 7) as V2).mul(o.broken ? 0.6 : 0).add(o.broken ? 0.7 : 1).mul(o.long.mul(2));
     const shift = o.broken ? cellHash(vec2(row, 13) as V2) : fract(row.mul(0.25));
     const two = f.uv.x.div(long).add(shift), at = floor(two), inTwo = fract(two);
     const split = o.broken ? cellHash(vec2(at, row) as V2, 3).mul(0.36).add(0.32) : float(0.5);
@@ -42,56 +75,49 @@ function laid(o: Blocks): SurfaceMaterial {
     // Metres under a pixel along the course and up the wall. Seen at a slant they differ a lot, and courses last longest.
     const along = f.dx.x.abs().max(f.dy.x.abs()).toVar() as F, upward = f.dx.y.abs().max(f.dy.y.abs()).toVar() as F;
     const line = (d: F, pixel: F) => {
-      const width = max(pixel, float(o.gap * 0.5));
-      return smoothstep(width.mul(1.35), width.mul(0.55), d).mul(float(o.gap * 0.5).div(width));
+      const width = max(pixel, o.gap.mul(0.5));
+      return smoothstep(width.mul(1.35), width.mul(0.55), d).mul(o.gap.mul(0.5).div(width));
     };
     const joint = line(du as F, along).max(line(dv as F, upward));
 
-    let average = [0, 0, 0];
-    const total = o.mix.reduce((s, m) => s + m.share, 0);
-    for (const m of o.mix) average = average.map((c, i) => c + (m.color[i] * m.share) / total);
     const colourOf = (cell: V2) => {
-      const pick = cellHash(cell, 21), value = cellHash(cell, 22).sub(0.5).mul(2 * o.vary).add(1);
-      let colour = rgb(o.mix[0].color), sum = 0;
-      for (const m of o.mix) {
-        if (sum) colour = pick.greaterThan(sum / total).select(rgb(m.color), colour) as unknown as V3;
-        sum += m.share;
-      }
+      const pick = cellHash(cell, 21), value = cellHash(cell, 22).sub(0.5).mul(o.vary.mul(2)).add(1);
+      let colour = own3("color0");
+      for (let i = 1; i < MOST; i++) colour = pick.greaterThan(own1("from" + i)).select(own3("color" + i), colour) as unknown as V3;
       return colour.mul(value) as V3;
     };
-    const clear = (high: number, long: number) => smoothstep(high, high * 0.3, upward).mul(smoothstep(long, long * 0.3, along));
-    let beyond = rgb(average as [number, number, number]);
-    if (o.rough > 0.05) {
+    const clear = (high: F, long: F) => smoothstep(high, high.mul(0.3), upward).mul(smoothstep(long, long.mul(0.3), along));
+    let beyond = own3("average");
+    if (rough) {
       // From further off a rubble wall still shows patches, where a few stones of one colour lie together.
-      const band = floor(f.uv.y.div(o.high * 3)), patch = vec2(floor(f.uv.x.div(o.long * 2.2).add(cellHash(vec2(band, 41) as V2))), band) as V2;
-      beyond = mix(beyond, colourOf(patch), clear(o.high * 2.6, o.long * 2).mul(0.42)) as V3;
+      const band = floor(f.uv.y.div(o.high.mul(3))), patch = vec2(floor(f.uv.x.div(o.long.mul(2.2)).add(cellHash(vec2(band, 41) as V2))), band) as V2;
+      beyond = mix(beyond, colourOf(patch), clear(o.high.mul(2.6) as F, o.long.mul(2) as F).mul(0.42)) as V3;
     }
-    const own = mix(beyond, colourOf(id), clear(o.high * 0.95, o.long * 0.8));
+    const own = mix(beyond, colourOf(id), clear(o.high.mul(0.95) as F, o.long.mul(0.8) as F));
     const fine = texture(grain, f.uv.div(0.5)).toVar(), close = near(f, 0.006);
     const drift = texture(grain, f.uv.div(vec2(23, 17))).b.sub(0.5).mul(0.3).add(texture(grain, f.uv.div(vec2(2.7, 1.9))).b.sub(0.5).mul(0.35));
     let slopes: V2;
     let shade: F = float(1) as F;
-    if (o.rough > 0.05) {
+    if (rough) {
       // A split face: broad hollows that differ from stone to stone, one lean per stone, and rounded edges.
       const by = vec2(cellHash(id, 31), cellHash(id, 32)).mul(8);
       const read = (size: V2) => texture(grain, f.uv.add(by).div(size)).grad(f.dx.div(size).mul(SHARP), f.dy.div(size).mul(SHARP));
       const lumps = read(vec2(1.9, 1.5) as V2), chips = read(vec2(0.83, 0.61) as V2);
-      const tip = vec2(cellHash(id, 33).sub(0.5), cellHash(id, 34).sub(0.5)).mul(0.34 * o.rough).mul(near(f, 0.06));
+      const tip = vec2(cellHash(id, 33).sub(0.5), cellHash(id, 34).sub(0.5)).mul(o.rough.mul(0.34)).mul(near(f, 0.06));
       const roll = (d: Node, side: Node) => smoothstep(0.055, 0.0, d as F).mul(side as F);
       const lean = vec2(roll(du, u.lessThan(wide.sub(u)).select(float(-1), float(1))), roll(dv, v.lessThan(tall.sub(v)).select(float(-1), float(1))));
-      slopes = slope(lumps, near(f, 0.05).mul(1.5 * o.rough)).add(slope(chips, near(f, 0.025).mul(0.9 * o.rough))).add(tip).add(lean.mul(0.75 * o.rough).mul(near(f, 0.05))).add(slope(fine, close.mul(0.7))) as V2;
-      shade = mix(float(1), lumps.b.sub(0.5).mul(1.1).add(chips.b.sub(0.5).mul(0.6)).add(1), near(f, 0.08).mul(o.rough * 0.8)) as F;
+      slopes = slope(lumps, near(f, 0.05).mul(o.rough.mul(1.5))).add(slope(chips, near(f, 0.025).mul(o.rough.mul(0.9)))).add(tip).add(lean.mul(o.rough.mul(0.75)).mul(near(f, 0.05))).add(slope(fine, close.mul(0.7))) as V2;
+      shade = mix(float(1), lumps.b.sub(0.5).mul(1.1).add(chips.b.sub(0.5).mul(0.6)).add(1), near(f, 0.08).mul(o.rough.mul(0.8))) as F;
       // The lower edge of a rough stone shades the joint under it.
-      shade = shade.mul(smoothstep(0.05, 0, tall.sub(v)).mul(0.35 * o.rough).mul(near(f, 0.03)).oneMinus()) as F;
+      shade = shade.mul(smoothstep(0.05, 0, tall.sub(v)).mul(o.rough.mul(0.35)).mul(near(f, 0.03)).oneMinus()) as F;
     } else slopes = slope(fine, close.mul(0.3)) as V2;
-    const base = mix(own.mul(shade), rgb(o.joint), joint);
+    const base = mix(own.mul(shade), o.joint, joint);
     return {
       colorNode: base.mul(drift.add(1)).mul(mix(float(1), fine.b.mul(2), close.mul(0.5))).mul(tint()),
       roughnessNode: float(0.9),
       normalNode: tilted(f, slopes),
     };
-  }));
-}
+  });
 
 /** One colour with a little grain: clay, painted steel, vent darkness. */
 const plain = (name: string, colour: readonly [number, number, number], roughness: number, grainy = 0.5) =>
@@ -139,7 +165,7 @@ const thinSlabs = blocks({
   high: 0.078, long: 0.4, gap: 0.009, rough: 0.6, vary: 0.17, broken: true, joint: [0.15, 0.10, 0.08],
   mix: [{ color: [0.38, 0.225, 0.155], share: 5 }, { color: [0.27, 0.155, 0.11], share: 2.5 }, { color: [0.52, 0.39, 0.235], share: 1.5 }, { color: [0.62, 0.53, 0.42], share: 1.2 }],
 });
-const brick = blocks({
+const brickBlocks = blocks({
   high: 0.068, long: 0.21, gap: 0.01, rough: 0, vary: 0.16, joint: [0.42, 0.38, 0.33],
   mix: [{ color: [0.36, 0.13, 0.085], share: 5 }, { color: [0.42, 0.17, 0.11], share: 3 }, { color: [0.26, 0.10, 0.08], share: 2 }],
 });
@@ -162,7 +188,7 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   boards: () => concrete(),
   panels: () => stonePanels(),
   buffRock: () => laid({ ...buffAshlar, high: 60, long: 90, broken: false, vary: 0, rough: 0.9 }),
-  brick: () => laid(brick),
+  brick: () => laid(brickBlocks),
   redAshlar: () => laid(redAshlar),
   buffAshlar: () => laid(buffAshlar),
   tile: () => tile(),
@@ -199,6 +225,8 @@ function trio(finish: Finish): Trio {
       const own = first.clone() as MeshStandardMaterial & Required<Nodes>;
       own.name = "kit-" + (typeof finish === "string" ? finish : "blocks");
       own.vertexColors = true;
+      // Material.copy writes user data out as text and reads it back, which would leave plain objects here.
+      own.userData = { ...first.userData };
       // Tones are stored a little under full so that a stone can also be lighter than its neighbours.
       own.colorNode = (own.colorNode as unknown as V3).mul(1 / TONE_ONE) as never;
       // Far windows store how much of them is glass. See glassShare.
@@ -227,7 +255,9 @@ export function finishSamples() {
   geometry.setAttribute("normal", new BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]), 3));
   geometry.setAttribute("color", new BufferAttribute(new Uint8Array(12).fill(200), 4, true));
   geometry.setIndex([0, 1, 2]);
-  for (const name of namedFinishes)
+  // Blocks of a hall's own use one of four shaders. Three belong to named finishes, and this is the last.
+  const evenBroken: Finish = { ...brickBlocks, broken: true };
+  for (const name of [...namedFinishes, evenBroken])
     for (const material of Object.values(trio(name))) {
       const mesh = new Mesh(geometry, material);
       mesh.receiveShadow = true;

@@ -29,7 +29,8 @@ fullest example.
 - Small masses, for `masses`: `chimney` (dovecote or plain), `cupola`, `dormer`.
 - Parts, for `parts`: `steps`, `ramp`, `railing`, `columns`, `pier`, `balcony`, `lamp`, `plant`, `vents`, `wall`. A part is a
   function, so you can write your own with `block`, `Frame` and `facing`.
-- Finishes: names in `finish.ts`, or your own with `blocks({ ... })`. `tileMixed` is the roof of many colours on Aden, Brackett and Crosman. `sandstone` is the wall of the older halls,
+- Finishes: names in `finish.ts`, or your own with `blocks({ ... })` of up to 8 colours. All `blocks` share the same shaders, so
+  they cost nothing at load. `tileMixed` is the roof of many colours on Aden, Brackett and Crosman. `sandstone` is the wall of the older halls,
   `sandstoneThin` the long thin slabs of halls from about 2000 on.
 
 ## Look at it
