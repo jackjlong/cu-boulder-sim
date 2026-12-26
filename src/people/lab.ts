@@ -1,6 +1,6 @@
 import * as three from "three/webgpu";
 import { BoxGeometry, Mesh, PerspectiveCamera, PlaneGeometry, Scene, WebGPURenderer } from "three/webgpu";
-import { createLight, createPipeline, exposure, lawn, surfacesReady, walk } from "../surfaces/index.ts";
+import { createLight, createPipeline, exposure, lawn, loadSurfaces, surfacesReady, walk } from "../surfaces/index.ts";
 import { createStudent } from "../student.ts";
 import { createExtras } from "./extras.ts";
 import * as postures from "./postures.ts";
@@ -40,6 +40,7 @@ async function start() {
   const student = createStudent(grade);
   scene.add(student.group);
   const picture = createPipeline(renderer, scene, camera);
+  loadSurfaces(new three.LoadingManager());
   await surfacesReady();
   addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); aim(view); });
 
