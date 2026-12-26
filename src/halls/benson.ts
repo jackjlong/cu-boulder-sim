@@ -50,7 +50,7 @@ const stoop: Part = ({ sink, wall: stop }) => {
     stop([[x - 0.6, z - 0.6], [x + 0.6, z - 0.6], [x + 0.6, z + 0.6], [x - 0.6, z + 0.6]] as const satisfies readonly Pt[]);
   }
 };
-const globe = blocks({ high: 2, long: 2, mix: [{ color: [0.075, 0.045, 0.04], share: 3 }, { color: [0.2, 0.18, 0.18], share: 1 }], joint: [0.1, 0.07, 0.065], gap: 0.001, rough: 0, vary: 0.2 });
+const globe = blocks({ high: 2, long: 2, mix: [{ color: [0.1, 0.065, 0.06], share: 1 }], joint: [0.1, 0.065, 0.06], gap: 0.001, rough: 0, vary: 0.05 });
 
 export const benson = hallSite(
   {

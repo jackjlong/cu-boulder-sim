@@ -17,7 +17,7 @@ const strip = (w: number, cols: number) => ribbon({ w, h: 1.95, cols, stone: 0.0
 // Openings of the passage from the north, as the photograph gives them: narrow and wide by turns.
 const gaps = [[91.27, 93.12], [94.46, 97.56], [99.3, 100.72], [101.7, 104.8]] as const;
 const piers = [[N, gaps[0][0]], [gaps[0][1], gaps[1][0]], [gaps[1][1], gaps[2][0]], [gaps[2][1], gaps[3][0]], [gaps[3][1], S]] as const;
-const legs = (w: number, e: number, name: string): Mass[] => piers.map(([n, s], i) => ({ name: name + " pier " + (i + 1), outline: box(w, e, n, s), roof: flat({ y: head + 0.05 }) }));
+const legs = (w: number, e: number, name: string): Mass[] => piers.map(([n, s], i) => ({ name: name + " pier " + (i + 1), outline: box(w + 0.03, e - 0.03, n + 0.03, s - 0.03), roof: flat({ y: head + 0.35 }) }));
 
 export const cires = hallSite(
   {
@@ -39,10 +39,11 @@ export const cires = hallSite(
         faces: [{ on: 2, rows: [row([up(7.4), up(9.7)], [1.9], ribbon({ w: 3.2, h: 1.7, cols: 3, sill: null, surround: null }))] }, { on: [1, 3], rows: [row([up(7.4), up(9.7)], [1.3], ribbon({ w: 1.7, h: 1.7, cols: 2, sill: null, surround: null }))] }],
       },
       ...legs(E - 1.05, E, "east"), ...legs(W, W + 1.05, "west"),
-      ...[92.45, 98, 104.6].map((z, i) => ({ name: "bay pier " + (i + 1), outline: box(-60.25, -59.2, z, z + 1.1), roof: flat({ y: head + 0.05 }) })),
+      ...[92.45, 98, 104.6].map((z, i) => ({ name: "bay pier " + (i + 1), outline: box(-60.22, -59.2, z + 0.03, z + 1.1), roof: flat({ y: head + 0.35 }) })),
       // Photo: a dark wall stands inside the passage, south of the open way through.
-      { name: "stair in the passage", outline: box(-53.6, -48, 97.9, S), roof: flat({ y: head + 0.05 }) },
+      { name: "stair in the passage", outline: box(-53.6, -48, 97.9, S - 0.03), roof: flat({ y: head + 0.35 }) },
     ],
+    parts: [],
   },
   { footprints: ["Cooperative Institute for Research in Environmental Sciences Building"] },
 );

@@ -127,7 +127,7 @@ export const mathematics = hallSite(
       post({ at: [576.13, 579.18, 582.1].flatMap((x) => [[x, 104.85] as const, [x, 101.6] as const]), size: 0.78, from: -11.1, to: -6.4, finish: stone }), post({ at: [511.6, 514.5].flatMap((x) => [[x, 104.45] as const, [x, 101.55] as const]), size: 0.78, from: -9.2, to: -5.73, finish: stone }),
       // Photo: a stone strip runs down the east gable from the end of the spine.
       piers({ line: [E, S, E, N], at: [[7.05, 0.5]], from: -1, to: 5.6, out: 0.05, finish: stone }),
-      steps({ at: [552.75, 112.2], faces: "s", wide: 6.4, top: terrace, landing: 0, tread: 0.42, riser: 0.15, finish: concrete, cheeks: { wide: 0.5, finish: "sandstoneThin", cap: stone, high: 0.45, level: true }, rails: "sides" }),
+      steps({ at: [552.75, 109.05], faces: "s", wide: 6.4, top: terrace, landing: 3.2, tread: 0.42, riser: 0.15, finish: concrete, cheeks: { wide: 0.5, finish: "sandstoneThin", cap: stone, high: 0.45, level: true }, rails: "sides" }),
       wall({ from: [550.95, 126.5], to: [550.95, 112.6], thick: 0.5, top: -8.35, finish: "sandstoneThin", cap: stone }), wall({ from: [556.5, 112], to: [567.6, 112], thick: 0.5, top: -8.45, finish: "sandstoneThin", cap: stone }),
       plant({ at: [530, 109], y: -4.15, size: [3, 1.3, 2.2], kind: "unit" }), plant({ at: [537, 111], y: -4.15, size: [2, 2, 3.4], kind: "unit" }), plant({ at: [537, 117], y: -4.15, size: [2, 1.6, 2.4], kind: "unit" }),
     ],

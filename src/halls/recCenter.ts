@@ -51,7 +51,7 @@ const basin: readonly Pt[] = [
 ];
 /** The pool, in the shape of a buffalo: water and a stone rim. */
 const buffalo: Part = ({ sink, wall: stop }) => {
-  const y = pit + 0.09, round = [...basin, basin[0]];
+  const y = pit + 0.2, round = [...basin, basin[0]];
   for (const [a, b, c] of ShapeUtils.triangulateShape(basin.map(([x, z]) => new Vector2(x, z)), [])) sink.face(water, [a, b, c].map((i): Vec => [basin[i][0], y, basin[i][1]]), [0, 1, 0]);
   for (let i = 1; i < round.length; i++) {
     const [a, b] = [round[i - 1], round[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / long, nz = -(b[0] - a[0]) / long;
@@ -113,8 +113,8 @@ export const recCenter = hallSite(
         ],
       },
       // The portal. Photo: a square stone frame round a flat arch, between piers of the wall.
-      ...([[102.5, 103.62], [109.3, 110.6]] as const).map(([w, e], i): Mass => ({ name: "portal pier " + (i + 1), outline: box(w, e, -101.9, -97.85), roof: flat({ y: 0.5 }), bases: [{ to: up(-3.95), finish: stone, out: 0.07 }] })),
-      { name: "portal head", outline: box(102.5, 110.6, -101.9, -97.85), foot: 0.5, roof: flat({ y: 1.6, parapet: 0.3, coping: stone, copingHigh: 0.18, copingOut: 0.07 }) },
+      ...([[102.5, 103.62], [109.3, 110.6]] as const).map(([w, e], i): Mass => ({ name: "portal pier " + (i + 1), outline: box(w, e, -101.9, -97.85), roof: flat({ y: 1.4, parapet: 0.3, coping: stone, copingHigh: 0.18, copingOut: 0.07 }), bases: [{ to: up(-3.95), finish: stone, out: 0.07 }] })),
+      { name: "portal head", outline: box(103.55, 109.37, -101.9, -97.85), foot: 0.5, roof: flat({ y: 1.4, parapet: 0.3, coping: stone, copingHigh: 0.18, copingOut: 0.07 }) },
       {
         name: "portal frame", outline: box(103.56, 109.36, -101.8, -97.72), walls: stone, roof: flat({ y: 0.6 }), bands: [band(-0.33, -0.27, 0.04), { ...band(0.42, 0.6, 0.1) }],
         faces: [{ on: "s", rows: [row(0, [3.14], portal({ w: 4.6, h: 3.43, head: "segment", rise: 0.4, surround: null, room: { deep: 0.5, walls: stone, ceiling: stone, floor: concrete, back: [{ at: 2.3, put: glassDoors({ w: 4.55, h: 3.38, surround: null, deep: 0.05, head: "segment", rise: 0.38, doors: { leaves: 5, leaf: 2.2 } }) }] } }))] }],
