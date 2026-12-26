@@ -1,8 +1,8 @@
 import { type Finish } from "./finish.ts";
 import { Frame, type Sink, type Vec } from "./mesh.ts";
-import { drawOpening, holesOf, spanOf, type Opening } from "./openings.ts";
+import { drawOpening, holesOf, spanOf, farSill, thinFrame, type Opening } from "./openings.ts";
 import { along, apart, bearingOf, inside, sideBearing, type Profile, type Pt, type Side } from "./plan.ts";
-import { drawRoof, roofHeight, shellOf, type Roof, type Shell } from "./roof.ts";
+import { drawRoof, roofHeight, shellOf, trim, type Roof, type Shell } from "./roof.ts";
 import { drawWall, onFace, solidAt, type Face, type Hole, type Region, type Zone } from "./wall.ts";
 
 // A hall is a list of masses: simple outlines, each with one roof. Masses may run into each other. The kit leaves out
@@ -159,6 +159,14 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
     return { mass, shell, box, size: Math.hypot(box[1] - box[0], box[3] - box[2]) };
   });
   const { far } = sink;
+  all.forEach(({ shell }, m) =>
+    trim(shell, (side) => {
+      const top = shell.tops[side.index] ?? [], y = Math.max(...top.map(({ v }) => v));
+      const { us, cover } = buried(all, m, [side.a[0], y, side.a[1]], [side.b[0], y, side.b[1]], side.nx, side.nz);
+      // Buried from end to end at the height of the eave.
+      return us.slice(1).every((u, i) => u - us[i] < 1e-3 || [us[i] + 1e-3, (us[i] + u) / 2, u - 1e-3].every((at) => cover(at).some(({ from, to }) => from < y && to > along(top, at) - 0.05)));
+    }),
+  );
   all.forEach(({ mass, shell }, m) => {
     if (far && mass.far === false) return;
     const { sides } = shell;
@@ -300,6 +308,12 @@ function closeEnds(sink: Sink, face: Face, holes: readonly Hole[], zones: readon
 /** Far windows take their surround with them, all in the plane of the wall. */
 function widened(h: Hole, o: Opening): Hole {
   if (!o.surround) return h;
+  const small = farSill(o);
+  if (small) return { lo: h.lo.map(({ u, v }) => ({ u, v: v - small })), hi: h.hi };
+  if (thinFrame(o)) {
+    const side = (o.surround.wide ?? 0.2) * 1.35;
+    return { lo: h.lo.map(({ u, v }, i) => ({ u: u + (i ? side : -side), v })), hi: h.hi.map(({ u, v }, i) => ({ u: u + (i ? side : -side), v })) };
+  }
   const side = o.surround.wide ?? 0.2, head = o.surround.head ?? side, foot = o.surround.foot ? side : 0;
   const u0 = h.lo[0].u, u1 = h.lo[h.lo.length - 1].u, mid = (u0 + u1) / 2, half = (u1 - u0) / 2;
   const flat = (o.head ?? "flat") === "flat";

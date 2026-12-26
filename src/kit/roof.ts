@@ -66,6 +66,8 @@ export type Shell = {
   lift: number[];
   inner: Pt[];
   outer: Pt[];
+  /** How far the roof runs past every side. */
+  over: number[];
 };
 
 function planesOf(roof: Roof, sides: readonly Side[]): Plane[] {
@@ -117,7 +119,13 @@ export function shellOf(outline: readonly Pt[], roof: Roof): Shell {
     if (flatTop || lift[i]) return 0;
     return ends[i] === "eave" ? (roof.over ?? 0.4) : (roof.overRake ?? 0.1);
   };
-  return { sides, planes, roof, tops, ends, lift, inner, outer: spread(sides, over) };
+  return { sides, planes, roof, tops, ends, lift, inner, outer: spread(sides, over), over: sides.map(over) };
+}
+
+/** Take the overhang off sides whose walls are hidden in other masses, so eaves do not poke through. */
+export function trim(shell: Shell, hidden: (side: Side) => boolean) {
+  shell.over = shell.sides.map((side, i) => (shell.over[i] && hidden(side) ? 0 : shell.over[i]));
+  shell.outer = spread(shell.sides, (side) => shell.over[shell.sides.indexOf(side)]);
 }
 
 export const roofHeight = (shell: Shell, x: number, z: number) => lowest(shell.planes, x, z);
@@ -158,7 +166,7 @@ export function drawRoof(sink: Sink, shell: Shell, clear: Clear, ground: (x: num
         // A flat top on a steep roof ends in a low metal curb, not a ridge.
         const curb = !!twin.cover !== !!plane.cover;
         if (curb) capRow(sink, a, b, up, normalOf(twin), 0.07, "metal", Infinity);
-        else if (ridge === "tiles") for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.115, "clay", 0.4);
+        else if (ridge === "tiles") for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.115, "clay", 0.46);
         else for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.06, ridge, Infinity);
         continue;
       }
@@ -222,20 +230,20 @@ function eaveRow(sink: Sink, a: Vec, b: Vec, plane: Plane, up: Vec, outward: Vec
   const ua = a[0] * t[0] + a[2] * t[2], ub = b[0] * t[0] + b[2] * t[2];
   if (Math.abs(ub - ua) < 0.05) return;
   const from = Math.ceil(Math.min(ua, ub) / COVER - 0.5), to = Math.floor(Math.max(ua, ub) / COVER - 0.5);
-  const r = 0.078, steps = 4;
+  const r = 0.08, steps = 3;
   for (let k = from; k <= to; k++) {
     const foot = mixPoint(a, b, ((k + 0.5) * COVER - ua) / (ub - ua));
-    const near: Vec[] = [], far: Vec[] = [], mouth: Vec[] = [];
+    const near: Vec[] = [], mouth: Vec[] = [];
     for (let i = 0; i <= steps; i++) {
-      const angle = (i / steps) * Math.PI, x = Math.cos(angle) * r, y = Math.sin(angle) * r * 0.95;
+      const angle = (i / steps) * Math.PI, x = Math.cos(angle) * r, y = Math.sin(angle) * r;
       near.push(move(move(move(foot, t, x), up, y + 0.004), s, -0.045 * rise));
-      far.push(move(move(move(foot, t, x * 0.8), up, y * 0.1 - 0.004), s, COURSE * 1.25 * rise));
-      mouth.push(move(move(move(foot, t, x * 0.8), up, y * 0.78), s, -0.035 * rise));
+      mouth.push(move(move(move(foot, t, x * 0.78), up, y * 0.74), s, -0.052 * rise));
     }
-    // The slope's own shader draws the round of the tile, so these faces keep the normal of the slope.
-    for (let i = 0; i < steps; i++) sink.face("tile", [near[i], near[i + 1], far[i + 1], far[i]], up, up);
+    // The tile runs out into the slope. Its own shader draws the round, so these faces keep the normal of the slope.
+    const tip = move(move(foot, up, 0.012), s, COURSE * 1.25 * rise);
+    for (let i = 0; i < steps; i++) sink.face("tile", [near[i], near[i + 1], tip], up, up);
+    sink.face("clay", near, outward);
     sink.face("clayDark", mouth, outward);
-    for (let i = 0; i < steps; i++) sink.face("clay", [near[i], near[i + 1], mouth[i + 1], mouth[i]], outward);
   }
 }
 
@@ -250,7 +258,7 @@ function capRow(sink: Sink, a: Vec, b: Vec, n0: Vec, n1: Vec, radius: number, fi
   const size = Math.hypot(...up);
   up = [up[0] / size, up[1] / size, up[2] / size];
   const side: Vec = [d[1] * up[2] - d[2] * up[1], d[2] * up[0] - d[0] * up[2], d[0] * up[1] - d[1] * up[0]];
-  const count = Math.max(1, Math.round(length / piece)), steps = 4;
+  const count = Math.max(1, Math.round(length / piece)), steps = piece < 9 ? 3 : 4;
   // How far the slopes have dropped at the cap's edge.
   const drop = radius * Math.sqrt(Math.max(0, 1 - (n0[0] * up[0] + n0[1] * up[1] + n0[2] * up[2]) ** 2)) + 0.01;
   for (let i = 0; i < count; i++) {
@@ -279,7 +287,7 @@ function drawGutter(sink: Sink, finish: Finish, a: Vec, b: Vec, side: Side, thic
   if (flip) [a, b] = [b, a];
   const f = new Frame(a, side.nx, side.nz), slope = (b[1] - a[1]) / length;
   if (Math.abs(slope) > 0.05) return;
-  const r = 0.075, steps = 5, y = -Math.min(thick * 0.35, 0.05);
+  const r = 0.075, steps = 4, y = -Math.min(thick * 0.35, 0.05);
   const ring = Array.from({ length: steps + 1 }, (_, i) => {
     const angle = Math.PI + (i / steps) * Math.PI;
     return [Math.cos(angle) * r + r + 0.012, Math.sin(angle) * r * 1.1] as const;

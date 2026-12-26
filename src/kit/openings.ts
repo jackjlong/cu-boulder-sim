@@ -99,6 +99,12 @@ export type Opening = {
 
 const TRIM: Finish = "limestone";
 
+/** Small windows in a narrow stone frame. The far version draws only the sides of the frame. */
+export const thinFrame = (o: Opening) => !!o.surround && (o.surround.wide ?? 0.2) < 0.15 && !o.surround.foot && (o.head ?? "flat") === "flat";
+
+/** From afar the smallest of them, about a square metre, keep only a light sill this high. */
+export const farSill = (o: Opening) => (thinFrame(o) && o.w * o.h < 1.1 ? (o.surround!.wide ?? 0.2) * 1.7 : 0);
+
 /** Total width, with every bay and pier. */
 export const spanOf = (o: Opening) => o.w * (o.bays ?? 1) + (o.pier ?? 0.5) * ((o.bays ?? 1) - 1);
 
@@ -107,7 +113,7 @@ function headLine(o: Opening, far: boolean): Profile {
   const { w, h, head = "flat" } = o;
   if (head === "flat") return [{ u: 0, v: h }, { u: w, v: h }];
   const half = w / 2;
-  const steps = far ? (w > 1.8 ? 8 : 4) : w > 1.8 ? 16 : 10;
+  const steps = far ? (w > 1.8 ? 8 : w > 0.7 ? 4 : 2) : w > 1.8 ? 16 : 10;
   const points: Profile = [];
   if (head === "point") {
     const rise = o.rise ?? w * 0.75;
@@ -313,14 +319,22 @@ export function drawOpening({ sink, face, wall, ground }: Draw, o: Opening, u: n
     // One flat picture in the plane of the wall, so nothing can flicker at a distance.
     for (const hole of holes) {
       const path = around(hole, !!s?.foot);
-      if (s) mould(sink, trim, face, path, [[wide, 0], [0, 0]], head, !!s.foot);
+      const small = farSill(o);
+      if (small) {
+        const a = hole.lo[0].u, b = hole.lo[hole.lo.length - 1].u, y = hole.lo[0].v;
+        sink.face(trim, [f.at(a, y - small, 0), f.at(b, y - small, 0), f.at(b, y, 0), f.at(a, y, 0)]);
+      } else if (s && thinFrame(o)) {
+        // A thin frame shrinks to its two sides, a little wider to keep the same light.
+        const a = hole.lo[0].u, b = hole.lo[hole.lo.length - 1].u, side = wide * 1.35, y = hole.lo[0].v;
+        for (const e of [a - side, b]) sink.face(trim, [f.at(e, y, 0), f.at(e + side, y, 0), f.at(e + side, y + o.h, 0), f.at(e, y + o.h, 0)]);
+      } else if (s) mould(sink, trim, face, path, [[wide, 0], [0, 0]], head, !!s.foot);
       cells(o, hole).forEach((c) => {
         const fill = o.fill;
         const finish: Finish = !fill || fill.kind === "sash" ? (fill?.glass ?? "glass") : fill.kind === "doors" ? (fill.style === "glazed" ? "glass" : (fill.finish ?? "wood")) : fill.kind === "blind" ? (fill.finish ?? TRIM) : "dark";
         pane(sink, finish, face, c, 0);
       });
       stoneBars(sink, o, face, hole, 0, 0);
-      if (o.sill && !s?.foot) {
+      if (o.sill && !s?.foot && !thinFrame(o)) {
         const { finish = TRIM, high = 0.14, horn = 0.08 } = o.sill;
         const a = hole.lo[0].u - horn, b = hole.lo[hole.lo.length - 1].u + horn;
         if (high > 0.1) sink.face(finish, [f.at(a, v - high, 0.03), f.at(b, v - high, 0.03), f.at(b, v, 0.03), f.at(a, v, 0.03)]);
@@ -347,7 +361,9 @@ export function drawOpening({ sink, face, wall, ground }: Draw, o: Opening, u: n
     if (s) {
       const steps: P2[] = s.moulded
         ? [[wide, 0], [wide, out + 0.025], [wide * 0.72, out + 0.025], [wide * 0.6, out], [0.03, out], [0, out - 0.03]]
-        : [[wide, 0], [wide, out], [0.018, out], [0, out - 0.018]];
+        : wide < 0.15 && !s.stones
+          ? [[wide, 0], [wide, out], [0, out]]
+          : [[wide, 0], [wide, out], [0.018, out], [0, out - 0.018]];
       // The reveal belongs to the same stones.
       if (s.stones && !foot) laidArch(sink, trim, face, hole, wide, head, out, back, s.stones);
       else mould(sink, trim, face, path, [...steps, [0, -back]], head, foot);
@@ -472,12 +488,14 @@ function drawFill(sink: Sink, face: Face, fill: Fill, c: Cell, w: number) {
 
 function sash(sink: Sink, face: Face, fill: Sash, c: Cell, w: number) {
   const { finish = "metal", glass = "glass", frame = 0.055, lights = [1, 1], transom, upper = lights, bar = 0.028, hung } = fill;
-  const f = face.frame, front = w + 0.045;
+  const f = face.frame, front = w + 0.045, wide = c.u1 - c.u0;
   pane(sink, glass, face, c, w);
   sink.quiet = true;
   // Outer frame, with the thin inner edge that catches the light.
   const hole: Hole = { lo: [{ u: c.u0, v: c.v0 }, { u: c.u1, v: c.v0 }], hi: c.hi };
-  mould(sink, finish, face, around(hole, true), [[0, w + 0.045], [-frame, w + 0.045], [-frame, w]], -frame, true);
+  // A small light has a shallow frame, drawn as its face alone.
+  if (wide < 1 && frame <= 0.06) mould(sink, finish, face, around(hole, true), [[0, w + 0.03], [-frame, w + 0.03]], -frame, true);
+  else mould(sink, finish, face, around(hole, true), [[0, w + 0.045], [-frame, w + 0.045], [-frame, w]], -frame, true);
   const a = c.u0 + frame, b = c.u1 - frame, v0 = c.v0 + frame;
   const top = Math.max(...c.hi.map(({ v }) => v)) - frame;
   const upright = (u: number, from: number, to: number, t: number, depth: number) => {
