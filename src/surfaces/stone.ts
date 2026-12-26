@@ -21,9 +21,9 @@ export type StoneMix = {
 
 /** Koelbel's 2007 front: cool rose and mauve with deep joints. Fitted to the June 2025 photograph. */
 export const koelbelMix: StoneMix = {
-  rose: [0.60, 0.315, 0.262],
-  gold: [0.62, 0.40, 0.27],
-  grey: [0.60, 0.51, 0.50],
+  rose: [0.555, 0.275, 0.218],
+  gold: [0.57, 0.355, 0.235],
+  grey: [0.50, 0.395, 0.37],
   joint: [0.10, 0.066, 0.054],
   warmth: 0,
   pointing: 0,
@@ -80,7 +80,7 @@ function stoneNodes(mixture: StoneMix, around?: Around) {
   const jointed = smoothstep(0.25, 0.11, r.b);
   // Slow drift in tone over several metres, and a little dirt.
   const drift = texture(grain, f.uv.div(vec2(31, 17))).b.sub(0.5).mul(0.5).add(texture(grain, f.uv.div(vec2(9, 13))).b.sub(0.5).mul(0.35));
-  const value = c.g.div(0.54).pow(1.4);
+  const value = c.g.div(0.54).pow(1.35).min(1.3);
   const joint = rgb(mixture.joint).mul(1.05);
   const base = mix(stone.mul(value), joint.mul(mix(value, float(1), mixture.pointing)), jointed.mul(0.85));
 

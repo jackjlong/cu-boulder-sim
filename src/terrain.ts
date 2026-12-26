@@ -737,7 +737,7 @@ export function leedsSurface(elevationAt: Elevation, mask: Texture) {
   stones.setIndex(index);
   const flat = stones.toNonIndexed();
   flat.computeVertexNormals();
-  const kerb = new Mesh(flat, concrete({ color: 0xd8d2c8, side: DoubleSide }));
+  const kerb = new Mesh(flat, concrete({ color: 0xaea08f, boards: false, side: DoubleSide }));
   kerb.name = "leeds-kerbs";
   kerb.castShadow = kerb.receiveShadow = true;
   surface.add(kerb);

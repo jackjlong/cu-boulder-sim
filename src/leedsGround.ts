@@ -85,26 +85,43 @@ export function gradeLeeds(base: Elevation): Elevation {
 type Line = [number, number][];
 
 // ---- Traced from the aerial, in scene metres ---------------------------------
+/** The traced points joined by a smooth curve through all of them, a point about every 40 cm. */
+function curved(line: Line): Line {
+  const out: Line = [];
+  for (let i = 0; i + 1 < line.length; i++) {
+    const [a, b, c, d] = [line[Math.max(0, i - 1)], line[i], line[i + 1], line[Math.min(line.length - 1, i + 2)]];
+    const parts = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 0.4));
+    for (let k = 0; k < parts; k++) {
+      const t = k / parts;
+      const at = (n: 0 | 1) =>
+        b[n] + 0.5 * t * (c[n] - a[n] + t * (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n] + t * (3 * (b[n] - c[n]) + d[n] - a[n])));
+      out.push([at(0), at(1)]);
+    }
+  }
+  out.push(line[line.length - 1]);
+  return out;
+}
+
 /** Kerb between the south drive and the walk in front of Koelbel, from west to east. */
-const northKerb: Line = [
+const northKerb = curved([
   [600.8, 404.2], [605.8, 403.4], [607.6, 401.8], [609.4, 399.2], [611.6, 396.4], [613.4, 395.2], [616.4, 394.2],
   [620.2, 393.6], [623.4, 393], [624.7, 392], [625.8, 390.7], [627.4, 389.4], [629.2, 388.8], [631.2, 388.6],
   [633.6, 388.6], [635.6, 389], [637.1, 390.2], [638.2, 391.9], [639.2, 393.2], [641, 394.1], [646, 394.7],
   [652, 395.6], [657.4, 397], [660.4, 397.4], [662, 396.8], [663.1, 395],
-];
+]);
 /** Lawn side of that walk. */
-const walkBack: Line = [
+const walkBack = curved([
   [661.6, 395.2], [656.2, 394.7], [652, 394.1], [647, 392.9], [645.3, 391.3], [641.2, 390.8], [639.6, 389.4],
   [638.6, 387.9], [636.4, 386.8], [633.6, 386], [629.8, 386], [627, 387], [625, 388], [623.6, 389.6], [622.2, 391.1],
   [618, 391.5], [612.6, 393], [610.6, 394], [608.4, 396.4], [604.6, 401.4], [598.4, 401.4], [598.4, 418], [600.8, 418],
-];
+]);
 /** Island between the drive and the parking rows. */
-const islandKerb: Line = [
+const islandKerb = curved([
   [612.6, 408], [612.6, 402.9], [613.7, 401.6], [618, 401], [622, 400.6], [624, 400.9], [625.4, 402], [628, 403.9],
   [630, 404.4], [632.2, 404.4], [634.4, 403.9], [636.2, 402.8], [637.8, 401.3], [640.4, 400.8], [646, 401.6],
   [650.2, 402.6], [656, 403.6], [660.4, 405.3], [663.2, 407.8], [664.4, 410.4], [663.6, 412.9], [661.2, 414.5],
   [656.9, 414.5],
-];
+]);
 const eastKerbs: Line[] = [
   [[663.1, 395], [663.4, 388], [663.7, 370], [664, 352.5]],
   [[669.9, 352.5], [669.6, 370], [669, 388], [668.5, 398]],
@@ -125,7 +142,9 @@ const paving: Line[] = [
   // Rustandy's east court, and the level terrace between its west face and the lawn.
   [[648, 261.4], [664, 261.4], [673, 262.4], [664, 268], [662.6, 281], [653, 281], [648, 270]],
   [[596.6, 285], [612, 285], [612, 338], [598.2, 338], [596.6, 332]],
-  [[596, 260.6], [614, 260.6], [614, 282], [598, 282], [596, 276]],
+  [[596, 256], [622, 256], [622, 283], [598, 283], [596, 276]],
+  // The bicycle pad on the west lawn.
+  [[568.6, 388.6], [573.4, 388.6], [573.4, 395.4], [568.6, 395.4]],
 ];
 const asphalt: Line[] = [
   [...northKerb, [663.1, 395], [668.5, 398], [676.4, 402.2], [690, 412.6], [694.4, 416.8], [680, 414.6], [674, 412.2], [670, 411.8], [667, 413.2], [665, 418], [600.8, 418]],
@@ -203,7 +222,7 @@ export function paintLeeds(ctx: CanvasRenderingContext2D) {
   ctx.save();
   ctx.lineCap = "butt";
   // The survey draws the sidewalk through the evergreens, so the lawn is laid again behind the traced one.
-  fill("#0000ff", [[[600, 377], [610, 377], [650, 377], [663, 386], [663, 395.4], ...walkBack.slice(0, -4)]]);
+  fill("#0000ff", [[[600, 377], [610, 377], [650, 377], [663, 386], [663, 395.4], ...walkBack.filter(([x, z]) => x > 604.7 || z < 401)]]);
   const concrete = "#ffbaff";
   draw(concrete, 2.4, [
     [[592.4, 369.6], [597, 377.4], [601, 383.6], [603.4, 387], [606.8, 391.4], [610.6, 395.4]],

@@ -41,11 +41,11 @@ def crack(rng, x, y, heading, length, depth=0):
 if __name__ == "__main__":
     rng = np.random.default_rng(41)
     layers = [Image.new("L", (N * FINE, N * FINE)) for _ in range(2)]
-    for _ in range(9):
+    for _ in range(12):
         along = rng.choice([0, np.pi / 2]) + rng.normal(0, 0.25)
         for line in crack(rng, *rng.uniform(0, METRES, 2), along, rng.uniform(3, 11)):
-            draw(layers[0], line, 0.016)
-    for _ in range(3):
+            draw(layers[0], line, 0.03)
+    for _ in range(5):
         along = rng.choice([0, np.pi / 2]) + rng.normal(0, 0.2)
         for line in crack(rng, *rng.uniform(0, METRES, 2), along, rng.uniform(3, 7), 1):
             draw(layers[1], [(x, y, 0.75 + 0.25 * w) for x, y, w in line], 0.06)
