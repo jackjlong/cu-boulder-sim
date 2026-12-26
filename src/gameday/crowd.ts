@@ -24,9 +24,6 @@ function pick(mix: Mix, roll: number) {
   for (const [share, colour] of mix) if ((roll -= share) < 0) return colour;
   return mix[0][1];
 }
-/** Hair that a cap from the gear does not fit over. */
-const hatless = wearing("cap", "beanie", "afro", "bun", "curls");
-
 /** Clothes for one fan. The same seed always gives the same person. */
 export function fanLook(seed: number, section: number, seated = true): Look {
   const look = someone(seed, { bag: false }), d = dice(seed * 3 + 11);
@@ -34,9 +31,9 @@ export function fanLook(seed: number, section: number, seated = true): Look {
   look.top = pick(guest ? away : young ? student : home, d());
   look.trim = guest ? 0x9c2226 : caps[Math.floor(d() * caps.length)];
   if (d() < 0.6) look.pattern = 0;
-  // Fans in the seats go bareheaded: their figures cannot wear the gear, and hair shows through the hats in src/people.
-  look.wears &= ~wearing("cap", "beanie");
-  if (!seated && !(look.wears & hatless) && d() < 0.28) look.wears |= wearing("cap");
+  // Hats press the hair flat below their rim, so any style can wear one. `brim` stays set for caps drawn from the gear.
+  if (!(look.wears & wearing("beanie")) && d() < (seated ? 0.2 : 0.28)) look.wears |= wearing("cap");
+  if (look.wears & wearing("cap")) look.brim = 1.688;
   return look;
 }
 
