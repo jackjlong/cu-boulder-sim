@@ -64,3 +64,19 @@ test("sites add up: grades, walks, rings and tree openings", () => {
   assert(tree(11, 10, false) && !tree(11, 10, true) && !tree(12, 10, false));
   assert(tree(101, 0, false));
 });
+
+test("a site with walls of its own replaces the mapped ones", () => {
+  const [hall, wing] = [coreBuildings[0], districtSites[0]];
+  const wall = [{ x: 0, z: 0 }, { x: 1, z: 0 }, { x: 1, z: 1 }];
+  const has = (ring: number[][], ownWalls: boolean) => {
+    const found = collisionRings([{ site: { name: "a", footprints: [hall.id, wing.id], rings: [wall], ownWalls } }]);
+    return [found.walker, found.camera, found.shade].map((rings) => {
+      assert(rings.includes(wall));
+      return rings.some((r) => r.length === ring.length && r.every(({ x, z }, i) => x === ring[i][0] && z === ring[i][1]));
+    });
+  };
+  for (const { ring } of [hall, wing]) {
+    assert.deepEqual(has(ring, false), [true, true, true]);
+    assert.deepEqual(has(ring, true), [false, false, false]);
+  }
+});

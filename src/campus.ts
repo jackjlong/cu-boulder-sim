@@ -19,23 +19,24 @@ import { mergeStatic } from "./landmarkMesh.ts";
 import { applyLook, massingReach } from "./look.ts";
 import { breezeTime } from "./breeze.ts";
 import { finishSamples, installFinishes } from "./kit/finishes.ts";
-import { createForest, createLight, loadSurfaces, sunDirection } from "./surfaces/index.ts";
+import { createForest, createGrass, createLight, loadSurfaces, sunDirection } from "./surfaces/index.ts";
 import { plantCampus } from "./planting.ts";
+import { clearOfBuses } from "./rides/route.ts";
 import type { Model } from "./site.ts";
-import { buildProps, campusSites, collisionRings, gradedGround, walkingSurface } from "./sites.ts";
-import { interpolateCells, continuousHeight, campusSurface, groundsMap, lawnBlades, leedsSurface } from "./terrain.ts";
+import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
+import { underRoof } from "./interiors/list.ts";
+import { layLand, measured } from "./ground/land.ts";
+import { campusSurface, groundsMap, leedsSurface } from "./terrain.ts";
 import { umcScreen } from "./umc.ts";
 import {
   cameraVolumes,
   type Volumes,
   buildingVisibility,
   landmarkVisibility,
-  terrainVisibility,
   instanceVisibility,
 } from "./visibility.ts";
 import { createCoreBuildings } from "./worlds/boulder/main-campus/core/buildings.ts";
 import { norlinScreens } from "./worlds/boulder/main-campus/core/norlin.ts";
-import { fromCoordinate } from "./worlds/boulder/main-campus/grounds/coordinates.ts";
 import type {
   GeoCollection,
   GreenProps,
@@ -69,6 +70,8 @@ export interface CampusWorld {
   /** Buildings and ground, which take light from the sky. Trees are left out. */
   solids: Object3D[];
   elevationAt: (x: number, z: number) => number;
+  /** The drawn step under a sole, or null away from stairs. */
+  treadAt: (x: number, z: number) => number | null;
   rings: { x: number; z: number }[][];
   cameraRings: { x: number; z: number }[][];
   cull: (camera: PerspectiveCamera, clear?: boolean) => Volumes;
@@ -80,6 +83,8 @@ export interface CampusWorld {
   animate: () => void;
   nearTrunks: NearTrunk[];
   trunks: NearTrunk[];
+  /** Tree sizes, for flying round the leaves. */
+  trees: { x: number; z: number; height: number; crown: number }[];
   walks: number[][][];
 }
 
@@ -92,18 +97,20 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const light = createLight(scene, camera, renderer);
 
   installFinishes();
-  const elevationAt = gradedGround(buildElevation());
+  const land = layLand(gradedGround(measured));
+  const { elevationAt } = land;
   const outdoors = buildProps(elevationAt);
   const props = outdoors.flatMap((built) => built.props ?? []);
   const collision = collisionRings(outdoors);
   const fields = campusSites.flatMap((site) => (site.field ? [site.field] : []));
   const ground = groundsMap(roads, JSON.parse(plazasRaw) as GeoCollection<PlazaProps>, greens, fields);
-  const { trees } = plantCampus(campusSites, collision.planting, ground);
+  const trees = plantCampus(campusSites, collision.planting, ground).trees.filter(clearOfBuses);
   const forest = createForest(trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z))), { mask: clearView as never });
   scene.add(forest.group);
-  const field = campusSurface(elevationAt, ground.finish(trees, collision.shade), ground.outer);
+  const field = campusSurface(land, ground.finish(trees, collision.shade), ground.outer);
   const leeds = leedsSurface(elevationAt, ground.patch);
-  const grass = lawnBlades(field, leeds, ground.turf);
+  // No blades inside buildings that can be entered.
+  const grass = createGrass({ height: elevationAt, cover: (x, z) => (underRoof(x, z) ? 0 : ground.turf(x, z)) });
   scene.add(field, leeds, grass.group);
 
   const buildings = createCoreBuildings(elevationAt);
@@ -123,7 +130,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
 
   const nearTrunks: NearTrunk[] = [];
 
-  const terrainInView = terrainVisibility(field.geometry);
+  const terrainInView = buildingVisibility(field.geometry, field.geometry.userData.buildingEnds);
   const masonry = [...buildings.children, ...field.children].flatMap((child) => {
     if (!(child instanceof Mesh)) return [];
     const ends = child.geometry.userData.buildingEnds;
@@ -189,12 +196,14 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     light,
     solids: [field, leeds, buildings, ...groups],
     elevationAt: walkingSurface(elevationAt, outdoors),
+    treadAt: drawnTreads(elevationAt, outdoors),
     cameraRings: collision.camera,
     rings: collision.walker,
     compact,
     paintTrees: forest.prepare,
     cull,
     nearTrunks,
+    trees,
     trunks: trees
       .map(({ x, z, trunk }) => ({ x, z, r: Math.max(0.18, trunk) })),
     walks: [
@@ -205,34 +214,4 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     ],
     animate: () => animated.forEach((step) => step()),
   };
-}
-
-function buildElevation(): (x: number, z: number) => number {
-  const cell = 12;
-  const grid = new Map<string, { sum: number; n: number }>();
-  const add = (x: number, y: number, z: number) => {
-    const key = `${Math.floor(x / cell)},${Math.floor(z / cell)}`;
-    const slot = grid.get(key);
-    if (slot) {
-      slot.sum += y;
-      slot.n += 1;
-    } else grid.set(key, { sum: y, n: 1 });
-  };
-
-  for (const feature of roads.features) {
-    for (const position of feature.geometry.coordinates as number[][]) {
-      const point = fromCoordinate(position);
-      add(point.x, point.y, point.z);
-    }
-  }
-  for (const feature of greens.features) {
-    const ring = (feature.geometry.coordinates as number[][][])[0];
-    for (const position of ring) {
-      const point = fromCoordinate(position);
-      add(point.x, point.y, point.z);
-    }
-  }
-  const height = new Map<string, number>();
-  for (const [key, slot] of grid) height.set(key, slot.sum / slot.n);
-  return continuousHeight(interpolateCells(height, cell), cell);
 }

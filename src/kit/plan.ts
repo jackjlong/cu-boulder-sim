@@ -184,6 +184,12 @@ export const bearingOf = (way: number | string) => {
 export const sideBearing = (side: Side) => (((Math.atan2(side.nx, -side.nz) * 180) / Math.PI) + 360) % 360;
 export const apart = (a: number, b: number) => Math.abs(((a - b + 540) % 360) - 180);
 
+/** Which sides: a side number, a compass letter for all sides that face that way, "all", or a list. */
+export type On = number | string | readonly (number | string)[];
+const listed = (spec: On) => (Array.isArray(spec) ? (spec as readonly (number | string)[]) : [spec as number | string]);
+export const matches = (on: On, side: Side) =>
+  listed(on).some((way) => (typeof way === "number" ? side.index === way : way === "all" || apart(bearingOf(way), sideBearing(side)) <= 45.001));
+
 /** A rectangle: centre, size and how far it is turned clockwise on the map, in degrees. Points start at the north-west. */
 export function rect(x: number, z: number, wide: number, deep: number, turn = 0): Pt[] {
   const c = Math.cos((turn * Math.PI) / 180), s = Math.sin((turn * Math.PI) / 180);

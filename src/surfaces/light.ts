@@ -14,7 +14,7 @@ import {
   type WebGPURenderer,
 } from "three/webgpu";
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
-import { SHADE } from "./trees/forest.ts";
+import { SHADE, SHADE_LAYER } from "./trees/forest.ts";
 import { sunDirection, type V3 } from "./frame.ts";
 import { skyOpen, surveySky } from "./shelter.ts";
 import { frameTick, softShadow } from "./softShadow.ts";
@@ -161,6 +161,7 @@ export function createLight(
       facing.copy(lens.quaternion);
       cascades.lights.forEach(({ shadow }, i) => {
         shadow!.camera.layers.mask = 1;
+        shadow!.camera.layers.enable(SHADE_LAYER);
         for (const layer of CASTERS[i]) shadow!.camera.layers.enable(layer);
         shadow!.autoUpdate = i === 0;
         if (jumped || frameTick.value % 2 === i % 2) shadow!.needsUpdate = true;

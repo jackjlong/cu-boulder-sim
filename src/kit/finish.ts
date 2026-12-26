@@ -33,6 +33,7 @@ export const namedFinishes = [
   "buffAshlar", // rough buff blocks, as in Hale's base
   "buffRock", // the same without joints, for single stones: arches, piers, copings
   "tile", // barrel tile, on roof planes only
+  "tileMixed", // the same in many colours, as on Aden, Brackett and Crosman
   "clay", // single ridge and eave tiles
   "clayDark", // the mouth of a tile
   "slate",
@@ -44,7 +45,8 @@ export const namedFinishes = [
   "copper",
   "verdigris",
   "wood", // varnished doors
-  "boarding", // painted soffits and porch ceilings
+  "boarding", // red-brown stained boards: soffits and porch ceilings
+  "whitePaint", // painted wood, off-white
   "glass",
   "glassOffice",
   "dark", // the inside of a vent

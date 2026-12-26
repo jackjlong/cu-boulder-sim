@@ -31,6 +31,9 @@ During a slow start you can wait for the remaining images. After 15 seconds the 
 | Look around | Drag or use I J K L |
 | Camera distance | Wheel or V |
 | Jump | Space |
+| Hoverboard | B on or off. Space hops, holding it climbs, C comes down |
+| Scooter | T brings one. E rides a parked one, or steps off |
+| Campus bus | E gets on at a stop, or off at the next one. F sits or stands, V looks from outside |
 | Map | M or click the minimap |
 | Hide or restore minimap and location | H while walking |
 | Save a view | P, then Save PNG |

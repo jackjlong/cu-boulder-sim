@@ -87,6 +87,15 @@ export function mackyWalk(base: Facade["elevationAt"]) {
   };
 }
 
+/** The drawn steps of the front stair. */
+export const mackyTreads = (base: Facade["elevationAt"]) => {
+  const low = base(-163.46, -119.56);
+  return (x: number, z: number) => {
+    const n = Math.floor((z - stair) / tread);
+    return Math.abs(x - mid) > half || n < 0 || n >= stepCount ? null : low + height * (1 - (n + 0.5) / stepCount);
+  };
+};
+
 function obstacle(x: number, z: number, w: number, d: number) {
   return [
     { x, z },
@@ -315,6 +324,7 @@ export const mackySite: Site = {
   shade: [],
   low: mackyRails,
   walk: mackyWalk,
+  treads: mackyTreads,
   clearPlanted: [[-205, -120, -128, -98]],
   trees: [
     { x: -187, z: -108, height: 15, crown: 3.2, form: "conifer" },

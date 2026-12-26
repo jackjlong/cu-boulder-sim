@@ -3,7 +3,7 @@ import { campusTime, createLight } from "../surfaces/light.ts";
 import { createPipeline, exposure } from "../surfaces/pipeline.ts";
 import { target } from "../surfaces/shelter.ts";
 import { loadSurfaces, surfacesReady } from "../surfaces/textures.ts";
-import { koelbelFront } from "./koelbelFront.ts";
+import { createLeeds } from "../leeds/index.ts";
 import { planting } from "./planting.ts";
 import { createGrass } from "../surfaces/grass.ts";
 import { createForest } from "../surfaces/trees/forest.ts";
@@ -44,7 +44,7 @@ async function start() {
   place(entry);
   renderer.setSize(innerWidth, innerHeight);
   const light = createLight(scene, camera, renderer, { when: query.has("photo") ? photoTime : campusTime });
-  const solids = [createSite(), koelbelFront(ground), createSwatches(590, 440)];
+  const solids = [createSite(), createLeeds(), createSwatches(590, 440)];
   scene.add(...solids);
   const forest = createForest(planting(query.has("photo"), Number(query.get("trees") ?? 60)));
   const grass = createGrass({ height: ground, cover: turfCover });

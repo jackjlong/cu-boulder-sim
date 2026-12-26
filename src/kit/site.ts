@@ -16,7 +16,7 @@ export const supplyFinishes = (make: (finish: Finish) => Trio) => {
 };
 
 /** Shadow cameras draw this layer as well, and the eye does not. The same number as in src/surfaces/trees/forest.ts. */
-const SHADE_LAYER = 1;
+const SHADE_LAYER = 4;
 /** Metres from the hall's walls where the change to the far version starts and ends. */
 export const handover = { from: 95, to: 125, build: 170, drop: 420 };
 
@@ -102,8 +102,8 @@ export class HallModel extends Object3D {
 
   private make(far: boolean) {
     const start = performance.now();
-    const { sink, problems } = drawHall(this.plan, new Sink(far), this.ground);
-    if (!far) this.problems.splice(0, Infinity, ...problems);
+    const { sink, problems, notes } = drawHall(this.plan, new Sink(far), this.ground);
+    if (!far) this.problems.splice(0, Infinity, ...problems, ...notes);
     return meshes(sink, performance.now() - start, this.name + (far ? "-far" : ""));
   }
 
@@ -159,14 +159,14 @@ const ringOf = (ring: readonly Pt[]): Ring => ring.map(([x, z]) => ({ x, z }));
 /** Everything of a hall that does not need a renderer: outlines that stop the walker, and the surfaces of its steps. */
 export function hallOutlines(plan: HallPlan, ground: Elevation) {
   const rings: Ring[] = [], low: Ring[] = [];
-  const steps: { ring: readonly Pt[]; height: Elevation; box: [number, number, number, number] }[] = [];
+  const steps: { ring: readonly Pt[]; height: Elevation; tread?: Elevation; box: [number, number, number, number] }[] = [];
   const sink = new Sink(true);
   drawHall({ ...plan, masses: [] }, sink, ground, {
     wall: (ring) => rings.push(ringOf(ring)),
     low: (ring) => low.push(ringOf(ring)),
-    step: (ring, height) => {
+    step: (ring, height, tread) => {
       const xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z);
-      steps.push({ ring, height, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] });
+      steps.push({ ring, height, tread, box: [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)] });
     },
   });
   return { rings, low, steps };
@@ -195,6 +195,21 @@ export function hallSite(source: HallPlan, rest: Omit<GameSite, "name" | "build"
       return (x, z) => {
         let y = under(x, z);
         for (const { ring, height, box: [w, e, n, s] } of steps) if (x >= w && x <= e && z >= n && z <= s && inside(ring, x, z)) y = Math.max(y, height(x, z));
+        return y;
+      };
+    },
+    // The soles rest on the steps as drawn, where these are the highest thing to stand on.
+    treads: (base) => {
+      const others = rest.treads?.(base), stairs = still.steps.some(({ tread }) => tread) ? hallOutlines(plan, base).steps : [];
+      return (x, z) => {
+        const other = others?.(x, z) ?? null;
+        if (other !== null) return other;
+        let top = -Infinity, y: number | null = null;
+        for (const { ring, height, tread, box: [w, e, n, s] } of stairs) {
+          if (x < w || x > e || z < n || z > s || !inside(ring, x, z) || height(x, z) <= top) continue;
+          top = height(x, z);
+          y = tread?.(x, z) ?? null;
+        }
         return y;
       };
     },
