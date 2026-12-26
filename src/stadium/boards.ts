@@ -1,14 +1,15 @@
 import type { Group } from "three";
 import { drawBuffalo } from "./art.ts";
+import { roundels } from "./club.ts";
 import type { Kit } from "./kit.ts";
 import { centre, chords, club, fieldWall, midfield, reach, shoulder, spotAt, upperNorth, upperSections, upperWest, upper, upperY, type P2, type P3 } from "./plan.ts";
 import { beam } from "./rim.ts";
 import { screenMesh, screens, type, type Signs } from "./screens.ts";
 import { struts } from "./street.ts";
 
-/** South board, solved from the drone photograph of 2025: 40 m wide on a slight curve over the south rim, open at the top. The picture
+/** South board, solved from the drone photograph of 2025 and the south photograph together: 39 m wide on a slight curve over the south rim, open at the top. The picture
  * is CU's 130 by 36 ft. `back` is the street face and `front` the side toward the field, as distances from the turning centre. */
-export const board = { x: 336.04, half: 20, foot: 3.05, y0: 4.25, y1: 16.4, back: 83.3, front: 80.9, screen: { half: 19.8, y0: 4.6, y1: 15.6 } };
+export const board = { x: 336.04, half: 19.5, foot: 3.05, y0: 4.45, y1: 15.95, back: 79.8, front: 77.3, screen: { half: 19.3, y0: 4.65, y1: 15.65 } };
 const gold = "#cfb87c";
 const arc = (r: number, half: number, y: number, n = 16): P3[] => {
   const a = Math.asin(half / r);
@@ -51,7 +52,7 @@ export function southBoard(kit: Kit) {
     kit.box("black", x, z, -8.6, y0 + 0.05, 0.62, 0.78, yaw, "tb");
     kit.box("precast", x, z, -8.8, -8, 1.05, 1.15, yaw, "b");
     // Arms back to the wall.
-    for (const y of [foot - 0.15, 1.2]) kit.bar("black", at(-4.8, y), at(0, y), 0.3, 0.4);
+    for (const y of [foot - 0.15, 1.2]) kit.bar("black", at(-2, y), at(0, y), 0.3, 0.4);
     kit.bar("black", at(-1.6, foot + 0.4), at(0, foot + 0.4), 0.3, 0.5);
   }
 }
@@ -84,27 +85,27 @@ function streetFace(g: CanvasRenderingContext2D, w: number, h: number) {
   // Widths are measured along the curve from the middle, on the drone photograph.
   const x0 = board.x;
   const [l, r] = [x0 - board.half, x0 + board.half];
-  ribs(l, r, 4.25, 13.4, "#8b8a88", "#9d9c9a", "#6c6b6a", 0.31);
-  ribs(x0 - 6.05, x0 + 5.3, 4.45, 13.4, "#dcdbd8", "#e6e5e2", "#cfcecb", 0.31);
-  ribs(l, r, 13.5, 16.45, "#c9c8c5", "#d3d2cf", "#bbbab7", 0.62);
-  rect(l, r, 13.38, 13.52, "#7b7a78");
-  for (const x of [-6.38, 5.63]) rect(x0 + x - 0.32, x0 + x + 0.32, 4.25, 13.4, "#26262a");
-  ribs(l, r, 3, 4.25, "#2a2a2d", "#303034", "#212124", 0.31);
-  for (const [a, b] of [[-18.5, -9.25], [8.7, 17.9]]) {
-    rect(x0 + a, x0 + b, 5.8, 10.95, "#1a1a1c");
-    rect(x0 + a + 0.13, x0 + b - 0.13, 5.93, 10.82, "#26241f");
+  ribs(l, r, 4.45, 13.1, "#8b8a88", "#9d9c9a", "#6c6b6a", 0.31);
+  ribs(x0 - 5.7, x0 + 5.25, 4.5, 13.1, "#dcdbd8", "#e6e5e2", "#cfcecb", 0.31);
+  ribs(l, r, 13.22, 16, "#c9c8c5", "#d3d2cf", "#bbbab7", 0.62);
+  rect(l, r, 13.1, 13.24, "#7b7a78");
+  for (const x of [-6.02, 5.57]) rect(x0 + x - 0.32, x0 + x + 0.32, 4.45, 13.1, "#26262a");
+  ribs(l, r, 3, 4.45, "#2a2a2d", "#303034", "#212124", 0.31);
+  for (const [a, b] of [[-17.7, -8.75], [8.5, 17.4]]) {
+    rect(x0 + a, x0 + b, 5.45, 10.6, "#1a1a1c");
+    rect(x0 + a + 0.13, x0 + b - 0.13, 5.58, 10.47, "#26241f");
   }
   const line = "italic 900 100px 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif";
-  type(g, "COLORADO BUFFALOES", X(x0 - 0.35) + 0.12 * m, Y(14.51), 1.62 * m, "#8d8c89", { width: 15.7 * m, font: line });
-  type(g, "COLORADO BUFFALOES", X(x0 - 0.35), Y(14.56), 1.62 * m, "#18181a", { width: 15.7 * m, font: line });
-  type(g, "FOLSOM FIELD", X(x0 - 0.22), Y(3.5), 0.9 * m, gold, { width: 4.85 * m, font: line });
+  type(g, "COLORADO BUFFALOES", X(x0 - 0.18) + 0.12 * m, Y(14.2), 1.6 * m, "#8d8c89", { width: 15 * m, font: line });
+  type(g, "COLORADO BUFFALOES", X(x0 - 0.18), Y(14.25), 1.6 * m, "#18181a", { width: 15 * m, font: line });
+  type(g, "FOLSOM FIELD", X(x0 - 0.09), Y(3.8), 0.9 * m, gold, { width: 4.7 * m, font: line });
   g.save();
-  g.translate(X(x0 - 0.25), Y(8.8));
+  g.translate(X(x0 - 0.1), Y(8.55));
   g.shadowColor = "rgba(0,0,0,0.45)";
   g.shadowBlur = 0.2 * m;
   g.shadowOffsetX = 0.12 * m;
   g.shadowOffsetY = 0.2 * m;
-  drawBuffalo(g, 9 * m, { body: "#17181b", mark: gold, horn: "#ffffff", edge: gold, edgeWidth: 1.5 });
+  drawBuffalo(g, 8.65 * m, { body: "#17181b", mark: gold, horn: "#ffffff", edge: gold, edgeWidth: 1.5 });
   g.restore();
 }
 
@@ -168,6 +169,20 @@ export function bowlSigns(signs: Signs) {
     g.fillRect(0, 0, w, h);
     type(g, "1990 NATIONAL CHAMPIONS", w / 2, h / 2, h * 0.72, "#1b1b1e", { font: "700 100px 'Arial Narrow', 'Helvetica Neue', Arial, sans-serif" });
   }));
+  const seal = signs.draw(1, 1, 104, (g, w) => {
+    g.fillStyle = "#1b1b1e";
+    g.fillRect(0, 0, w, w);
+    g.fillStyle = "#d9d5c8";
+    g.beginPath();
+    g.arc(w / 2, w / 2, w * 0.43, 0, 2 * Math.PI);
+    g.fill();
+    g.translate(w / 2, w / 2);
+    drawBuffalo(g, w * 0.66, { body: "#1b1b1e", mark: gold, horn: "#ffffff" });
+  });
+  for (const { x, y, z, r, both } of roundels) {
+    signs.disc(seal, [x + 0.03, y, z], r);
+    if (both) signs.disc(seal, [x - 0.03, y, z], r, true);
+  }
   // Section numbers over the last row of the east stand.
   for (const { number, from, to } of upperSections) {
     if (from < shoulder - 3) continue;

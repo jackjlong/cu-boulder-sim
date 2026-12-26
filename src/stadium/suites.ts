@@ -106,7 +106,7 @@ export function masts(kit: Kit) {
   const lamps = (low: number, step: number, rows: number) => [...Array(rows).keys()].map((i) => low + step * i);
   for (const { x, z, foot, rows } of [
     { x: 257.5, z: -128.06, foot: -7.2, rows: lamps(30.4, 1, 5) },
-    { x: 257.37, z: -23.58, foot: -7.3, rows: [...lamps(30.7, 1, 4), ...lamps(34.95, 1, 3), ...lamps(38, 1, 3)] },
+    { x: 257.37, z: -23.58, foot: -7.3, rows: [...lamps(30.4, 1, 4), ...lamps(34.6, 1, 3), ...lamps(37.6, 1, 3)] },
   ]) {
     const top = rows.at(-1)! + 0.4;
     const n = 6;

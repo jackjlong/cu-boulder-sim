@@ -148,7 +148,7 @@ export function gateSigns(signs: Signs) {
 }
 
 /** Posts of the south board. The game's walls already stop the walker here. */
-export const struts = [-13.7, -5.92, 5.92, 13.7].map((s) => ({ x: 336.04 + s, z: centre.z + Math.sqrt(82.45 ** 2 - (336.04 + s - centre.x) ** 2) }));
+export const struts = [-13.3, -5.7, 5.7, 13.3].map((s) => ({ x: 336.04 + s, z: centre.z + Math.sqrt(79.65 ** 2 - (336.04 + s - centre.x) ** 2) }));
 
 function ringBeam(kit: Kit) {
   const { y0, y1, r0, r1 } = beam;
@@ -196,7 +196,7 @@ for (let k = -5; k < 5; k++) {
   if (b - a < 2) continue;
   // The survey edge runs 2 to 3 m out from the wall on the east and close to it on the west.
   // Under the board the beds reach out to its posts on both sides of the way to gate 4.
-  const deep = k === -1 || k === 0 ? 82.9 : k < -1 ? 80.1 : 80.9;
+  const deep = k === -1 || k === 0 ? 80.3 : k < -1 ? 80.1 : 80.9;
   const us = chords(a, b, 4);
   bedRings.push([...us.map((u) => spotAt(u, deep)), ...us.slice().reverse().map((u) => spotAt(u, WALL - 0.1))]);
 }

@@ -3,7 +3,7 @@ import data from "../data/processed/boulder/main-campus/core/folsom.json" with {
 import type { Elevation, Site } from "./site.ts";
 import { Bowl, bowlPictures } from "./stadium/bowl.ts";
 import { gradeBowl } from "./stadium/grade.ts";
-import { bedRings, struts } from "./stadium/street.ts";
+import { struts } from "./stadium/street.ts";
 
 // Folsom Field. The measured plan is in src/stadium/plan.ts, and the other files in that folder draw it.
 type Point = [number, number];
@@ -21,7 +21,6 @@ export const folsomRings = [
     ...folsomNorth.slice(0, 11).reverse(),
     ...folsomOutline.slice(west),
   ].map(([x, z]) => ({ x, z })),
-  ...bedRings.filter((ring) => ring.some(([x, z]) => Math.hypot(x - 336.3, z + 45) > 82)).map((ring) => ring.map(([x, z]) => ({ x, z }))),
   ...struts.map(({ x, z }) =>
     [
       [-1, -1],

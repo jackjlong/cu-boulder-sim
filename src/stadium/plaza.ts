@@ -80,7 +80,7 @@ function walkByClub(kit: Kit, ground: (x: number, z: number) => number) {
   };
   for (let z = -138; z < 15; z += 3) {
     const k = Math.round(z / 3);
-    cell("plaza", 453, z);
+    for (const x of [450, 453]) cell("plaza", x, z);
     cell(z < -90 || k % 2 ? "plaza" : "paving", 456, z);
     if (z < -90) cell("plaza", 459, z);
     // Beds with gaps to cross them. North of the middle bay they are single squares.

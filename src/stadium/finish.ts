@@ -52,7 +52,9 @@ export function finishes(): Record<string, Material> {
     floor: concrete({ boards: false, color: 0xa99a88 }),
     under: concrete({ boards: false, color: 0xb6a896 }),
     block: concrete({ boards: false, color: 0xd9d0be }),
-    goldwall: concrete({ boards: false, color: 0xcbb07a }),
+    goldwall: concrete({ boards: false, color: 0xc6b290 }),
+    // Walls deep under the club, which hardly get any light.
+    shade: concrete({ boards: false, color: 0x5d5750 }),
     paving: walk({ joints: 3 }),
     plaza: walk({ joints: 2.4 }),
     asphalt: asphalt(),

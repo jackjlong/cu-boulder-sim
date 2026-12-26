@@ -196,6 +196,19 @@ export class Signs {
       this.uv.push(...uv[i]);
     }
   }
+  /** A round sign that faces east, or west when `back` is set. It takes the middle of a square picture. */
+  disc(box: { u1: number; v0: number; v1: number }, [x, y, z]: P3, r: number, back = false) {
+    const n = 24, way = back ? 1 : -1;
+    const rim = (i: number): [P3, [number, number]] => {
+      const [c, s] = [Math.cos((2 * Math.PI * i) / n), Math.sin((2 * Math.PI * i) / n)];
+      return [[x, y + r * s, z + way * r * c], [box.u1 * (0.5 + c / 2), (box.v0 + box.v1) / 2 + ((box.v1 - box.v0) / 2) * s]];
+    };
+    for (let i = 0; i < n; i++)
+      for (const [p, uv] of [[[x, y, z] as P3, [box.u1 / 2, (box.v0 + box.v1) / 2] as [number, number]] as const, rim(i), rim(i + 1)]) {
+        this.point.push(...p);
+        this.uv.push(...uv);
+      }
+  }
   /** Bend a sign along a line at its foot, from left to right. */
   wrap(box: { u1: number; v0: number; v1: number }, foot: readonly P3[], high: number) {
     const along = [0];

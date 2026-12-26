@@ -121,7 +121,7 @@ export const westBack = { x0: 262.2, x1: 273.7, z0: -143.3, z1: -128 };
 
 /** Nearest and furthest the benches go, as distances from the axis. The steps themselves go on to the field wall. */
 export function lowerLimits(u: Along, steps = false): [near: number, far: number] {
-  let near = Math.abs(u) > 90 ? (steps ? fieldWall.s + 0.16 : fieldWall.back) : 0;
+  let near = steps ? fieldWall.s + 0.16 : Math.abs(u) > 90 ? fieldWall.back : 0;
   const z = zAt(u);
   // North of the ramp the west stand is cut back on a slant.
   if (u < 0 && z < -149.5) near = centre.x - 303.6 + 0.324 * Math.max(0, -156 - z);
