@@ -19,7 +19,7 @@ const front = -230.12, X = -259.65; // the front and its door
 
 /** Photo: a round arch of long rough stones over the door, with a second fan of stones on top of it. */
 const fan: Part = ({ sink }) => {
-  const stones = sink.far ? 7 : 13, c = -0.14, tones = [cobble, "sandstone"] as const;
+  const stones = sink.far ? 7 : 13, c = -0.14, tones = [paint(0.34, 0.225, 0.13), paint(0.26, 0.17, 0.105)] as const;
   for (let i = 0; i < stones; i++) for (const [r0, r1, out] of [[1.2, 1.62, 0.12], [1.64, 3.0, 0.06]] as const) {
     if (r0 > 1.63 && (i < stones * 0.24 || i > stones * 0.76 - 1)) continue;
     const a = (Math.PI * (i + 0.03)) / stones, b = (Math.PI * (i + 0.97)) / stones, z = front + out;
@@ -73,7 +73,7 @@ export const armory = hallSite(
       fan,
       // The white panel in the arch, a band of stone under the three small windows' lintel, and the pale course with the shield.
       slab({ at: [X, front], faces: 180, u: [-1.2, 1.2], y: [-0.05, 1.05], out: [-0.3, 0.02], finish: white }), slab({ at: [X, front], faces: 180, u: [-0.5, 0.5], y: [0.22, 0.48], out: [0.02, 0.06], finish: brown, far: false }),
-      slab({ at: [X, front], faces: 180, u: [-2.5, 2.5], y: [4.7, 5.05], out: [0, 0.05], finish: "sandstone" }), slab({ at: [X, front], faces: 180, u: [-3.2, 3.2], y: [6.85, 7.25], out: [0, 0.07], finish: "limestone" }),
+      slab({ at: [X, front], faces: 180, u: [-2.5, 2.5], y: [4.7, 5.05], out: [0, 0.05], finish: paint(0.3, 0.2, 0.12) }), slab({ at: [X, front], faces: 180, u: [-3.2, 3.2], y: [6.85, 7.25], out: [0, 0.07], finish: "limestone" }),
       ...[-1, 1].flatMap((s) => [slab({ at: [X + s * 5.05, front], faces: 180, u: [-1.85, 1.85], y: [6.3, 6.55], out: [0, 0.05], finish: "limestone" }), slab({ at: [X + s * 8.28, front + 0.16], faces: 180, u: [-1.1, 1.1], y: [6.3, 6.55], out: [0, 0.05], finish: "limestone" })]),
       slab({ at: [X, front], faces: 180, u: [-0.5, 0.5], y: [7.7, 8.45], out: [0, 0.09], finish: "limestone" }), slab({ at: [X, front], faces: 180, u: [-0.32, 0.32], y: [7.4, 7.7], out: [0, 0.09], finish: "limestone", far: false }),
       slab({ at: [X, front - 0.1], faces: 180, u: [-3.2, 3.2], y: [9.02, 9.32], out: [-0.4, 0.05], finish: "limestone" }),
