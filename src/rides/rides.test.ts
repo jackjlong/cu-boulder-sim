@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { landingPoint, RUN } from "../motion.ts";
+import { bone, newPlaced, place, type Pose } from "../people/skeleton.ts";
 import { surfaces } from "../districts.ts";
 import { campusWorld } from "../testWorld.ts";
 import { bus, busStops, createBus, roadUnder, speedLimits, stopMarks } from "./busDriver.ts";
@@ -8,8 +9,10 @@ import { openReach } from "./camera.ts";
 import { createRoofs, type Crown, pavedDepth } from "./ground.ts";
 import { board, createHoverboard, type RideInput, type RideWorld } from "./hoverboard.ts";
 import { parkingSpots } from "./parked.ts";
+import { atRail, footing, onBoard, onScooter } from "./pose.ts";
 import { busLoop, clearOfBuses, TIGHTEST } from "./route.ts";
 import { createScooter, scooter } from "./scooter.ts";
+import { footrest, grips } from "./scooterModel.ts";
 import { testGround, testRoads } from "./testRoads.ts";
 
 const still: RideInput = { go: 0, steer: 0, fast: false, lift: 0 };
@@ -409,4 +412,26 @@ test("the roof map drops paths and steps, keeps roofs, and the camera stops shor
   const reach = openReach({ x: 0, y: 5, z: -53 }, 0, 0.27, 8, roofs.topAt);
   assert(reach < 3 && reach > 1, "reach " + reach);
   assert.equal(openReach({ x: 0, y: 16, z: -53 }, 0, 0.27, 8, roofs.topAt), 8);
+});
+
+test("riders keep both feet on the deck and their hands on the bars and the rail", () => {
+  const joints = (pose: Pose) => place(pose, newPlaced()).at;
+  for (const t of [0, 3, 7]) {
+    for (const angle of [-0.45, 0, 0.45]) {
+      const at = joints(onScooter(t, angle, 0.3));
+      for (const [name, k] of [["handL", -1], ["handR", 1]] as const) {
+        const [x, y, z] = at[bone[name]];
+        const half = grips.wide - 0.045;
+        const away = Math.hypot(x - k * half * Math.cos(angle), y + footrest - grips.y, z + footing - (grips.z - k * half * Math.sin(angle)));
+        assert(away < 0.13, `${name} is ${away.toFixed(2)} m from its grip at ${angle}`);
+      }
+      for (const name of ["footL", "footR"] as const) assert(Math.abs(at[bone[name]][0]) < 0.1 && at[bone[name]][1] < 0.12);
+    }
+    for (const steer of [-1, 0, 1]) {
+      const at = joints(onBoard({ t, steer, crouch: 0.4 }));
+      for (const name of ["footL", "footR"] as const) assert(Math.abs(at[bone[name]][2]) < 0.4 && at[bone[name]][1] < 0.12);
+    }
+    const [x, y, z] = joints(atRail(t, 0.37, 0.1))[bone.handR];
+    assert(Math.hypot(x - 0.45, y - 1.97, z + 0.08) < 0.13, `hand at ${x}, ${y}, ${z}`);
+  }
 });

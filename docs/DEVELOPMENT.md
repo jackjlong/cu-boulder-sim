@@ -98,7 +98,7 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 - `loop.json` is the line the front axle of a bus follows. `node --experimental-strip-types scripts/bus-loop.ts` makes it from the mapped streets. Run that again if a street on the loop moves, then run the tests. `clearOfBuses` in `route.ts` drops any tree that stands on the line.
 - The stops are `busStops` in `busDriver.ts`. Those marked `real` are named on CU's pages. The Folsom Field and Leeds stops, and one bus driving this whole circle, are ours.
 - The flying board keeps above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, 2.5 ms a frame, and the board cannot climb until it is done.
-- `crowd.ts` reads where people stand from the drawn figures, so that buses and riders keep clear of them.
+- `pose.ts` fits the poses in `src/people/postures.ts` to the rides. Buses and riders keep clear of the people that `people.places` lists.
 
 ### Walking destinations
 

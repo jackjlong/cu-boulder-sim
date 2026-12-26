@@ -66,7 +66,7 @@ async function start() {
   const student = createStudent(world.elevationAt);
   world.scene.add(student.group);
   const people = createPeople(world);
-  const rides = createRides(world, walker, student.group, canvas);
+  const rides = createRides(world, walker, student, canvas, people);
   const picture = createPipeline(renderer, world.scene, camera);
   const view = quadView(world, picture.drawTo);
   const lake = world.scene.getObjectByName("varsity-lake")!;

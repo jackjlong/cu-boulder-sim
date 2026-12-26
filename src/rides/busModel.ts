@@ -249,8 +249,9 @@ function outside(s: Shapes) {
   s.box("shell", 0xe8e6da, [-0.0, 0.52, -bus.nose - 0.015], [0.3, 0.15, 0.012], 0.006);
 
   // The back: engine lid with louvres, lamps in two stacks, a high brake lamp
+  const backs = span(-1, 1, 0.08, [-0.84, 0.84]);
   const backY = span(skirt, roofTop, 0.12, [0.62, 1.55, 2.3, 2.62]);
-  s.skin(span(-1, 1, 0.08, [-0.84, 0.84]), backY, (u, y) => face(u, y, "back"), (_u, y) => {
+  s.skin(backs, backY, (u, y) => face(u, y, "back"), (_u, y) => {
     if (y < 0.62) return ["plain", 0x191b1d];
     if (y > 2.3) return ["paint", gold];
     return ["paint", black];
@@ -281,11 +282,14 @@ function outside(s: Shapes) {
       b = sideEnd(roofTop);
     return [u * wideAt(roofTop), roofTop + (1 - u * u) * 0.03, a + ((t + 1) / 2) * (b - a)];
   }, () => ["paint", gold], true);
-  // Closes the gap between the face and the flat of the roof
-  s.skin(span(-1, 1, 0.1), [0, 1], (u, v) => {
-    const [x, y, z] = face(u, roofTop, "front");
-    return [x, y + v * 0.02, z + v * (sideStart(roofTop) - z + 0.02)];
-  }, () => ["paint", gold], true);
+  // Closes the gaps between each end and the flat of the roof
+  for (const end of ["front", "back"] as const) {
+    const [edge, inward] = end === "front" ? [sideStart(roofTop), 0.02] : [sideEnd(roofTop), -0.02];
+    s.skin(end === "front" ? us : backs, [0, 1], (u, v) => {
+      const [x, y, z] = face(u, roofTop, end);
+      return [x, y + v * (1 - Math.abs(u)) * 0.03 + 0.001, z + v * (edge - z + inward)];
+    }, () => ["paint", gold], end === "front");
+  }
   const pod = (t: number) => {
     const rise = Math.min(1, t / 0.12),
       fall = Math.min(1, (1 - t) / 0.05);

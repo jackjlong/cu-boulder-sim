@@ -1,7 +1,8 @@
 import { CanvasTexture, Group, MathUtils, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene, SRGBColorSpace, Vector3 } from "three";
 import { type Bus, bus, busStops, createBus, roadUnder, speedLimits, stopMarks } from "./busDriver.ts";
 import { createBusFleet, driverSeat, seats } from "./busModel.ts";
-import { createFigures } from "./figures.ts";
+import { createExtras, type Extras } from "../people/extras.ts";
+import { atWheel, onSeat } from "./pose.ts";
 import { busLoop, type Point } from "./route.ts";
 import { createShapes, finishes, meshes } from "./shapes.ts";
 
@@ -16,12 +17,13 @@ const COUNT = 3;
 export type Coach = ReturnType<typeof createCoach>;
 type Height = (x: number, z: number) => number;
 
-function createCoach(driver: Bus, model: ReturnType<ReturnType<typeof createBusFleet>["create"]>, riders: Group) {
-  model.interior.add(riders);
+function createCoach(driver: Bus, model: ReturnType<ReturnType<typeof createBusFleet>["create"]>, riders: Extras) {
+  model.interior.add(riders.group);
   model.group.rotation.order = "YXZ";
   return {
     driver,
     model,
+    riders,
     /** Seats that other people sit in. */
     taken: new Set<number>(),
     asked: false,
@@ -41,28 +43,27 @@ export function createFleet(scene: Scene, elevationAt: Height, streetAt: Height)
   const route = busLoop();
   const limits = speedLimits(route),
     marks = stopMarks(route);
-  const make = createBusFleet(),
-    figures = createFigures();
+  const make = createBusFleet();
   // One bus starts just short of the UMC, so the first wait is short.
   const coaches = Array.from({ length: COUNT }, (_, i) => {
     const start = marks[0] - 140 + (i * route.length) / COUNT;
-    const riders = new Group();
-    const coach = createCoach(createBus(route, limits, marks, start), make.create(2601 + i), riders);
-    const driver = figures.create(i, "wheel");
-    driver.position.set(driverSeat.x, driverSeat.floor, driverSeat.z + 0.02);
-    riders.add(driver);
-    for (const [k, seat] of [
+    const taken = [
       [1, 6, 17, 24],
       [3, 12, 16, 22, 28],
       [4, 8, 15],
-    ][i].entries()) {
-      const { x, z, floor, face } = seats[seat];
-      const rider = figures.create(i * 5 + k + 3, k % 2 ? "phone" : "rest");
-      rider.position.set(x, floor, z);
-      rider.rotation.y = face;
-      riders.add(rider);
-      coach.taken.add(seat);
-    }
+    ][i];
+    const riders = createExtras(
+      [
+        { x: driverSeat.x, y: driverSeat.floor, z: driverSeat.z, yaw: 0, pose: atWheel, seed: 411 + i },
+        ...taken.map((seat, k) => {
+          const { x, z, floor, face } = seats[seat];
+          return { x, y: floor, z, yaw: face, pose: onSeat(k), seed: 700 + i * 31 + k };
+        }),
+      ],
+      { shadows: false },
+    );
+    const coach = createCoach(createBus(route, limits, marks, start), make.create(2601 + i), riders);
+    for (const seat of taken) coach.taken.add(seat);
     scene.add(coach.model.group);
     return coach;
   });
@@ -103,7 +104,8 @@ export function createFleet(scene: Scene, elevationAt: Height, streetAt: Height)
       driver.update(dt, people, queue);
       const { state } = driver;
       const now = heights(coach);
-      const kept = smooth.get(coach) ?? now;
+      const before = smooth.get(coach);
+      const kept = before && Math.abs(before.front - now.front) < 1.5 ? before : now;
       // Springs and tyres round off the joints in the survey.
       const ease = Math.min(1, 1 - Math.exp(-(state.speed * 1.6 + 0.5) * dt));
       for (const k of ["front", "rear", "roll"] as const) kept[k] += (now[k] - kept[k]) * ease;
@@ -125,6 +127,7 @@ export function createFleet(scene: Scene, elevationAt: Height, streetAt: Height)
       const away = Math.hypot(state.front.x - eye.x, state.front.z - eye.z);
       group.visible = away < 420;
       model.interior.visible = away < 75 || coach === aboard;
+      if (model.interior.visible) coach.riders.update(still ? 0 : dt);
       const posts = guards[coaches.indexOf(coach)];
       posts.forEach((post, i) => {
         const d = -bus.nose + 1.25 + (i * (bus.length - 2.5)) / (posts.length - 1);

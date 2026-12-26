@@ -1,21 +1,22 @@
-import { type Group, MathUtils, type PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { MathUtils, type PerspectiveCamera, Quaternion, Vector3 } from "three";
 import perimeter from "../../data/processed/boulder/main-campus/core/perimeter.json";
 import plazasRaw from "../../data/processed/boulder/main-campus/grounds/plazas.geojson?raw";
 import { type CampusWorld, roads } from "../campus.ts";
 import { surfaces } from "../districts.ts";
 import { CHASE, landingPoint, travelTarget } from "../motion.ts";
+import type { createPeople } from "../people.ts";
+import type { createStudent } from "../student.ts";
 import type { Steering, Walker } from "../walk.ts";
 import type { GeoCollection, PlazaProps } from "../worlds/boulder/main-campus/grounds/types.ts";
 import { createBoardModel, deckHeight } from "./boardModel.ts";
 import { bus, busStops } from "./busDriver.ts";
 import { floorAt, seats } from "./busModel.ts";
 import { createRideCamera } from "./camera.ts";
-import { readCrowd } from "./crowd.ts";
 import { type Coach, createFleet, doorway } from "./fleet.ts";
 import { type Crown, createRoofs, crownOf, pavedDepth } from "./ground.ts";
 import { board as pace, createHoverboard, type RideInput } from "./hoverboard.ts";
 import { parkingSpots } from "./parked.ts";
-import { ridePoses } from "./pose.ts";
+import { atRail, footing, onBoard, onScooter, onSeat } from "./pose.ts";
 import { mappedRoads } from "./roads.ts";
 import { roofSurvey } from "./roofs.ts";
 import type { Point } from "./route.ts";
@@ -36,8 +37,9 @@ const SLICE = 2.5;
 
 type Key = readonly [key: string, does: string];
 
-export function createRides(world: CampusWorld, walker: Walker, student: Group, canvas: HTMLCanvasElement) {
+export function createRides(world: CampusWorld, walker: Walker, figure: ReturnType<typeof createStudent>, canvas: HTMLCanvasElement, people: Pick<ReturnType<typeof createPeople>, "places">) {
   const { scene } = world;
+  const student = figure.group;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
   // Ground
@@ -59,8 +61,7 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
   let surveyed = false;
 
   const fleet = createFleet(scene, height, streets);
-  const crowdOf = readCrowd(scene);
-  let crowd: Point[] = [];
+  const crowd: Point[] = [];
   const posts = Array.from({ length: 24 }, () => ({ x: 1e9, z: 1e9, r: 0.3 }));
   const crowns: Crown[] = [];
   let crownsAt = { x: Infinity, z: Infinity };
@@ -111,7 +112,6 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
   /** Coming down by itself, to let the rider off on the ground. */
   let dropping = false;
 
-  const pose = ridePoses(student);
   student.rotation.order = "YXZ";
   const trunks: typeof world.trunks = [];
   const view = createRideCamera({ ...world, nearTrunks: trunks, elevationAt: height, topAt }, reduced);
@@ -149,6 +149,7 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
     offset = wrap(walker.yaw - heading);
     seenYaw = walker.yaw;
     rested = 0;
+    figure.hold(ridden);
   }
   /** Glide from where the walker stood onto the ride. */
   function ease(x: number, y: number, z: number, turn: number) {
@@ -255,8 +256,27 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
     leaving = dropping = false;
     boardModel.group.visible = false;
     student.rotation.set(0, walker.yaw, 0);
-    pose.clear();
+    figure.hold(null);
     view.cut();
+  }
+
+  /** How the player stands or sits on the ride. */
+  function ridden(t: number) {
+    if (reduced.matches) t = 0;
+    if (mode === "board") {
+      const s = board.state;
+      const fast = Math.min(1, Math.abs(s.speed) / pace.boost);
+      const crouch = 0.25 + 0.4 * fast - (s.airborne && s.rise > 0 ? 0.2 : 0) + Math.min(0.3, Math.abs(s.lean) * 0.6);
+      return onBoard({ t, steer: MathUtils.clamp(-s.turn / 2, -1, 1), crouch, push: input.go * (1 - fast) });
+    }
+    if (mode === "scooter") {
+      const s = scooter.state;
+      return onScooter(t, s.steer, Math.min(1, s.shake + (s.speed / pedal.fast) * 0.25 + (s.braking ? 0.3 : 0)));
+    }
+    if (seat !== undefined && !path) return onSeat()(t);
+    const { speed, steer: wheel } = coach!.driver.state;
+    const push = reduced.matches ? 0 : (Math.tan(wheel) / bus.wheelbase) * speed ** 2;
+    return atRail(t, place.floor, MathUtils.clamp(push / 9.81, -0.3, 0.3));
   }
 
   // Bus
@@ -332,7 +352,8 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
         : [...aisle, { x: 0, z: 0.6 }, { x: 0.24, z: -0.5 }, { x: 0.5, z: -1.5 }, { x: 1.12, z: -1.55 }, { x: 1.7, z: -1.55, out: true }, { x: 2.5, z: -1.55, out: true }],
       () => {
         const { x, z: far } = last;
-        const yaw = walker.yaw;
+        // Look along the bus, with the camera on the open side.
+        const yaw = coach!.driver.state.yaw + 0.5;
         coach = undefined;
         finish();
         walker.teleport(x, far, yaw, 0.06);
@@ -340,6 +361,8 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
     );
     faceTurn = wrap(coach.driver.state.yaw - Math.PI / 2 - walker.yaw);
   }
+  /** Whether somebody's head is in the way just in front of a seat. */
+  const hidden = ({ taken }: Coach, s: Point) => [...taken].some((i) => s.z - seats[i].z > 0.1 && s.z - seats[i].z < 1.1 && Math.abs(s.x - seats[i].x) < 0.6);
   function sitOrStand() {
     if (!coach || path) return;
     if (seat !== undefined) {
@@ -354,7 +377,7 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
     for (const [i, s] of seats.entries()) {
       // A window seat that faces forward, unless one is much nearer.
       if (coach.taken.has(i)) continue;
-      const d = Math.abs(s.z - place.z) - (Math.abs(s.x) > 0.8 ? 0.2 : 0) + (s.face ? 2.5 : 0);
+      const d = Math.abs(s.z - place.z) - (Math.abs(s.x) > 0.8 ? 0.2 : 0) + (s.face ? 2.5 : 0) + (hidden(coach, s) ? 1.4 : 0);
       if (d < away) [best, away] = [i, d];
     }
     if (best < 0) return;
@@ -600,7 +623,7 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
 
     /** After the people move and before anything is culled. */
     meet() {
-      crowd = crowdOf();
+      people.places(crowd);
     },
 
     /** Turn the rider and the ride the right way. Call after `student.animate`. */
@@ -618,8 +641,6 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
         if (since < 0.32) student.position.copy(position);
         else group.localToWorld(student.position.set(0, deckHeight, 0));
         student.rotation.set(s.pitch, s.yaw, s.lean * 0.85);
-        const fast = Math.min(1, Math.abs(s.speed) / pace.boost);
-        pose.board({ time: clock, steer: -s.turn / 2, crouch: 0.25 + 0.4 * fast + (s.airborne && s.rise > 0 ? -0.2 : 0) + Math.min(0.3, Math.abs(s.lean) * 0.6), push: input.go * (1 - fast) });
       } else if (mode === "scooter" && mount) {
         const s = scooter.state;
         const { group } = mount.model;
@@ -631,13 +652,10 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
         mount.model.setSteer(s.steer);
         mount.model.setBrake(s.braking);
         if (since < 0.32) student.position.copy(position);
-        else group.localToWorld(student.position.set(0, footrest, 0.03));
+        else group.localToWorld(student.position.set(0, footrest, footing));
         student.rotation.copy(group.rotation);
-        pose.scooter({ time: clock, angle: s.steer, crouch: Math.min(1, s.shake + (s.speed / pedal.fast) * 0.25 + (s.braking ? 0.3 : 0)) });
       } else if (mode === "bus" && coach) {
         student.rotation.set(0, coach.driver.state.yaw + place.face, 0);
-        if (seat !== undefined && !path) pose.sit(clock);
-        else pose.stand(clock, { x: 0.4, y: 1.93 });
       }
       eyeHeight = reduced.matches ? (seat === undefined ? STANDING : SEATED) : MathUtils.damp(eyeHeight, seat !== undefined && (!path || path.gone > 0.6) ? SEATED : STANDING, 7, dt);
     },
@@ -648,7 +666,7 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
         const { body } = coach.model;
         if (outside) {
           const p = coach.toWorld(0, 2, 3.6);
-          view.orbit(camera, dt, p, walker.yaw, walker.pitch, 14.5 * (walker.distance / CHASE));
+          view.orbit(camera, dt, p, walker.yaw, walker.pitch, 19 * (walker.distance / CHASE));
           return;
         }
         eye.copy(walker.position);
