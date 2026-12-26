@@ -167,17 +167,13 @@ async function start() {
       fog.density = 0;
     } else fog.density ||= haze;
     if (!startup.ready) {
+      // Uploads the trees and people that the library windows look at.
+      people.cull(world.cull(view.probe));
       view.capture();
     }
     people.cull(world.cull(camera, pinned?.clear));
     renderer.render(scene, camera);
-    if (!startup.ready) {
-      // The library reflection's shadow pass uploaded the unculled instance
-      // buffers. Draw once more with the player's visible subset before
-      // revealing the scene, including views that never animate (?shot).
-      renderer.render(scene, camera);
-      startup.reveal();
-    }
+    if (!startup.ready) startup.reveal();
     navigation.afterRender();
   }
 

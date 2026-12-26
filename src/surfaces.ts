@@ -28,6 +28,7 @@ import {
   reflect,
   smoothstep,
   vec3,
+  vec4,
 } from "three/tsl";
 import { lumps, paintedSky, sightline, spotHash } from "./atmosphere.ts";
 import { palette } from "./palette.ts";
@@ -91,7 +92,8 @@ const picture = () => materialReference("map", "texture") as unknown as Node<"ve
  * while keeping sandstone buff apart from red terracotta roofs.
  */
 const finishColor = Fn(() => {
-  const sharp = picture().rgb;
+  const printed = picture().toVar();
+  const sharp = printed.rgb;
   // The smallest mip is the average color of the whole finish.
   const flat = context(picture(), { getTextureLevel: () => float(12) }).rgb as unknown as Node<"vec3">;
   const closeUp = float(1).sub(smoothstep(60, 320, length(positionView))).toVar();
@@ -104,9 +106,11 @@ const finishColor = Fn(() => {
     .mul(0.6)
     .add(lumps(positionWorld.mul(vec3(0.8, 1.7, 0.8))).mul(0.4))
     .sub(0.5);
-  return mix(warmed, sharp, mix(0.6, 1, closeUp))
+  const color = mix(warmed, sharp, mix(0.6, 1, closeUp))
     .mul(vec3(0.16, 0.17, 0.15).mul(brush).add(1))
     .mul(materialTint);
+  // Carved lettering keeps its clear background.
+  return vec4(color, printed.a);
 })();
 
 /** Give a material that already has a repeating texture the stone and tile treatment. */

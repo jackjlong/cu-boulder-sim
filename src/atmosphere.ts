@@ -9,7 +9,6 @@ import {
   exp,
   float,
   floor,
-  fog,
   fract,
   length,
   max,
@@ -23,6 +22,7 @@ import {
   sin,
   smoothstep,
   vec3,
+  vec4,
 } from "three/tsl";
 import { air, light, palette, sky, sunOffset } from "./palette.ts";
 
@@ -61,9 +61,14 @@ export const haze = new FogExp2(sky.horizon, air.density);
 const density = reference("density", "float", haze).setGroup(renderGroup) as unknown as Float;
 /** Distance ends in the lowest band of the sky, in the same compass direction. */
 const hazeTone = paintedSky(vec3(sightline.x, 0, sightline.z).normalize());
-/** `share` scales the haze, for a material that needs less than its distance gives. */
-export const inHaze = (share: Float | number = 1) =>
-  fog(hazeTone, float(1).sub(exp(density.negate().mul(length(sightline)))).mul(air.most).mul(share));
+/** `share` scales the haze, for a material that needs less than its distance gives.
+ * The two colors mix by eye and not by light, which keeps far lawns and roofs
+ * from washing out. For physical haze, return `fog(hazeTone, cover)` instead. */
+export const inHaze = (share: Float | number = 1) => {
+  const cover = float(1).sub(exp(density.negate().mul(length(sightline)))).mul(air.most).mul(share);
+  const seen = mix(pow(output.rgb.max(0), vec3(1 / 2.2)), pow(hazeTone, vec3(1 / 2.2)), cover);
+  return vec4(pow(seen, vec3(2.2)), output.a);
+};
 
 /** Haze over everything in the scene, except materials that turn `fog` off. */
 export function addHaze(scene: Scene) {
