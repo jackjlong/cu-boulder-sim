@@ -19,6 +19,8 @@ export const ledge = blocks({
 export const rose = blocks({ high: 0.62, long: 1.1, gap: 0.006, rough: 0.05, vary: 0.08, joint: [0.16, 0.09, 0.08], mix: [{ color: [0.27, 0.155, 0.135], share: 3 }, { color: [0.24, 0.135, 0.12], share: 2 }] });
 /** Cream painted gutters and pipes, and a thin mortar line under the tiles. */
 export const edges: Edges = { over: 0.4, overRake: 0.1, thick: 0.1, edge: "limestone", gutter: "limestone" };
+/** The roofs of many colours on Aden, Brackett and Crosman, with brown downpipes. */
+export const many: Edges = { cover: "tileMixed", pipe: "metal" };
 const pitch = 23.3; // scan: every main roof of the five, within half a degree
 type Way = "n" | "e" | "s" | "w";
 /** Roof planes that all meet the walls at one height. Each entry is the x or z of a wall. */
@@ -38,11 +40,11 @@ export const cellar = (w = 0.98, h = 0.5): Opening => punched({ w, h, surround: 
 export const lounge = (w = 1.45, h = 1.95): Opening => punched({ w, h, deep: 0.16, surround: { wide: 0.17, out: 0.035 }, sash: { lights: [3, 1], transom: 0.68, upper: [3, 2] } });
 export const atticLight = punched({ w: 0.62, h: 0.66, surround: { wide: 0.09, out: 0.02 }, sash: { lights: [2, 1] } });
 /** Three small windows on each side of the raised attic. */
-export function attic(o: { name?: string; outline: readonly Pt[]; along: "n" | "e"; eave: number; foot: number; windows: readonly number[]; on: string; more?: Mass["faces"] }): Mass {
+export function attic(o: { name?: string; outline: readonly Pt[]; along: "n" | "e"; eave: number; foot: number; windows: readonly number[]; on: string; more?: Mass["faces"]; look?: Edges }): Mass {
   const north = o.along === "n";
   return {
     name: "attic", outline: o.outline, foot: o.foot,
-    roof: gable({ eave: o.eave, pitch: 20.5, along: o.along, ...edges, over: 0.25, gutter: null }),
+    roof: gable({ eave: o.eave, pitch: 20.5, along: o.along, ...edges, ...o.look, over: 0.25, gutter: null }),
     faces: [
       { on: north ? ["e", "w"] : ["n", "s"], rows: [] },
       { on: o.on, rows: [row(sills.upper + 4.28, beside(...o.windows.map((d) => (north ? [0, d] : [d, 0]) as Pt)), atticLight)] },
@@ -51,12 +53,12 @@ export function attic(o: { name?: string; outline: readonly Pt[]; along: "n" | "
   };
 }
 /** A dovecote stack of plain stone, with small round-headed holes right under its tile cap. `size` is east to west, then north to south. */
-export function stack(o: { at: Pt; size: readonly [number, number]; foot: number; top: number; holes: readonly [wide: number, narrow: number] }): Mass {
+export function stack(o: { at: Pt; size: readonly [number, number]; foot: number; top: number; holes: readonly [wide: number, narrow: number]; look?: Edges }): Mass {
   const [w, d] = o.size, eave = o.top - 0.42, wide = w >= d ? ["n", "s"] : ["e", "w"], short = w >= d ? ["e", "w"] : ["n", "s"];
   const hole = (width: number) => vent({ w: width, h: 0.78, head: "round" });
   return from(eave - 1.0, {
     name: "chimney", outline: box(o.at[0] - w / 2, o.at[0] + w / 2, o.at[1] - d / 2, o.at[1] + d / 2), foot: o.foot,
-    roof: gable({ eave, pitch: 24, along: w >= d ? "e" : "n", over: 0.14, overRake: 0.1, thick: 0.07, gutter: null, edge: "limestone" }),
+    roof: gable({ eave, pitch: 24, along: w >= d ? "e" : "n", over: 0.14, overRake: 0.1, thick: 0.07, gutter: null, edge: "limestone", ...o.look }),
     faces: [{ on: wide, rows: [{ at: even(o.holes[0], 0.3, 0.3), sill: 0, put: hole(0.32) }] }, { on: short, rows: [{ at: even(o.holes[1]), sill: 0, put: hole(0.44) }] }],
   });
 }
@@ -66,13 +68,6 @@ export const board = (at: Pt, faces: Way, y: number, wide = 0.95): Part => ({ si
   const f = facing(at[0], 0, at[1], { n: 0, e: 90, s: 180, w: 270 }[faces]);
   block(sink, "limestone", f, [-wide / 2 - 0.03, wide / 2 + 0.03], [y - 0.18, y + 0.18], [0, 0.03]);
   block(sink, "redAshlar", f, [-wide / 2, wide / 2], [y - 0.15, y + 0.15], [0.03, 0.045]);
-};
-/** A brown square downpipe on a wall. */
-export const pipe = (at: Pt, faces: Way, top: number): Part => ({ sink, ground }) => {
-  if (sink.far) return;
-  const f = facing(at[0], 0, at[1], { n: 0, e: 90, s: 180, w: 270 }[faces]);
-  block(sink, "metal", f, [-0.05, 0.05], [ground(at[0], at[1]) - 0.1, top - 0.45], [0.03, 0.12], { back: true });
-  block(sink, "metal", f, [-0.05, 0.05], [top - 0.47, top - 0.37], [0.03, 0.42], { back: true });
 };
 /** The service side of Crosman and Reed: single windows with narrow pairs between them, in metres from the service door. */
 export const service = {
