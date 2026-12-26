@@ -67,8 +67,8 @@ export type Site = {
   wall: (ring: readonly Pt[]) => void;
   /** Stops only the walker. */
   low: (ring: readonly Pt[]) => void;
-  /** Lifts the walker: a surface over an outline. */
-  step: (ring: readonly Pt[], height: (x: number, z: number) => number) => void;
+  /** Lifts the walker: a surface over an outline. Where that is a slope over stairs, `tread` gives the steps as drawn, for the soles. */
+  step: (ring: readonly Pt[], height: (x: number, z: number) => number, tread?: (x: number, z: number) => number) => void;
 };
 /** Anything that is not a mass: steps, rails, lamps, roof plant. Write your own as a function. */
 export type Part = (site: Site) => void;

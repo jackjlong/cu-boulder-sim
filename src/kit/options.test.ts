@@ -3,8 +3,10 @@ import test from "node:test";
 import { drawHall, type HallPlan } from "./hall.ts";
 import { Sink, turnedShaft } from "./mesh.ts";
 import { punched, tall } from "./kinds.ts";
+import { steps } from "./parts.ts";
 import { box, sidesOf } from "./plan.ts";
-import { hip, shellOf } from "./roof.ts";
+import { flat, hip, shellOf } from "./roof.ts";
+import { hallSite } from "./site.ts";
 
 const drawn = (plan: Partial<HallPlan["masses"][number]>, far = false) =>
   drawHall({ name: "Test", floor: 0, masses: [{ outline: box(0, 20, 0, 10), roof: hip({ eave: 6, pitch: 20 }), ...plan }] }, new Sink(far), () => 0);
@@ -48,4 +50,27 @@ test("round shafts of laid stone have flat faces, and smooth ones stay round", (
   assert.equal(laid.faces, 12);
   assert.equal(laid.triangles, smooth.triangles);
   assert.ok(laid.outward && smooth.outward);
+});
+
+/** Corners of every triangle of one finish. */
+const trianglesOf = (sink: Sink, own: string) =>
+  [...sink.batches.values()].filter(({ finish }) => finish === own).flatMap(({ index }) =>
+    Array.from({ length: index.length / 3 }, (_, t) => [0, 1, 2].map((k) => { const i = index.list[t * 3 + k] * 3; return [0, 1, 2].map((d) => sink.position.list[i + d]); })));
+
+test("kit stairs give the soles the steps as drawn", () => {
+  const site = hallSite({ name: "Test", floor: 1.6, masses: [], parts: [steps({ at: [0, 0], faces: "s", wide: 3, top: 1.6 })] });
+  const ground = () => 0, treads = site.treads!(ground), walk = site.walk!(ground), levels = new Set<string>();
+  for (let z = 0.01; z < 4; z += 0.01) {
+    const y = treads(0, z);
+    if (y === null) continue;
+    levels.add(y.toFixed(3));
+    assert.ok(Math.abs(y - walk(0, z)) < 0.17, `the step at ${z.toFixed(2)} is ${(y - walk(0, z)).toFixed(2)} off`);
+  }
+  assert.equal(levels.size, 10);
+  assert.equal(treads(0, 8), null);
+  assert.equal(treads(5, 1), null);
+  // Every level is one that is drawn.
+  const { sink } = drawHall(site.plan, new Sink(), ground);
+  const drawnLevels = new Set(trianglesOf(sink, "concrete").filter((t) => t.every(([, y]) => Math.abs(y - t[0][1]) < 1e-5)).map((t) => t[0][1].toFixed(3)));
+  for (const y of levels) assert.ok(drawnLevels.has(y), `no step is drawn at ${y}`);
 });
