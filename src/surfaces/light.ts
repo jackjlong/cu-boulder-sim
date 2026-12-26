@@ -5,6 +5,7 @@ import {
   Mesh,
   MeshBasicNodeMaterial,
   PMREMGenerator,
+  Quaternion,
   Scene,
   SphereGeometry,
   Vector3,
@@ -13,7 +14,7 @@ import {
   type WebGPURenderer,
 } from "three/webgpu";
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
-import { SHADE_LAYER } from "./trees/forest.ts";
+import { SHADE } from "./trees/forest.ts";
 import { sunDirection, type V3 } from "./frame.ts";
 import { skyOpen, surveySky } from "./shelter.ts";
 import { frameTick, softShadow } from "./softShadow.ts";
@@ -55,6 +56,8 @@ class SteadyCascades extends CSMShadowNode {
 }
 /** Fields of view, in degrees, that the shadow maps are fitted to. */
 const LENSES = [24, 40, 60, 90, 120];
+/** The tree shadows that can fall in each shadow map. */
+const CASTERS = [[SHADE.near], [SHADE.near, SHADE.middle, SHADE.far], [SHADE.middle, SHADE.far]];
 
 export type LightOptions = {
   when?: Date;
@@ -78,7 +81,6 @@ export function createLight(
   sun.shadow.radius = 2.4;
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 700;
-  sun.shadow.camera.layers.enable(SHADE_LAYER);
   const cascades = new SteadyCascades(sun, {
     cascades: 3,
     maxFar: shadowRange,
@@ -119,6 +121,7 @@ export function createLight(
     sun.position.copy(sunDirection.value).multiplyScalar(300);
     fill?.dispose();
     fill = blur.fromScene(small, 0, 0.1, 100);
+    for (const { shadow } of cascades.lights) shadow!.needsUpdate = true;
     if (fillNode) fillNode.value = fill.texture;
     else {
       fillNode = pmremTexture(fill.texture);
@@ -126,6 +129,8 @@ export function createLight(
     }
   };
   setTime(when);
+  const placed = new Vector3(1e6);
+  const facing = new Quaternion();
 
   return {
     sun,
@@ -148,6 +153,17 @@ export function createLight(
       lens.quaternion.copy(camera.quaternion);
       lens.updateMatrixWorld();
       frameTick.value = (frameTick.value + 1) % 64;
+      // The nearest shadow map is drawn every frame and the two wider ones take turns. The lens they are fitted to is
+      // wider than the view, so what a turn brings in is already covered. A jump draws them all.
+      const jumped = placed.distanceToSquared(lens.position) > 4 || facing.angleTo(lens.quaternion) > 0.2;
+      placed.copy(lens.position);
+      facing.copy(lens.quaternion);
+      cascades.lights.forEach(({ shadow }, i) => {
+        shadow!.camera.layers.mask = 1;
+        for (const layer of CASTERS[i]) shadow!.camera.layers.enable(layer);
+        shadow!.autoUpdate = i === 0;
+        if (jumped || frameTick.value % 2 === i % 2) shadow!.needsUpdate = true;
+      });
       dome.position.copy(camera.position);
       dome.scale.setScalar(camera.far * 0.9);
       dome.updateMatrixWorld();

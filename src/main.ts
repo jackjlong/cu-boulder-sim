@@ -100,6 +100,8 @@ async function start() {
   let hour = campusTime.getTime();
   if (query.has("inspect")) {
     Object.assign(window, {
+      /** For measuring what each part of the picture costs. */
+      campusParts: { world, picture, renderer },
       campusVisit: walker.teleport,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
       /** The sun and camera exposure of a reference photo, or the campus standard. */

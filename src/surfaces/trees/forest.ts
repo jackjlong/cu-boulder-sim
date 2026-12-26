@@ -36,8 +36,11 @@ export type Planting = {
 type Placed = { matrix: Matrix4; season: [number, number, number]; root: Vector3; centre: Vector3; reach: number };
 type Batch = { meshes: InstancedMesh[]; season: InstancedBufferAttribute; count: number };
 
-/** Shadow cameras draw this layer as well, and the eye does not. Trees use it to throw shadows from a lighter model. */
-export const SHADE_LAYER = 1;
+/** Layers that only shadow cameras draw. Trees throw their shadows from lighter models, sorted by distance, so each
+ * shadow map draws only the trees that can reach it. */
+export const SHADE = { near: 1, middle: 2, far: 3 };
+/** Trees nearer than this can shade the first 16 m, even with the sun low. */
+const NEAR_SHADE = 40;
 
 export type ForestOptions = {
   /** Different shapes grown per species. */
@@ -89,7 +92,7 @@ export function createForest(
   }
   const [close, middle] = steps;
   const bands = [3, 7];
-  const far = createPortraits(portraits, { from: middle, band: bands[1], until, shadowRange, shadeLayer: SHADE_LAYER });
+  const far = createPortraits(portraits, { from: middle, band: bands[1], until, shadowRange, shadeLayer: SHADE.far });
   group.add(far.group);
 
   const materials = new Map<Species, [SurfaceMaterial, SurfaceMaterial]>();
@@ -104,7 +107,8 @@ export function createForest(
   for (const { model, species, placed } of kinds.values()) {
     let pair = materials.get(species);
     if (!pair) materials.set(species, (pair = [masked(barkMaterial(species)), masked(foliageMaterial(species))]));
-    const batch = (level: number, shade: boolean): Batch => {
+    const batch = (level: number, layer = 0): Batch => {
+      const shade = layer > 0;
       const { wood, leaves } = model.levels[level];
       const season = new InstancedBufferAttribute(new Float32Array(placed.length * 4), 4).setUsage(DynamicDrawUsage);
       const parts = [[wood, pair![0]], [leaves, pair![1]]] as [BufferGeometry, SurfaceMaterial][];
@@ -116,11 +120,11 @@ export function createForest(
         for (const name in source.attributes) geometry.setAttribute(name, source.attributes[name]);
         geometry.setAttribute("season", season);
         const mesh = new InstancedMesh(geometry, material, placed.length);
-        mesh.name = `${species}-${source === leaves ? "leaves" : "wood"}-${level}${shade ? "-shade" : ""}`;
+        mesh.name = `${species}-${source === leaves ? "leaves" : "wood"}-${level}${shade ? "-shade-" + layer : ""}`;
         mesh.instanceMatrix.setUsage(DynamicDrawUsage);
         mesh.castShadow = shade;
         mesh.receiveShadow = !shade;
-        if (shade) mesh.layers.set(SHADE_LAYER);
+        if (shade) mesh.layers.set(layer);
         mesh.frustumCulled = false;
         mesh.count = 0;
         mesh.visible = false;
@@ -129,7 +133,7 @@ export function createForest(
       });
       return { meshes, season, count: 0 };
     };
-    batches.push({ placed, seen: [0, 1].map((level) => batch(level, false)), shade: [1, 2].map((level) => batch(level, true)) });
+    batches.push({ placed, seen: [batch(0), batch(1)], shade: [batch(1, SHADE.near), batch(2, SHADE.near), batch(2, SHADE.middle)] });
   }
 
   const frustum = new Frustum();
@@ -180,7 +184,7 @@ export function createForest(
           if (first < 1) add(seen[0], tree, first ? -first : 1);
           if (first > 0 && second < 1) add(seen[1], tree, first < 1 ? first : second ? -second : 1);
         }
-        if (away < middle && sight.castsIntoView(bound)) add(shade[away < close * 1.4 ? 0 : 1], tree, 1);
+        if (away < middle && sight.castsIntoView(bound)) add(shade[away < close ? 0 : away < NEAR_SHADE ? 1 : 2], tree, 1);
       }
       for (const { meshes, season, count } of [...seen, ...shade]) {
         for (const mesh of meshes) {
