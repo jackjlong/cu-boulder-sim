@@ -62,7 +62,7 @@ function side(o: Block): Mass[] {
   const s = o.out === "e" ? 1 : -1, inward = o.out === "e" ? "w" : "e", [out90, in90] = o.out === "e" ? [90, 270] : [270, 90];
   const rect = (a: number, b: number, n: number, so: number) => box(Math.min(a, b), Math.max(a, b), n, so);
   const across = (xs: number[], z: number) => xs.map((x) => [x, z] as Pt), down = (zs: number[], x: number) => zs.map((z) => [x, z] as Pt);
-  const arm = Array.from({ length: 5 }, (_, i) => o.yard + s * (0.4 + pace * i)); // GUESS
+  const arm = Array.from({ length: 4 }, (_, i) => o.yard + s * (0.4 + pace * i)); // GUESS
   const gableX = [o.ridge - s * 2.35, o.ridge + s * 2.35];
   const lip = 11.15; // scan: the flat strips lie at 10.96 behind a tile edge that rises to 11.2
   const strip = (n: number, so: number, yard: "n" | "s"): Mass => ({
@@ -113,7 +113,7 @@ function side(o: Block): Mass[] {
     strip(398.27, 403, "n"),
     {
       // Scan: ridge 14.65. Photograph: plain stone all the way down to the door.
-      name: o.out + " attic", outline: rect(o.attic.back, o.yard + s * 0.12, o.attic.z[0], o.attic.z[1]), foot: 10.45,
+      name: o.out + " attic", outline: rect(o.attic.back, o.yard, o.attic.z[0], o.attic.z[1]), foot: 10.45,
       roof: scanned([[o.attic.ridge[0], o.attic.ridge[1], 0, 21.9, out90], [o.attic.ridge[0], o.attic.ridge[1], 0, 22, in90]], { ...edges, over: 0.3 }),
       faces: [{ on: "all", rows: [] }, { on: ["n", "s"], rows: [{ ...row(up(11.75), beside([o.yard - s * 1.5, 0]), punched({ w: 0.75, h: 1.0, surround: { wide: 0.12 }, sash: { lights: [1, 3] } })), far: false }] }],
     },
