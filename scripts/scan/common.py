@@ -21,12 +21,13 @@ PER_LAT = 111132.92 - 559.82 * np.cos(2 * LAT) + 1.175 * np.cos(4 * LAT) - 0.002
 PER_LON = 111412.84 * np.cos(LAT) - 93.5 * np.cos(3 * LAT) + 0.118 * np.cos(5 * LAT)
 # Scene height 0 is this NAVD88 elevation (grounds/sources.json).
 DATUM = 1646.9
-# Added to scan positions so roof edges meet the mapped footprints. See align.py.
-SHIFT_X, SHIFT_Z = 0.85, 0.50
+# Added to scan positions so roof edges meet the mapped footprints, which sit
+# 0.85 m west and 0.50 m north of the scan. See align.py: its residual must be near 0.
+SHIFT_X, SHIFT_Z = -0.85, -0.50
 
 # Working area with a margin, and the part that is delivered.
-AREA = (-450.0, -360.0, 930.0, 980.0)
-CLIP = (-420.0, -330.0, 900.0, 950.0)
+AREA = (-450.0, -360.0, 1030.0, 980.0)
+CLIP = (-420.0, -330.0, 1000.0, 950.0)
 
 # Krueger series for GRS80, good to well under a millimetre here.
 _A, _F = 6378137.0, 1 / 298.257222101

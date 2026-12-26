@@ -38,7 +38,7 @@ def footprints():
 
 
 # Kept beside the official code list: who builds each hall in the game, and what
-# the July 2026 list leaves out. Notes record changes around the May 2020 flight.
+# codes.json leaves out. Notes record changes around the May 2020 flight.
 EXTRA_CODES = {
     "relation/18555106": "STAD",
     "way/216703114": "FBST",
@@ -46,14 +46,20 @@ EXTRA_CODES = {
     "way/1000962570": None,  # Rustandy, not listed apart from Koelbel
     "way/206682696": None,  # practice gym on the north side of the Events Center
     "way/706728928": None,  # raised link between ITLL and the DLC
-    "way/209345512": None,  # Institute of Behavioral Science
+    "way/209345512": "JESS",  # Institute of Behavioral Science, now the Richard Jessor Building
+    "way/293930527": "VAC",  # CU Art Museum, the west part of the Visual Arts Complex
+    "way/208751706": "GCOT",
+    "way/208751711": "TB88",
 }
 NOTES = {
     "way/1000962570": "Opened 2021. Flown while under construction: the main roof levels are up, but edges, glass and rooftop plant are unfinished.",
     "way/1436763895": "Built after the scan. The scan shows the old ground.",
+    "way/46371936": "Flown during its expansion, with a crane on site. `top` is the crane, so use `roof`. Check the south side against newer photographs.",
+    "way/46200736": "Renovated after the scan. Check the roof against newer photographs.",
+    "way/28775431": "Renovated after the scan. Check the roof against newer photographs.",
+    "way/46194626": "Renovated after the scan. Check the roof against newer photographs.",
 }
-# On the official list under the Grandview site, inside the walking area.
-GRANDVIEW = {"ARMR", "CEDU", "OB1", "PFDC"}
+NOT_YET_BUILT = {"way/1436763895"}
 
 
 def cu_buildings():

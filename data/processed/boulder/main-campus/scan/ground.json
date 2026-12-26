@@ -7,11 +7,11 @@
    "x0": -420.0,
    "z0": -330.0,
    "step": 1.0,
-   "columns": 1321,
+   "columns": 1421,
    "rows": 1281,
-   "min": -36.61,
-   "max": 52.84,
-   "measured": 0.763
+   "min": -37.87,
+   "max": 52.79,
+   "measured": 0.768
   },
   {
    "file": "ground-leeds.bin.gz",
@@ -22,38 +22,38 @@
    "columns": 401,
    "rows": 481,
    "min": -14.98,
-   "max": -4.6,
-   "measured": 0.673
+   "max": -4.7,
+   "measured": 0.676
   }
  ],
  "checks": {
   "held_back_points": {
-   "count": 169888,
+   "count": 185735,
    "median": -0.0,
    "p90_abs": 0.032
   },
   "ground_minus_usgs_1m": {
    "measured": [
-    -0.045,
+    -0.044,
     0.0,
     0.044
    ],
    "filled": [
-    -0.402,
-    -0.023,
-    0.259
+    -0.376,
+    -0.021,
+    0.271
    ]
   },
   "ground-leeds_minus_usgs_1m": {
    "measured": [
-    -0.035,
+    -0.033,
     -0.0,
-    0.034
+    0.033
    ],
    "filled": [
-    -0.139,
-    0.023,
-    0.395
+    -0.125,
+    0.03,
+    0.471
    ]
   }
  }

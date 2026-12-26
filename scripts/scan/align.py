@@ -2,7 +2,7 @@
 
 For each big footprint, slide it over the scan's "standing" mask (cells over
 2.5 m above ground that are not leaves) and find the offset with the best
-overlap. The median over buildings is the frame shift.
+overlap. That is scan minus footprint, so the frame shift is its median, negated.
 """
 import numpy as np
 
@@ -77,7 +77,7 @@ def main():
     a = np.array([r[0] for r in good])
     mid = np.median(a, 0)
     near = np.hypot(*(a - mid).T) < 1.5
-    print(len(good), "good of", len(rows), "median footprint minus scan", mid.round(2), "robust spread", (1.48 * np.median(abs(a - mid), 0)).round(2))
+    print(len(good), "good of", len(rows), "median scan minus footprint", mid.round(2), "robust spread", (1.48 * np.median(abs(a - mid), 0)).round(2))
     print("standard error of the median about", (1.25 * a[near].std(0) / np.sqrt(near.sum())).round(3), "from", near.sum())
     at = np.array([r[5:7] for r in good])[near] / 1000
     fit, *_ = np.linalg.lstsq(np.c_[np.ones(len(at)), at], a[near], rcond=None)
