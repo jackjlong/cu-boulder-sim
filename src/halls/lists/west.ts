@@ -6,6 +6,7 @@ import { curtis } from "../curtis.ts";
 import { ramirez } from "../ramirez.ts";
 import { adminAnnex } from "../adminAnnex.ts";
 import { adminCenter } from "../adminCenter.ts";
+import { koenig } from "../koenig.ts";
 import { chap } from "../chap.ts";
 import { cristol } from "../cristol.ts";
 import { physiology, ramaley } from "../ramaley.ts";
@@ -16,4 +17,4 @@ import { ketchum } from "../ketchum.ts";
 import { woodruffCottage } from "../woodruffCottage.ts";
 
 /** The halls of the west side, the quad edge and Grandview. */
-export const west: Site[] = [humanities, ekeley, ketchum, buchanan, denison, guggenheim, woodruffCottage, economics, curtis, ramirez, cristol, ramaley, physiology, chap, adminCenter, adminAnnex];
+export const west: Site[] = [humanities, ekeley, ketchum, buchanan, denison, guggenheim, woodruffCottage, economics, curtis, ramirez, cristol, ramaley, physiology, chap, adminCenter, adminAnnex, koenig];
