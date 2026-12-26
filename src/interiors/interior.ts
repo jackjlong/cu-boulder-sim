@@ -11,6 +11,10 @@ export type Space = readonly [x0: number, x1: number, y0: number, y1: number, z0
 export interface Rooms {
   group: Group;
   shapes: Shapes;
+  /** Makes this building's light grid the one that lights people and furniture. */
+  light?: () => void;
+  /** Hides the parts that cannot be seen from this eye. */
+  show?: (x: number, y: number, z: number) => void;
   /** Runs before each frame while the rooms are drawn. */
   animate?: (seconds: number, dt: number, feet: { x: number; y: number; z: number }, locked: boolean) => void;
 }

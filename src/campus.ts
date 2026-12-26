@@ -22,6 +22,7 @@ import { createForest, createLight, loadSurfaces, sunDirection } from "./surface
 import { plantCampus } from "./planting.ts";
 import type { Model } from "./site.ts";
 import { buildProps, campusSites, collisionRings, gradedGround, walkingSurface } from "./sites.ts";
+import { underRoof } from "./interiors/list.ts";
 import { interpolateCells, continuousHeight, campusSurface, groundsMap, lawnBlades } from "./terrain.ts";
 import { umcScreen } from "./umc.ts";
 import {
@@ -100,7 +101,8 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const forest = createForest(trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z))), { mask: clearView as never });
   scene.add(forest.group);
   const field = campusSurface(elevationAt, ground.finish(trees, collision.shade), ground.outer);
-  const grass = lawnBlades(field, ground.turf);
+  // No blades inside buildings that can be entered.
+  const grass = lawnBlades(field, (x, z) => (underRoof(x, z) ? 0 : ground.turf(x, z)));
   scene.add(field, grass.group);
 
   const buildings = createCoreBuildings(elevationAt);

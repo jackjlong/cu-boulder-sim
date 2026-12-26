@@ -1,0 +1,115 @@
+import type { Skin } from "../../interiors/skins.ts";
+
+// Measured levels and lines of the Koelbel and Rustandy buildings, in world metres. x is east, y up, z south.
+// "Solved" means fitted to a photo with a camera solve. "Guess" is marked wherever nothing shows the real thing.
+
+/** Floors: library and tables, main floor, offices, faculty offices, and the Rustandy entry. */
+export const L1 = -12.85;
+export const L2 = -8.45;
+export const L3 = -4.15;
+export const L4 = 0.1;
+export const HALL = -10.05;
+
+/** Middle line of the Koelbel Building, and the middle of the dome. */
+export const AXIS = 631.92;
+export const DOME_Z = 355.7;
+
+/** Ordinary rooms are this high. Solved in the entry hall. */
+export const CEILING = 2.75;
+
+const cream = 0xe8e1d2;
+export const S = {
+  // Walls and ceilings
+  white: { color: 0xeeede8 },
+  cream: { color: cream, joint: [1.25, 1.22, 0.012], seam: 0.72 },
+  creamPlain: { color: cream },
+  grey: { color: 0x8d9791 },
+  base: { color: 0x23262a, rough: 0.5 },
+  stoneBase: { color: 0x7d7a74, rough: 0.35, fiber: 0.2 },
+  ceilingTile: { color: 0xe8e8e4, joint: [1.2, 0.6, 0.02], seam: 0.74, rough: 0.95 },
+  bigTile: { color: 0xe6e6e3, joint: [1.2, 1.2, 0.022], seam: 0.7, rough: 0.95 },
+  honey: { color: 0xc08a4c, wood: -0.35, joint: [1.2, 2.4, 0.012], seam: 0.5, rough: 0.5 },
+  navy: { color: 0x27476b },
+  felt: { color: 0x202226, rough: 1, fiber: 0.5 },
+  dark: { color: 0x0b0b0c, rough: 1 },
+  slatBack: { color: 0x16110d, rough: 1 },
+  // Floors
+  stone: { color: 0xa59b8c, joint: [0.61, 0.61, 0.005], seam: 0.62, vary: 0.05, fiber: 0.22, rough: 0.2, polish: 0.045 },
+  plank: { color: 0x716b66, joint: [0.61, 0.305, 0.005, 0.5], seam: 1.45, vary: 0.1, fiber: 0.22, rough: 0.28, polish: 0.05 },
+  plankTurned: { color: 0x74706c, joint: [0.61, 0.305, 0.005, 0.5], seam: 1.4, turned: true, vary: 0.08, fiber: 0.2, rough: 0.34, polish: 0.035 },
+  step: { color: 0x6a6765, fiber: 0.2, rough: 0.4 },
+  stepDark: { color: 0x36363a, fiber: 0.3, rough: 0.8 },
+  charcoal: { color: 0x47484b, fiber: 0.95, rough: 1 },
+  rust: { color: 0x7f3c2a, fiber: 0.6, rough: 1 },
+  path: { color: 0x5d6064, fiber: 0.6, rough: 1 },
+  stairCarpet: { color: 0x6d6660, fiber: 0.8, rough: 1 },
+  libraryCarpet: { color: 0x6a6c6f, fiber: 1.1, rough: 1 },
+  mat: { color: 0x141416, fiber: 0.5, rough: 1 },
+  // Wood
+  maple: { color: 0xd9a763, wood: 0.3, rough: 0.42 },
+  mapleUp: { color: 0xd39b52, wood: -0.35, rough: 0.42 },
+  oak: { color: 0xc3945a, wood: 0.42, rough: 0.5 },
+  oakUp: { color: 0xbf9054, wood: -0.42, rough: 0.5 },
+  oakDeck: { color: 0xbb8a50, wood: 0.4, joint: [1.8, 0.14, 0.003, 0.37], seam: 0.55, vary: 0.09, rough: 0.5 },
+  slat: { color: 0xb98a5e, wood: 0.4, rough: 0.55 },
+  walnut: { color: 0x74452a, wood: 0.4, rough: 0.5 },
+  paleTop: { color: 0xe8ddc9, wood: 0.12, rough: 0.4 },
+  // Metal, plastic and stone
+  teal: { color: 0x2b4a55, rough: 0.4, metal: 0.2 },
+  frameBlack: { color: 0x17181a, rough: 0.42, metal: 0.3 },
+  frameWhite: { color: 0xeceae4, rough: 0.5 },
+  frameCream: { color: 0xd8cfb4, rough: 0.5 },
+  steel: { color: 0xc4c7c9, rough: 0.3, metal: 0.85 },
+  rail: { color: 0xc8cbca, rough: 0.45, metal: 0.25 },
+  quartz: { color: 0xe9e8e5, fiber: 0.1, rough: 0.25 },
+  tableTop: { color: 0xf1f0ec, rough: 0.35 },
+  /** Dark glass that mirrors the room. */
+  mirrorGlass: { color: 0x141c1e, rough: 0.12, polish: 0.16 },
+  screen: { color: 0x0c0d10, rough: 0.16 },
+  cabinet: { color: 0xe4e4e2, rough: 0.45 },
+  bin: { color: 0x3c4146, rough: 0.5 },
+  // Cloth and leather
+  blue: { color: 0x1f3f63, rough: 0.6 },
+  blueCushion: { color: 0x2a5577, fiber: 0.35, rough: 0.95 },
+  taupe: { color: 0x6a625e, fiber: 0.35, rough: 0.95 },
+  sky: { color: 0x3c8fb8, fiber: 0.2, rough: 0.7 },
+  tealHide: { color: 0x1f86a5, rough: 0.55 },
+  hide: { color: 0x8d6a4d, rough: 0.5 },
+  slate: { color: 0x4a5a70, fiber: 0.5, rough: 1 },
+  mesh: { color: 0x2c3440, fiber: 0.3, rough: 0.9 },
+  greyShell: { color: 0xb4b8b9, rough: 0.55 },
+  // Plants
+  leaf: { color: 0x4f7a35, rough: 0.6 },
+  pot: { color: 0xe6e3dc, rough: 0.6 },
+  soil: { color: 0x33271d, rough: 1 },
+  // Light
+  tube: { color: 0xfff6e6, glow: 2.2 },
+  cool: { color: 0xfdfaf2, glow: 1.9 },
+  bulb: { color: 0xfff0d6, glow: 2.4 },
+  bowl: { color: 0xffe9c4, glow: 1.3 },
+  exit: { color: 0x35d07a, glow: 0.9 },
+  glass: { color: 0xffffff },
+  ink: { color: 0xffffff },
+} satisfies Record<string, Skin>;
+
+/** Small letters on a plate, or straight on the wall when `back` is missing. */
+export function lettering(lines: readonly string[], { ink = "#f2efe6", back, size = 0.62, weight = 600, align = "center" }: { ink?: string; back?: string; size?: number; weight?: number; align?: CanvasTextAlign } = {}) {
+  return (ctx: CanvasRenderingContext2D, wide: number, high: number) => {
+    if (back) {
+      ctx.fillStyle = back;
+      ctx.fillRect(0, 0, wide, high);
+    }
+    ctx.fillStyle = ink;
+    ctx.textAlign = align;
+    ctx.textBaseline = "middle";
+    const row = high / lines.length;
+    lines.forEach((line, i) => {
+      let px = row * size;
+      ctx.font = `${weight} ${px}px Helvetica, Arial, sans-serif`;
+      const room = wide * 0.92;
+      const need = ctx.measureText(line).width;
+      if (need > room) ctx.font = `${weight} ${(px *= room / need)}px Helvetica, Arial, sans-serif`;
+      ctx.fillText(line, align === "left" ? wide * 0.05 : wide / 2, row * (i + 0.53));
+    });
+  };
+}
