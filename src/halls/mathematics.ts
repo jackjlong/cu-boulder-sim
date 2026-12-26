@@ -1,6 +1,6 @@
 import {
   box, flat, glassDoors, hallSite, loggia, plant, punched, ribbon, row, scanned, steps, storefront, wall,
-  type Mass, type Opening,
+  type Mass, type Opening, type Pt,
 } from "../kit/index.ts";
 import { framed, piers, post } from "./parts/science.ts";
 
@@ -20,6 +20,9 @@ const W = 517.9, E = 573.8, N = 89.9, S = 103;
 const bays = Array.from({ length: 11 }, (_, i) => 1.88 + i * 3.06);
 const top = up(0.95), mid = up(-3.12), terrace = -8.87;
 const dark = (w: number, h = 2.7) => storefront({ w, h, cols: Math.max(2, Math.round(w / 1.3)) });
+
+/** The paved yard before the covered walks. */
+const yard: readonly Pt[] = [[549.3, 108.7], [560.4, 108.7], [560.4, 112.2], [551.2, 112.2], [551.2, 126.6], [549.3, 126.6]];
 
 /** Low roofs that step down on the north side, on both sides of the north wing. */
 const steppes = (w: number, e: number, n: number): Mass[] => [
@@ -121,9 +124,10 @@ export const mathematics = hallSite(
       },
       porch("east porch", 573.15, 582.62, [579.7, -4.15, 102.46, 27.6, 180], -6.42), porch("west porch", 511.15, 518, [514.07, -4.31, 102.7, 22.9, 180], -5.75),
       // The terrace before the walks.
-      { name: "terrace", outline: [[549.3, 108.7], [560.4, 108.7], [560.4, 112.2], [551.2, 112.2], [551.2, 126.6], [549.3, 126.6]], roof: flat({ y: terrace }) },
+      { name: "terrace", outline: yard, roof: flat({ y: terrace }) },
     ],
     parts: [
+      ({ step }) => step(yard, () => terrace),
       post({ at: [576.13, 579.18, 582.1].flatMap((x) => [[x, 104.85] as const, [x, 101.6] as const]), size: 0.78, from: -11.1, to: -6.4, finish: stone }), post({ at: [511.6, 514.5].flatMap((x) => [[x, 104.45] as const, [x, 101.55] as const]), size: 0.78, from: -9.2, to: -5.73, finish: stone }),
       // Photo: a stone strip runs down the east gable from the end of the spine.
       piers({ line: [E, S, E, N], at: [[7.05, 0.5]], from: -1, to: 5.6, out: 0.05, finish: stone }),

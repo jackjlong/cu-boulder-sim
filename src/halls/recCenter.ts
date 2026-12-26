@@ -51,7 +51,7 @@ const basin: readonly Pt[] = [
 ];
 /** The pool, in the shape of a buffalo: water and a stone rim. */
 const buffalo: Part = ({ sink, wall: stop }) => {
-  const y = pit + 0.2, round = [...basin, basin[0]];
+  const y = pit + 0.21, round = [...basin, basin[0]];
   for (const [a, b, c] of ShapeUtils.triangulateShape(basin.map(([x, z]) => new Vector2(x, z)), [])) sink.face(water, [a, b, c].map((i): Vec => [basin[i][0], y, basin[i][1]]), [0, 1, 0]);
   for (let i = 1; i < round.length; i++) {
     const [a, b] = [round[i - 1], round[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / long, nz = -(b[0] - a[0]) / long;
@@ -64,6 +64,36 @@ const buffalo: Part = ({ sink, wall: stop }) => {
   stop(basin.map(([x, z]) => [x, z] as const));
 };
 const signed = basin.reduce((sum, [x, z], i) => { const [u, v] = basin[(i + 1) % basin.length]; return sum + x * v - u * z; }, 0) > 0;
+
+/** The concrete court round the pool, with its sunshades and hoop. The places are those of the older build, from aerial photographs. */
+const bank0 = [[60.3, -149.7, -7.2], [63.1, -146, -7], [63.1, -134, -7], [62.9, -128, -6.8], [63.8, -123, -6.7], [66.2, -118.4, -6.5], [69.6, -113.6, -6.8], [74, -110.2, -7], [79, -108.7, -7.2], [83.3, -108.5, -7.3]] as const;
+const court0: readonly Pt[] = [[87.15, -149.75], [87.15, -108.5], ...[...bank0].reverse().map(([x, z]) => [x, z] as const)];
+const poolCourt: Part = ({ sink, step }) => {
+  const y = pit + 0.16, ring = court0.map(([x, z]) => new Vector2(x, z)), hole = basin.map(([x, z]) => new Vector2(x, z)), all = [...court0, ...basin];
+  for (const ids of ShapeUtils.triangulateShape(ring, [hole])) sink.face(concrete, ids.map((i): Vec => [all[i][0], y, all[i][1]]), [0, 1, 0]);
+  step(court0, () => y);
+  const slab = (x: number, z: number, wide: number, deep: number, from: number, to: number, finish: Parameters<typeof sink.face>[0]) => {
+    const [w, e, n, s] = [x - wide / 2, x + wide / 2, z - deep / 2, z + deep / 2];
+    sink.face(finish, [[w, to, n], [w, to, s], [e, to, s], [e, to, n]], [0, 1, 0]); sink.face(finish, [[w, from, n], [e, from, n], [e, from, s], [w, from, s]], [0, -1, 0]);
+    sink.face(finish, [[w, from, s], [e, from, s], [e, to, s], [w, to, s]], [0, 0, 1]); sink.face(finish, [[e, from, n], [w, from, n], [w, to, n], [e, to, n]], [0, 0, -1]);
+    sink.face(finish, [[e, from, s], [e, from, n], [e, to, n], [e, to, s]], [1, 0, 0]); sink.face(finish, [[w, from, n], [w, from, s], [w, to, s], [w, to, n]], [-1, 0, 0]);
+  };
+  for (const [x, z] of [[65.6, -122.4], [64.9, -139], [69, -146], [82, -145], [72, -115]] as const) {
+    const n = sink.far ? 5 : 10, at = (i: number): Vec => [x + 1.77 * Math.cos((i / n) * Math.PI * 2), y + 2.3, z + 1.77 * Math.sin((i / n) * Math.PI * 2)];
+    for (let i = 0; i < n; i++) {
+      const a = ((i + 0.5) / n) * Math.PI * 2;
+      sink.face(yellow, [at(i), at(i + 1), [x, y + 2.8, z]], [Math.cos(a) * 0.28, 1, Math.sin(a) * 0.28]);
+      if (!sink.far) sink.face(yellow, [at(i), at(i + 1), [x, y + 2.79, z]], [-Math.cos(a) * 0.28, -1, -Math.sin(a) * 0.28]);
+    }
+    if (sink.far) continue;
+    slab(x, z, 0.07, 0.07, y, y + 2.75, "metal"); slab(x, z, 1.4, 1.4, y + 0.68, y + 0.77, stone);
+  }
+  if (sink.far) return;
+  slab(64.25, -131, 0.12, 0.12, y, y + 2.7, "metal"); slab(64.95, -131, 1.5, 0.11, y + 2.58, y + 2.69, "metal"); slab(65.7, -131, 0.07, 1.88, y + 2.2, y + 3.3, stone);
+  for (const s of [-1, 1]) slab(66.02, -131 + s * 0.23, 0.46, 0.03, y + 2.44, y + 2.47, "sandstoneRose");
+  slab(66.25, -131, 0.03, 0.46, y + 2.44, y + 2.47, "sandstoneRose");
+};
+const yellow = blocks({ high: 3, long: 3, mix: [{ color: [0.78, 0.42, 0.04], share: 1 }], joint: [0.78, 0.42, 0.04], gap: 0.001, rough: 0, vary: 0 });
 
 /** A tennis court on the roof, with its lines. */
 const tennis = (x: number): Part => ({ sink }) => {
@@ -159,10 +189,13 @@ export const recCenter = hallSite(
       { name: "west wing plant", outline: box(81.7, 87.6, -178.6, -168.4), foot: 2.4, walls: "metal", roof: flat({ y: 4.75, parapet: 0.15 }) },
     ],
     parts: [
-      buffalo,
+      buffalo, poolCourt,
       piers({ line: [58, -149.81, 87.1, -149.81], at: Array.from({ length: 7 }, (_, i) => [0.15 + i * 4.8, 0.34] as const), from: -8.1, to: -0.55, out: 0.16 }),
-      // Photo: the fence of the pool, along the top of the bank.
-      ((site) => railing({ path: ([[57.2, -149.9], [57, -136], [57.4, -124], [60.5, -113], [65.5, -106.5], [71.5, -102], [78, -100.3], [83.2, -99.6]] as const).map(([x, z]) => [x, site.ground(x, z), z] as const), high: 1.8, gap: 0.16, finish: "black" })(site)) satisfies Part,
+      // Photo: a curved concrete wall holds the bank back from the court, with the fence standing on it.
+      ...bank0.slice(1).map(([x, z, y], i) => wall({ from: [bank0[i][0], bank0[i][1]], to: [x, z], thick: 0.35, top: y, finish: concrete })),
+      railing({ path: bank0.map(([x, z], i) => [x, Math.max(bank0[i][2], bank0[Math.min(i + 1, bank0.length - 1)][2]), z] as const), high: 1.9, gap: 0.16, finish: "black" }),
+      // Photo: a dark metal panel joins the upper and lower light of each tall bay.
+      piers({ line: [87.2, -144, 87.2, south], at: tall.map((u) => [u, 1.9] as const), from: -1.28, to: 0.95, out: 0.04, finish: "metal" }),
       railing({ path: [[87, -4.32, -110.7], [83.3, -4.32, -110.7], [83.3, -4.32, -98.7]], high: 1.0, finish: "black" }),
       // Photo: low stone walls either side of the plaza steps.
       wall({ from: [109.9, -86.9], to: [119, -86.2], thick: 0.5, top: -3.75, finish: "sandstoneThin", cap: "panels" }), wall({ from: [94, -84.6], to: [100.6, -85.3], thick: 0.5, top: -3.75, finish: "sandstoneThin", cap: "panels" }),
