@@ -1,6 +1,5 @@
 import { central } from "./central.ts";
 import { science } from "./science.ts";
-import { residences } from "./residences.ts";
 import { campusSites, claims } from "../../../../sites.ts";
 import { quad } from "./quad.ts";
 import { southern } from "./southern.ts";
@@ -27,7 +26,7 @@ export function createCoreBuildings(elevationAt: Facade["elevationAt"]) {
 
 // Return true when a district has supplied the complete facade, including its entrances.
 // A site that claims a footprint comes before all of these.
-const districts = [quad, southern, science, residences, central, halls];
+const districts = [quad, southern, science, central, halls];
 
 export function buildFacadeBatches(elevationAt: Facade["elevationAt"], sites = campusSites): FacadeBatches {
   const owners = claims(sites);

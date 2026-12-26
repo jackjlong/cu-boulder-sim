@@ -11,7 +11,6 @@ type Openings = Record<string, readonly Area[]>;
 const clear: Openings = {
   // The open lawn and steps on Regent's axis, from the north photograph.
   "Regent Administrative Building": [[312, 342, 376, 454]],
-  "Farrand Hall": [[393, 427, 293, 303]],
   "Imig Music": [
     [145, 188, 338, 355],
     [194, 219, 290, 337],
@@ -26,13 +25,6 @@ const clear: Openings = {
   "Ramaley Biology": [[71, 95, -11, 6]],
   "Ekeley Sciences Building": [[-91, -74, 90, 108]],
   "Cristol Chemistry and Biochemistry": [[-91, -43, 136, 169]],
-  "Cheyenne Arapaho Hall": [[247, 270, 340, 374]],
-  "Willard Hall": [[360, 386, 377, 401]],
-  "Hallett Hall": [[492, 513, 367, 402]],
-  "Libby Hall": [
-    [372, 394, 156, 188],
-    [365, 388, 215, 255],
-  ],
   "McKenna Languages": [
     [-219, -194, -104.54, -98.34],
     [-238, -207, -128, -118],
