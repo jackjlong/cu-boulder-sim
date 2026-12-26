@@ -135,6 +135,20 @@ function cowboy(band: Stuff) {
   return s;
 }
 
+/** A cap over short hair: a round crown and a bent brim, in the trim colour. The one in src/people has no crown. */
+function cap() {
+  const s = new Shape(), y0 = 1.668;
+  s.sheet(9, 24, (u, v) => {
+    const a = v * Math.PI * 2, e = u * Math.PI / 2, r = Math.pow(Math.cos(e), 0.72), z = Math.cos(a);
+    return [Math.sin(a) * 0.1 * r, y0 + 0.012 * Math.max(0, -z) + 0.124 * Math.sin(e), z * (z > 0 ? 0.134 : 0.112) * r];
+  }, head, "cloth", { paint: "trim", shade: (_u, v) => (Math.abs(((v * 6) % 1) - 0.5) > 0.47 ? 0.75 : 1) });
+  for (const [lift, shade] of [[0.002, 1], [-0.004, 0.45]] as const) s.sheet(4, 12, (u, v) => {
+    const x = (v - 0.5) * 2, out = Math.sqrt(1 - x * x * 0.82);
+    return [x * 0.086, y0 + 0.016 + lift - 0.024 * x * x - 0.016 * u, -0.112 * Math.sqrt(1 - x * x * 0.62) - 0.074 * u * out];
+  }, head, "cloth", { paint: "trim", shade: () => shade });
+  return s;
+}
+
 function trumpet() {
   const s = new Shape(), y = 1.578;
   s.tube([[0, y, -0.108], [0, y, -0.2], [0, y, -0.38]], 0.0065, chest, "brass");
@@ -206,7 +220,7 @@ function pole() {
 }
 
 export const gears = {
-  helmet, pads, trumpet, trombone, sousaphone, snareDrum, bigDrum, skirt, pole,
+  helmet, pads, cap, trumpet, trombone, sousaphone, snareDrum, bigDrum, skirt, pole,
   bandHat: () => cowboy("white"), blackHat: () => cowboy("felt"), pompoms: () => pompoms("gold"),
 };
 export type Gear = keyof typeof gears;

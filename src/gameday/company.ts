@@ -1,5 +1,6 @@
 import { Frustum, Group, InstancedBufferAttribute, Matrix4, Mesh, Sphere, Vector3, type Camera, type InstancedBufferGeometry } from "three/webgpu";
 import { createCast, createClips } from "../people/cast.ts";
+import { wearing } from "../people/figure.ts";
 import type { Look } from "../people/look.ts";
 import { dressUp, gearGeometry, gearMaterial, gears, type Gear } from "./gear.ts";
 import { moves, type Move } from "./moves.ts";
@@ -21,10 +22,13 @@ export type Member = {
   hidden?: boolean;
 };
 
+const CAP = wearing("cap");
 /** Metres from the eye at which people get simpler. */
 const FINE = 8, FAIR = 26;
 
 export function createCompany(people: Member[]) {
+  // Caps come from the gear.
+  for (const p of people) if (p.look.wears & CAP) { p.look.wears &= ~CAP; p.gear = [...(p.gear ?? []), "cap"]; }
   const clips = createClips(moves);
   const cast = createCast({ capacity: people.length, builds: ["m", "f"], details: [0, 1, 2], clips, shadowsTo: 2 });
   const materials = new Set(cast.meshes.flat().map((mesh) => mesh.material as Parameters<typeof dressUp>[0]));

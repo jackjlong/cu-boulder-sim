@@ -1,6 +1,6 @@
 import { attribute, float, floor, positionLocal, sin, texture, uniform, uv, vec2, vec3 } from "three/tsl";
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial,
+  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DoubleSide, Float32BufferAttribute, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedBufferGeometry, InstancedMesh, LatheGeometry, Matrix4, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, Object3D, Quaternion, RepeatWrapping, SRGBColorSpace, Vector2, Vector3, type Node,
 } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
@@ -164,4 +164,30 @@ export function cameraPlatforms(places: readonly { x: number; z: number; high: n
   mesh.name = "camera-platforms"; mesh.castShadow = mesh.receiveShadow = true;
   group.add(mesh);
   return group;
+}
+
+/** A gold pointer that hangs over the ball while it waits for a player. */
+export function ballMarker() {
+  const mesh = new Mesh(new CylinderGeometry(0.17, 0, 0.32, 4), new MeshBasicMaterial({ name: "ball-marker", color: 0xffc83a }));
+  mesh.name = "ball-marker";
+  return mesh;
+}
+
+/** A short run of pale dots behind a kicked ball, so the eye can follow it against the crowd. */
+export function createTrail(count = 16) {
+  const mesh = new InstancedMesh(new IcosahedronGeometry(0.075, 1), new MeshBasicMaterial({ name: "ball-trail", color: 0xffe6a8, transparent: true, opacity: 0.55, depthWrite: false }), count);
+  mesh.name = "ball-trail"; mesh.frustumCulled = false; mesh.visible = false; mesh.renderOrder = 4;
+  const past: Vector3[] = [], m = new Matrix4(), q = new Quaternion(), size = new Vector3();
+  let wait = 0;
+  return {
+    mesh,
+    clear() { past.length = 0; mesh.visible = false; },
+    /** Call each frame with the ball in the air. `far` is metres to the eye: dots keep about the same size on the screen. */
+    follow(x: number, y: number, z: number, far: number, dt: number) {
+      if ((wait -= dt) <= 0) { wait = 0.035; past.unshift(new Vector3(x, y, z)); past.length = Math.min(past.length, count); }
+      for (let i = 0; i < count; i++) mesh.setMatrixAt(i, m.compose(past[i] ?? past.at(-1)!, q, size.setScalar(past[i] ? (1 - i / count) * Math.max(0.5, far / 26) : 0)));
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.visible = true;
+    },
+  };
 }

@@ -47,7 +47,7 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
   function ready() {
     const c = contest!;
     spot = spotFor(c.yards, c.side); straight = aim = straightAt(spot); need = powerFor(c.yards, c.side) ?? 1;
-    stage = "aim"; since = 0; power = 0; held = false; flight = undefined; told = false; sign = undefined;
+    stage = "aim"; since = 0; power = 0; held = false; flight = undefined; told = false; sign = undefined; after = 0;
     ball = scene.spare + (c.kicks % 5);
     // Whole kicks belong to one place: the group stands on the spot and the pose does the rest.
     walker.teleport(spot.x, spot.z, Math.PI, 0.06, spot.y);
@@ -56,7 +56,7 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
     // The point leans a hair toward the kicker, against the arm.
     scene.balls.put(ball, spot.x, spot.y + size.long, spot.z, axis.set(0, 1, 0), 0);
     scene.aim.position.set(spot.x, spot.y + 0.03, spot.z);
-    hud.word("");
+    hud.word(""); scene.trail.clear();
     show({ is: "kick", contest: c }, c);
     if (c.kicks) view = 0;
   }
@@ -107,6 +107,7 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
     for (let i = 0; i < 5; i++) scene.balls.hide(scene.spare + i);
     hud.end(undefined, start, leave);
     view = 0;
+    scene.marker.visible = false;
     ready();
     sound.whistle();
   }
@@ -126,8 +127,9 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
   }
   /** The ball that waits for the next player. */
   function rest() {
+    scene.trail.clear();
     for (let i = 0; i < 5; i++) scene.balls.hide(scene.spare + i);
-    scene.stand.visible = true; scene.aim.visible = false;
+    scene.stand.visible = scene.marker.visible = true; scene.aim.visible = false;
     scene.stand.position.set(firstSpot.x, firstSpot.y, firstSpot.z); scene.stand.rotation.y = Math.PI;
     scene.balls.put(scene.spare, firstSpot.x, firstSpot.y + size.long, firstSpot.z, axis.set(0, 1, 0));
   }
@@ -169,7 +171,7 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
       net += ((contest ? 1 : 0) - net) * (1 - Math.exp(-dt * 1.6));
       if (net > 0.995 && contest) net = 1;
       scene.net.raise(net < 0.01 ? 0 : net);
-      if (!contest) return;
+      if (!contest) { scene.marker.position.y = firstSpot.y + 1.15 + (reduced() ? 0 : 0.09 * Math.sin(clock * 3)); scene.marker.rotation.y = clock * (reduced() ? 0 : 1.2); return; }
       const c = contest;
       if (stage === "aim" || stage === "power") {
         const right = Number(keys.has("KeyD") || keys.has("ArrowRight")) - Number(keys.has("KeyA") || keys.has("ArrowLeft"));
@@ -187,6 +189,8 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
         fly(flight, blow, dt);
         for (const h of flight.hits) { if (h.what === "bar" || h.what === "post") { sound.post(h.speed); scene.crowd.mood(0.5); } else if (h.what === "net") { scene.net.hit(flight.p.x, flight.p.y, h.speed); sound.net(); } else if (h.what === "turf") sound.thud(h.speed); }
         drawBall(flight, dt);
+        // The trail ends when the kick is decided.
+        if (!flight.outcome || after < 0.4) scene.trail.follow(flight.p.x, flight.p.y, flight.p.z, eye.distanceTo(look.set(flight.p.x, flight.p.y, flight.p.z)), dt); else scene.trail.clear();
         if (flight.outcome && !told) { told = true; known(flight.outcome); after = 0; }
         if (told) after += dt;
         if (stage === "flight" && told && (flight.done || after > 1.6)) { stage = "after"; since = 0; }
@@ -221,9 +225,9 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
       let fov = tight;
       if (flight && !still && (stage === "flight" || stage === "after" || stage === "over") && flight.seconds > 0) {
         // Rise behind the ball and keep it in the picture, but stay short of the goal.
-        const t = ease(flight.seconds / 1.6), p = flight.caught || flight.outcome ? seen.clone() : look.set(flight.p.x, flight.p.y, flight.p.z);
+        const t = ease(flight.seconds / 1.6), p = flight.caught || flight.outcome ? look.set(goal.x, goal.bar + 3.5 + far * 0.03, goal.z) : look.set(flight.p.x, flight.p.y, flight.p.z);
         want.z += Math.min(far * 0.42, 15) * t; want.x += (goal.x - want.x) * 0.35 * t; want.y += 1.7 * t;
-        seen.lerp(p, 0.55 * t);
+        seen.lerp(p, flight.outcome ? t : 0.55 * t);
       }
       const settle = still || view === 0 ? 1 : 1 - Math.exp(-dt * 6);
       if (view === 0) { eye.copy(want); aimAt.copy(seen); lens = fov; }

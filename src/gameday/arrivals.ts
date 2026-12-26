@@ -53,7 +53,7 @@ function along({ points, length, total, y }: Path, s: number) {
 export function arrivals(ground: Elevation, player: { x: number; z: number }): Member[] {
   const members: Member[] = [], floor = footing(ground), d = dice(4242);
   let seed = 60000;
-  const fan = (bag = false) => { const section = d() < 0.07 ? 101 : 109, look = fanLook(seed++, section); if (bag && d() < 0.12) look.wears |= wearing("pack"); return look; };
+  const fan = (bag = false) => { const section = d() < 0.07 ? 101 : 109, look = fanLook(seed++, section, false); if (bag && d() < 0.12) look.wears |= wearing("pack"); return look; };
 
   const stroll = (path: Path, count: number, pace: Pace, far = 95) => {
     const v = paces[pace], gap = path.total / count;

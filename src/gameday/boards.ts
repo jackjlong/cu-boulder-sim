@@ -68,7 +68,7 @@ function middle(g: G, x: number, y: number, w: number, h: number, card: Card) {
     words(g, c.wind.mph ? `${c.wind.mph} MPH` : "CALM", x + w * 0.24, y + h * 0.37, h * 0.085, pale, w * 0.4);
   } else if (card.is === "result") {
     line(verdict(card.outcome), 0.42, 0.25, card.outcome === "good" ? gold : red);
-    line(card.outcome === "good" ? `+3 FROM ${c.longest} YARDS` : `${MISSES - c.misses} ${MISSES - c.misses === 1 ? "MISS" : "MISSES"} LEFT`, 0.76, 0.095);
+    line(card.outcome === "good" ? `+3 FROM ${c.longest} YARDS` : c.over ? "THREE MISSES" : `${MISSES - c.misses} ${MISSES - c.misses === 1 ? "MISS" : "MISSES"} LEFT`, 0.76, 0.095);
   } else {
     line(card.best ? "NEW BEST" : "FINAL", 0.2, 0.11, gold);
     line(`${c.points} POINTS`, 0.5, 0.24);

@@ -102,6 +102,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare 
       if (Math.hypot(m.x - x, m.z - z) < 0.5) continue;
       circles.push({ x: m.x, z: m.z, r: 0.2 });
     }
+    scene!.seated(x, y, z, (sx, sz) => { if (Math.hypot(sx - x, sz - z) > 0.4) circles.push({ x: sx, z: sz, r: 0.18 }); });
     world.nearTrunks.push(...circles);
   }
 
@@ -114,10 +115,10 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare 
     const atGate = gates.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 15);
     if (day.now === "ordinary") return atGate || within(x, z) ? offer("KeyG", "Start game day", () => void begin()) : offer("", "");
     const toBall = Math.hypot(x - firstSpot.x, z - firstSpot.z);
-    if (onField && toBall < 4) return offer("KeyE", "Play the field goal contest", () => play!.start());
+    if (onField && toBall < 5) return offer("KeyE", "Play the field goal contest", () => play!.start());
     if (onField) return offer("", "");
     if (atGate) return offer("KeyG", "End game day", finish);
-    if (within(x, z)) return offer("KeyF", "Go down to the field", () => walker.teleport(midfield.x + 0.6, firstSpot.z - 11, Math.PI, 0.05, turfAt(midfield.x)));
+    if (within(x, z)) return offer("KeyF", "Go down to the field", () => walker.teleport(midfield.x + 0.6, firstSpot.z - 7.5, Math.PI, 0.05, turfAt(midfield.x)));
     offer("", "");
   }
 
@@ -147,7 +148,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare 
       else {
         offers(x, y, z);
         const best = play!.best, toBall = z > -147 && z < -11 && Math.abs(x - centre.x) < fieldWall.s && y < -19;
-        hud.day(`<b>Game day</b><i></i><span>Kickoff in ${clockText(day.clock)}</span><i></i>${toBall ? "The ball waits at the south goal" : !within(x, z) ? "Walk in by any open gate" : best.points ? `Best ${best.points} points` : "Field goal contest on the field"}`);
+        hud.day(`<b>Game day</b><i></i><span>Kickoff in ${clockText(day.clock)}</span><i></i>${toBall ? "Walk to the ball by the south goal" : !within(x, z) ? "Walk in by any open gate" : best.points ? `Best ${best.points} points` : "Field goal contest on the field"}`);
         crowdRound(x, y, z);
         // Now and then the crowd sends a wave round.
         nextWave -= dt;
