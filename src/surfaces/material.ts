@@ -104,4 +104,7 @@ export const standingStill = () => shared("still", 0, () => ({
 /** Vertex colors that a shader reads itself still belong to the palette. */
 export const isPainted = (material: Material) => material.userData.painted === true;
 
+/** Leaves of trees, but not grass blades. The renderer builds from its own copy of a material, so ask by name and not by class. */
+export const isLeafy = (material: Material | null) => (material as { kind?: Kind } | null)?.kind === "leaves" && material!.alphaTest > 0;
+
 export const isGlass = (material: Material) => material instanceof SurfaceMaterial && material.kind === "glass";

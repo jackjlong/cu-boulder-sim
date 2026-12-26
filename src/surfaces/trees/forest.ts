@@ -61,7 +61,7 @@ export type Sight = { sphere(s: Sphere): boolean; castsIntoView(s: Sphere): bool
 /** Any number of trees and shrubs, instanced, each drawn at the detail its distance needs. */
 export function createForest(
   plantings: Planting[],
-  { shapes = 2, steps = [22, 56], shadowRange = 260, until = 1500, mask }: ForestOptions = {},
+  { shapes = 2, steps = [22, 44], shadowRange = 260, until = 1500, mask }: ForestOptions = {},
 ) {
   const group = new Group();
   group.name = "forest";
@@ -91,7 +91,7 @@ export function createForest(
     portraits.push({ x: plant.x, y: plant.y, z: plant.z, yaw, wide, tall, season, species: plant.species, model: kind.model });
   }
   const [close, middle] = steps;
-  const bands = [3, 7];
+  const bands = [3, 6];
   const far = createPortraits(portraits, { from: middle, band: bands[1], until, shadowRange, shadeLayer: SHADE.far });
   group.add(far.group);
 
