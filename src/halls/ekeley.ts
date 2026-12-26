@@ -105,14 +105,15 @@ export const ekeley = hallSite(
       { name: "middle", outline: box(-99, -60.2, 43.2, 71), walls: "boards", roof: flat({ y: 15.45, parapet: 0.12, coping: "metal" }) },
       {
         // Photo: a pale metal roof at 45 degrees behind the east wing.
-        name: "sloped roof", outline: box(-62.3, -53.7, 58.9, 75.2), walls: "boards", roof: scanned([[-55.38, 15.53, 65.53, 44.9, 90]], { flatAt: 16.25, cover: "steel", over: 0.05, overRake: 0.02, gutter: null, caps: null }),
+        name: "sloped roof", outline: box(-58.5, -53.7, 58.9, 75.2), walls: "boards", roof: scanned([[-55.38, 15.53, 65.53, 44.9, 90]], { flatAt: 17.45, cover: "steel", over: 0.05, overRake: 0.02, gutter: null, caps: null }),
       },
+      { name: "sloped roof, back", outline: box(-62.3, -58.4, 58.9, 75.2), walls: "boards", roof: flat({ y: 16.2, parapet: 0.1, coping: "metal" }) },
       { name: "west link", outline: box(-105.5, -99.3, 60.5, 78), walls: "boards", roof: flat({ y: 15.35, parapet: 0.15, coping: "metal" }) },
       {
         name: "south-west wing", outline: box(-114.27, -103.4, 74, 80.56), roof: scanned([[-111.18, 12.45, 77.4, 22.8, 270], [-105.6, 12.85, 77, 22.5, 90]], { over: 0.35, overRake: 0.15 }),
         faces: [{ on: "s", rows: [row([up(9), up(4.6)], xs(-111.6, -108.9, -106.2), old(true))] }, { on: "w", rows: [row([up(8.4), up(4.6)], every(3, 1.2), old(true))] }],
       },
-      { name: "south-west link", outline: box(-104, -98.9, 76, 80.5), roof: flat({ y: 12.1, parapet: 0.2 }), faces: [{ on: "s", rows: [row([up(8), up(4.6)], every(2.4, 0.8), old(true))] }] },
+      { name: "south-west link", outline: box(-104, -98.9, 76, 80.5), roof: flat({ y: 11.3, parapet: 0.3 }), faces: [{ on: "s", rows: [row([up(8), up(4.6)], every(2.4, 0.8), old(true))] }] },
       {
         // Scan: 12.5 at the eave, level from 14.5. Guess: the same concrete band and stone wall as on the north.
         name: "south offices", outline: box(-99.21, -61.45, 80.2, 89.95), foot: 8.9, soffit: "boards", walls: "boards",
@@ -158,6 +159,9 @@ export const ekeley = hallSite(
       // The carved shields.
       ...[-57.05, -102.4].flatMap((x) => [slab({ at: [x, 43.72], faces: 0, u: [-0.5, 0.5], y: [12.75, 14.0], out: [0, 0.2], finish: "limestone" }), slab({ at: [x, 43.72], faces: 0, u: [-0.32, 0.32], y: [12.4, 12.75], out: [0, 0.16], finish: "limestone", far: false })]),
       // Fans and ducts. Scan: 17 to 18.1. Photo: white stacks about 4 m tall.
+      plant({ at: [-90.2, 64.9], y: 15.45, size: [9.4, 2.05, 2.2] }),
+      plant({ at: [-69.8, 65], y: 15.45, size: [13.4, 2.05, 2] }),
+      plant({ at: [-67, 57.7], y: 15.45, size: [8.6, 1.95, 1.5] }),
       plant({ at: [-79.9, 65.1], y: 15.45, size: [4.6, 2.6, 4.2] }),
       plant({ at: [-81.6, 59.3], y: 15.45, size: [6, 1.5, 2.4] }),
       plant({ at: [-92, 57.9], y: 15.45, size: [6, 1.6, 2.6] }),

@@ -28,6 +28,8 @@ const west: ScanPlane = [-236.35, 19.74, 141.31, 22.5, 270];
 const loggia = 126.85;
 const stack = (z: number) => chimney({ at: [-227.4, z], size: [3.0, 1.4], foot: 20, top: 24.95, openings: [3, 1] });
 
+const westBays = Array.from({ length: 18 }, (_, i) => 110.4 + 3.77 * i);
+
 export const buchanan = hallSite(
   {
     name: "Lucile Berkeley Buchanan Building",
@@ -35,14 +37,18 @@ export const buchanan = hallSite(
     walls: "sandstoneThin",
     masses: [
       {
-        name: "long bar", outline: [[-240.5, 107.2], [wall, 107.2], [wall, 117.7], [-233.1, 117.7], [-233.1, 135.3], [wall, 135.3], [wall, 177.6], [-240.5, 177.6]],
-        roof: scanned([west, [-229.39, 19.53, 156.65, 22.4, 90]], { over: 0.5, overRake: 0.3, spouts: [[5, 19], [5, 41], [7, 12], [7, 35], [7, 58]] }),
+        name: "long bar", outline: [[-240.5, 119.4], [-233.1, 119.4], [-233.1, 135.3], [wall, 135.3], [wall, 177.6], [-240.5, 177.6]],
+        roof: scanned([west, [-229.39, 19.53, 156.65, 22.4, 90]], { over: 0.5, overRake: 0.3, spouts: [[3, 19], [3, 41], [5, 12], [5, 35]] }),
         faces: [
-          { on: 5, rows: [...three(zs(...bays.slice(2, 9))), row([up(14.68), up(11.17)], zs(bays[9]), pane), row(0.02, zs(164.88), glassDoors({ w: 1.9, h: 2.6 })), row([up(14.68), up(11.17)], zs(bays[1]), pane), row(up(7.47), zs(bays[1]), glassDoors({ w: 1.2, h: 2.5, deep: 0.25, surround: { wide: 0.13, out: 0.03 }, doors: { finish: "black", leaves: 1, leaf: 2.2 } }))] },
-          { on: "w", rows: three(zs(...Array.from({ length: 18 }, (_, i) => 110.4 + 3.77 * i)), true) },
-          { on: "n", rows: three(xs(-237.4, -233.6), true) },
+          { on: 3, rows: [...three(zs(...bays.slice(2, 9))), row([up(14.68), up(11.17)], zs(bays[9]), pane), row(0.02, zs(164.88), glassDoors({ w: 1.9, h: 2.6 })), row([up(14.68), up(11.17)], zs(bays[1]), pane), row(up(7.47), zs(bays[1]), glassDoors({ w: 1.2, h: 2.5, deep: 0.25, surround: { wide: 0.13, out: 0.03 }, doors: { finish: "black", leaves: 1, leaf: 2.2 } }))] },
+          { on: "w", rows: three(zs(...westBays.slice(3)), true) },
           { on: "s", rows: [row([up(14.68), up(11.17)], xs(-238.2, -227.6), pane), row(up(8.9), xs(-238.2, -227.6), low)] },
         ],
+      },
+      {
+        // Scan: the north end has its own ridge at 20.3, over the middle of the bar.
+        name: "north end", outline: [[-240.5, 107.2], [wall, 107.2], [wall, 117.7], [-233.1, 117.7], [-233.1, 119.5], [-240.5, 119.5]], roof: scanned([west, [-231.75, 19.12, 112, 22.3, 90]], { over: 0.5, overRake: 0.3, spouts: [[5, 2.2]] }),
+        faces: [{ on: "n", rows: three(xs(-237.4, -233.6), true) }, { on: "w", rows: three(zs(...westBays.slice(0, 3)), true) }],
       },
       {
         name: "south end", outline: box(-228, -224.95, 168.02, 177.6), roof: scanned([[-229.39, 19.53, 156.65, 22.4, 90]], { over: 0.45, overRake: 0.3, caps: null }),

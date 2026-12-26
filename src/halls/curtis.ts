@@ -54,23 +54,23 @@ export const curtis = hallSite(
     masses: [
       {
         name: "main block", outline: box(-294.15, -273.45, 119.2, 145.2),
-        roof: scanned([[-279.76, 25.15, 132.13, 26.1, 90], [-288.58, 25.22, 131.68, 26.2, 270]], eaves), bands: [...bands, { y: up(17.0), high: 0.16, out: 0.05 }],
+        roof: scanned([[-279.76, 25.35, 132.13, 26.1, 90], [-288.58, 25.22, 131.68, 26.2, 270]], eaves), bands: [...bands, { y: up(17.0), high: 0.16, out: 0.05 }],
         faces: [
           { on: "n", rows: [...storeys(xs(-291.2, -287.6, -284, -280.4, -276.8)), row(up(23.6), xs(-283.9), eye)] },
           { on: "s", rows: [...storeys(xs(-291.2, -287.6, -284, -280.4, -276.8)), row(up(23.6), xs(-283.9), eye)] },
           { on: "w", rows: [row(up(17.6), zs(126.4, 130.3, 134.2, 138.1), great), row(up(10.7), zs(121.9, 142.6), main), row(up(14.2), zs(121.9, 142.6), main), row(up(17.75), zs(121.9, 142.6), upper)] },
         ],
       },
-      { name: "front block", outline: box(-273.45, -264.2, 123.2, 141.5), roof: scanned([[-269.51, 20.8, 132.58, 19.8, 90]], eaves), faces: [{ on: "e", rows: [row(up(18.1), zs(...[-7.4, -4.45, -1.5, 1.5, 4.45, 7.4].map((d) => middle + d)), punched({ w: 1.3, h: 0.75, surround: null, sill: null, sash: { ...cream, lights: [3, 1] } }))] }] },
+      { name: "front block", outline: box(-273.45, -264.2, 123.2, 141.5), roof: scanned([[-269.51, 21.0, 132.58, 19.8, 90]], eaves), faces: [{ on: "e", rows: [row(up(18.1), zs(...[-7.4, -4.45, -1.5, 1.5, 4.45, 7.4].map((d) => middle + d)), punched({ w: 1.3, h: 0.75, surround: null, sill: null, sash: { ...cream, lights: [3, 1] } }))] }] },
       {
         // Scan: a flat roof at 16.9 behind a parapet at 17.85.
-        name: "front bay", outline: box(-264.2, -262.95, 123.2, 141.6), roof: flat({ y: 17.85, parapet: 0.9, coping: "limestone" }), bands,
+        name: "front bay", outline: box(-264.2, -262.95, 123.2, 141.6), roof: flat({ y: 17.0, parapet: 0.85, coping: "limestone" }), bands,
         faces: [{ on: "e", rows: [row(0.02, zs(131.95), portal({ w: 2.1, h: 3.3, surround: { wide: 0.6, out: 0.07, stones: 13 }, room: { deep: 1.0 } })), row(up(14.2), zs(...[-7.2, -3.6, 0, 3.6, 7.2].map((d) => 132.3 + d)), main), row(up(10.35), zs(125.1, 128.4, 135.9, 139.4), main)] }],
       },
       ...wing(-1), ...wing(1),
       {
         name: "west room", outline: [[-294.15, 125.35], [-294.15, 139.5], [-305.95, 139.6], [-310.6, 136.3], [-310.6, 128.3], [-305.95, 125]],
-        roof: flat({ y: 14.95, parapet: 0.35, coping: "limestone" }),
+        roof: flat({ y: 14.6, parapet: 0.35, coping: "limestone" }),
         faces: [{ on: [1, 5], rows: [row(up(11.0), every(3.4, 1.5), main)] }, { on: [2, 4], rows: [row(up(11.0), every(3.4, 1.5), main)] }, { on: 3, rows: [row(up(11.4), zs(132.45), glassDoors({ w: 1.7, h: 2.6, deep: 0.3, surround: { wide: 0.24 } }))] }],
       },
     ],
