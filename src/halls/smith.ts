@@ -87,6 +87,7 @@ export const smith = hallSite(
   },
   {
     footprints: [216535335],
+    ownWalls: true,
     // The ground floor only, so that people can walk under the three bridges.
     rings: ([
       [[710.4, 699.05], [737.25, 699.05], [737.25, 718], [710.4, 718]],

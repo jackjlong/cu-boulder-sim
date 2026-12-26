@@ -134,6 +134,7 @@ export const arnett = hallSite(
   },
   {
     footprints: [-11964909],
+    ownWalls: true,
     // The ground floor only, so that people can walk under both bridges.
     rings: ([
       [[822.75, 552.2], [841.85, 552.2], [841.85, 577.9], [839.4, 577.9], [839.4, 596.3], [829.1, 596.3], [829.1, 590.8], [826.3, 590.8], [826.3, 577.9], [822.75, 577.9]],

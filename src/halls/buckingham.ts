@@ -88,6 +88,7 @@ export const buckingham = hallSite(
   },
   {
     footprints: [46938897],
+    ownWalls: true,
     // The ground floor only, so that people can walk under both bridges.
     rings: ([
       [[843.2, 653.65], [888.4, 653.65], [888.4, 672.65], [843.2, 672.65]],
