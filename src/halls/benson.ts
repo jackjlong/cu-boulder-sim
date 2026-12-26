@@ -85,7 +85,10 @@ export const benson = hallSite(
           { on: "w", rows: [row(up(-6.42), [3], low)] },
         ],
       },
-      { name: "west plant house", outline: box(394.2, 402.6, 73.5, 82.6), foot: 12.5, walls: "sandstoneThin", roof: flat({ y: 13.7, parapet: 3.9, coping: stone, copingHigh: 0.12 }), faces: [{ on: ["n", "s"], rows: [row(up(14.6), [2.6, 5.8], louvred({ w: 2, h: 1.8 }))] }] },
+      // Scan: this one is roofed round an open well.
+      { name: "west plant house", outline: [[394, 73.2], [402.6, 73.2], [402.6, 81], [400.8, 81], [400.8, 77], [396, 77], [396, 81], [394, 81]], foot: 12.5, walls: "sandstoneThin", roof: flat({ y: 17.55, parapet: 0.12, coping: stone, copingHigh: 0.12 }), faces: [{ on: 0, rows: [row(up(14.6), [2.6, 5.8], louvred({ w: 2, h: 1.8 }))] }] },
+      { name: "west plant house, south", outline: box(394, 402.6, 81, 82.6), foot: 12.5, walls: "sandstoneThin", roof: flat({ y: 17.55, parapet: 0.12, coping: stone, copingHigh: 0.12 }), faces: [{ on: "s", rows: [row(up(14.6), [2.8, 6], louvred({ w: 2, h: 1.8 }))] }] },
+      { name: "west plant well", outline: box(395.9, 400.9, 76.9, 81.1), foot: 12.5, walls: "metal", roof: flat({ y: 13.7 }) },
       { name: "east plant house", outline: box(430.3, 438, 73.6, 82.7), foot: 12.5, walls: "sandstoneThin", roof: flat({ y: 17.3, parapet: 0.25, coping: stone, copingHigh: 0.12 }), faces: [{ on: ["n", "s"], rows: [row(up(14.6), [2.4, 5.3], louvred({ w: 2, h: 1.8 }))] }] },
       // The entrance: a concrete front with one tall arch, a terrace on it, and a glazed hall behind.
       {

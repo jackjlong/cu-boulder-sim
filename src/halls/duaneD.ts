@@ -65,8 +65,9 @@ export const duaneD = hallSite(
         ],
       },
       // Scan: a sunk deck at 8.7 behind a concrete parapet, above the tile.
-      { name: "west range deck", outline: box(182.9, 207.2, 72.6, 83.6), foot: 7.6, walls: concrete, roof: flat({ y: 8.7, parapet: 0.75, coping: concrete, copingHigh: 0.08, copingOut: 0.02 }) },
-      { name: "joint", outline: box(210.3, 212.7, 71.4, 90.8), roof: flat({ y: 8.95, parapet: 0.15, coping: concrete }) },
+      { name: "west range deck", outline: box(182.9, 210.4, 72.6, 83.6), foot: 7.6, walls: concrete, roof: flat({ y: 8.7, parapet: 0.75, coping: concrete, copingHigh: 0.08, copingOut: 0.02 }) },
+      { name: "joint", outline: box(210.3, 212.7, 73, 83.6), roof: flat({ y: 8.95, parapet: 0.15, coping: concrete }) },
+      { name: "joint, south", outline: box(207.6, 212.7, 83.6, 87.02), roof: scanned([[210, 7.74, 85.37, 22.7, 180]], edge), bands: [band(6.3, 6.7), band(3.57, 4.02)] },
       {
         name: "north range", outline: box(210.4, 243.9, 71.38, 76.5), roof: scanned([[218.74, 7.78, 73.3, 23, 0]], { ...edge, over: 0.45 }),
         bands: [band(6.35, 6.75), band(3.57, 4.02), band(-0.62, -0.2)],
@@ -89,7 +90,7 @@ export const duaneD = hallSite(
         name: "porch roof", outline: box(209.23, 240.4, 90.8, 98.1), foot: -1.75, soffit: "boarding", walls: concrete,
         roof: scanned([[217.89, -0.45, 96.1, 24, 180], [210.77, -0.68, 92.66, 22.8, 270], [237.87, -0.5, 91.07, 22.7, 90]], edge),
       },
-      { name: "porch roof, west", outline: box(194.55, 209.4, 86.9, 90.77), foot: -1.75, soffit: "boarding", walls: concrete, roof: scanned([[202.64, -0.67, 89.31, 23.7, 180]], edge) },
+      { name: "porch roof, west", outline: box(194.55, 212.7, 86.9, 90.85), foot: -1.75, soffit: "boarding", walls: concrete, roof: scanned([[202.64, -0.67, 89.31, 23.7, 180]], edge) },
       { name: "porch roof, east", outline: box(237.3, 243.9, 87, 90.97), foot: -1.75, soffit: "boarding", walls: concrete, roof: scanned([[239.89, -0.58, 89.1, 23.5, 180]], edge) },
     ],
     parts: [

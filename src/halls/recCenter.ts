@@ -211,7 +211,7 @@ export const recHalls = hallSite(
     name: "Student Recreation Center, halls", floor, walls: "sandstoneThin",
     masses: [
       // The gymnasiums: two halls, the south one narrower. Scan: tile on their outer sides only.
-      ...skirted("north gymnasium", [123.5, 186.6, -216.4, -186], 3.1, 6.35, [{ on: "n", rows: [row([up(0), up(-4.4)], bank(63, 4.9), wide(2.4)), row(up(-8.15), [29.65], serviceDoor({ w: 2, doors: { leaves: 2 } }))], bands: [{ ...band(-0.9, -0.3), finish: concrete }] }], "new"),
+      ...skirted("north gymnasium", [121.4, 186.6, -216.4, -186], 3.1, 6.35, [{ on: "n", rows: [row([up(0), up(-4.4)], bank(63, 4.9), wide(2.4)), row(up(-8.15), [29.65], serviceDoor({ w: 2, doors: { leaves: 2 } }))], bands: [{ ...band(-0.9, -0.3), finish: concrete }] }], "new"),
       ...skirted("middle gymnasium", [131.1, 186.6, -187, -164.4], 3.1, 6.35, [], "es"),
       ...skirted("south gymnasium", [131.1, 180.47, -165.5, -138.3], 3.4, 6.35, [{ on: "s", rows: [row(up(-0.4), bank(49, 4.9), wide(2.4)), row(up(-4.1), bank(49, 4.9), wide(2.4))], bands: [{ ...band(-1.3, -0.7), finish: concrete }] }], "es"),
       ...([[-164, -153.6], [-151.8, -144.4]] as const).map(([n, s], i): Mass => ({ name: "roof over the link " + (i + 1), outline: box(180.4, 185.6, n, s), foot: 2.4, roof: scanned([[183.95, 4.48, -158.64, 19.6, 90], [182, 4.71, -158.36, 11, 270]], edge) })),
@@ -220,17 +220,20 @@ export const recHalls = hallSite(
       { name: "west link", outline: [[106.32, -184.95], [110.9, -184.95], [110.9, -214.6], [123.6, -214.6], [123.6, -186], [131.2, -186], [131.2, -138.9], [126.44, -138.9], [126.44, -135.66], [111.5, -135.66], [111.5, -149], [106.32, -149]], roof: flat({ y: 4.85, parapet: 0.3, coping: stone, copingHigh: 0.12 }), faces: [{ on: 2, rows: [row(up(-3), [5.5], wide(2.3))] }, { on: 1, rows: [row([up(-4), up(0.4)], [4, 9, 14, 19, 24], wide(2.4))] }, { on: 8, rows: [row(up(-4.5), [7.1, 12.1], wide(2.8)), row(up(0.3), [7.1, 12.1], wide(2.4))] }] },
       // The roof with three tennis courts.
       {
-        name: "court building", outline: box(189.61, 254.22, -178.7, -139.65), roof: flat({ y: 2.6, parapet: 0.45, coping: stone, copingHigh: 0.12 }), bands: [{ ...band(-0.6, 0), finish: concrete }],
+        name: "court building", outline: box(189.61, 254.22, -177.5, -139.65), roof: flat({ y: 2.6, parapet: 0.45, coping: stone, copingHigh: 0.12 }), bands: [{ ...band(-0.6, 0), finish: concrete }],
         faces: [{ on: "s", rows: [row(up(-4.2), bank(64, 4.9), wide(2.5))] }, { on: "e", rows: [row(up(-3.2), bank(39, 4.9), wide(2.5)), row(up(-8), [34], serviceDoor({ w: 2.2, doors: { leaves: 2 } }))] }],
       },
-      { name: "court link", outline: box(180.47, 189.7, -178.7, -143.15), roof: flat({ y: 2.5, parapet: 0.25, coping: stone }), faces: [{ on: "s", rows: [row(up(-6.35), [4.6], glassDoors({ w: 2.8, h: 2.8, doors: { leaves: 2 } })), row(up(-1.6), [4.6], wide(2.3))] }] },
+      { name: "court link", outline: box(180.47, 189.7, -177.5, -143.15), roof: flat({ y: 2.5, parapet: 0.25, coping: stone }), faces: [{ on: "s", rows: [row(up(-6.35), [4.6], glassDoors({ w: 2.8, h: 2.8, doors: { leaves: 2 } })), row(up(-1.6), [4.6], wide(2.3))] }] },
       { name: "court stair", outline: box(247.9, 254.2, -178.4, -170.6), foot: 2.4, roof: scanned([[250.59, 7.87, -172.74, 22.3, 180], [250.53, 8.35, -176.29, 20.1, 0]], { over: 0.25, overRake: 0.12, edge: "metal" }), faces: [{ on: "w", rows: [row(up(2.7), [4.5], serviceDoor())] }] },
       // The ice rink.
-      ...skirted("ice rink", [188.89, 254.22, -228.6, -178.6], -0.35, 2.95, [
-        { on: "n", rows: [row(up(-4.8), bank(65, 4.9), wide(2.5)), row(up(-9.35), [12], serviceDoor({ w: 2.6, h: 2.6, doors: { leaves: 2 } })), row(up(-9.1), [50], serviceDoor({ w: 2.6, h: 2.6, doors: { leaves: 2 } }))], bands: [{ ...band(-1.6, -1.1), finish: concrete }] },
+      ...skirted("ice rink", [195.2, 254.22, -228.6, -176], -0.35, 2.95, [
+        { on: "n", rows: [row(up(-4.8), bank(59, 4.9), wide(2.5)), row(up(-9.35), [12], serviceDoor({ w: 2.6, h: 2.6, doors: { leaves: 2 } })), row(up(-9.1), [50], serviceDoor({ w: 2.6, h: 2.6, doors: { leaves: 2 } }))], bands: [{ ...band(-1.6, -1.1), finish: concrete }] },
         { on: "e", rows: [row(up(-4.8), bank(50, 4.9), wide(2.5)), row(up(-9.9), [25], glassDoors({ w: 2.6, h: 2.7 }))], bands: [{ ...band(-1.6, -1.1), finish: concrete }] },
         { on: "w", rows: [] }, { on: "s", rows: [] },
-      ], "new"),
+      ], "nesw"),
+      // Scan: the rink's south-west corner is cut back, with tile on both sides of the notch and a low roof in it.
+      ...skirted("ice rink, west", [188.89, 199.3, -228.65, -182.6], -0.35, 2.95, [{ on: "n", rows: [row(up(-4.8), [2.6, 7.4], wide(2.5))], bands: [{ ...band(-1.6, -1.1), finish: concrete }] }], "nsw"),
+      { name: "rink notch", outline: box(188.1, 195.3, -182.7, -177.4), roof: flat({ y: -0.55 }) },
       { name: "rink lift house", outline: box(220.9, 227.9, -203, -189.7), foot: 2.8, walls: "metal", roof: flat({ y: 7.1, parapet: 0.15, coping: "metal" }) },
       ...[200.6, 239.4].map((x) => ({ name: "rink vent " + x, outline: box(x, x + 8.7, -193.6, -189.6), foot: 2.8, walls: "metal" as const, roof: flat({ y: 7.1, parapet: 0.15, coping: "metal" }) })),
     ],

@@ -48,7 +48,11 @@ export const porter = hallSite(
         ],
       },
       { name: "east plant floor", outline: box(172.4, 211.1, -28.8, -25.1), walls: concrete, roof: flat({ y: 13.95, parapet: 0.3, coping: concrete }) },
-      { name: "east plant screen", outline: box(172.4, 208, -28.6, -27.2), foot: 13, walls: "metal", roof: flat({ y: 15.75 }) },
+      { name: "east plant screen", outline: box(172.4, 205.3, -28.6, -27.2), foot: 13, walls: "metal", roof: flat({ y: 15.75 }) },
+      // Scan: a plant room and a stair head at the east end, against Gold.
+      { name: "east plant room", outline: box(205.2, 211.1, -28.5, -25.3), foot: 13, walls: concrete, roof: flat({ y: 14.95, parapet: 0.75, coping: concrete }) },
+      { name: "east stair head", outline: box(207.6, 211.1, -25.35, -22.6), foot: 8.9, walls: concrete, roof: flat({ y: 15.05, parapet: 0.7, coping: concrete }) },
+      { name: "east stair head, south", outline: box(207.6, 211.12, -22.7, -18.06), foot: 8.9, walls: concrete, roof: flat({ y: 12.9, parapet: 1.1, coping: concrete }) },
       { name: "east lift house", outline: box(198.4, 205.3, -28.3, -25.4), foot: 13.5, walls: concrete, roof: flat({ y: 18.75, parapet: 0.2, coping: concrete }) },
       { name: "south range", outline: box(172.4, 211.15, -25.2, -18.02), roof: flat({ y: 8.95, parapet: 0.95, coping: concrete }), bands: [band(8.6, 9.9), band(4.6, 6.1), band(0.75, 2.25), band(-3.45, -1.6)], faces: [{ on: "s", rows: [...southRows(38.7, [6.2, 2.35, -1.5]), row(up(-6.5), [6, 31], serviceDoor({ w: 1.8, doors: { leaves: 2 } })), row(up(-5.8), [13, 20], framed(3, 1.9))] }] },
       {

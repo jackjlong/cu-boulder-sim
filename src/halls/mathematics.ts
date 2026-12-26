@@ -89,11 +89,11 @@ export const mathematics = hallSite(
       { name: "tower link", outline: box(560.4, 567.6, S - 0.1, 104.8), roof: flat({ y: 3.4, parapet: 0.3, coping: stone }) },
       // The covered walk along the main range, and the one before the library.
       {
-        name: "south walk", outline: box(543.4, 560.4, S - 0.1, 109.05), roof: scanned([[558.02, -4.53, 106.34, 23.9, 180]], { ...edge, overRake: 0.1 }), walls: stone,
-        faces: [{ on: "s", rows: [row(up(terrace), [8.1], loggia({ w: 2.85, h: 2.95, bays: 1, columns: null, deep: 3.2, room: { walls: concrete, ceiling: concrete, floor: concrete, back: [{ at: 1.42, sill: 0.1, put: glassDoors({ w: 2.2, h: 2.7, surround: null, doors: { leaves: 2 } }) }] } })), row(up(terrace), [13.4], loggia({ w: 5.4, h: 2.95, bays: 1, columns: null, deep: 3.2, room: { walls: concrete, ceiling: concrete, floor: concrete, back: [{ at: 2.7, sill: 0.3, put: dark(4.6, 2.4) }] } }))] }],
+        name: "south walk", outline: box(545.45, 560.4, S - 0.1, 109.05), roof: scanned([[558.02, -4.53, 106.34, 23.9, 180]], { ...edge, overRake: 0.1 }), walls: stone,
+        faces: [{ on: "s", rows: [row(up(terrace), [6.05], loggia({ w: 2.85, h: 2.95, bays: 1, columns: null, deep: 3.2, room: { walls: concrete, ceiling: concrete, floor: concrete, back: [{ at: 1.42, sill: 0.1, put: glassDoors({ w: 2.2, h: 2.7, surround: null, doors: { leaves: 2 } }) }] } })), row(up(terrace), [11.35], loggia({ w: 5.4, h: 2.95, bays: 1, columns: null, deep: 3.2, room: { walls: concrete, ceiling: concrete, floor: concrete, back: [{ at: 2.7, sill: 0.3, put: dark(4.6, 2.4) }] } }))] }],
       },
       {
-        name: "library walk", outline: box(543.2, 549.45, 105, south), roof: scanned([[547.5, -4.5, 125, 22.5, 90], [544.28, -4.34, 139.44, 21.9, 180], [545, -3.95, 121, 0, 0]], edge), walls: stone,
+        name: "library walk", outline: box(545.5, 549.45, 105, south), roof: scanned([[547.5, -4.5, 125, 22.5, 90], [544.28, -4.34, 139.44, 21.9, 180]], edge), walls: stone,
         faces: [
           {
             on: "e",
@@ -102,11 +102,13 @@ export const mathematics = hallSite(
               room: { walls: concrete, ceiling: concrete, floor: concrete, back: Array.from({ length: bays }, (_, i) => ({ at: w / 2 + i * (w + 0.74), sill: 0.1, put: dark(w - 0.1, 2.7) })) },
             }))),
           },
-          { on: "s", rows: [row(up(terrace), [4.2], loggia({ w: 2.9, h: 2.95, bays: 1, columns: null, deep: 2.2, room: { walls: concrete, ceiling: concrete, floor: concrete } }))] },
+          { on: "s", rows: [row(up(terrace), [1.95], loggia({ w: 2.9, h: 2.95, bays: 1, columns: null, deep: 2.2, room: { walls: concrete, ceiling: concrete, floor: concrete } }))] },
         ],
       },
-      { name: "library walk deck", outline: box(543.25, 545.4, 109, 139), foot: -4.2, walls: stone, roof: flat({ y: -3.93, parapet: 0.2, coping: stone }) },
-      { name: "low hall", outline: [[523.6, S - 0.1], [543.4, S - 0.1], [543.4, 121], [523.6, 121.2]], roof: flat({ y: -4.15, parapet: 0.35, coping: stone, copingHigh: 0.14 }), faces: [{ on: 3, rows: [row(up(-8), [4, 8, 12, 15.5], pane(1.6, 2))] }] },
+      { name: "library walk, south end", outline: box(542.3, 545.6, 138.4, south), roof: scanned([[544.28, -4.34, 139.44, 21.9, 180]], edge), walls: stone },
+      // Scan: a sunk roof between the tile and the library.
+      { name: "library walk deck", outline: box(541.6, 545.6, S - 0.1, 138.5), walls: stone, roof: flat({ y: -5.1 }) },
+      { name: "low hall", outline: [[523.6, S - 0.1], [543.2, S - 0.1], [543.2, 118.4], [541.7, 118.4], [541.7, 121], [523.6, 121.2]], roof: flat({ y: -4.15, parapet: 0.35, coping: stone, copingHigh: 0.14 }), faces: [{ on: 5, rows: [row(up(-8), [4, 8, 12, 15.5], pane(1.6, 2))] }] },
       {
         // Gemmill Library: a wedge that rises from west to east.
         name: "library", outline: [[541.8, 117.2], [543.1, 126.2], [542.3, 141.3], [538.6, 141.34], [518.14, 134.72], [517.95, 123.54], [523.6, 121.29]], bands: [{ y: up(2.35), high: 0.5, out: 0.05, finish: stone }],

@@ -55,7 +55,7 @@ export const muenzinger = hallSite(
       { name: "east end block", outline: box(208.15, 211.36, 16.7, 27), walls: concrete, roof: flat({ y: 13.2, parapet: 0.85, coping: concrete }) },
       // The stair block between the ranges.
       {
-        name: "stair block", outline: box(168.1, 172.5, 20.2, 31.3), bases: [{ to: up(12.2), finish: "sandstone" }], walls: concrete, roof: flat({ y: 13.55, parapet: 0.55, coping: concrete }),
+        name: "stair block", outline: box(168.1, 172.5, 16.95, 31.3), bases: [{ to: up(12.2), finish: "sandstone" }], walls: concrete, roof: flat({ y: 13.9, parapet: 0.25, coping: concrete }),
         bands: [band(7.4, 8), band(3.6, 4.3), band(-0.4, 0.2)],
       },
       {
@@ -66,7 +66,7 @@ export const muenzinger = hallSite(
       { name: "between, north", outline: box(158, 168.4, 16.95, 20.3), roof: scanned([[162.57, 9.65, 17.86, 22.7, 0]], edge), faces: [{ on: "n", rows: [row([up(6.2), up(2.3), up(-1.6)], [3, 7.5], slit(1.1, 1.9))], bands: [band(8, 8.6), band(4.4, 4.95)] }] },
       { name: "court porch", outline: box(168.4, 172.3, 13.4, 17), roof: scanned([[169.56, 1.98, 14.44, 23.4, 270]], edge), faces: [{ on: "n", rows: [row(up(-5.7), [1.95], glassDoors({ w: 1.8, h: 2.3 }))] }] },
       {
-        name: "west tower", outline: box(157.95, 161.66, 17, 34.81), bases: [{ to: up(14), finish: "sandstone" }], walls: concrete, roof: flat({ y: 15.9, parapet: 0.65, coping: concrete }),
+        name: "west tower", outline: box(157.95, 161.66, 20, 34.81), bases: [{ to: up(14), finish: "sandstone" }], walls: concrete, roof: flat({ y: 15.9, parapet: 0.65, coping: concrete }),
         bands: [band(11.2, 11.9), band(7.5, 8.15), band(3.6, 4.25), band(-0.4, 0.2)],
       },
       // West range, a storey higher.

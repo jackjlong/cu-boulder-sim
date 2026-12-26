@@ -113,9 +113,9 @@ export const jila = hallSite(
       },
       { name: "high range deck", outline: box(186.3, 188.7, 188, 217.05), foot: 4, roof: flat({ y: 19.3, parapet: 0.12, coping: concrete }) },
       {
-        name: "west tier", outline: box(174.95, 179, 189.4, 214.05), roof: long([[176.71, 13.08, 202.14, 21.8, 270]]),
+        name: "west tier", outline: box(174.95, 179, 190.2, 214.05), roof: long([[176.71, 13.08, 202.14, 21.8, 270]]),
         faces: [
-          { on: "w", rows: [row(up(10.44), westward(189.4), pane(0.85, 1.08)), row(up(8.2), westward(189.4), pane(0.85, 1.85))], bands: [course(11.85, 12.3), course(7.45, 7.95)] },
+          { on: "w", rows: [row(up(10.44), westward(190.2), pane(0.85, 1.08)), row(up(8.2), westward(190.2), pane(0.85, 1.85))], bands: [course(11.85, 12.3), course(7.45, 7.95)] },
           { on: ["n", "s"], rows: [], bands: [course(11.45, 12), course(7.45, 7.95)] },
         ],
       },
@@ -126,20 +126,20 @@ export const jila = hallSite(
           { on: ["n", "s"], rows: [], bands: [course(11.45, 12), course(7.45, 7.95), course(2.3, 2.8)] },
         ],
       },
-      // The upper gallery on the west: deep square piers under a tile slope. Photo: six bays.
+      // The upper gallery on the west: deep square piers under a tile slope. Scan: 18 m long. Photo: five bays.
       {
-        name: "gallery roof", outline: box(171.32, 175.3, 188.17, 212.95), foot: 7.6, soffit: "limestone", walls: concrete, roof: long([[172.5, 9.13, 200.66, 20.8, 270]]),
+        name: "gallery roof", outline: box(171.32, 175.3, 193.3, 211.35), foot: 7.6, soffit: "limestone", walls: concrete, roof: long([[172.5, 9.13, 200.66, 20.8, 270]]),
         faces: [{ on: ["n", "s"], rows: [], bases: [{ to: up(8.15), finish: concrete }], walls: "sandstone" }],
       },
       {
-        name: "gallery foot", outline: box(171.32, 175.3, 188.17, 211.4), roof: flat({ y: 4.47 }), bases: [{ to: up(-0.25), finish: concrete, out: 0.04 }],
+        name: "gallery foot", outline: box(171.32, 175.3, 193.3, 211.4), roof: flat({ y: 4.47 }), bases: [{ to: up(-0.25), finish: concrete, out: 0.04 }],
         faces: [
-          { on: "w", rows: [row(up(0.1), [1.7, 5.35, 9, 12.95, 16.65], pane(1.05, 2.05))], bands: [course(2.45, 2.75), course(3.7, 4.45)] },
+          { on: "w", rows: [row(up(0.1), [0.9, 3.85, 7.25, 10.65], pane(1.05, 2.05))], bands: [course(2.45, 2.75), course(3.7, 4.45)] },
           { on: "n", rows: [], bands: [course(2.45, 2.75), course(3.7, 4.45)] },
         ],
       },
       {
-        name: "gallery back", outline: box(174.95, 178.7, 188.17, 213), roof: open(9), faces: [{ on: "w", rows: [row(up(4.5), [2.1, 5.8, 9.5, 13.1, 16.7, 20.6], bare(1.9, 2.4))] }],
+        name: "gallery back", outline: box(174.95, 178.7, 193.3, 213), roof: open(9), faces: [{ on: "w", rows: [row(up(4.5), [2.15, 5.55, 8.95, 12.35, 15.8], bare(1.9, 2.4))] }],
       },
       // The corner porch. Photo: a level floor behind a concrete parapet, two bays west and two south, one deep tile slope.
       { name: "porch roof", outline: box(171.32, 178.9, 211.05, 216.98), foot: 3.5, soffit: "limestone", walls: "sandstone", bases: [{ to: up(4.05), finish: concrete }], roof: scanned([[174.07, 5.87, 215.05, 23, 270]], { ...edge, overRake: 0.06, edge: "clayDark" }) },
@@ -169,6 +169,7 @@ export const jila = hallSite(
           { on: ["n", "s"], rows: [], bands: [course(2.55, 2.95)] },
         ],
       },
+      { name: "west aisle, end", outline: box(171.32, 179, 188.25, 193.35), roof: scanned([[176.82, 3.9, 168.12, 23, 270]], edge) },
       {
         name: "west aisle", outline: box(175.44, 179, 164.85, 188.3), roof: scanned([[176.82, 3.9, 168.12, 23, 270]], edge),
         faces: [{ on: "w", rows: [row(up(0.9), [2.6, 6.2, 9.8, 13.4, 17, 20.6], pane(0.95, 1.35))], bands: [course(2.8, 3.25), course(0, 0.4)] }],
@@ -206,15 +207,15 @@ export const jila = hallSite(
       piers({ line: [178.55, 217.05, 187.6, 217.05], at: [[0.2, 0.42], [5.2, 0.4]], from: 3, to: 15.4 }),
       piers({ line: [174.95, 189.4, 174.95, 214.05], at: [[24.4, 0.45]], from: 0, to: 11.85 }),
       piers({ line: [174.95, 214.05, 178.6, 214.05], at: [[0.2, 0.42]], from: 0, to: 11.5 }),
-      piers({ line: [171.32, 188.17, 171.32, 211.05], at: [0.25, 4, 7.65, 11.3, 15, 18.7, 22.6].map((u) => [u, 0.45] as const), from: -0.25, to: 3.7 }),
+      piers({ line: [171.32, 193.3, 171.32, 211.05], at: [0.25, 2.15, 5.55, 8.95, 12.35, 15.8, 17.5].map((u) => [u, 0.45] as const), from: -0.25, to: 3.7 }),
       piers({ line: [196.45, 188.5, 196.45, 164.8], at: [[0.3, 0.5], [6.45, 0.35], [12.75, 0.35], [18.7, 0.35], [23.5, 0.45]], from: 3.6, to: 10.2 }),
       piers({ line: [196.45, 164.8, 187.4, 164.8], at: [[0.25, 0.45], [4.6, 0.35], [8.7, 0.45]], from: 3.6, to: 9.8 }),
       piers({ line: [187.6, 164.85, 178.55, 164.85], at: [[1.3, 0.45], [5, 0.35], [8.8, 0.45]], from: 3.6, to: 9.8 }),
       piers({ line: [199.7, 213.55, 199.7, 189.4], at: [[0.35, 0.6], [23.8, 0.6]], from: 0, to: 11.6 }),
       // Gallery piers and rails. Photo: 0.95 m wide along the front.
-      ...[188.6, 192.35, 196, 199.7, 203.4, 207.1, 210.95].map((z) => piers({ line: [171.34, z - 0.45, 171.34, z + 0.45], at: [[0.45, 0.8]], from: 4.4, to: 7.65, out: 0.001 })),
-      post({ at: [188.6, 192.35, 196, 199.7, 203.4, 207.1, 212.45].map((z) => [171.78, z] as const), size: 0.84, from: 4.4, to: 7.65, solid: false }),
-      ...[190.5, 194.2, 197.9, 201.55, 205.25, 209.75].map((z, i) => balcony({ at: [171.75, z], faces: "w", y: 4.47, wide: i === 5 ? 4.5 : 2.85, deep: 0.35, guard: "rail", finish: concrete })),
+      ...[193.75, 197.15, 200.55, 203.95, 207.35, 210.9].map((z) => piers({ line: [171.34, z - 0.45, 171.34, z + 0.45], at: [[0.45, 0.8]], from: 4.4, to: 7.65, out: 0.001 })),
+      post({ at: [193.75, 197.15, 200.55, 203.95, 207.35, 210.9].map((z) => [171.78, z] as const), size: 0.84, from: 4.4, to: 7.65, solid: false }),
+      ...[195.45, 198.85, 202.25, 205.65, 209.12].map((z) => balcony({ at: [171.75, z], faces: "w", y: 4.47, wide: 2.6, deep: 0.35, guard: "rail", finish: concrete })),
       post({ at: [[171.78, 211.5], [171.78, 213.95], [171.78, 216.52], [175.75, 216.6]], size: 0.8, from: 0.3, to: 3.55, solid: false }),
       ...([[212.72, 1.65], [215.25, 1.75]] as const).map(([z, wide]) => balcony({ at: [171.72, z], faces: "w", y: 0.35, wide, deep: 0.35, guard: "rail", finish: concrete })),
       ...([[173.77, 3.1], [177.5, 2.7]] as const).map(([x, wide]) => balcony({ at: [x, 216.6], faces: "s", y: 0.35, wide, deep: 0.35, guard: "rail", finish: concrete })),
