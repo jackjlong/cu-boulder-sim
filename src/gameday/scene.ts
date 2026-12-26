@@ -5,8 +5,8 @@ import { arrivals } from "./arrivals.ts";
 import { createCompany } from "./company.ts";
 import { crowdSeats, fanLook, students, visitors } from "./crowd.ts";
 import { flightTime, held, THROW } from "./moves.ts";
-import { aimLine, ballStand, createBalls, createNet, flagCloths } from "./props.ts";
-import { fieldRoster, passTime } from "./roster.ts";
+import { aimLine, ballStand, cameraPlatforms, createBalls, createNet, flagCloths } from "./props.ts";
+import { fieldRoster, passTime, platforms } from "./roster.ts";
 
 // Everything of game day that is drawn: the crowd in the seats, the people on the field and on foot, balls, net and flags.
 // Made once, the first time game day starts.
@@ -15,7 +15,7 @@ export function createScene(ground: (x: number, z: number) => number, player: { 
   const group = new Group();
   group.name = "game-day";
   const { places, section, chair } = crowdSeats(), luck = dice(991);
-  const up = Uint8Array.from(section, (s) => (students.has(s) ? (luck() < 0.94 ? 1 : 0) : luck() < (visitors.has(s) ? 0.2 : 0.1) ? 1 : 0));
+  const up = Uint8Array.from(section, (s) => (students.has(s) ? (luck() < 0.94 ? 1 : 0) : luck() < (visitors.has(s) ? 0.3 : 0.17) ? 1 : 0));
   const crowd = createStand(places, { filled: 0.975, seed: 26, seatHeight: 0.44, look: (seat) => fanLook(seat + 7, section[seat]), upright: (seat) => !chair[seat] && up[seat] === 1 });
   const roster = fieldRoster(), walkers = arrivals(ground, player);
   const company = createCompany([...roster.members, ...walkers]);
@@ -23,7 +23,7 @@ export function createScene(ground: (x: number, z: number) => number, player: { 
   const balls = createBalls(roster.pairs.length + 5), net = createNet(), stand = ballStand(), aim = aimLine();
   net.raise(0);
   stand.visible = aim.visible = false;
-  group.add(crowd.group, company.group, flags.mesh, balls.mesh, net.mesh, stand, aim);
+  group.add(crowd.group, company.group, flags.mesh, balls.mesh, net.mesh, stand, aim, cameraPlatforms(platforms));
 
   const axis = new Vector3(), from = new Vector3(), to = new Vector3();
   /** Where a held ball is in the world. */

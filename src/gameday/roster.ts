@@ -50,6 +50,9 @@ export function letters(): [x: number, z: number][] {
   return out;
 }
 
+/** Camera platforms behind the south goal, west of it, as in the photographs of 2015. Middle on the turf, and how high they are. */
+export const platforms = [{ x: midfield.x - 6.6, z: -26.6, high: 1.15 }, { x: midfield.x - 13.5, z: -25.2, high: 1.15 }] as const;
+
 const on = (x: number, z: number) => ({ x, y: turfAt(x) + 0.012, z });
 export type Pair = { a: Member; b: Member };
 /** The referees under the uprights, whom the contest moves. */
@@ -98,11 +101,17 @@ export function fieldRoster(): Roster {
 
   // The cheer squad on both sides of the goal, on the turf in front of the black bank.
   for (const s of [-1, 1]) for (let r = 0; r < 2; r++) for (let c = 0; c < 5; c++) {
-    const x = mid + s * (9 + c * 2.1 + r * 1.05), z = -28.9 + r * 1.9;
+    const x = mid + (s > 0 ? 4.4 : -16.4) + c * 2.0 * s + r * 1.0, z = -28.9 + r * 1.9;
     if (Math.hypot(x - centre.x, z - centre.z) > bankFoot((Math.atan2(x - centre.x, z - centre.z) * 180) / Math.PI) - 0.8) continue;
     add({ ...on(x, z), yaw: 0, move: "routine", phase: 0, look: leader(5000 + s * 100 + r * 10 + c), gear: ["skirt", "pompoms"] });
   }
 
+  // A camera operator on each platform, and two people beside it.
+  for (const [i, p] of platforms.entries()) {
+    const y = turfAt(p.x);
+    add({ x: p.x - 0.1, y: y + p.high, z: p.z + 0.62, yaw: 0, move: "film", phase: i * 0.4, look: staff(5400 + i, black), gear: [] });
+    add({ ...on(p.x - 1.9, p.z + 0.3), yaw: 0.2, move: "stand1", phase: 0.3 + i * 0.2, look: staff(5410 + i, [0x3b3f45, white][i]), gear: [] });
+  }
   // Flags stand in the two corners of the south end. The crew holds them.
   // From the field they read from left, the east, to right.
   for (let i = 0; i < 5; i++) {

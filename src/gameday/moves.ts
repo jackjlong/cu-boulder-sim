@@ -128,6 +128,14 @@ export function bearer(part: number): Pose {
   return grip(pose, "left", [-0.01 + sway * 0.2, 1.02, -0.29], [-0.9, -0.7, 0.2], handTurn("left", [0.8, 0.1, -0.5], [0.3, 0, 1]), 1.3);
 }
 
+/** Behind a camera on a tripod, one hand on its arm and one at the lens. */
+export function film(part: number): Pose {
+  const pan = 0.05 * wave(part), pose = shape({
+    hips: [0.02, 0.94, 0.03], trunk: [0.12, pan, 0], head: [0.1, pan, 0.04], feet: [{ x: -0.15, z: -0.12, out: 0.1 }, { x: 0.16, z: 0.12, out: 0.25 }], hands: [{ swing: 0.4 }, { swing: 0.4 }],
+  });
+  grip(pose, "left", [-0.1 + pan, 1.4, -0.5], [-1, -0.7, 0.2], undefined, 0.8);
+  return grip(pose, "right", [0.17 + pan, 1.2, -0.34], [1, -0.7, 0.2], undefined, 1.1);
+}
 /** Referee: both arms straight up. `part` runs once from standing to the full sign. */
 export function good(part: number): Pose {
   const k = ease(part / 0.16), pose = stand(1, { hip: 1 });
@@ -188,7 +196,7 @@ export const moves = {
   clap: loop(1, 16, (t) => cheer(t, { doing: "clap" })), arms: loop(2, 24, (t) => cheer(t, { doing: "arms" })), jump: loop(2, 32, (t) => cheer(t, { doing: "jump" })),
   jack: parts(1.15, 28, jack), bend: parts(5, 32, reachDown), pass: loop(THROW.length, 96, pass),
   horn: parts(1, 24, horn), bigHorn: parts(1, 24, bigHorn), snare: parts(1, 32, snare), bass: parts(1, 24, bassDrum),
-  routine: loop(8, 128, routine), bearer: parts(8, 32, bearer),
+  routine: loop(8, 128, routine), bearer: parts(8, 32, bearer), film: parts(12, 24, film),
   good: parts(2.6, 48, good), noGood: parts(2.6, 64, noGood),
   ...(Object.fromEntries(Object.entries(paces).map(([name, v]) => [name, parts(1, 40, (part) => gaitPose(part, v))])) as Record<Pace, Loop>),
 };

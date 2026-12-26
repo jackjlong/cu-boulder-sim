@@ -7,6 +7,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { drawLetter } from "../stadium/art.ts";
 import { bone } from "../people/skeleton.ts";
 import type { FigureMaterial } from "../people/figure.ts";
+import { turfAt } from "../stadium/plan.ts";
 import { net, size } from "./ball.ts";
 
 // Balls, the stand that holds one for a kick, the net behind the goal, flags, and the aim line on the turf.
@@ -144,5 +145,23 @@ export function aimLine() {
   const group = new Group(), mesh = new Mesh(geometry, new MeshBasicMaterial({ name: "aim", color: 0xffc83a, side: DoubleSide, transparent: true, opacity: 0.95, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 }));
   mesh.renderOrder = 2;
   group.name = "aim-line"; group.add(mesh);
+  return group;
+}
+
+/** White boxes with a camera on three legs, for the operators in src/gameday/roster.ts. */
+export function cameraPlatforms(places: readonly { x: number; z: number; high: number }[]) {
+  const parts: BufferGeometry[] = [], group = new Group();
+  const box = (w: number, h: number, l: number, x: number, y: number, z: number, c: readonly [number, number, number], tilt = 0, turn = 0) => parts.push(bare(painted(new BoxGeometry(w, h, l).rotateX(tilt).rotateY(turn).translate(x, y, z), () => c)));
+  const white = [0.62, 0.62, 0.6] as const, dark = [0.016, 0.016, 0.018] as const, grey = [0.2, 0.2, 0.21] as const;
+  for (const { x, z, high } of places) {
+    const y = turfAt(x), top = y + high;
+    box(2.5, high - 0.06, 2.1, x, y + (high - 0.06) / 2, z, white); box(2.6, 0.06, 2.2, x, top - 0.03, z, grey);
+    // Legs lean out from the head of the tripod.
+    for (let i = 0; i < 3; i++) { const a = (i * 2 * Math.PI) / 3 + 0.4; box(0.035, 1.3, 0.035, x + Math.sin(a) * 0.2, top + 0.62, z - 0.05 + Math.cos(a) * 0.2, dark, -0.3, a); }
+    box(0.12, 0.14, 0.14, x, top + 1.28, z - 0.05, dark); box(0.17, 0.24, 0.42, x, top + 1.46, z - 0.03, dark); box(0.15, 0.17, 0.42, x, top + 1.46, z - 0.44, grey); box(0.19, 0.15, 0.03, x, top + 1.5, z + 0.2, dark);
+  }
+  const mesh = new Mesh(mergeGeometries(parts)!, new MeshStandardMaterial({ name: "camera-platforms", vertexColors: true, roughness: 0.75 }));
+  mesh.name = "camera-platforms"; mesh.castShadow = mesh.receiveShadow = true;
+  group.add(mesh);
   return group;
 }
