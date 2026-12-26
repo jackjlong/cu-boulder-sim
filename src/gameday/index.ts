@@ -105,16 +105,19 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare 
     world.nearTrunks.push(...circles);
   }
 
-  function offers(x: number, y: number, z: number, away: number) {
+  /** Metres from the axis of the bowl: straight sides, and round at the south end. */
+  const across = (x: number, z: number) => (z < centre.z ? Math.abs(x - centre.x) : Math.hypot(x - centre.x, z - centre.z));
+  const within = (x: number, z: number) => across(x, z) < 77 && z > -150;
+  function offers(x: number, y: number, z: number) {
     if (busy) return;
     const onField = Math.abs(x - centre.x) < fieldWall.s && z > -147 && z < -11 && y < turfAt(centre.x) + 0.7;
     const atGate = gates.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 15);
-    if (day.now === "ordinary") return atGate || (away < 90 && y < concourse.y + 2) ? offer("KeyG", "Start game day", () => void begin()) : offer("", "");
+    if (day.now === "ordinary") return atGate || within(x, z) ? offer("KeyG", "Start game day", () => void begin()) : offer("", "");
     const toBall = Math.hypot(x - firstSpot.x, z - firstSpot.z);
     if (onField && toBall < 4) return offer("KeyE", "Play the field goal contest", () => play!.start());
     if (onField) return offer("", "");
     if (atGate) return offer("KeyG", "End game day", finish);
-    if (away < 82 && z > -150) return offer("KeyF", "Go down to the field", () => walker.teleport(midfield.x + 0.6, firstSpot.z - 11, Math.PI, 0.05, turfAt(midfield.x)));
+    if (within(x, z)) return offer("KeyF", "Go down to the field", () => walker.teleport(midfield.x + 0.6, firstSpot.z - 11, Math.PI, 0.05, turfAt(midfield.x)));
     offer("", "");
   }
 
@@ -125,7 +128,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare 
     update(dt: number, held = false) {
       const { x, y, z } = walker.position, away = Math.hypot(x - centre.x, z + 80);
       if (day.now === "ordinary") {
-        if (away < 200 || offered) offers(x, y, z, away);
+        if (away < 200 || offered) offers(x, y, z);
         hud.day(undefined); hud.sound(false, false);
         if (boards?.busy) boards.update();
         return;
@@ -142,9 +145,9 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare 
       scene!.update(camera, dt);
       if (play!.on) { offer("", ""); hud.day(undefined); }
       else {
-        offers(x, y, z, away);
+        offers(x, y, z);
         const best = play!.best, toBall = z > -147 && z < -11 && Math.abs(x - centre.x) < fieldWall.s && y < -19;
-        hud.day(`<b>Game day</b><i></i><span>Kickoff in ${clockText(day.clock)}</span><i></i>${toBall ? "The ball waits at the south goal" : away > 88 ? "Walk in by any open gate" : best.points ? `Best ${best.points} points` : "Field goal contest on the field"}`);
+        hud.day(`<b>Game day</b><i></i><span>Kickoff in ${clockText(day.clock)}</span><i></i>${toBall ? "The ball waits at the south goal" : !within(x, z) ? "Walk in by any open gate" : best.points ? `Best ${best.points} points` : "Field goal contest on the field"}`);
         crowdRound(x, y, z);
         // Now and then the crowd sends a wave round.
         nextWave -= dt;
@@ -157,7 +160,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare 
       boards!.show({ card, clock: clockText(day.clock), contest: play!.on ? contest : undefined, best: play!.best.points });
       boards!.update();
       const c = Math.cos(walker.yaw), s = Math.sin(walker.yaw), bx = midfield.x - x, bz = -103 - z, far = Math.hypot(bx, bz) || 1;
-      const inBowl = z < -45 ? Math.abs(x - centre.x) : Math.hypot(x - centre.x, z + 45), under = inBowl > 63.4 && inBowl < 78 && y < concourse.y + 0.6;
+      const inBowl = across(x, z), under = inBowl > 63.4 && inBowl < 78 && y < concourse.y + 0.6;
       sound.update(dt, { inside: under ? 0.62 : inBowl < 80 && z > -150 ? 1 : 0.5 * Math.max(0, 1 - (away - 80) / 180), muffled: under ? 0.55 : inBowl > 78 || z < -150 ? 0.7 : 0, drums: far + (under || inBowl > 78 ? 25 : 0), side: (bx * c - bz * s) / far }, extra);
     },
   };

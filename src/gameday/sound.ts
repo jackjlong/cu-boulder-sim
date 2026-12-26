@@ -4,11 +4,13 @@ import { dice } from "../people/dice.ts";
 // sound on. The crowd is made of a few dozen simple voices that talk in one loop and shout in another.
 
 const RATE = 22050;
+/** Average loudness of every loop of voices. */
+const LOUD = 0.16;
 /** Where the band's drums stand. */
 export type Ear = { /** 0 far away to 1 in the bowl. */ inside: number; /** Under the stands or behind a wall, 0 to 1. */ muffled: number; /** Metres to the drums, and which side of the ears they are on, -1 to 1. */ drums: number; side: number };
 
 /** One loop of voices. Each voice is a buzz through two throat tones. */
-function voices(seed: number, seconds: number, count: number, sing: (d: () => number) => { start: number; length: number; from: number; to: number; a: number; b: number; loud: number }[]) {
+export function voices(seed: number, seconds: number, count: number, sing: (d: () => number) => { start: number; length: number; from: number; to: number; a: number; b: number; loud: number }[]) {
   const n = Math.round(seconds * RATE), left = new Float32Array(n), right = new Float32Array(n), d = dice(seed);
   for (let v = 0; v < count; v++) {
     const pan = d(), far = 0.3 + 0.7 * d(), gl = Math.sqrt(1 - pan) * far, gr = Math.sqrt(pan) * far;
@@ -27,9 +29,14 @@ function voices(seed: number, seconds: number, count: number, sing: (d: () => nu
       }
     }
   }
+  // Even out the loudness, and round off the few peaks that stand out.
+  let sum = 0;
+  for (let i = 0; i < n; i++) sum += left[i] ** 2 + right[i] ** 2;
+  const k = LOUD / Math.sqrt(sum / (2 * n) || 1);
+  for (const side of [left, right]) for (let i = 0; i < n; i++) side[i] = Math.tanh(side[i] * k * 1.2) / 1.2;
   return [left, right] as const;
 }
-const talk = (seconds: number) => (d: () => number) => {
+export const talk = (seconds: number) => (d: () => number) => {
   const out = [], base = d() < 0.5 ? 95 + d() * 50 : 165 + d() * 70;
   for (let t = d() * 0.6; t < seconds; ) {
     const length = 0.09 + d() * 0.16, from = base * (0.9 + d() * 0.3);
@@ -38,7 +45,7 @@ const talk = (seconds: number) => (d: () => number) => {
   }
   return out;
 };
-const shout = (seconds: number) => (d: () => number) => {
+export const shout = (seconds: number) => (d: () => number) => {
   const out = [], base = d() < 0.55 ? 210 + d() * 90 : 340 + d() * 160;
   for (let t = d() * 0.9; t < seconds; ) {
     const length = 0.55 + d() * 1.1, woo = d() < 0.4;
@@ -47,7 +54,7 @@ const shout = (seconds: number) => (d: () => number) => {
   }
   return out;
 };
-const groan = (d: () => number) => { const base = d() < 0.6 ? 150 + d() * 60 : 230 + d() * 80, start = d() * 0.22; return [{ start, length: 1.1 + d() * 0.9, from: base * 1.18, to: base * 0.66, a: 470, b: 830, loud: 0.7 + d() * 0.5 }]; };
+export const groan = (d: () => number) => { const base = d() < 0.6 ? 150 + d() * 60 : 230 + d() * 80, start = d() * 0.22; return [{ start, length: 1.1 + d() * 0.9, from: base * 1.18, to: base * 0.66, a: 470, b: 830, loud: 0.7 + d() * 0.5 }]; };
 
 export type Sound = ReturnType<typeof createSound>;
 export function createSound() {

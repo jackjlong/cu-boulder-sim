@@ -192,7 +192,10 @@ export function stadiumShapes() {
       }
       // Below: the floor, the raking ceiling, the wall behind the first rows and the outer wall.
       const outer = n === upper.south ? WALL - 0.62 : 86.6;
-      strip("floor", arc(from, to), [[upper.start - 0.2, y], [outer + 0.1, y]]);
+      // The floor stops short of the wall at the gates, where it falls to the pavement.
+      const south = n === upper.south;
+      strip("floor", arc(from, to), [[upper.start - 0.2, y], [south ? WALL - 2.88 : outer + 0.1, y]]);
+      if (south) for (const [a, b] of clear(from, to, WALL, wallGates.map((g) => g.u), GATE.width / 2)) strip("floor", [a, ...arc(from, to).filter((u) => u > a + 0.1 && u < b - 0.1), b], [[WALL - 2.88, y], [outer + 0.1, y]]);
       strip("lid", arc(from, to), [[back, soffit(back)], [upperR(n), soffit(upperR(n))], [outer, soffit(upperR(n))]]);
       for (const [a, b] of clear(from, to, back + 0.34, portals, half)) wall("wall", [a, ...arc(from, to).filter((u) => u > a + 0.1 && u < b - 0.1), b], back + 0.34, y - 0.3, soffit(back) + 0.2);
       if (n !== upper.south) wall("wall", arc(from, to), outer, y - 0.3, 6);
@@ -225,7 +228,7 @@ export function stadiumShapes() {
       for (const v of [g - w, g + w]) s.face("wall", [at(v, WALL - 0.62, -9), at(v, WALL + 0.42, -9), at(v, WALL + 0.42, 2), at(v, WALL - 0.62, 2)]);
       strip("lid", [g - w, g + w], [[WALL - 0.62, GATE.top], [WALL + 0.4, GATE.top]], plain);
       // The floor falls from the concourse to the pavement through the gate.
-      s.face("floor", [at(g - w, WALL - 3, y), at(g + w, WALL - 3, y), at(g + w, WALL + 1.2, wallY.ground + 0.05), at(g - w, WALL + 1.2, wallY.ground + 0.05)]);
+      s.face("floor", [at(g - w, WALL - 2.88, y), at(g + w, WALL - 2.88, y), at(g + w, WALL + 0.6, wallY.ground + 0.05), at(g - w, WALL + 0.6, wallY.ground + 0.05)]);
       u = g + w;
     }
     for (const c of [-65, -40.8, -13.6, 13.6, 40.8]) {
