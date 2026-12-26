@@ -27,6 +27,7 @@ import { norlinSite } from "./worlds/boulder/main-campus/core/norlin.ts";
 import { mackySite } from "./worlds/boulder/main-campus/core/quad.ts";
 import { balch } from "./stadium/balch.ts";
 import { practice } from "./stadium/practice.ts";
+import { bridgeSite } from "./ground/bridges.ts";
 
 /**
  * Every site on campus. To add a building, add its line at the end. To replace
@@ -63,6 +64,7 @@ export const campusSites: readonly Site[] = [
   franklinFieldSite,
   balch,
   practice,
+  bridgeSite,
   ...halls,
 ];
 

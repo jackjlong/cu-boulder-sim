@@ -1,7 +1,7 @@
 import { vertexNormals } from "./normals.ts";
 import { entranceFront } from "./districtFronts.ts";
 import { claims } from "./sites.ts";
-import { sites, works, rails } from "./districts.ts";
+import { sites, works, eastRails } from "./districts.ts";
 import {
   BufferGeometry,
   Color,
@@ -987,7 +987,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
   }
   // Pedestrian bridge rails follow the walking surface, including the
   // curved descent from Stadium Drive. Deck heights are approximate.
-  for (const [a, b, c, d] of rails) {
+  for (const [a, b, c, d] of eastRails) {
     const n = Math.ceil(Math.hypot(a[0] - b[0], a[1] - b[1]) / 2);
     const at = (i: number, h: number, outer = false): Point => {
       const [x, z] = outer ? d : a,
