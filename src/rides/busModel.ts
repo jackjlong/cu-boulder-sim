@@ -140,7 +140,10 @@ function outside(s: Shapes) {
     strip("paint", gold, ...whole, () => head + 0.06, () => eave);
     // Over the doors the paint comes down to the frame
     for (const [a, b] of right ? [doors.front, doors.rear] : [])
-      s.box("shell", soot, [side * (half - 0.03), (doorTop + eave) / 2, (a + b) / 2], [0.06, eave - doorTop, b - a], 0.004);
+{
+      s.box("shell", soot, [side * (half - 0.034), (doorTop + head + 0.06) / 2, (a + b) / 2], [0.06, head + 0.06 - doorTop, b - a], 0.004);
+      s.box("paint", gold, [side * (half - 0.03), (head + 0.06 + eave) / 2, (a + b) / 2], [0.0602, eave - head - 0.06, b - a], 0.001);
+    }
     // Window band: a black frame, with real openings
     const panes = windows[right ? "right" : "left"];
     const edges = panes.flat();
@@ -196,10 +199,10 @@ function outside(s: Shapes) {
     // Headlamp housings
     if (y > 0.7 && y < 0.93 && a > 0.5 && a < 0.93) return undefined;
     if (y < 1.12) return ["paint", gold];
-    if (y < 1.2 || (y > 2.26 && y < 2.32) || a > 0.93 || a < 0.012) return ["shell", 0x0c0d0e];
+    if (y > 2.66) return ["paint", gold];
+    if (y < 1.2 || y > 2.26 || a > 0.93 || a < 0.012) return ["shell", 0x0c0d0e];
     if (y < 2.26) return ["glass", 0];
-    if (y < 2.62) return ["shell", 0x0a0b0c];
-    return ["paint", gold];
+    return ["shell", 0x0a0b0c];
   }, true);
   for (const side of [-1, 1]) {
     // Headlamps: a dark bowl, two lenses, a lit edge and an amber corner
@@ -350,7 +353,7 @@ function inside(s: Shapes) {
     s.box("shell", 0x3b4044, [side * 0.92, 0.72, 0], [0.62, 0.72, 1.24], 0.05);
     s.box("shell", 0x3b4044, [side * 0.92, 0.92, bus.wheelbase], [0.62, 0.36, 1.2], 0.05);
     // Ceiling rail with hanging straps
-    s.pipe("shell", yellow, [[side * 0.5, 2.62, 0.75], [side * 0.46, 2.36, 0.95], [side * 0.46, 2.34, 2.5], [side * 0.46, 2.34, 6.4], [side * 0.46, 2.5, 8.9], [side * 0.5, 2.72, 9.1]], 0.017, 30);
+    s.pipe("shell", yellow, [[side * 0.5, 2.74, 0.8], [side * 0.47, 2.4, 0.92], [side * 0.46, 2.34, 1.1], [side * 0.46, 2.34, 4], [side * 0.46, 2.34, 7], [side * 0.46, 2.34, 8.7], [side * 0.47, 2.4, 8.88], [side * 0.5, 2.74, 9.0]], 0.017, 60);
     for (const z of [1.5, 2.6, 3.6, 5.0, 5.6, 6.9, 8.0]) {
       s.bar("plain", 0x5d6367, [side * 0.46, 2.34, z], [side * 0.46, 2.14, z], 0.012, 0.012, 6);
       s.ring("plain", 0x5d6367, [side * 0.46, 2.06, z], 0.075, 0.011, [0, Math.PI / 2, 0]);
@@ -423,7 +426,7 @@ function inside(s: Shapes) {
   s.box("shell", 0x101214, [0, 2.52, -0.35], [0.94, 0.2, 0.09], 0.02);
   for (const x of [-0.3, 0.3]) s.bar("shell", 0x101214, [x, 2.6, -0.35], [x, 2.77, -0.35], 0.012);
   // Back wall
-  s.skin([-1.2, 1.2], [floorHigh, 2.7], (x, y) => [x, y, 9.58], () => ["shell", 0x33373b]);
+  s.skin([-1.2, 1.2], [floorHigh, 2.7], (x, y) => [x, y, 9.5], () => ["shell", 0x33373b], true);
 }
 
 /** One moulded seat with a cushion and a grab handle on the aisle side. */
@@ -459,10 +462,10 @@ function chair(s: Shapes, { x, z, floor, face: turn }: Seat) {
   };
   const vs = [0, 1, 2, 3, 4, 5, 6, 7, 8];
   const us = [-1, -0.8, -0.4, 0.4, 0.8, 1];
-  s.skin(us, vs, (u, v) => at2(u, v, 0), () => ["shell", shellTint], false);
-  s.skin(us, vs, (u, v) => at2(u, v, -0.035), () => ["shell", shellTint], true);
-  s.skin([-0.78, -0.4, 0.4, 0.78], [0.5, 2, 3, 3.5], (u, v) => at2(u, v, 0.016), () => ["plain", cloth], false);
-  s.skin([-0.74, -0.4, 0.4, 0.74], [4.3, 5, 6, 7], (u, v) => at2(u * (v > 6 ? 0.9 : 1), v, 0.016), () => ["plain", cloth], false);
+  s.skin(us, vs, (u, v) => at2(u, v, 0), () => ["shell", shellTint], true);
+  s.skin(us, vs, (u, v) => at2(u, v, -0.035), () => ["shell", shellTint], false);
+  s.skin([-0.78, -0.4, 0.4, 0.78], [0.5, 2, 3, 3.5], (u, v) => at2(u, v, 0.016), () => ["plain", cloth], true);
+  s.skin([-0.74, -0.4, 0.4, 0.74], [4.3, 5, 6, 7], (u, v) => at2(u * (v > 6 ? 0.9 : 1), v, 0.016), () => ["plain", cloth], true);
   const leg = at(0, 0, 0.05),
     seatAt = at(0, 0.41, 0.05);
   s.bar("plain", 0x33373b, leg, seatAt, 0.035, 0.035, 8);
@@ -505,7 +508,7 @@ export function ledSign(wide: number, high: number) {
   const canvas = document.createElement("canvas");
   canvas.width = wide;
   canvas.height = high;
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;
@@ -546,7 +549,7 @@ function card(text: string, ground: string, ink: string, wide = 512, high = 128,
   const canvas = document.createElement("canvas");
   canvas.width = wide;
   canvas.height = high;
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   ctx.fillStyle = ground;
   ctx.fillRect(0, 0, wide, high);
   ctx.fillStyle = ink;
@@ -581,15 +584,19 @@ export function createBusFleet() {
   route.write("CAMPUS LOOP");
   const lit = (map: CanvasTexture) => new MeshBasicMaterial({ map });
   const routeSign = lit(route.texture);
-  // The sign follows the curve of the face, just behind its glass line.
-  const curved = new PlaneGeometry(1, 1, 24, 1);
-  const p = curved.attributes.position;
-  for (let i = 0; i < p.count; i++) {
-    const [x, y, z] = face(p.getX(i) * 1.36, 2.47 + p.getY(i) * 0.24, "front", 0.012);
-    // Seen from ahead, the words run from the bus's right to its left.
-    p.setXYZ(i, -x, y, z);
+  /** A flat picture bent round the face. Seen from ahead, words run from the bus's right to its left. */
+  function decal(u0: number, u1: number, y0: number, y1: number) {
+    const g = new PlaneGeometry(1, 1, 24, 1);
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const [x, y, z] = face(u1 - (p.getX(i) + 0.5) * (u1 - u0), y0 + (p.getY(i) + 0.5) * (y1 - y0), "front", 0.01);
+      p.setXYZ(i, x, y, z);
+    }
+    g.computeVertexNormals();
+    return g;
   }
-  curved.computeVertexNormals();
+  const curved = decal(-0.66, 0.66, 2.35, 2.59),
+    numberShape = decal(0.26, 0.48, 0.95, 1.1);
   const cards = [
     ["Move to the back", "#20405c", "#fff"],
     ["Hold on, please", "#cfb87c", "#111"],
@@ -597,8 +604,10 @@ export function createBusFleet() {
     ["Pull cord for next stop", "#2e5d3f", "#fff"],
   ].map(([text, ground, ink]) => new MeshBasicMaterial({ map: card(text, ground, ink, 768, 128, "700 50px Arial, sans-serif"), color: 0xa8a8a8 }));
   const cardShape = new PlaneGeometry(1.15, 0.19);
-  const words = card("BUFF BUS", "#00000000", "#15161a", 1024, 160, "800 150px Arial, sans-serif");
+  const words = card("BUFF BUS", "#00000000", "#cfb66c", 1024, 200, "800 170px Arial, sans-serif");
   const wordmark = new MeshBasicMaterial({ map: words, transparent: true, depthWrite: false, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2 });
+
+  const nameShape = new PlaneGeometry(1.25, 0.244);
 
   function create(number: number) {
     const group = new Group();
@@ -639,17 +648,13 @@ export function createBusFleet() {
     back.position.set(0, 2.05, tailAt(2.05) + 0.004);
     body.add(back);
     for (const s of [-1, 1]) {
-      const name = new Mesh(new PlaneGeometry(1.9, 0.3), wordmark);
-      name.position.set(s * (half + 0.006), 0.78, s > 0 ? 0.4 : 0.4);
+      const name = new Mesh(nameShape, wordmark);
+      name.position.set(s * (half + 0.006), 0.82, 8.68);
       name.rotation.y = (s * Math.PI) / 2;
-      name.visible = false;
       body.add(name);
     }
     const digits = new MeshBasicMaterial({ map: card(String(number), "#00000000", "#15161a", 256, 128, "800 100px Arial, sans-serif"), transparent: true, depthWrite: false });
-    const plate = new Mesh(new PlaneGeometry(0.36, 0.18), digits);
-    plate.position.set(-0.42, 1.03, noseAt(1.03) + 0.02);
-    plate.rotation.y = Math.PI;
-    body.add(plate);
+    body.add(new Mesh(numberShape, digits));
 
     const next = ledSign(768, 128);
     const board = new Mesh(new PlaneGeometry(0.86, 0.143), lit(next.texture));
@@ -661,7 +666,6 @@ export function createBusFleet() {
         const x = half - 0.44;
         poster.position.set(s * x, 2.645, 1.4 + ((i * 2 + (s > 0 ? 1 : 0)) % 8) * 0.98);
         poster.rotation.set(0, (-s * Math.PI) / 2, 0);
-        poster.rotateX(-s * s * -0.0);
         poster.rotateX(0.62);
         interior.add(poster);
       }
