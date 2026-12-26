@@ -21,6 +21,11 @@ const stone = blocks({
     { color: [0.28, 0.155, 0.125], share: 1.3 }, { color: [0.68, 0.58, 0.47], share: 1.4 },
   ],
 });
+/** The steps and the porch floor, large rose slabs. */
+const paving = blocks({
+  high: 0.6, long: 1.2, gap: 0.01, rough: 0.2, vary: 0.1, joint: [0.24, 0.17, 0.14],
+  mix: [{ color: [0.42, 0.27, 0.225], share: 5 }, { color: [0.36, 0.22, 0.185], share: 3 }, { color: [0.47, 0.32, 0.265], share: 2 }],
+});
 const edges: Edges = { over: 0.4, overRake: 0.3, thick: 0.13, edge: "limestone", gutter: "limestone" };
 const frame = { wide: 0.14, out: 0.035 };
 const room = punched({ w: 0.95, h: 1.42, deep: 0.15, surround: frame, sash: { lights: [2, 3] } });
@@ -62,7 +67,7 @@ function tower(o: Tower): Mass {
     faces: [
       none,
       { on: o.side, rows: [rows(o.long, "x", [y5]), rows([o.long[0], o.long[2]], "x", [y4, y3])] },
-      { on: court, rows: [rows(o.long, "x", [y5, y4, y3]), rows(o.long, "x", [y2], room, false), rows([o.long[0], o.long[2]], "x", [y1], room, false), row(up(o.end === "w" ? -4.4 : -4.25), beside([o.long[1], 0]), door())] },
+      { on: court, rows: [rows(o.long, "x", [y5, y4]), rows(o.long, "x", [y3, y2], room, false), rows([o.long[0], o.long[2]], "x", [y1], room, false), row(up(o.end === "w" ? -4.4 : -4.25), beside([o.long[1], 0]), door())] },
       o.end === "w"
         ? {
             on: "w",
@@ -73,7 +78,7 @@ function tower(o: Tower): Mass {
               rows([o.ridge], "z", [y3]),
             ],
           }
-        : { on: "e", rows: [rows([o.ridge - 2.2, o.ridge + 2.2], "z", [y5, y4]), rows([o.ridge], "z", [y3])] },
+        : { on: "e", rows: [rows([o.ridge - 2.2, o.ridge + 2.2], "z", [y5, y4]), rows([o.ridge], "z", [y3], room, false)] },
       { on: inward, rows: [rows([o.ridge - 0.75, o.ridge + 0.75].map((z) => z + (north ? 2.4 : -2.4)), "z", [y5 + 0.05], punched({ w: 0.9, h: 1.3, deep: 0.15, surround: frame }))] },
     ],
   };
@@ -138,6 +143,10 @@ const over = (a: Pt, b: Pt, y: number, slope: number): ScanPlane => {
   const nx = b[1] - a[1], nz = a[0] - b[0];
   return [a[0], y, a[1], slope, ((Math.atan2(nx, -nz) * 180) / Math.PI + 360) % 360];
 };
+/** Roof planes of the two corners. A corner and the curve beside it share their planes, so the tiles run on over the seam. */
+const northPlanes: ScanPlane[] = [[0, 2.89, -219.14, 21, 0], [-69.1, 2.9, 0, 20.4, 270], [-62.75, 2.6, 0, 22, 90]];
+const southPlanes: ScanPlane[] = [[0, 2.9, -183.76, 21, 180], [-69, 2.85, 0, 20.4, 270], [-62.4, 2.6, 0, 22, 90]];
+const curvePlanes = (i: number): ScanPlane[] => [over(drive[i + 1], drive[i], 2.15, 17), over(yard[i], yard[i + 1], 2.65, 22)];
 const curveEdges: Edges = { ...edges, overRake: 0 };
 const curved: Mass[] = drive.slice(1).map((south, i): Mass => {
   const north = drive[i], outline: Pt[] = [north, yard[i], yard[i + 1], south], porch = i >= 2 && i <= 4, arch = i === 3;
@@ -145,7 +154,7 @@ const curved: Mass[] = drive.slice(1).map((south, i): Mass => {
     name: "curved front " + i, outline, foot: porch ? spring : undefined, bands: porch ? [] : [sillCourse(lowBar.upper)],
     soffit: porch && !arch ? "limestone" : undefined,
     // Scan: 17 degrees up from the drive at 2.15, a ridge at 3.4, and 22 degrees down to the court at 2.65.
-    roof: scanned([over(south, north, 2.15, 17), over(yard[i], yard[i + 1], 2.65, 22)], curveEdges),
+    roof: scanned([...curvePlanes(i), ...(i === 0 ? northPlanes : i === 6 ? southPlanes : [])], curveEdges),
     faces: [
       none,
       arch
@@ -164,12 +173,12 @@ const porchBack: Mass[] = [2, 4].map((i): Mass => {
   const inward = (p: Pt, q: Pt): Pt => { const long = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + ((q[0] - p[0]) * porchDeep) / long, p[1] + ((q[1] - p[1]) * porchDeep) / long]; };
   return {
     name: "porch wall", outline: [inward(drive[i], yard[i]), yard[i], yard[i + 1], inward(drive[i + 1], yard[i + 1])], roof: flat({ y: 0 }),
-    faces: [none, { on: 3, rows: [row(up(-3.1), middle(), punched({ w: 1.2, h: 1.9, deep: 0.15, surround: frame, sash: { lights: [3, 4] } }))] }, { on: 1, rows: [row(lowBar.lower, middle(-1.4, 1.4), room)] }],
+    faces: [none, { on: 3, rows: [{ ...row(up(-3.1), middle(), punched({ w: 1.2, h: 1.9, deep: 0.15, surround: frame, sash: { lights: [3, 4] } })), far: false }] }, { on: 1, rows: [row(lowBar.lower, middle(-1.4, 1.4), room)] }],
   };
 });
 /** The barrel vault and walls of the passage, the entablatures over the columns, and the parapet with its round shield. */
 const porch: Part = ({ sink, ground }) => {
-  const long = Math.hypot(back[0] - front[0], back[1] - front[1]), r = 1.25, count = sink.far ? 4 : 12;
+  const long = Math.hypot(back[0] - front[0], back[1] - front[1]), r = 1.25, count = sink.far ? 2 : 12;
   const at = (d: number, along: number, y: number): [number, number, number] => { const [x, z] = side(front, d, along); return [x, y, z]; };
   const mid = at(0, long / 2, 0);
   for (let i = 0; i < count; i++) {
@@ -187,20 +196,50 @@ const porch: Part = ({ sink, ground }) => {
     const u = -inner * (width / 2 - 0.25) , foot = ground(f.at(u, 0, 0)[0], f.at(u, 0, 0)[2]) - 0.3;
     block(sink, "limestone", f, [Math.min(u - 0.25, u + 0.25), Math.max(u - 0.25, u + 0.25)], [foot, spring - 0.75], [-0.5, 0.03], { back: true });
   }
-  // Scan: the parapet's top at 5.05 over the ridge, 12 m long, and the shield up to 6.05 at z -201.
-  const angles = sink.far ? [-16.5, 0, 16.5] : [-16.5, -11, -5.5, 0, 5.5, 11, 16.5], radius = 20.4;
+  // Scan: the parapet's top at 5.05 over the ridge, its north end at z -209.7, and the shield up to 6.05 at z -201.
+  // Photograph: two panels of rose stone in limestone frames on each side of the shield.
+  const angles = sink.far ? [-23.5, -2.6, 2.6, 23.5] : [-23.5, -13.2, -2.6, 2.6, 13.2, 23.5], radius = 20.4;
   for (let i = 1; i < angles.length; i++) {
-    const a = turn(angles[i - 1], radius), b = turn(angles[i], radius), wide = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2;
+    const a = turn(angles[i - 1], radius), b = turn(angles[i], radius), wide = Math.hypot(b[0] - a[0], b[1] - a[1]) / 2, panel = i !== angles.length / 2;
     const f = facing((a[0] + b[0]) / 2, 0, (a[1] + b[1]) / 2, 270 + (angles[i - 1] + angles[i]) / 2);
-    block(sink, "limestone", f, [-wide, wide], [2.9, 3.85], [-0.62, 0.62], { back: true, top: true });
-    block(sink, "redAshlar", f, [-wide, wide], [3.85, 4.85], [-0.45, 0.45], { back: true, top: false });
+    block(sink, "limestone", f, [-wide, wide], [2.9, 3.6], [-0.62, 0.62], { back: true, top: true });
+    block(sink, panel ? stone : "limestone", f, [-wide, wide], [3.6, 4.85], [-0.45, panel ? 0.45 : 0.6], { back: true, top: false });
     block(sink, "limestone", f, [-wide - 0.03, wide + 0.03], [4.85, 5.05], [-0.62, 0.62], { back: true, bottom: true });
-    if (!sink.far) for (const u of [-wide, wide]) block(sink, "limestone", f, [u - 0.2, u + 0.2], [3.85, 4.85], [-0.55, 0.55], { back: true, top: false });
+    if (!sink.far && panel) for (const u of [-wide, wide]) block(sink, "limestone", f, [u - 0.24, u + 0.24], [3.6, 4.85], [-0.55, 0.55], { back: true, top: false });
   }
-  const shield = facing(-60.4, 0, -201, 270), sides = sink.far ? 8 : 20, disc = (k: number, w: number, size = 1.05) => shield.at(Math.cos((k / sides) * Math.PI * 2) * size, 5.0 + Math.sin((k / sides) * Math.PI * 2) * size, w);
+  const shield = facing(-60.4, 0, -201, 270), sides = sink.far ? 6 : 20, disc = (k: number, w: number, size = 1.05) => shield.at(Math.cos((k / sides) * Math.PI * 2) * size, 5.0 + Math.sin((k / sides) * Math.PI * 2) * size, w);
   for (const w of [-0.68, 0.68]) sink.face("limestone", Array.from({ length: sides }, (_, k) => disc(k, w)), [shield.nx * Math.sign(w), 0, shield.nz * Math.sign(w)]);
   for (let k = 0; k < sides; k++) { const a = ((k + 0.5) / sides) * Math.PI * 2; sink.face("limestone", [disc(k, -0.68), disc(k + 1, -0.68), disc(k + 1, 0.68), disc(k, 0.68)], [0, Math.sin(a), 0].map((v, j) => (j === 1 ? v : j === 0 ? Math.cos(a) * shield.right[0] : Math.cos(a) * shield.right[2])) as [number, number, number]); }
   if (!sink.far) for (let k = 0; k < sides; k++) sink.face("buff", [disc(k, 0.69, 0.8), disc(k + 1, 0.69, 0.8), disc(k + 1, 0.74, 0.62), disc(k, 0.74, 0.62)], [shield.nx, 0, shield.nz]);
+};
+/**
+ * The porch floor and the curved steps down to the drive. Scan: from -4.35 at 15.7 m from the hub to -5.1 at 13.6 m, between
+ * blocks at -4.15. Photograph: five risers of rose stone along the whole porch, and a pale cap on the block at the south end.
+ */
+const porchSteps: Part = ({ sink, ground, low, step }) => {
+  const ends = [-18.5, 15.6] as const, top = -4.3, landing = 15.6, tread = 0.5, count = 5, parts = sink.far ? 3 : 10;
+  const foot = turn(axis, landing - (count - 1) * tread - 0.4), bottom = ground(foot[0], foot[1]), rise = (top - bottom) / count;
+  const at = (a: number, r: number, y: number): [number, number, number] => { const [x, z] = turn(a, r); return [x, y, z]; };
+  const angle = (i: number) => ends[0] + ((ends[1] - ends[0]) * i) / parts;
+  for (let i = 0; i < parts; i++) {
+    const a = angle(i), b = angle(i + 1), mid = turn((a + b) / 2, 1), out: [number, number, number] = [hub[0] - mid[0], 0, hub[1] - mid[1]];
+    sink.face(paving, [at(a, landing, top), at(b, landing, top), at(b, 18.3, top), at(a, 18.3, top)], [0, 1, 0]);
+    if (sink.far) { sink.face(paving, [at(a, landing, top), at(b, landing, top), at(b, landing - count * tread, bottom - 0.1), at(a, landing - count * tread, bottom - 0.1)], [0, 1, 0]); continue; }
+    for (let k = 0; k < count; k++) {
+      const r = landing - k * tread, y = top - k * rise;
+      sink.face(paving, [at(a, r, y), at(b, r, y), at(b, r, k === count - 1 ? y - rise - 0.35 : y - rise), at(a, r, k === count - 1 ? y - rise - 0.35 : y - rise)], out);
+      if (k < count - 1) sink.face(paving, [at(a, r, y - rise), at(b, r, y - rise), at(b, r - tread, y - rise), at(a, r - tread, y - rise)], [0, 1, 0]);
+    }
+  }
+  const arc = (r: number) => Array.from({ length: 6 }, (_, i): Pt => turn(ends[0] + ((ends[1] - ends[0]) * i) / 5, r)), last = landing - (count - 1) * tread;
+  step([...arc(last), ...arc(18.3).reverse()], (x, z) => { const r = Math.hypot(x - hub[0], z - hub[1]); return r >= landing ? top : Math.max(bottom, top - (rise * (landing - r)) / tread); });
+  for (const [k, e] of ends.entries()) {
+    const s = k ? 1 : -1, near = turn(e, last - 0.1), far = turn(e, 16.1), mid: Pt = [(near[0] + far[0]) / 2, (near[1] + far[1]) / 2], long = Math.hypot(near[0] - far[0], near[1] - far[1]) / 2;
+    const f = facing(mid[0], 0, mid[1], (s > 0 ? 180 : 0) + e);
+    block(sink, stone, f, [-long, long], [Math.min(bottom, ground(mid[0], mid[1])) - 0.4, -4.17], [0, 0.5], { back: true, top: sink.far });
+    if (!sink.far) block(sink, "limestone", f, [-long - 0.03, long + 0.03], [-4.17, -4.07], [-0.03, 0.53], { back: true });
+    low([[-long, 0], [long, 0], [long, 0.5], [-long, 0.5]].map(([u, w]): Pt => [f.at(u, 0, w)[0], f.at(u, 0, w)[2]]));
+  }
 };
 /** Two columns on each side of the arch, and the feet of the walls around the porch. */
 const posts: Pt[] = [side(front, -2.5, 0.25), side(front, -1.62, 0.22), side(front, 1.62, 0.22), side(front, 2.5, 0.25)];
@@ -242,7 +281,7 @@ const central = (side: "n" | "s", outline: [number, number, number, number], pla
     faces: [
       none,
       { on: side, rows: [rows(centreX, "x", [y4, y3]), rows(centreX, "x", [y2], room, !north), rows(centreX, "x", [y1], room, false), ...(north ? [rows(centreX, "x", [y0], room, false)] : [])] },
-      { on: north ? "s" : "n", rows: [rows([-29.6, -25.5, -22.7, -19.9], "x", [y4, y3])] },
+      { on: north ? "s" : "n", rows: [rows([-29.6, -25.5, -22.7, -19.9], "x", [y4]), rows([-29.6, -25.5, -22.7, -19.9], "x", [y3], room, false)] },
     ],
   };
 };
@@ -276,12 +315,12 @@ export const sewall = hallSite(
       ...curved,
       ...porchBack,
       {
-        name: "north corner", outline: [[-71, -221.2], [-62.75, -221.2], [-62.75, -213.4], [-68.6, -213.4], [-70.9, -214.67]], roof: scanned([[0, 2.89, -219.14, 21, 0], [-69.1, 2.9, 0, 20.4, 270], [-62.75, 2.6, 0, 22, 90]], edges), bands: [sillCourse(lowBar.upper)],
-        faces: [none, { on: "n", rows: [rows([-68.9, -65.2], "x", [lowBar.upper, lowBar.lower])] }, { on: 4, rows: [rows([-217.9], "z", [lowBar.upper, lowBar.lower])] }],
+        name: "north corner", outline: [[-71, -221.2], [-62.75, -221.2], [-62.75, -213.4], yard[1], yard[0], drive[0]], roof: scanned([...northPlanes, curvePlanes(0)[0]], edges), bands: [sillCourse(lowBar.upper)],
+        faces: [none, { on: 0, rows: [rows([-68.9, -65.2], "x", [lowBar.upper, lowBar.lower])] }, { on: 5, rows: [rows([-217.9], "z", [lowBar.upper, lowBar.lower])] }],
       },
       {
-        name: "south corner", outline: [[-70.72, -188.4], [-68.6, -189.6], [-62.4, -189.6], [-62.4, -181.7], [-70.77, -181.7]], roof: scanned([[0, 2.9, -183.76, 21, 180], [-69, 2.85, 0, 20.4, 270], [-62.4, 2.6, 0, 22, 90]], edges), bands: [sillCourse(lowBar.upper)],
-        faces: [none, { on: "s", rows: [rows([-68.6, -64.9], "x", [lowBar.upper, lowBar.lower])] }, { on: 4, rows: [rows([-185.1], "z", [lowBar.upper, lowBar.lower])] }],
+        name: "south corner", outline: [drive[7], yard[7], yard[6], [-62.4, -181.7], [-70.77, -181.7]], roof: scanned([...southPlanes, curvePlanes(6)[0]], edges), bands: [sillCourse(lowBar.upper)],
+        faces: [none, { on: 3, rows: [rows([-68.6, -64.9], "x", [lowBar.upper, lowBar.lower])] }, { on: 4, rows: [rows([-185.1], "z", [lowBar.upper, lowBar.lower])] }],
       },
       {
         // Scan: a flat roof at 2.42 between the two centres.
@@ -294,7 +333,7 @@ export const sewall = hallSite(
       },
     ],
     parts: [
-      porch,
+      porch, porchSteps,
       columns({ at: posts, radius: 0.24, foot: -4.55, top: spring - 0.75, solid: true }),
       strips(-182.2, "s"), strips(-220.65, "n"),
       balcony(5.5, -179.1, "s"), balcony(-51.1, -178.95, "s"),
