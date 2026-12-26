@@ -183,7 +183,6 @@ function glazing() {
     c.restore();
   }
   lettering(0, "STUDENT  RECREATION  CENTER", "#e0c9af", "#3b302b");
-  lettering(1, "BALCH   FIELDHOUSE", "#242427", "#fff1d2");
   lettering(2, "CU", "#23242a", "#ecbd70");
   const map = new CanvasTexture(canvas);
   map.colorSpace = SRGBColorSpace;
@@ -249,35 +248,6 @@ export function createNorth(grade: Grade, buildings: Group) {
       box(center + (i % 2 ? -1 : 1) * step * 0.34, base + 1.09, z + 0.12, 0.042, 0.44, 0.055, stone);
     }
   }
-  function darkDoors(x: number, base: number, z: number, width: number, count: number, h: number) {
-    const step = width / count;
-    box(x, base + h / 2, z, width + 0.18, h + 0.22, 0.12, metal);
-    for (let i = 0; i < count; i++) {
-      const center = x + (i - (count - 1) / 2) * step;
-      box(center, base + h / 2, z + 0.05, step - 0.08, h - 0.1, 0.06, 0x1a1b1e);
-      box(center, base + h * 0.52, z + 0.09, step - 0.22, 0.06, 0.04, metal);
-    }
-  }
-  function archRing(
-    x: number,
-    spring: number,
-    z: number,
-    r: number,
-    yaw = 0,
-  ) {
-    for (let j = 0; j < 21; j++) {
-      const a = (Math.PI * (j + 0.5)) / 21;
-      const lx = r * Math.cos(a),
-        ly = r * Math.sin(a);
-      const transform = new Matrix4()
-        .makeRotationY(yaw)
-        .multiply(new Matrix4().makeRotationZ(a - Math.PI / 2))
-        .scale(new Vector3(0.4, r * 0.16, 0.26))
-        .setPosition(x + lx * Math.cos(yaw), spring + ly, z - lx * Math.sin(yaw));
-      boxes.push({ transform, color: j % 2 ? limestone : 0xd4c0a4 });
-    }
-  }
-
   const rec = grade(108.39, -98.19);
   // South entry from the June 2025 Commons photo, CU Recreation west view,
   // and Davis Partnership elevations: five-bay arcade, limestone portal,
@@ -555,109 +525,6 @@ export function createNorth(grade: Grade, buildings: Group) {
     0xaf492e,
   );
 
-  const base = grade(250.19, -38.7);
-  // Match Commons and CU Balch photos: random ashlar, full-height limestone
-  // corners, radiating arch rings, 9:20 roof of parts 1350382396/397.
-  // OSM roof height 9 on those skillions; eave sits above the gable arches.
-  // Photo eaves sit above the side arches; OSM levels=8 is the tall hall, not floors.
-  const eave = 19.2,
-    rise = 9.0,
-    pitch = Math.atan2(rise, 20.43);
-  shell("Balch Fieldhouse", base + eave);
-  const gable = new Shape();
-  gable.moveTo(-20.43, 0);
-  gable.lineTo(0, rise);
-  gable.lineTo(20.43, 0);
-  gable.closePath();
-  walls.push(
-    new ExtrudeGeometry(gable, { depth: 90.43, bevelEnabled: false }).translate(
-      250.34,
-      base + eave,
-      -129.15,
-    ),
-  );
-  roofs.push(
-    new BoxGeometry(0.42, 0.28, 91.7).translate(250.34, base + eave + rise + 0.08, -83.96).toNonIndexed(),
-  );
-  for (const s of [-1, 1]) {
-    roofs.push(
-      new BoxGeometry(22.98, 0.32, 91.63)
-        .rotateZ(-s * pitch)
-        .translate(250.34 + s * 10.44, base + eave + rise * 0.5, -83.96)
-        .toNonIndexed(),
-    );
-    const x = 250.34 + s * 5.95;
-    for (const z of [-38.62, -129.08]) {
-      const corner = 250.34 + s * 19.55;
-      box(corner, base + eave * 0.5, z, 1.28, eave, 0.52, limestone);
-      box(corner, base + eave + 0.1, z, 1.48, 0.28, 0.62, limestone);
-    }
-    for (const z of [-38.64, -129.12]) {
-      const transform = new Matrix4()
-        .makeRotationZ(-s * pitch)
-        .scale(new Vector3(21.4, 0.24, 0.34))
-        .setPosition(250.34 + s * 10.18, base + eave + rise * 0.5, z);
-      boxes.push({ transform, color: limestone });
-    }
-    darkDoors(x, grade(x, -38.71), -38.68, 1.94, 2, 2.62);
-    box(x, base + 3.18, -38.58, 2.28, 0.42, 0.16, limestone);
-  }
-  darkDoors(250.34, base, -38.66, 4.83, 4, 4.15);
-  box(250.34, base + 4.42, -38.56, 5.05, 0.28, 0.18, limestone);
-  box(250.34, base + 0.22, -38.58, 20.4, 0.44, 0.28, limestone);
-  for (const i of [-1, 0, 1]) {
-    const x = 250.34 + i * 5.95;
-    const w = i ? 2.28 : 5.15,
-      h = i ? 8.85 : 11.35,
-      y = base + (i ? 3.55 : 4.72);
-    panes.face(1, x, y + h / 2, -38.62, w, h);
-    box(x, y, -38.58, w + 0.32, 0.18, 0.32, limestone);
-    for (const s of [-1, 1]) box(x + s * (w * 0.5 + 0.14), y + h * 0.38, -38.58, 0.26, h * 0.76, 0.28, limestone);
-    const r = w * 0.5 + 0.28;
-    const spring = y + h - w * 0.5;
-    archRing(x, spring, -38.58, r);
-    if (!i) panes.face(4, x, y + h * 0.42, -38.54, w * 0.7, w * 0.48);
-  }
-  for (const x of [244, 250, 256]) {
-    panes.face(1, x, base + 10.55, -129.25, 3.44, 9.4, Math.PI);
-    const y = grade(x, -129.16);
-    darkDoors(x, y, -129.28, 2.84, 2, 2.46);
-    box(x, base + 4.42, -129.18, 3.62, 0.16, 0.22, limestone);
-    for (const s of [-1, 1]) box(x + s * 1.82, base + 10.55, -129.18, 0.18, 9.4, 0.2, limestone);
-    archRing(x, base + 10.55 + 9.4 / 2 - 1.72, -129.22, 1.92, Math.PI);
-  }
-  // Long-side arched lights under the tile eave, as on the historic hall photos.
-  for (const side of [-1, 1]) {
-    const x = 250.34 + side * 20.42;
-    for (let i = 0; i < 8; i++) {
-      const z = -48.4 - i * 9.4;
-      box(x, base + 8.7, z, 0.22, 7.1, 2.62, limestone);
-      panes.face(1, x + side * 0.08, base + 8.7, z, 2.22, 6.55, side * Math.PI * 0.5);
-      box(x, base + 5.22, z, 0.26, 0.16, 2.72, limestone);
-      archRing(x + side * 0.06, base + 8.7 + 6.55 / 2 - 1.11, z, 1.28, side * Math.PI * 0.5);
-    }
-  }
-
-  const shield = new Shape();
-  shield.moveTo(-0.73, 0.87);
-  shield.quadraticCurveTo(0, 1.22, 0.73, 0.87);
-  shield.quadraticCurveTo(0.79, -0.62, 0, -1.04);
-  shield.quadraticCurveTo(-0.79, -0.62, -0.73, 0.87);
-  shield.closePath();
-  tint(
-    new ExtrudeGeometry(shield, {
-      depth: 0.145,
-      bevelEnabled: true,
-      bevelThickness: 0.08,
-      bevelSize: 0.06,
-      bevelSegments: 1,
-    }).translate(250.34, base + eave + rise - 3.15, -38.68),
-    limestone,
-  );
-  for (const x of [242.77, 246.02, 254.63, 257.87]) {
-    box(x, base + 3.58, -38.64, 0.23, 0.68, 0.18, metal);
-    box(x, base + 3.57, -38.53, 0.14, 0.47, 0.07, 0xe4c29d);
-  }
   tint(arch, limestone);
   const accents = new Mesh(
     mergeGeometries(details),
@@ -685,8 +552,8 @@ export function createNorth(grade: Grade, buildings: Group) {
 }
 
 export const northSite: Site = {
-  name: "Recreation center, Balch and the stadium plaza bison",
-  footprints: ["CU Student Recreation Center", "Balch Fieldhouse"],
+  name: "Recreation center and the stadium plaza bison",
+  footprints: ["CU Student Recreation Center"],
   rings: northRings,
   clear: [[86, 120, -99, -74]],
   build: (ground, buildings) => ({ group: createNorth(ground, buildings) }),
