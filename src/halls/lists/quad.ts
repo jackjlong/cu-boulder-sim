@@ -3,6 +3,7 @@ import { hellems } from "../hellems.ts";
 import { macky } from "../macky.ts";
 import { norlin } from "../norlin.ts";
 import { oldMain } from "../oldMain.ts";
+import { universityTheatre } from "../universityTheatre.ts";
 
 /** The halls around the Norlin Quad. */
-export const quad: Site[] = [norlin, oldMain, macky, hellems];
+export const quad: Site[] = [norlin, oldMain, macky, hellems, universityTheatre];

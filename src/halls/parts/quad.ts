@@ -33,6 +33,11 @@ const letters: Record<string, Letter> = {
   U: [0.66, [[0, 1], [0, 0.32], ...round(0.33, 0.32, 0.33, 0.32, 250, 110, 5), [0.66, 0.32], [0.66, 1]]],
   V: [0.7, [[0, 1], [0.35, 0], [0.7, 1]]],
   W: [1.06, [[0, 1], [0.27, 0], [0.53, 0.96], [0.79, 0], [1.06, 1]]],
+  "0": [0.62, round(0.31, 0.5, 0.31, 0.5, 0, 360, 10)],
+  "1": [0.24, [[0, 0.8], [0.16, 1], [0.16, 0]]],
+  "2": [0.54, [...round(0.27, 0.72, 0.26, 0.28, -80, 130, 6), [0, 0], [0.54, 0]]],
+  "9": [0.58, [...round(0.29, 0.68, 0.29, 0.32, 80, 440, 9), [0.56, 0.5], [0.24, 0]]],
+  ".": [0.04, [[0, 0], [0.04, 0.02]]],
   Y: [0.66, [[0, 1], [0.33, 0.5], [0.66, 1]], [[0.33, 0.5], [0.33, 0]]],
 };
 const GAP = 0.24, SPACE = 0.62;
@@ -306,3 +311,19 @@ export const hoods = (masses: readonly Mass[], o: { wide?: number; peak?: number
       }
     }
 };
+
+/** Moulded rings over an arch, or a whole round frame. Rings are [inner radius, outer radius, how far out]. Angles in degrees from the left. */
+export function hoop(sink: Sink, finish: Finish, f: Frame, [u, y]: readonly [number, number], rings: readonly (readonly [number, number, number])[], from = 0, to = 180, steps = 14) {
+  const n = sink.far ? Math.max(4, Math.round(steps / 2)) : steps, a = (i: number) => ((from + ((to - from) * i) / n) * Math.PI) / 180;
+  const p = (i: number, r: number, w: number) => f.at(u - Math.cos(a(i)) * r, y + Math.sin(a(i)) * r, w);
+  rings.forEach(([r0, r1, out], k) => {
+    for (let i = 0; i < n; i++) {
+      const m = (a(i) + a(i + 1)) / 2, away: Vec = [-f.right[0] * Math.cos(m), Math.sin(m), -f.right[2] * Math.cos(m)];
+      sink.face(finish, [p(i, r0, out), p(i + 1, r0, out), p(i + 1, r1, out), p(i, r1, out)], f.out);
+      if (sink.far) continue;
+      const next = rings[k + 1]?.[2] ?? 0, last = rings[k - 1]?.[2] ?? 0;
+      if (out > next) sink.face(finish, [p(i, r1, next), p(i + 1, r1, next), p(i + 1, r1, out), p(i, r1, out)], away);
+      if (out > last) sink.face(finish, [p(i, r0, last), p(i + 1, r0, last), p(i + 1, r0, out), p(i, r0, out)], [-away[0], -away[1], -away[2]]);
+    }
+  });
+}
