@@ -2,7 +2,7 @@ import {
   arc, beside, block, blocks, box, chimney, even, flat, glassDoors, hallSite, louvred, middle, open, plant, portal, punched, railing, row,
   scanned, shed, steps, storefront, vent, vents, wall, type Band, type FaceSpec, type Mass, type Part, type Pt, type Row, type Vec,
 } from "../kit/index.ts";
-import { carved, lantern, own, pot } from "./quad/parts.ts";
+import { carved, lantern, own, pot } from "./parts/quad.ts";
 
 // Norlin Library, 1939, with the east side of 1977. Outline: survey way of the campus map. Roof and terrace heights: laser scan, 2020.
 // West front: LIBR-norlin-15 and -10, camera solved, good to 0.15 m. Wings: a Commons photograph of 2020, good to 0.4 m.

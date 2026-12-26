@@ -2,7 +2,7 @@ import {
   arched, beside, block, box, even, flat, glassDoors, hallSite, middle, paired, punched, row, scanned, serviceDoor, steps, turnedShaft, vents,
   type Band, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { battlement, buttress, drum, own, pointed, quatrefoil, ribs, ring, lantern, standing, thin, distant } from "./quad/parts.ts";
+import { battlement, buttress, drum, own, pointed, quatrefoil, ribs, ring, lantern, standing, thin, distant } from "./parts/quad.ts";
 
 // Macky Auditorium, 1909 to 1922. Coursed red sandstone with pale stone trim, two square towers with an eight-sided turret each.
 // Positions and heights: laser scan, 2020, half a metre between points. The survey outline sits about 0.8 m north-west of it.
