@@ -17,3 +17,16 @@ export const quoins = (o: { at: Pt; faces: readonly [left: number, right: number
     // The left wall ends at this corner, and the right one starts there.
     for (const [faces, u] of [[o.faces[0], [-wide, 0.012]], [o.faces[1], [-0.012, wide]]] as const) block(sink, finish, facing(o.at[0], 0, o.at[1], faces), u, [y, y + high], [0, 0.012]);
 };
+
+/** A light metal guard of crossed bars in `count` square fields, flat against an opening. */
+export const lattice = (o: { at: Pt; faces: number; wide: number; count: number; y: number; high: number; out?: number; finish?: Finish }): Part => ({ sink }) => {
+  if (sink.far) return;
+  const f = facing(o.at[0], 0, o.at[1], o.faces), { out = 0, finish = "steel" } = o, t = 0.02, field = o.wide / o.count;
+  for (const y of [o.y, o.y + o.high - 2 * t]) block(sink, finish, f, [-o.wide / 2, o.wide / 2], [y, y + 2 * t], [out - t, out + t], { back: true });
+  for (let i = 0; i <= o.count; i++) block(sink, finish, f, [-o.wide / 2 + field * i - t, -o.wide / 2 + field * i + t], [o.y, o.y + o.high], [out - t, out + t], { back: true, top: false });
+  for (let i = 0; i < o.count; i++) {
+    const a = -o.wide / 2 + field * i, b = a + field, lo = o.y + 2 * t, hi = o.y + o.high - 2 * t;
+    for (const [y0, y1] of [[lo, hi], [hi, lo]] as const)
+      for (const side of [1, -1]) sink.face(finish, [f.at(a, y0 - t, out + t * side * 0.5), f.at(b, y1 - t, out + t * side * 0.5), f.at(b, y1 + t, out + t * side * 0.5), f.at(a, y0 + t, out + t * side * 0.5)], [f.nx * side, 0, f.nz * side]);
+  }
+};
