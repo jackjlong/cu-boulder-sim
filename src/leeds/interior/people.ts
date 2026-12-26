@@ -4,7 +4,7 @@ import { sit, talk, type Seat } from "../../people/postures.ts";
 import { AXIS, HALL, L1, L2, L3 } from "./plan.ts";
 
 // A few students at rest. Who sits where is a guess: each uses a seat that `atrium.ts`, `library.ts`, `cafe.ts` or
-// `olson.ts` puts there, so move them together.
+// `olson.ts` puts there, so move them together. The numbers at the end pick people without a hat, since hair shows through hats.
 
 type Spot = Omit<Extra, "pose"> & { room: string; seat?: Seat };
 const chair = 0.45;
@@ -23,13 +23,13 @@ const spots: Spot[] = [
   at("library", 647, L1, 311.65, Math.PI, { height: chair, doing: "read" }),
   at("library", 616.4, L1, 314.6, -0.7, { height: low, back: 0.25, doing: "phone", legs: "ahead" }),
   // Cafe.
-  at("cafe", 635.45, L2, 286.02, 0, { height: chair, doing: "talk" }),
+  at("cafe", 635.45, L2, 286.02, 0, { height: chair, doing: "talk" }, 10264),
   at("cafe", 635.45, L2, 284.78, Math.PI, { height: chair, legs: "crossed" }),
   at("cafe", 627.75, L2, 281.22, 0, { height: chair, doing: "read" }),
   at("cafe", 635.06, L2, 297.7, Math.PI / 2, { height: stool, doing: "phone" }),
   // Olson Atrium: tall tables, the oak seating and the desk.
-  at("olson", 633.8, HALL, 267.02, 0, { height: stool, doing: "read" }),
-  at("olson", 635.4, HALL, 265.98, Math.PI, { height: stool, doing: "talk" }),
+  at("olson", 633.8, HALL, 267.02, 0, { height: stool, doing: "read" }, 10110),
+  at("olson", 635.4, HALL, 265.98, Math.PI, { height: stool, doing: "talk" }, 10123),
   at("olson", 632.2, HALL, 272.3, 0.15, { height: low + 0.05, doing: "phone" }),
   at("olson", 635.7, HALL, 272.3, -0.2, { height: low + 0.05, legs: "crossed" }),
   at("olson", 627.7, HALL, 272.8, 0.2, { height: chair, doing: "read" }),

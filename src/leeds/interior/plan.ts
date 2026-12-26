@@ -21,10 +21,10 @@ export const CEILING = 2.75;
 const cream = 0xd5cabb;
 export const S = {
   // Walls and ceilings
-  white: { color: 0xdededb },
+  white: { color: 0xd5d5d1 },
   cream: { color: cream, joint: [1.25, 1.22, 0.012], seam: 0.72 },
   creamPlain: { color: cream },
-  grey: { color: 0x8d9791 },
+  grey: { color: 0xa3aba4 },
   base: { color: 0x23262a, rough: 0.5 },
   stoneBase: { color: 0x7d7a74, rough: 0.35, fiber: 0.2 },
   ceilingTile: { color: 0xe2e2df, joint: [1.2, 0.6, 0.02], seam: 0.74, rough: 0.95 },
@@ -36,7 +36,7 @@ export const S = {
   slatBack: { color: 0x16110d, rough: 1 },
   // Floors
   stone: { color: 0xa59b8c, joint: [0.61, 0.61, 0.005], seam: 0.62, vary: 0.05, fiber: 0.1, rough: 0.2, polish: 0.075 },
-  plank: { color: 0x6b6664, joint: [0.61, 0.305, 0.006, 0.5], seam: 1.9, vary: 0.13, fiber: 0.1, rough: 0.28, polish: 0.085 },
+  plank: { color: 0x6b6664, joint: [0.61, 0.305, 0.006, 0.5], seam: 1.9, vary: 0.13, fiber: 0.1, rough: 0.24, polish: 0.15 },
   plankTurned: { color: 0x74706c, joint: [0.61, 0.305, 0.005, 0.5], seam: 1.7, turned: true, vary: 0.1, fiber: 0.1, rough: 0.34, polish: 0.045 },
   step: { color: 0x6a6765, fiber: 0.2, rough: 0.4 },
   stepDark: { color: 0x36363a, fiber: 0.3, rough: 0.8 },
@@ -44,7 +44,7 @@ export const S = {
   charcoal: { color: 0x4b4846, fiber: 0.95, rough: 1 },
   rust: { color: 0x7f3c2a, fiber: 0.6, rough: 1 },
   path: { color: 0x5f5f60, fiber: 0.6, rough: 1 },
-  stairCarpet: { color: 0x59534f, fiber: 0.8, rough: 1 },
+  stairCarpet: { color: 0x67625f, fiber: 0.8, rough: 1 },
   libraryCarpet: { color: 0x6a6c6f, fiber: 1.1, rough: 1 },
   mat: { color: 0x141416, fiber: 0.5, rough: 1 },
   // Wood
@@ -53,7 +53,7 @@ export const S = {
   oak: { color: 0xc3905a, wood: 0.8, rough: 0.5 },
   oakUp: { color: 0xbf8c54, wood: -0.8, rough: 0.5 },
   oakDeck: { color: 0xbb8650, wood: 0.75, joint: [1.8, 0.14, 0.003, 0.37], seam: 0.55, vary: 0.09, rough: 0.5 },
-  slat: { color: 0x8c6242, wood: 0.4, rough: 0.55 },
+  slat: { color: 0x68503a, wood: 0.22, rough: 0.55 },
   walnut: { color: 0x74452a, wood: 0.4, rough: 0.5 },
   paleTop: { color: 0xe8ddc9, wood: 0.12, rough: 0.4 },
   // Metal, plastic and stone
@@ -65,8 +65,8 @@ export const S = {
   rail: { color: 0xc8cbca, rough: 0.45, metal: 0.25 },
   quartz: { color: 0xe9e8e5, fiber: 0.1, rough: 0.25 },
   tableTop: { color: 0xf1f0ec, rough: 0.35 },
-  /** Dark glass that mirrors the room. */
-  mirrorGlass: { color: 0x141c1e, rough: 0.12, polish: 0.11 },
+  /** Glass over the Rustandy doors. It shows the room again, with a green tint. */
+  mirrorGlass: { color: 0x2f454b, rough: 0.12, polish: 0.4 },
   /** Glass of a door in front of a lit room. */
   brightPane: { color: 0x9da097, rough: 0.2 },
   /** A window in the drum of the dome with sky behind it. */

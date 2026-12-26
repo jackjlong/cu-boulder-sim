@@ -430,6 +430,7 @@ async function main() {
   for (const worker of crew) worker.terminate();
 
   smooth(new Float32Array(shared.lamp), draft ? 1 : 0.7);
+  calm();
   write();
   say("written");
 
@@ -443,6 +444,20 @@ async function main() {
       for (let y = 0; y < MIRROR; y++)
         for (let x = 0; x < MIRROR; x++)
           for (let c = 0; c < 3; c++) picture[(y * MIRROR + x) * 3 + c] = weights.reduce((s, w, i) => s + w * old[(at(y + dy * (i - 3)) * MIRROR + at(x + dx * (i - 3))) * 3 + c], 0) / sum;
+    }
+  }
+
+  /** Spread the tint of the light wider than its brightness. Grain in the tint shows as green and pink clouds on a plain wall. */
+  function calm() {
+    const lamp = new Float32Array(shared.lamp);
+    const rest = new Float32Array(shared.before);
+    const grey = (a, t) => a[t * 3] * 0.3 + a[t * 3 + 1] * 0.6 + a[t * 3 + 2] * 0.1;
+    for (const t of list) for (let c = 0; c < 3; c++) (rest[t * 3 + c] += lamp[t * 3 + c]), (lamp[t * 3 + c] = 0);
+    const wide = rest.slice();
+    smooth(wide, 3);
+    for (const t of list) {
+      const gain = grey(rest, t) / Math.max(1e-6, grey(wide, t));
+      for (let c = 0; c < 3; c++) rest[t * 3 + c] = wide[t * 3 + c] * gain;
     }
   }
 
@@ -547,7 +562,7 @@ async function main() {
     // A test compares this with the rooms, so that nobody ships the light of older ones.
     writeFileSync(building.out + ".json", JSON.stringify({ rooms: bakeKey(builder), draft }) + "\n");
     const folder = mkdtempSync(join(tmpdir(), "bake-"));
-    const sheets = [["light", LIGHT_WIDTH, height, light, 90], ["grid", wide, nz * 3, gridPicture, 0], ["mirrors", MIRRORS_WIDE * MIRROR, mirrorRows * MIRROR, mirrors, 86]];
+    const sheets = [["light", LIGHT_WIDTH, height, light, 95], ["grid", wide, nz * 3, gridPicture, 0], ["mirrors", MIRRORS_WIDE * MIRROR, mirrorRows * MIRROR, mirrors, 86]];
     for (const [key, w, h, bytes, quality] of sheets) {
       const raw = join(folder, key);
       writeFileSync(raw, bytes);
