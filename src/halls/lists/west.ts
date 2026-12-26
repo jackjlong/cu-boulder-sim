@@ -1,8 +1,10 @@
 import type { Site } from "../../site.ts";
 import { buchanan } from "../buchanan.ts";
+import { denison } from "../denison.ts";
 import { ekeley } from "../ekeley.ts";
+import { guggenheim } from "../guggenheim.ts";
 import { humanities } from "../humanities.ts";
 import { ketchum } from "../ketchum.ts";
 
 /** The halls of the west side, the quad edge and Grandview. */
-export const west: Site[] = [humanities, ekeley, ketchum, buchanan];
+export const west: Site[] = [humanities, ekeley, ketchum, buchanan, denison, guggenheim];

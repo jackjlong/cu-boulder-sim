@@ -1,7 +1,13 @@
-import type { Finish } from "../../kit/finish.ts";
+import { blocks, type Finish } from "../../kit/finish.ts";
 import { block, facing, type Part, type Pt } from "../../kit/index.ts";
 
 // Pieces that only the halls of the west side need.
+
+/** The buff brick of Denison and Guggenheim, darker joints. Colours by eye from the photographs. */
+export const buffBrick = blocks({
+  high: 0.068, long: 0.21, gap: 0.011, rough: 0, vary: 0.14, joint: [0.24, 0.19, 0.13],
+  mix: [{ color: [0.47, 0.36, 0.235], share: 5 }, { color: [0.41, 0.31, 0.195], share: 3 }, { color: [0.52, 0.42, 0.29], share: 2 }],
+});
 
 /** A plain block on a wall. `at` is a point on the wall, `u` runs to the right as seen from outside, `out` away from it. */
 export const slab = (o: { at: Pt; faces: number; u: readonly [number, number]; y: readonly [number, number]; out: readonly [number, number]; finish: Finish; far?: boolean }): Part => ({ sink }) => {
@@ -28,5 +34,63 @@ export const lattice = (o: { at: Pt; faces: number; wide: number; count: number;
     const a = -o.wide / 2 + field * i, b = a + field, lo = o.y + 2 * t, hi = o.y + o.high - 2 * t;
     for (const [y0, y1] of [[lo, hi], [hi, lo]] as const)
       for (const side of [1, -1]) sink.face(finish, [f.at(a, y0 - t, out + t * side * 0.5), f.at(b, y1 - t, out + t * side * 0.5), f.at(b, y1 + t, out + t * side * 0.5), f.at(a, y0 + t, out + t * side * 0.5)], [f.nx * side, 0, f.nz * side]);
+  }
+};
+
+/** A buttress on a wall. Each stage is [height of its top, how far it stands out], from the bottom, with a sloped stone on it. */
+export const buttress = (o: { at: Pt; faces: number; wide: number; foot: number; stages: readonly (readonly [top: number, out: number])[]; finish: Finish; cap?: Finish }): Part => ({ sink }) => {
+  const f = facing(o.at[0], 0, o.at[1], o.faces), cap = o.cap ?? "limestone", h = o.wide / 2;
+  let y = o.foot;
+  o.stages.forEach(([top, out], i) => {
+    const next = o.stages[i + 1]?.[1] ?? 0.02, low = top - (out - next) * 1.25;
+    block(sink, o.finish, f, [-h, h], [y, low], [0, out], { bottom: false, top: false });
+    const g = sink.far ? 0 : 0.03, p = (u: number, v: number, w: number) => f.at(u, v, w);
+    sink.face(cap, [p(-h - g, low, out + g), p(h + g, low, out + g), p(h + g, top, next), p(-h - g, top, next)], [f.nx, 1, f.nz]);
+    if (!sink.far) sink.face(cap, [p(-h - g, low - 0.12, out + g), p(h + g, low - 0.12, out + g), p(h + g, low, out + g), p(-h - g, low, out + g)], [f.nx, 0, f.nz]);
+    for (const s of [-1, 1]) sink.face(cap, [p(s * (h + g), low - (g ? 0.12 : 0), 0), p(s * (h + g), low - (g ? 0.12 : 0), out + g), p(s * (h + g), low, out + g), p(s * (h + g), top, next), p(s * (h + g), top, 0)], [f.right[0] * s, 0, f.right[2] * s]);
+    y = top - 0.02;
+  });
+};
+
+/** Pieces of parapet with stone caps, for battlements and stepped gables. Each is [from, to, foot, top], metres along the wall from `at`. */
+export const parapets = (o: { at: Pt; faces: number; pieces: readonly (readonly [u0: number, u1: number, y0: number, y1: number])[]; thick?: number; finish: Finish; cap?: Finish }): Part => ({ sink }) => {
+  const f = facing(o.at[0], 0, o.at[1], o.faces), thick = o.thick ?? 0.32;
+  for (const [u0, u1, y0, y1] of o.pieces) {
+    block(sink, o.finish, f, [u0, u1], [y0, y1 - 0.12], [-thick, 0], { back: true, bottom: false, top: false });
+    block(sink, o.cap ?? "limestone", f, [u0 - 0.04, u1 + 0.04], [y1 - 0.12, y1], [-thick - 0.04, 0.05], { back: true });
+  }
+};
+
+/** Two pairs of scrolls and a flat stone on top of a round column, for Ionic capitals. `faces` is the way the scrolls look. */
+export const ionic = (o: { at: readonly Pt[]; faces: number; top: number; radius: number; finish?: Finish }): Part => ({ sink }) => {
+  const { radius: r, finish = "limestone" } = o;
+  for (const at of o.at) {
+    const f = facing(at[0], 0, at[1], o.faces), n = sink.far ? 6 : 14, v = r * 0.42, y = o.top - 0.14 - v;
+    block(sink, finish, f, [-r * 1.3, r * 1.3], [o.top - 0.14, o.top], [-r * 1.25, r * 1.25], { back: true });
+    for (const s of [-1, 1]) {
+      const p = (k: number, w: number, q = 1) => f.at(s * r * 1.08 + Math.cos((k / n) * Math.PI * 2) * v * q, y + Math.sin((k / n) * Math.PI * 2) * v * q, w);
+      for (let k = 0; k < n; k++) {
+        const a = ((k + 0.5) / n) * Math.PI * 2, out = [f.right[0] * Math.cos(a), Math.sin(a), f.right[2] * Math.cos(a)] as const;
+        sink.face(finish, [p(k, -r * 1.15), p(k + 1, -r * 1.15), p(k + 1, r * 1.15), p(k, r * 1.15)], out as never);
+      }
+      for (const w of [-1, 1]) {
+        sink.face(finish, Array.from({ length: n }, (_, k) => p(k, w * r * 1.15)), [f.nx * w, 0, f.nz * w]);
+        // The eye of the scroll stands out a little, so it catches the light.
+        if (!sink.far) sink.face(finish, Array.from({ length: n }, (_, k) => p(k, w * (r * 1.15 + 0.03), 0.4)), [f.nx * w, 0, f.nz * w]);
+      }
+    }
+  }
+};
+
+/** A classical cornice along a wall: a bed, blocks under the shelf, and the shelf. `y` is where it starts and `u` its two ends. */
+export const cornice = (o: { at: Pt; faces: number; u: readonly [number, number]; y: number; high: number; out: number; step?: number; finish: Finish }): Part => ({ sink }) => {
+  const f = facing(o.at[0], 0, o.at[1], o.faces), [a, b] = o.u, { y, high, out, finish, step = 0.6 } = o;
+  block(sink, finish, f, [a, b], [y, y + high * 0.45], [0, out * 0.32]);
+  block(sink, finish, f, [a - out, b + out], [y + high * 0.7, y + high], [0, out], { back: true });
+  if (sink.far) return;
+  const n = Math.max(1, Math.round((b - a) / step));
+  for (let i = 0; i <= n; i++) {
+    const u = a + 0.1 + ((b - a - 0.2) * i) / n;
+    block(sink, finish, f, [u - 0.1, u + 0.1], [y + high * 0.45, y + high * 0.7], [0, out * 0.82], { top: false });
   }
 };
