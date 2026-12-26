@@ -368,10 +368,10 @@ async function verify(browser, url, output) {
         ["ramaley", 84, -2.58, -Math.PI / 2, 94.47, "x"],
         ["henderson", -163.04, 219, 0, 205.61],
         ["cristol", -79.96, 96, Math.PI, 107.99],
-        ["libby", 383.15, 173, Math.PI, 187.01],
+        ["libby", 381.2, 173, Math.PI, 190.78],
         ["willard", 373, 388.54, -Math.PI / 2, 384.99, "x"],
         ["hallett", 502.44, 387, Math.PI, 400.75],
-        ["cheyenne", 258.25, 360, Math.PI, 373.01],
+        ["cheyenne", 256.6, 360, Math.PI, 376.78],
         ["trumbo", -89, 154.74, -Math.PI / 2, -79.65, "x"],
         ...(districtsOnly
           ? []
@@ -388,7 +388,7 @@ async function verify(browser, url, output) {
               ["rec", 108.39, -81, 0, -97.77],
               ["balch", 250.19, -10, 0, -38.28],
               ["baker", 258.5, 250, 0, 222.26],
-              ["c4c", 501.86, 426, Math.PI, 448.33],
+              ["c4c", 501.86, 426, Math.PI, 446.63],
             ]),
       ];
       for (const [id, x, z, yaw, end, axis = "z"] of doors.filter(mine)) {
@@ -572,7 +572,7 @@ async function verify(browser, url, output) {
         ["franklin", 495, 30, 0, 0.045],
         ["umc", -60.56, 239.77, -Math.PI, 0.06],
         ["baker", 258.5, 222.27, -Math.PI, 0.06],
-        ["c4c", 501.86, 448.32, 0, 0.06],
+        ["c4c", 501.86, 446.62, 0, 0.06],
         ["terrace", -62, 250, 0, 0.21],
         ["hill", -251, 200, -2.5, 0.05],
       ]) {
