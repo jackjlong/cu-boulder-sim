@@ -183,6 +183,7 @@ Rules:
 | Grounds, trees | The sibling `grounds/` and `landscape/` directories own generation and validation. |
 | The list of sites, tree openings, collision | `src/sites.ts`, `src/site.ts`, `src/planting.ts` and `core/hallsSite.ts`. See [Sites](#sites). |
 | Measured landmarks | `src/leeds/` (Koelbel and Rustandy) with the ground around it in `src/leedsGround.ts`, `src/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
+| Halls built from the laser scan | One file each in `src/halls/`, drawn with the parts in `src/kit/` and listed in `src/halls.ts`. Those round the Norlin Quad are in `src/halls/lists/quad.ts`. Their doors, stairs and porches are walked in `src/quad.test.ts`. |
 | Other landmarks | `src/varsitySite.ts` defines the lake and crossing. `src/varsity.ts`, `src/sewall.ts`, `src/arts.ts` and `src/historic.ts` build individual sites. |
 | Rooms and doors | `src/interiors/` and `src/leeds/interior/`. See [Walking inside a building](#walking-inside-a-building). |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
@@ -191,7 +192,7 @@ Rules:
 
 ### Changing a facade
 
-Read the building's ring and entrances in the processed data first. In `core/`, `footprints.ts` exposes that data without a renderer. `buildings.ts` first asks the site that claims a footprint. It dispatches the rest to `quad`, `eastern`, `southern`, `science`, `residences`, `central`, `labs` and `halls` in order. A builder returning true owns the whole facade, including entrances. Unclaimed halls use the shared fallback.
+Read the building's ring and entrances in the processed data first. In `core/`, `footprints.ts` exposes that data without a renderer. `buildings.ts` first asks the site that claims a footprint. It dispatches the rest to `eastern`, `southern`, `science`, `residences`, `central`, `labs` and `halls` in order. A builder returning true owns the whole facade, including entrances. Unclaimed halls use the shared fallback.
 
 Import the shared contract from `facade.ts` in district modules. Append geometry to its material buckets and instances. The dispatcher closes each footprint's material ranges once. `batches.ts` turns the result into shared meshes. This keeps district code independent and lets visibility trim whole buildings. A site with its own mesh claims its `footprints`, which keeps them out of the ordinary wall pass.
 
