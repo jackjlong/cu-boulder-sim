@@ -14,7 +14,7 @@ const { at, part, bearing, us, vs, plane } = turned([229.24, 488.54], 36.87);
 const floor = 6.1, up = (y: number) => y - floor;
 const N = bearing(0), S = bearing(2), W = bearing(3);
 const wall = blocks({ high: 0.085, long: 0.27, gap: 0.013, rough: 0.12, vary: 0.2, joint: [0.24, 0.2, 0.16], mix: [{ color: [0.22, 0.115, 0.075], share: 5 }, { color: [0.16, 0.1, 0.07], share: 3 }, { color: [0.28, 0.17, 0.1], share: 2 }] });
-const plaster = paint(0.72, 0.71, 0.67), beam = paint(0.085, 0.06, 0.045), roofing = { cover: "shingle", edge: beam, soffit: beam, gutter: "dark", caps: "shingle" } as const;
+const plaster = paint(0.72, 0.71, 0.67), beam = paint(0.085, 0.06, 0.045), roofing = { cover: "slate", edge: beam, soffit: beam, gutter: "dark", caps: "shingle" } as const;
 
 const sash = { finish: beam, frame: 0.07, bar: 0.03, lights: [4, 3] } as const;
 const casement = (w: number, h: number, lights: [number, number] = [4, 3]): Opening => punched({ w, h, deep: 0.1, surround: { finish: beam, wide: 0.12, out: 0.05 }, sash: { ...sash, lights } });
