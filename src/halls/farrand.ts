@@ -1,7 +1,8 @@
 import {
-  arched, beside, block, blocks, box, even, facing, from, gable, glassDoors, hallSite, loggia, middle, punched, railing, row, scanned, serviceDoor, steps, vent, wall, woodDoors,
+  arched, beside, block, blocks, box, even, facing, from, gable, glassDoors, loggia, middle, punched, railing, row, scanned, serviceDoor, steps, vent, wall, woodDoors,
   type Band, type Edges, type FaceSpec, type Mass, type Part, type Pt, type Row,
 } from "../kit/index.ts";
+import { openHall } from "./parts/housing.ts";
 
 // Farrand Hall, 1948. An H of Lyons sandstone around two courts, with four tall gabled blocks, each with two dovecote stacks.
 // Outline: survey way/28775431. Roofs: laser scan, 2020. Windows: photographs "Farrand Hall, West side" and FRND-farrand-cu,
@@ -163,7 +164,7 @@ const bayX = 426.6, mid = 297.85;
 const sweep: readonly { y: number; near: Pt; far: Pt }[] = (() => {
   // Scan: treads from -1.1 at x 423 to 1.3 at z 295.6.
   const nodes: [number, Pt, Pt][] = [
-    [-1.35, [422.7, 291.35], [422.7, 292.75]], [-0.5, [424.9, 291.45], [424.6, 292.85]], [0.1, [426.4, 292.1], [425.4, 293.35]], [0.62, [427.0, 293.3], [425.75, 294.05]], [1.3, [426.75, 295.4], [425.75, 295.7]],
+    [-1.35, [422.7, 291.35], [422.7, 292.75]], [-0.5, [424.9, 291.45], [424.6, 292.85]], [0.1, [426.4, 292.1], [425.4, 293.35]], [0.62, [427.0, 293.3], [425.75, 294.05]], [1.3, [426.75, 295.65], [425.75, 295.65]],
   ];
   const count = 17, out: { y: number; near: Pt; far: Pt }[] = [];
   for (let i = 0; i <= count; i++) {
@@ -183,11 +184,11 @@ const grandStair: Part = ({ sink, low, step }) => {
       const a = sweep[i - 1], b = sweep[i];
       const ring = [p(a.near), p(a.far), p(b.far), p(b.near)];
       const across: Pt = [b.near[0] - a.near[0], (b.near[1] - a.near[1]) * s];
+      step(ring, () => b.y);
+      low([ring[1], ring[2], [ring[2][0] - 0.1, ring[2][1]], [ring[1][0] - 0.1, ring[1][1]]]);
       if (sink.far) continue;
-      {
-        sink.face("concrete", ring.map(([x, z]) => [x, b.y, z]), [0, 1, 0]);
-        sink.face("concrete", [[ring[0][0], a.y, ring[0][1]], [ring[1][0], a.y, ring[1][1]], [ring[1][0], b.y, ring[1][1]], [ring[0][0], b.y, ring[0][1]]], [-across[0], 0, -across[1]]);
-      }
+      sink.face("concrete", ring.map(([x, z]) => [x, b.y, z]), [0, 1, 0]);
+      sink.face("concrete", [[ring[0][0], a.y, ring[0][1]], [ring[1][0], a.y, ring[1][1]], [ring[1][0], b.y, ring[1][1]], [ring[0][0], b.y, ring[0][1]]], [-across[0], 0, -across[1]]);
       // The outer edge: stone below the treads, then the balustrade's foot and hand rail.
       const [q0, q1] = [ring[1], ring[2]], away: Pt = [q0[0] - ring[0][0], q0[1] - ring[0][1]];
       sink.face(stone, [[q0[0], foot, q0[1]], [q1[0], foot, q1[1]], [q1[0], b.y, q1[1]], [q0[0], b.y, q0[1]]], [away[0], 0, away[1]]);
@@ -204,8 +205,6 @@ const grandStair: Part = ({ sink, low, step }) => {
         bar(0.84, 1.0, 0.14);
         if (!sink.far) block(sink, "limestone", f, [-long / 2 - 0.06, -long / 2 + 0.06], [lift(long / 2) + 0.18, lift(long / 2) + 0.86], [-0.06, 0.06], { back: true, top: false, bottom: false });
       }
-      step(ring, () => b.y);
-      low([ring[1], ring[2], [ring[2][0] - 0.1, ring[2][1]], [ring[1][0] - 0.1, ring[1][1]]]);
     }
   }
   if (sink.far)
@@ -264,7 +263,29 @@ const hood = (z: number, faces: "n" | "s"): Mass => {
 const west = { end: "w" as const, front: 398.17, second: 406.06, tall: 410.45, back: 423.2 }, east = { end: "e" as const, front: 468.7, second: 461, tall: 457.15, back: 444.45, shoulder: 441.2 };
 const north = { side: "n" as const, bar: 272.8, court: 284.66, high: 270.25, frontCourt: 282.55 }, south = { side: "s" as const, bar: 322.2, court: 310.24, high: 324.85, frontCourt: 312.65 };
 
-export const farrand = hallSite(
+/**
+ * The west court. Scan: level at -2.35, and from 418.6 on a terrace at -1.35, up to the walls. The bare ground here is only guessed
+ * from the walk in front, up to 3 m too low. Two short slopes lead up to the terrace in line with the front steps.
+ */
+const slopesUp = [[290.8, 293.2], [302.4, 304.9]] as const;
+const courtGround = (base: (x: number, z: number) => number) => (x: number, z: number) => {
+  const side = x < 407 ? 2.4 : 0;
+  if (x < 398.2 || x > 428 || z < 284.2 - side || z > 310.7 + side) return base(x, z);
+  // The front steps climb this part themselves.
+  if (x < 401.3 && [292.4, 303.75].some((mid) => Math.abs(z - mid) < 1.1)) return base(x, z);
+  const on = slopesUp.some(([a, b]) => z > a && z < b);
+  return -2.35 + (on ? Math.min(1, Math.max(0, (x - 417.2) / 2.8)) : x > 418.6 ? 1 : 0);
+};
+
+/** The edge of the terrace. From afar only the side that faces the court. */
+const ledge = (a: number, b: number): Part => (o) => {
+  const x = 418.6, half = 0.21, top = -1.1;
+  o.low([[x - half, a], [x + half, a], [x + half, b], [x - half, b]]);
+  if (o.sink.far) o.sink.face(stone, [[x, -2.9, a], [x, -2.9, b], [x, top, b], [x, top, a]], [-1, 0, 0]);
+  else wall({ from: [x, a], to: [x, b], thick: half * 2, top, foot: -2.9, finish: stone, solid: false })(o);
+};
+
+export const farrand = openHall(
   {
     name: "Farrand Hall",
     floor,
@@ -320,6 +341,8 @@ export const farrand = hallSite(
       // Scan: the court stands 1.4 m over the walk in front of it, behind a wall with two short flights through it.
       ...([[282.6, 291.3], [293.5, 302.4], [305.1, 312.6]] as const).map(([a, b]) => wall({ from: [398.25, a], to: [398.25, b], thick: 0.42, top: -1.75, finish: stone })),
       ...([292.4, 303.75] as const).map((z) => steps({ at: [401.6, z], faces: "w", wide: 1.8, top: -2.35, landing: 0.4, tread: 0.38, finish: "redAshlar", cheeks: { wide: 0.35, high: 0.35, finish: stone, level: true }, rails: null })),
+      // Scan: the edge of the terrace, 0.25 m above it.
+      ...([[284.66, slopesUp[0][0]], [slopesUp[0][1], slopesUp[1][0]], [slopesUp[1][1], 310.24]] as const).map(([a, b]) => ledge(a, b)),
       steps({ at: [416.2, north.court], faces: "s", wide: 1.7, top: -1.25, landing: 1.1, cheeks: null, rails: null }),
       steps({ at: [416.2, south.court], faces: "n", wide: 1.7, top: -1.25, landing: 1.1, cheeks: null, rails: null }),
       steps({ at: [433.34, south.bar], faces: "s", wide: 2.6, top: -3.9, landing: 1.3, cheeks: null, rails: null }),
@@ -327,5 +350,5 @@ export const farrand = hallSite(
       railing({ path: [[399.2, -2.3, 294.6], [399.2, -2.3, 301.6]], high: 0.9, gap: 2 }),
     ],
   },
-  { footprints: ["Farrand Hall"] },
+  { footprints: ["Farrand Hall"], clear: [[393, 427, 293, 303]], grade: courtGround },
 );
