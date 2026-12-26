@@ -6,6 +6,7 @@ import { Kit } from "./kit.ts";
 import { buildKoelbel } from "./koelbel.ts";
 import { gameFinishes, type Finishes } from "./materials.ts";
 import { axis } from "./openings.ts";
+import { outline } from "./outline.ts";
 import { buildRustandy } from "./rustandy.ts";
 import { buildWing } from "./wing.ts";
 
@@ -84,6 +85,7 @@ export function createLeedsGrounds(ground: Elevation, finishes: Finishes = gameF
 export const leedsSite: Site = {
   name: "Leeds School of Business",
   footprints: [koelbelId, rustandyId],
+  rings: outline,
   grade: gradeLeeds,
   walk: walkLeeds,
   // The south steps, the west court and terrace, and the passage under the bridge.
