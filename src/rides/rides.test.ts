@@ -6,7 +6,8 @@ import { surfaces } from "../districts.ts";
 import { campusWorld } from "../testWorld.ts";
 import { bus, busStops, createBus, roadUnder, speedLimits, stopMarks } from "./busDriver.ts";
 import { openReach } from "./camera.ts";
-import { createRoofs, type Crown, inTheWay, pavedDepth } from "./ground.ts";
+import { courtesy } from "./courtesy.ts";
+import { createRoofs, type Crown, pavedDepth } from "./ground.ts";
 import { board, createHoverboard, type RideInput, type RideWorld } from "./hoverboard.ts";
 import { parkingSpots } from "./parked.ts";
 import { atRail, footing, onBoard, onScooter } from "./pose.ts";
@@ -436,20 +437,43 @@ test("riders keep both feet on the deck and their hands on the bars and the rail
   }
 });
 
-test("somebody who walks close behind does not hold a scooter back, and somebody ahead does", () => {
-  const ride = (offset: number) => {
-    const posts: RideWorld["nearTrunks"] = [];
-    const world = flat({ nearTrunks: posts });
-    const s = createScooter(world);
-    s.place(0, 0, 0);
-    for (let t = 0; t < 4; t += 1 / 60) {
-      const person = { x: s.state.x - Math.sin(s.state.yaw) * offset, z: s.state.z - Math.cos(s.state.yaw) * offset };
-      posts.length = 0;
-      if (inTheWay(s.state, s.state.yaw, person)) posts.push({ ...person, r: 0.3 });
-      s.update(1 / 60, { ...still, go: 1 });
-    }
-    return s.state.speed;
-  };
-  assert(ride(-0.56) > scooter.cruise * 0.9, "held back to " + ride(-0.56));
-  assert(ride(0.56) < 1.5, "ran through somebody at " + ride(0.56));
+test("rides pass people who come toward them, go the same way or follow, without touching or getting stuck", () => {
+  for (const make of [createScooter, createHoverboard])
+    for (const fast of [false, true])
+      for (const [name, along, pace, asides] of [
+        ["toward", 40, -1.4, [0]],
+        ["same way", 12, 1.3, [0]],
+        ["a pair", 30, -1.3, [-0.35, 0.35]],
+        ["behind", -0.56, 5, [0]],
+        ["standing", 25, 0, [0.1]],
+      ] as const) {
+        const ride = make(flat());
+        ride.place(0, 0, 0);
+        const people = asides.map((x) => ({ x, z: -along }));
+        let nearest = 9;
+        for (let t = 0; t < 9; t += 1 / 60) {
+          for (const p of people) {
+            p.z -= pace / 60;
+            // As in people/paths.ts: they step out of the rider's way.
+            const dx = p.x - ride.state.x,
+              dz = p.z - ride.state.z,
+              away = Math.hypot(dx, dz);
+            if (name === "behind" ? away < 0.56 : false) Object.assign(p, { x: ride.state.x + (dx / away) * 0.56, z: ride.state.z + (dz / away) * 0.56 });
+            nearest = Math.min(nearest, Math.hypot(p.x - ride.state.x, p.z - ride.state.z));
+          }
+          const wish = { ...still, go: 1, fast };
+          ride.update(1 / 60, { ...wish, ...courtesy(ride.state, people, 0) });
+        }
+        const gone = Math.hypot(ride.state.x, ride.state.z);
+        assert(gone > 38, `${name}: only ${gone.toFixed(1)} m in 9 s`);
+        assert(nearest > 0.5, `${name}: passed at ${nearest.toFixed(2)} m`);
+      }
+});
+
+test("with nowhere to go around, a ride slows to a creep before somebody in front", () => {
+  const s = createScooter(flat());
+  s.place(0, 0, 0);
+  const person = { x: 0, z: -30 };
+  while (s.state.z - person.z > 1.1) s.update(1 / 60, { ...still, go: 1, fast: true, ...courtesy(s.state, [person], 0, () => true) });
+  assert(s.state.speed < 1.8, "still at " + s.state.speed);
 });

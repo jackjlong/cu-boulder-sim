@@ -171,10 +171,3 @@ export function leaveCrown(p: Vec, crown: Crown, r: number) {
     l = Math.hypot(nx, ny, nz);
   return { x: nx / l, y: ny / l, z: nz / l };
 }
-
-/** Whether somebody is in front of a ride that moves along `yaw`. People who walk behind or beside it step aside by themselves. */
-export function inTheWay(ride: Point, yaw: number, person: Point) {
-  const dx = person.x - ride.x,
-    dz = person.z - ride.z;
-  return -dx * Math.sin(yaw) - dz * Math.cos(yaw) > 0.35 * Math.hypot(dx, dz);
-}

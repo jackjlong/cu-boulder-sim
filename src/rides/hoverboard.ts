@@ -38,6 +38,8 @@ export interface RideInput {
   fast: boolean;
   /** 1 climbs, -1 comes down. */
   lift: number;
+  /** The fastest it may go now, with people about. */
+  most?: number;
 }
 
 export function createHoverboard(world: RideWorld) {
@@ -140,6 +142,7 @@ export function createHoverboard(world: RideWorld) {
       const braking = go && Math.sign(wish) !== Math.sign(state.speed) && Math.abs(state.speed) > 0.3;
       const pull = braking ? 11 : go ? 7.5 * Math.max(0.25, 1 - Math.max(0, state.speed) / (top * 1.35)) : 2.6;
       state.speed += Math.max(-pull * dt, Math.min(pull * dt, wish - state.speed));
+      if (input.most !== undefined && state.speed > input.most) state.speed = Math.max(input.most, state.speed - 13 * dt);
       // The faster it goes, the wider it carves. It still turns on the spot.
       const rate = 2.5 / (1 + (Math.abs(state.speed) / 11) ** 1.5);
       state.turn += (-steer * rate - state.turn) * (1 - Math.exp(-7 * dt));

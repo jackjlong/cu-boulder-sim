@@ -12,8 +12,9 @@ import { createBoardModel, deckHeight } from "./boardModel.ts";
 import { bus, busStops } from "./busDriver.ts";
 import { floorAt, seats } from "./busModel.ts";
 import { createRideCamera } from "./camera.ts";
+import { courtesy, createStillness } from "./courtesy.ts";
 import { type Coach, createFleet, doorway } from "./fleet.ts";
-import { type Crown, createRoofs, crownOf, inTheWay, pavedDepth } from "./ground.ts";
+import { type Crown, createRoofs, crownOf, pavedDepth } from "./ground.ts";
 import { board as pace, createHoverboard, type RideInput } from "./hoverboard.ts";
 import { parkingSpots } from "./parked.ts";
 import { atRail, footing, onBoard, onScooter, onSeat } from "./pose.ts";
@@ -63,6 +64,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
 
   const fleet = createFleet(scene, height, streets);
   const crowd: Point[] = [];
+  const isStill = createStillness();
   const posts = Array.from({ length: 24 }, () => ({ x: 1e9, z: 1e9, r: 0.3 }));
   const crowns: Crown[] = [];
   let crownsAt = { x: Infinity, z: Infinity };
@@ -166,6 +168,11 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     noticeEnds = clock + seconds;
   }
 
+  /** The player's wish, with care for the people ahead. */
+  function among(ride: { x: number; z: number; yaw: number; speed: number }): RideInput {
+    if (input.go <= 0) return input;
+    return { ...input, ...courtesy(ride, crowd, input.steer, (x, z) => !landsClear(x, z)) };
+  }
   function rideBoard() {
     if (mode === "scooter") stepOff();
     if (mode) return;
@@ -177,7 +184,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       carry(dt) {
         const held = space && clock - spaceTime > 0.24;
         const lift = walker.keys.has("KeyC") ? -1 : held && surveyed ? 1 : 0;
-        board.update(dt, { ...input, lift });
+        board.update(dt, { ...(board.state.flying ? input : among(board.state)), lift });
         const { x, y, z, yaw, speed } = board.state;
         return ease(x, y + deckHeight, z, follow(yaw, Math.abs(speed) > 1.5, dt));
       },
@@ -195,7 +202,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       grounded: true,
       steer,
       carry(dt) {
-        scooter.update(dt, input);
+        scooter.update(dt, among(scooter.state));
         const { x, y, z, yaw, speed } = scooter.state;
         return ease(x, y + footrest, z, follow(yaw, Math.abs(speed) > 1.5, dt));
       },
@@ -613,11 +620,9 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       // Buses and people are obstacles, in the list that already holds the trees.
       const riding = (mode === "board" || mode === "scooter") && low;
       let used = 0;
-      const going = mode === "board" ? board.state : scooter.state;
-      const way = going.speed < -0.1 ? going.yaw + Math.PI : going.yaw;
       if (riding)
         for (const p of crowd) {
-          if (used === posts.length || Math.hypot(p.x - position.x, p.z - position.z) > 24 || !inTheWay(position, way, p)) continue;
+          if (used === posts.length || Math.hypot(p.x - position.x, p.z - position.z) > 24 || !isStill(p, dt)) continue;
           posts[used].x = p.x;
           posts[used++].z = p.z;
         }

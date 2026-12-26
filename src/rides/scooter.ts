@@ -67,7 +67,7 @@ export function createScooter(world: ScooterWorld) {
     for (let i = 0; i < steps; i++) step(dt / steps, input);
   }
 
-  function step(dt: number, { go, steer, fast }: RideInput) {
+  function step(dt: number, { go, steer, fast, most: limit = Infinity }: RideInput) {
     state.paved = (world.pavedAt?.(state.x, state.z) ?? 1) > -0.1;
     const top = state.paved ? (fast ? scooter.fast : scooter.cruise) : scooter.lawn;
     state.braking = go < 0 && state.speed > 0.05;
@@ -80,6 +80,10 @@ export function createScooter(world: ScooterWorld) {
       // Rolls to a stop, sooner on grass.
       const drag = (state.paved ? 0.9 : 1.9) * dt;
       state.speed = Math.abs(state.speed) <= drag ? 0 : state.speed - Math.sign(state.speed) * drag;
+    }
+    if (state.speed > limit) {
+      state.braking = true;
+      state.speed = Math.max(limit, state.speed - 9 * dt);
     }
     // Hills help and hold back a little.
     if (Math.abs(state.speed) > 0.2) state.speed -= Math.sin(state.pitch) * 1.4 * dt;
