@@ -213,12 +213,14 @@ export function createMap(options: {
     };
     const said = new Set<string>();
     // The name of the picked place sits above its pin.
+    let named = false;
     if (active) {
-      const [ax, ay] = project(active.x, active.z);
-      write(selected!.title, active.x, active.z - 24 / scale, `650 13px ${FONT}`, "#fff");
+      const { x, z } = selected!.place.entrances?.[0] ?? active;
+      const [ax, ay] = project(x, z);
       taken.push([ax - 12, ay - 16, ax + 12, ay + 16]);
+      named = write(selected!.title, active.x, active.z - 24 / scale, `650 13px ${FONT}`, "#fff");
     }
-    for (const [label, x, z] of LABELS) if (!active || !selected!.title.startsWith(label)) write(label, x, z, `650 12.5px ${FONT}`, "#fff8e6");
+    for (const [label, x, z] of LABELS) if (!named || !selected!.title.startsWith(label)) write(label, x, z, `650 12.5px ${FONT}`, "#fff8e6");
     if (scale > 0.8)
       for (const l of landmarks) {
         if (!l.code || said.has(l.code) || l === active) continue;
