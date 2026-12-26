@@ -12,7 +12,7 @@ const floor = -5; // scan: the paving at the court door. The lawn is at -5.6 and
 const up = (y: number) => y - floor;
 const EAST = -9.15; // scan: the drive under the east towers
 
-const eaves = { over: 0.45, overRake: 0.3, thick: 0.26, edge: "copper", soffit: "boarding", gutter: "copper", caps: "tiles", tails: 0 } as const;
+const eaves = { over: 0.4, overRake: 0.3, thick: 0.26, edge: "copper", soffit: "boarding", gutter: "copper", caps: "tiles", tails: 0 } as const;
 const dark = { kind: "sash", finish: "black", frame: 0.05 } as const;
 const at = (axis: "x" | "z", ...list: number[]): At => beside(...list.map((v) => (axis === "x" ? [v, 0] : [0, v]) as [number, number]));
 const run = (from: number, step: number, count: number) => Array.from({ length: count }, (_, i) => from + step * i);
@@ -185,8 +185,8 @@ const masses: Mass[] = [
     name: "south offices", at: [733, 755, 868.4, 871.9], planes: [southS], edges: { pipes: [[2, 5.8]] },
     faces: [{ on: "s", rows: [row(up(8.75), at("x", 736.2, 740, 743.8, 751.6), sash(1.45, 1.65)), row(up(-3.9), at("x", 743.6), glass(1.7, 9.7, [2, 7], { surround: { finish: "limestone", wide: 0.18, head: 0.42 } }))] }],
   }),
-  mass({ name: "south offices, west link", at: [730.9, 737, 860.5, 867], planes: [[732.72, 12.24, 864.13, 21.8, 270]], faces: [{ on: "w", bands: [{ y: up(10.36), high: 0.32, out: 0.05 }], rows: [row(up(8.95), at("z", 862.6, 863.9, 865.2), glass(1, 1.4)), { ...row(up(4.5), at("z", 865.3), sash(1, 2.05)), far: false }] }] }),
-  mass({ name: "south offices, east link", at: [750, 757.05, 860.5, 867], planes: [[754.55, 12.02, 864.25, 21.7, 90]], faces: [{ on: "e", bands: [{ y: up(10.36), high: 0.32, out: 0.05 }], rows: [row(up(8.95), at("z", 863.1, 864.5, 865.8), glass(1, 1.4))] }] }),
+  mass({ name: "south offices, west link", at: [730.9, 734.6, 860.5, 867], planes: [[732.72, 12.24, 864.13, 21.8, 270]], faces: [{ on: "w", bands: [{ y: up(10.36), high: 0.32, out: 0.05 }], rows: [row(up(8.95), at("z", 862.6, 863.9, 865.2), glass(1, 1.4)), { ...row(up(4.5), at("z", 865.3), sash(1, 2.05)), far: false }] }] }),
+  mass({ name: "south offices, east link", at: [752.4, 757.05, 860.5, 867], planes: [[754.55, 12.02, 864.25, 21.7, 90]], faces: [{ on: "e", bands: [{ y: up(10.36), high: 0.32, out: 0.05 }], rows: [row(up(8.95), at("z", 863.1, 864.5, 865.8), glass(1, 1.4))] }] }),
   mass({ name: "south skirt, west", at: [730.45, 737.75, 868, 875.1], planes: [[732.9, 7.42, 873.76, 22.2, 180]], faces: [{ on: "s", rows: [row(up(4.5), at("x", 733.3, 735.6), sash(1.2, 1.5)), row(up(0.1), at("x", 733.2, 735.5), sash(1.2, 1.8)), row(up(-4.3), at("x", 733.1, 735.4), sash(1.2, 2.5))] }] }),
   mass({ name: "south skirt, east", at: [749.25, 757.45, 868, 875.1], planes: [[752.98, 7.46, 873.72, 21.9, 180]], faces: [{ on: "s", rows: [row(up(4.35), at("x", 753.2, 755.6), sash(1.05, 1.45)), row(up(-0.1), at("x", 753, 755.4), sash(1.05, 1.85)), row(up(-4.5), at("x", 752.8, 755.2), sash(1.05, 2.6))] }] }),
   mass({ name: "south-west skirt", at: [726.65, 732, 866.5, 875.1], planes: [[727.72, 2.99, 871.44, 20.3, 270]], faces: [{ on: "w", rows: [row(up(-0.1), at("z", 869.05, 870.8, 872.55), sash(1, 1.6))] }] }),
@@ -222,7 +222,7 @@ export const wolfLaw = hallSite(
     masses,
     parts: [
       ...irons,
-      drum({ at: [680.5, 861.1], radius: 1.25, top: -1.86, finish: lawStone }), drum({ at: [680.4, 852.7], radius: 1.05, top: -2.36, finish: lawStone }),
+      drum({ at: [680.5, 861.1], radius: 1.25, top: -2.25, finish: lawStone }), drum({ at: [680.4, 852.7], radius: 1.05, top: -2.36, finish: lawStone }),
       // The flue on the court hall.
       ({ sink }) => { if (!sink.far) { const f = facing(690.9, 0, 838, 180); block(sink, "copper", f, [-0.34, 0.34], [2.5, 2.95], [-0.34, 0.34], { back: true }); block(sink, "copper", f, [-0.21, 0.21], [2.95, 3.95], [-0.21, 0.21], { back: true }); } },
       slopeWall({ path: [[679.75, -4.08, 862.2], [679.75, -4.12, 877.7], [703, -4.15, 877.65], [727.35, -4.15, 877.5]], thick: 0.48, finish: lawStone, cap: lawStone, lip: 0.03 }),
