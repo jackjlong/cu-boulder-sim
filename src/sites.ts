@@ -3,8 +3,6 @@ import { bicyclesSite } from "./bicycles.ts";
 import { courtsSite } from "./courts.ts";
 import { dalWardSite } from "./dalWard.ts";
 import { banks, rails, ringOf, wallsWithout } from "./districts.ts";
-import { engineeringSite } from "./engineering.ts";
-import { eventsCenterSite } from "./eventsCenter.ts";
 import { farrandFieldSite, franklinFieldSite } from "./fields.ts";
 import { halls } from "./halls.ts";
 import { fiskeSite } from "./fiske.ts";
@@ -52,9 +50,7 @@ export const campusSites: readonly Site[] = [
   sewallSite,
   folsomSite,
   leedsSite,
-  engineeringSite,
   dalWardSite,
-  eventsCenterSite,
   fiskeSite,
   kittredgeSite,
   wolfLawSite,

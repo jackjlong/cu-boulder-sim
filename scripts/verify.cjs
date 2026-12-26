@@ -834,15 +834,21 @@ async function verify(browser, url, output) {
     await page.waitForFunction(() => window.campusSnapshot().distance < 4.1);
     await norlin(page, "");
     await crossings(page);
-    await visit(page, 336, 46, 0, 0.18);
-    await page.keyboard.down("Shift");
-    await page.keyboard.down("w");
-    await page.waitForFunction(() => window.campusSnapshot().z < 35.5, null, { timeout: 12000 });
-    await page.waitForTimeout(360);
-    await page.keyboard.up("w");
-    await page.keyboard.up("Shift");
-    const barrier = await state(page);
-    assert(barrier.z > 34.8 && barrier.z < 35.5);
+    // Folsom's south side: the middle gate is open, and the wall beside it stops a runner.
+    const charge = async (x, z) => {
+      await visit(page, x, 46, 0, 0.18);
+      await page.keyboard.down("Shift");
+      await page.keyboard.down("w");
+      await page.waitForFunction((line) => window.campusSnapshot().z < line, z, { timeout: 12000 });
+      await page.waitForTimeout(360);
+      await page.keyboard.up("w");
+      await page.keyboard.up("Shift");
+      return state(page);
+    };
+    const gate = await charge(336, 30);
+    assert(gate.y > -7.9, `the gate leads to the concourse, not to ${gate.y}`);
+    const barrier = await charge(344, 33);
+    assert(barrier.z > 32 && barrier.z < 33, `the wall let the runner reach ${barrier.z}`);
     console.log("Stadium stop", barrier.x, barrier.z);
     await page.close();
     console.log("Desk movement, zoom, jump, collision, map search and postcard passed.");
