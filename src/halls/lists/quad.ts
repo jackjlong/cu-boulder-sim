@@ -1,4 +1,4 @@
-import type { Site } from "../../sites.ts";
+import type { Site } from "../../site.ts";
 import { macky } from "../macky.ts";
 import { norlin } from "../norlin.ts";
 
