@@ -1,5 +1,5 @@
 import {
-  beside, box, columns, flat, glassDoors, hallSite, lamp, middle, open, paired, panel, plant, ribbon, row, scanned, storefront,
+  beside, box, columns, flat, glassDoors, hallSite, lamp, middle, open, paired, panel, plant, punched, ribbon, row, scanned, storefront,
   type Band, type Base, type FaceSpec, type Mass, type Opening, type Pt, type Row,
 } from "../kit/index.ts";
 
@@ -7,7 +7,7 @@ import {
 // overhang, and four corner towers. Outline: survey relation/3905175. Roofs and walls: laser scan, 2020, which puts the
 // east wall 1.5 m inside the survey line. Windows: photographs VAC-vac-south and VAC-vac-north, with the cameras solved
 // to about 0.2 m, and the architect's photograph from the north-east (kmwarch.com, 2065_e11), solved to about 0.6 m, for the
-// east side. No photograph shows the west side. It copies the east, which is a guess.
+// east side and the north-east tower. No photograph shows the west side. It copies the east, which is a guess.
 
 const floor = -0.95; // scan: the plaza
 const up = (y: number) => y - floor;
@@ -54,6 +54,11 @@ const sideRows = (at: (d: number) => readonly [number, number]): Row[] => [
   row(up(15.15), beside(at(36.4)), ribbon({ w: 4, h: 1.5, cols: 3, stone: 0.09, deep: 0.16, fill: { kind: "sash", frame: 0.04, transom: 0.3 } })),
 ];
 
+// The north-east tower has single windows instead. Photograph 2065_e11, to about 0.3 m. Trees hide the head of the upper one.
+const single = (h: number, transom = 0.3): Opening =>
+  punched({ w: 1.1, h, deep: 0.24, surround: { wide: 0.2, out: 0.035, foot: true }, sill: null, fill: { kind: "sash", frame: 0.06, lights: [3, 1], upper: [3, 1], transom } });
+const lowStack = beside([42.7, 0]);
+
 /** A two-step tower on the north front. */
 const northTower = (name: string, x0: number, x1: number, step: readonly [number, number, number], planes: Parameters<typeof scanned>[0], entrance: boolean): Mass[] => {
   const mid = (x0 + x1) / 2 + (entrance ? 0.15 : 0);
@@ -64,15 +69,17 @@ const northTower = (name: string, x0: number, x1: number, step: readonly [number
       faces: [{
         on: "n",
         rows: [
-          row(up(3.15), beside([mid, 0]), four(5.05, { fill: { kind: "sash", frame: 0.05, lights: [1, 1], upper: [2, 1], transom: 0.26 } })),
-          ...(entrance ? [row(0.12, beside([mid, 0]), glassDoors({ w: 2.05, h: 3.35, deep: 0.45, surround: { wide: 0.6, head: 0.3, out: 0.05 }, doors: { leaf: 2.2, upper: [4, 1] } }))] : []),
+          ...(entrance ? [row(up(3.15), beside([mid, 0]), four(5.05, { fill: { kind: "sash", frame: 0.05, lights: [1, 1], upper: [2, 1], transom: 0.26 } })), row(0.12, beside([mid, 0]), glassDoors({ w: 2.05, h: 3.35, deep: 0.45, surround: { wide: 0.6, head: 0.3, out: 0.05 }, doors: { leaf: 2.2, upper: [4, 1] } }))] : [
+            row(up(-0.3), lowStack, single(2.6)), row(up(4.05), lowStack, single(3.3)),
+            row(up(2.68), lowStack, panel({ w: 1.1, h: 1.05, surround: { finish: "limestone", wide: 0.2, out: 0.035 } })),
+          ]),
         ],
       }],
     },
     {
       name, outline: box(x0, x1, step[2] + 1.6, 107.95), roof: scanned(planes, { ...tileRoof, spouts: [[0, 0.7]] }), bases: foot(-0.1),
       faces: [
-        { on: "n", rows: [row(up(13.1), beside([mid, 0]), four(5.05, { rows: [3.25, 1.35] }))] },
+        { on: "n", rows: [entrance ? row(up(13.1), beside([mid, 0]), four(5.05, { rows: [3.25, 1.35] })) : row(up(14.4), beside([42.4, 0]), single(3.35, 0.35))] },
         { on: entrance ? "w" : "e", rows: [row(up(14.3), beside([0, 104]), lights(2.5)), row(up(9.1), beside([0, 100]), lights(2.9))] },
       ],
     },
@@ -161,7 +168,7 @@ export const visualArts = hallSite(
       },
       // The north front, in three steps between two towers.
       ...northTower("north-west tower", 14.1, 21.1, [14.1, 21, 94.05], [[17.39, 21.57, 100.98, 22.5, 0], [17.49, 22.56, 106.48, 20.9, 180]], true),
-      ...northTower("north-east tower", 38.7, 44.9, [38.8, 44.4, 94.6], [[41.11, 20.37, 100.33, 22.2, 0], [41.53, 20.76, 105.46, 21.8, 180]], false),
+      ...northTower("north-east tower", 38.7, 44.9, [38.8, 44.9, 94.6], [[41.11, 20.37, 100.33, 22.2, 0], [41.53, 20.76, 105.46, 21.8, 180]], false),
       { name: "north lower storeys", outline: box(20.5, 39.3, 95.95, 101), roof: scanned([[28.49, 9.19, 97.95, 21.1, 0]], { ...tileRoof, spouts: [[0, 0.9], [0, 18]] }), bases: foot(-0.1), faces: [{ on: "n", rows: twoStorey(beside(...north)) }] },
       { name: "north middle storey", outline: box(20.5, 39.3, 99.55, 104.5), roof: scanned([[29.39, 14.22, 101.14, 20.8, 0]], { ...tileRoof, spouts: [[0, 0.9], [0, 18]] }), faces: [{ on: "n", rows: [row(up(11.1), beside(...north), paired({ ...attic, h: 1.35, fill: { kind: "sash", frame: 0.06, lights: [2, 1], upper: [4, 1], transom: 0.6 } }))] }] },
       { name: "north top storey", outline: box(20.5, 39.3, 103.05, 108), roof: scanned([[29.82, 18.39, 105.66, 21.7, 0]], tileRoof), faces: [{ on: "n", rows: [row(up(15.6), beside(...north), { ...attic, h: 1.15 })] }] },
