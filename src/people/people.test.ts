@@ -2,9 +2,11 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { campusWorld } from "../testWorld.ts";
 import { footAt, gaitPose, roll, strideAt } from "./gait.ts";
+import { dice } from "./dice.ts";
 import { createPaths, createWalkers, REACH, type Ground } from "./paths.ts";
 import * as postures from "./postures.ts";
 import { ANKLE, bone, BONES, matrices, newPlaced, place, type Pose } from "./skeleton.ts";
+import { plain, rise, type Mood, type Sums } from "./rise.ts";
 import { benches, createSpots } from "./spots.ts";
 
 const SPAWN = { x: -100.75, z: -1.12 };
@@ -79,4 +81,23 @@ test("the same places have the same people, clear of walls and walks", () => {
   const shared = new Map(b.map((s) => [s.id, s]));
   for (const s of a) if (shared.has(s.id)) assert.deepEqual(shared.get(s.id), s);
   for (const s of a) if (!s.id.startsWith("b")) assert.ok(!paths.blocked(s.x, s.z, 0.35), s.id);
+});
+
+test("fans mostly sit, all get up for a score, and rise once as a wave passes", () => {
+  const d = dice(4), fans = Array.from({ length: 2000 }, () => ({ luck: d(), taste: d(), angle: d(), stands: d() < 0.12 ? 1 : 0 }));
+  const calm: Mood<number> = { time: 40, mood: 0.06, cheer: 0, wave: 0, waving: 0 };
+  const up = (f: (typeof fans)[number], mood: Partial<Mood<number>>) => rise(plain as Sums<number>, f.luck, f.taste, f.angle, f.stands, { ...calm, ...mood });
+  const share = (mood: Partial<Mood<number>>, over: number) => fans.filter((f) => up(f, mood) > over).length / fans.length;
+  const standing = share({}, 0.4);
+  assert.ok(standing > 0.1 && standing < 0.3, `${standing} are on their feet at rest`);
+  assert.ok(share({ cheer: 1 }, 0.45) > 0.99);
+  for (const f of fans.filter((f) => !f.stands).slice(0, 100)) {
+    let rises = 0, before = false;
+    for (let i = 0; i <= 1000; i++) {
+      const now = up(f, { mood: 0, waving: 1, wave: i / 1000 + 0.5 }) > 0.6;
+      if (now && !before) rises++;
+      before = now;
+    }
+    assert.ok(rises >= 1 && rises <= 2, `${rises} rises in one lap`);
+  }
 });

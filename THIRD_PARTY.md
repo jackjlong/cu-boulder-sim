@@ -41,8 +41,9 @@ The two WebP textures are compressed versions of [Poly Haven CC0 assets](https:/
 
 The walking and running curves in `src/people/data/gaits.json` are averages of recordings in the
 [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/). The data used in this project was
-obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. It is free for
-all uses. `scripts/people/motion.py` lists the recordings and turns them into six waves per joint. The original
+obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Its site says
+the data is free for all uses and may be included in products, but may not be resold directly, even in converted
+form. `scripts/people/motion.py` lists the recordings and turns them into six waves per joint. The original
 files are not in this repository. The figures, clothes and other poses are made by the scripts in `scripts/people/`.
 
 ## Rendering

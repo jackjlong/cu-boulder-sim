@@ -1,9 +1,10 @@
 import * as three from "three/webgpu";
 import { BoxGeometry, Mesh, PerspectiveCamera, PlaneGeometry, Scene, WebGPURenderer } from "three/webgpu";
-import { createLight, createPipeline, exposure, lawn, surfacesReady, walk } from "../surfaces/index.ts";
+import { createLight, createPipeline, exposure, lawn, loadSurfaces, surfacesReady, walk } from "../surfaces/index.ts";
 import { createStudent } from "../student.ts";
 import { createExtras } from "./extras.ts";
 import * as postures from "./postures.ts";
+import { gaitPose } from "./gait.ts";
 import { createStand } from "./stand.ts";
 
 // A small yard for looking at people under the campus light. Time only moves when `lab.step` is called, so pictures repeat.
@@ -21,6 +22,8 @@ exposure.value = 1.45;
 const STEPS = 14, RISE = 0.155, RUN = 0.34, FOOT = -30;
 const grade = (x: number, z: number) => (Math.abs(x) < 4 ? Math.max(0, Math.min(STEPS * RISE, ((FOOT - z) / RUN) * RISE)) : 0);
 
+const treads = (x: number, z: number) => (Math.abs(x) < 4 && z < FOOT ? Math.min(STEPS, Math.floor((FOOT - z) / RUN) + 1) * RISE : null);
+
 async function start() {
   await renderer.init();
   renderer.setSize(innerWidth, innerHeight);
@@ -37,9 +40,10 @@ async function start() {
     tread.castShadow = tread.receiveShadow = true;
     scene.add(tread);
   }
-  const student = createStudent(grade);
+  const student = createStudent(grade, query.has("slope") ? undefined : treads);
   scene.add(student.group);
   const picture = createPipeline(renderer, scene, camera);
+  loadSurfaces(new three.LoadingManager());
   await surfacesReady();
   addEventListener("resize", () => { renderer.setSize(innerWidth, innerHeight); aim(view); });
 
@@ -59,7 +63,7 @@ async function start() {
   const draw = (times = 1) => { for (let i = 0; i < times; i++) { light.update(); picture.render(); } };
   Object.assign(window, {
     lab: {
-      three, renderer, scene, camera, light, student, postures, createStand, createExtras, each, aim, draw, grade,
+      three, renderer, scene, camera, light, student, postures, createStand, createExtras, gaitPose, each, aim, draw, grade,
       /** Walk the player for `seconds` at `speed` toward `yaw`, `hz` times a second. */
       walk(seconds: number, speed: number, yaw = 0, { hz = 60, jump = 0, turn = 0 } = {}) {
         const n = Math.round(seconds * hz), dt = 1 / hz;

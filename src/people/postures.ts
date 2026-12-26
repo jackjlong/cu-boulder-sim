@@ -1,5 +1,5 @@
 import { footTurn, gaitPose } from "./gait.ts";
-import { ANKLE, bone, flip, mul, newPlaced, newPose, place, reach, rest, spin, turn, type Pose, type Quat, type Vec } from "./skeleton.ts";
+import { ANKLE, blend, bone, flip, LEG, mul, newPlaced, newPose, place, reach, rest, spin, turn, type Pose, type Quat, type Vec } from "./skeleton.ts";
 
 // Held poses: standing about, sitting, riding, holding on, kicking and cheering. Each call returns a fresh Pose, so poses can
 // be blended or changed. Everything is in metres and radians around an origin the notes name, with the figure facing -z.
@@ -28,13 +28,15 @@ export type Shape = {
   /** Which way each knee points. */
   knees?: [Vec, Vec];
   shrug?: number;
+  /** Raise or lower the hips until the straighter leg is this share of its full length. */
+  straight?: number;
 };
 
 const lean = ([x, y, z]: Vec, share = 1): Quat => mul(turn(0, 1, 0, y * share), mul(turn(1, 0, 0, -x * share), turn(0, 0, 1, -z * share)));
 const scratch = newPlaced();
 
 /** Build a pose from where hips, feet and hands are. Left comes first in every pair. */
-export function shape({ hips = [0, 0.93, 0], pelvis = [0, 0, 0], trunk = [0, 0, 0], head = [0, 0, 0], feet, hands, knees, shrug = 0 }: Shape): Pose {
+export function shape({ hips = [0, 0.93, 0], pelvis = [0, 0, 0], trunk = [0, 0, 0], head = [0, 0, 0], feet, hands, knees, shrug = 0, straight }: Shape): Pose {
   const pose = newPose();
   pose.pelvis = [...hips];
   pose.turns[bone.pelvis] = lean(pelvis);
@@ -54,6 +56,16 @@ export function shape({ hips = [0, 0.93, 0], pelvis = [0, 0, 0], trunk = [0, 0, 
     pose.turns[arm + 4] = turn(0, 1, 0, -k * curl * 0.35);
   }
   place(pose, scratch);
+  if (straight) {
+    let rise = 9;
+    for (const s of [0, 1]) {
+      const from = scratch.at[s ? bone.thighR : bone.thighL], foot = feet[s];
+      const aside = Math.hypot(foot.x - from[0], foot.z + rest[bone.footL * 3 + 2] - from[2]);
+      rise = Math.min(rise, (foot.y ?? 0) + ANKLE + Math.sqrt((LEG * straight) ** 2 - aside * aside) - from[1]);
+    }
+    pose.pelvis[1] += rise;
+    place(pose, scratch);
+  }
   for (const s of [0, 1]) {
     const k = s ? 1 : -1, foot = feet[s], thigh = s ? bone.thighR : bone.thighL;
     const pitch = foot.pitch ?? 0, y = (foot.y ?? 0) + ANKLE * Math.cos(pitch) + (pitch < 0 ? 0.125 * Math.sin(-pitch) : 0.056 * Math.sin(pitch));
@@ -116,20 +128,26 @@ const breath = (t: number) => 0.012 * sin(t, 4);
 export function stand(t = 0, { hip = 1, look = 0 } = {}): Pose {
   const sway = sin(t, 8), w = hip * (0.75 + 0.25 * sway);
   return shape({
-    hips: [0.022 * w, 0.938 - 0.004 * Math.abs(w), 0.006],
+    hips: [0.022 * w, 0.95, 0.006],
+    straight: 0.996,
     pelvis: [-0.02, 0.05 * hip, -0.05 * w],
     trunk: [0.03 + breath(t), -0.05 * hip, 0.055 * w],
     head: [0.05 - breath(t), look + 0.1 * sin(t, 16, 0.2), -0.02 * w],
-    feet: [{ x: -0.115, z: hip > 0 ? -0.05 : 0.02, out: 0.2 }, { x: 0.115, z: hip > 0 ? 0.02 : -0.05, out: 0.2 }],
+    feet: [{ x: -0.115, z: hip > 0 ? -0.05 : 0.02, out: 0.15 }, { x: 0.115, z: hip > 0 ? 0.02 : -0.05, out: 0.15 }],
     hands: [{ swing: 0.05 + 0.02 * sway, out: 0.13, bend: 0.24 }, { swing: 0.02 - 0.02 * sway, out: 0.13, bend: 0.28 }],
   });
 }
 /** Talking in a group. Origin: the ground between the feet. Loops every 8 s. */
 export function talk(t = 0, { hip = 1, lively = 1 } = {}): Pose {
-  const pose = stand(t, { hip });
-  const beat = Math.max(0, sin(t, 8)) * lively, small = sin(t, 1.6) * beat;
-  grip(pose, "right", [0.2 + 0.05 * beat, 1.02 + 0.13 * beat + 0.035 * small, -0.2 - 0.1 * beat], [0.5, -1, 0.35], handTurn("right", [-0.35, 0.25 + 0.3 * beat, -1], [-0.6, 0.7, 0]), 0.35);
-  if (lively > 0.6) grip(pose, "left", [-0.2 - 0.04 * beat, 1.0 + 0.09 * beat - 0.03 * small, -0.19 - 0.08 * beat], [-0.5, -1, 0.35], handTurn("left", [0.35, 0.2 + 0.3 * beat, -1], [0.6, 0.7, 0]), 0.35);
+  // One hand at a time comes up to make a point, palm half turned in, and sinks again. The other hangs.
+  const rest = stand(t, { hip }), ease = (v: number) => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
+  const right = ease(0.35 + sin(t, 8)) * Math.min(1, lively + 0.25), left = lively > 0.6 ? ease(-0.25 - sin(t, 8)) : 0;
+  const beat = Math.max(right, left), small = sin(t, 1.6) * beat;
+  const raised = stand(t, { hip });
+  grip(raised, "right", [0.19 + 0.02 * small, 1.1 + 0.03 * small, -0.27], [0.6, -1, 0.35], handTurn("right", [-0.45, 0.5, -0.9], [-0.95, 0.35, 0.1]), 0.5);
+  grip(raised, "left", [-0.2, 1.05 - 0.03 * small, -0.24], [-0.6, -1, 0.35], handTurn("left", [0.45, 0.4, -0.95], [0.95, 0.35, 0.1]), 0.5);
+  const pose = blend(rest, raised, right), other = blend(rest, raised, left);
+  for (const b of [bone.clavL, bone.armL, bone.foreL, bone.handL, bone.fingersL, bone.thumbL]) pose.turns[b] = other.turns[b];
   pose.turns[bone.head] = mul(pose.turns[bone.head], lean([0.06 * small, 0.12 * sin(t, 8, 0.3), 0.05 * beat]));
   return pose;
 }
@@ -276,7 +294,7 @@ export function cheer(t = 0, { doing = "arms" as "arms" | "clap" | "fist" | "jum
   const beat = 0.5 + 0.5 * sin(t, 1), hop = doing === "jump" ? Math.max(0, sin(t, 1)) * 0.13 : 0, dip = doing === "jump" ? Math.max(0, -sin(t, 1)) * 0.07 : 0.012 * beat;
   const heel = hop > 0 ? -0.6 * Math.min(1, hop * 9) : 0;
   const pose = shape({
-    hips: [0.01 * sin(t, 2), 0.932 + hop - dip, 0.02], pelvis: [0.02, 0, 0], trunk: [0.0 - 0.05 * beat, 0.05 * sin(t, 2), 0.03 * sin(t, 2)], head: [-0.12, 0.06 * sin(t, 2), 0],
+    hips: [0.01 * sin(t, 2), 0.946 + hop - dip, 0.02], pelvis: [0.02, 0, 0], trunk: [0.0 - 0.05 * beat, 0.05 * sin(t, 2), 0.03 * sin(t, 2)], head: [-0.12, 0.06 * sin(t, 2), 0],
     feet: [{ x: -0.13, z: 0, out: 0.2, y: hop, pitch: heel }, { x: 0.13, z: -0.02, out: 0.2, y: hop, pitch: heel }], hands: [{ swing: 0.3, bend: 0.5 }, { swing: 0.3, bend: 0.5 }], shrug: doing === "clap" ? 0 : 0.28,
   });
   if (doing === "clap") {

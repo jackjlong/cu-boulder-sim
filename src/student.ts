@@ -21,13 +21,19 @@ type Foot = {
   time: number;
   /** What the swing still has to make up from where the foot really left the ground. */
   slack: { x: number; z: number; y: number };
+  /** Metres ahead of the even stride the next landing moves, so the sole lies on one tread. */
+  shift: number;
 };
 
 /**
  * The player. `grade` is the height of the ground. Move and turn `group`, then call `animate` each frame. A foot that carries
- * weight is fixed to its spot in the world, so it neither slides nor sinks on turns, banks and stairs.
+ * weight is fixed to its spot in the world, so it neither slides nor sinks on turns and banks.
+ *
+ * On stairs `grade` is usually a smooth slope while the drawn treads are level. Give `treads`, the height of the drawn tread at a
+ * place (or null where there is no stair), and each foot lands flat on one. Without it feet follow the slope and can sit up to
+ * a riser too high or low.
  */
-export function createStudent(grade: (x: number, z: number) => number) {
+export function createStudent(grade: (x: number, z: number) => number, treads: (x: number, z: number) => number | null = () => null) {
   const group = new Group();
   group.name = "student";
   const cast = createCast({ capacity: 1, builds: ["you"], details: [0] });
@@ -35,9 +41,9 @@ export function createStudent(grade: (x: number, z: number) => number) {
   cast.show([[[0]]]);
   group.add(cast.group);
 
-  const feet: Foot[] = ([-1, 1] as const).map((side) => ({ side, x: 0, z: 0, y: 0, yaw: 0, mode: "down", from: { x: 0, z: 0, y: 0, yaw: 0 }, time: 0, slack: { x: 0, z: 0, y: 0 } }));
+  const feet: Foot[] = ([-1, 1] as const).map((side) => ({ side, x: 0, z: 0, y: 0, yaw: 0, mode: "down", from: { x: 0, z: 0, y: 0, yaw: 0 }, time: 0, slack: { x: 0, z: 0, y: 0 }, shift: 0 }));
   const pose = newPose(), placed = newPlaced();
-  let phase = 0, time = 0, facing = 0, pace = 0, moving = false, landed = 9, launch = 0, high = 0, bank = 0, climb = 0, dip = 0, look = 0;
+  let phase = 0, time = 0, facing = 0, pace = 0, moving = false, landed = 9, launch = 0, high = 0, bank = 0, climb = 0, stairs = 0, dip = 0, look = 0;
   // The pack hangs from the shoulders and lags behind the body.
   const pack = { tip: 0, tipSpeed: 0, roll: 0, rollSpeed: 0, height: 0, rise: 0 };
   let held: ((seconds: number) => Pose) | null = null, holding = 0, holdTime = 0, holdRate = 1 / 0.35, lastHeld: Pose | null = null;
@@ -50,12 +56,26 @@ export function createStudent(grade: (x: number, z: number) => number) {
   const restSpot = (foot: Foot) => spot(foot, foot.side < 0 ? 0.045 : -0.02, foot.side * 0.112);
   function plant(foot: Foot, at: { x: number; z: number }, yaw = facing) {
     foot.x = at.x; foot.z = at.z; foot.yaw = yaw;
-    foot.y = grade(at.x, at.z);
+    foot.y = under(at.x, at.z);
     foot.mode = "down";
+  }
+  /** What the sole rests on. */
+  const under = (x: number, z: number) => treads(x, z) ?? grade(x, z) + 0.03 * stairs;
+  /** How far to move a landing along the way ahead, so heel and toe share a tread. */
+  function settle(at: { x: number; z: number }) {
+    const c = Math.cos(facing), s = Math.sin(facing);
+    const step = (d: number) => treads(at.x - s * d, at.z - c * d);
+    if (step(-0.07) === null && step(0.17) === null) return 0;
+    const level = (d: number) => step(d) ?? grade(at.x - s * d, at.z - c * d);
+    for (let i = 0; i <= 12; i++) {
+      const d = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.03, a = level(d - 0.07), b = level(d + 0.05), e = level(d + 0.17);
+      if (Math.abs(a - b) + Math.abs(b - e) < 0.03) return d;
+    }
+    return 0;
   }
   function reset() {
     facing = group.rotation.y;
-    phase = pace = bank = climb = 0;
+    phase = pace = bank = climb = stairs = 0;
     moving = false;
     for (const foot of feet) plant(foot, restSpot(foot));
   }
@@ -96,7 +116,8 @@ export function createStudent(grade: (x: number, z: number) => number) {
     const rise = (grade(group.position.x - sin * reachAhead, group.position.z - cos * reachAhead) - grade(group.position.x + sin * reachAhead, group.position.z + cos * reachAhead)) / (2 * reachAhead);
     climb += (clamp(rise, -0.8, 0.8) - climb) * (1 - Math.exp(-dt * 9));
     // Anything steeper than a ramp is a stair, where the foot lands flat.
-    const ramp = Math.abs(climb) < 0.17 ? climb : 0, stairs = clamp((Math.abs(climb) - 0.17) * 6, 0, 1);
+    const ramp = Math.abs(climb) < 0.17 ? climb : 0;
+    stairs = clamp((Math.abs(climb) - 0.17) * 6, 0, 1);
 
     // Trunk, head and arms
     const still = stand(time, { look: 0 });
@@ -116,15 +137,15 @@ export function createStudent(grade: (x: number, z: number) => number) {
 
     // Feet
     const ankles: Vec[] = [], turns: Quat[] = [], toes: number[] = [];
-    let low = 0;
+    let low = 0, above = 0;
     for (const foot of feet) {
       const f = footAt(phase + (foot.side > 0 ? 0.5 : 0), v);
       let x: number, z: number, y: number, yaw: number, pitch = 0, up = ANKLE, toe = 0;
       if (moving) {
         if (f.down) {
           if (foot.mode !== "down") {
-            const at = spot(foot, f.flat, foot.side * footGap(v));
-            plant(foot, at);
+            plant(foot, spot(foot, f.flat + foot.shift, foot.side * footGap(v)));
+            foot.shift = 0;
           }
           // Sharp turns drag a planted foot too far away. Let it go early.
           const far = Math.hypot(foot.x - group.position.x, foot.z - group.position.z);
@@ -135,17 +156,22 @@ export function createStudent(grade: (x: number, z: number) => number) {
           y = foot.y; yaw = foot.yaw; pitch = f.pitch; up = u; toe = f.toes;
         } else {
           const at = spot(foot, f.ahead, foot.side * footGap(v));
-          const lift = 0.12 * stairs * Math.sin(Math.PI * Math.min(1, f.part * 1.15));
+          const lift = 0.13 * stairs * Math.sin(Math.PI * Math.min(1, f.part * 1.15));
           if (foot.mode !== "swing") {
             const [a] = roll(f.pitch);
             foot.slack = { x: foot.x - Math.sin(foot.yaw) * a - at.x, z: foot.z - Math.cos(foot.yaw) * a - at.z, y: foot.y };
             foot.mode = "swing";
           }
+          // Where it will land, if the body keeps on as it goes.
+          const next = spot(foot, footAt(0, v).flat + (1 - f.part) * (1 - stanceAt(v)) * strideAt(v), foot.side * footGap(v));
+          if (f.part < 0.6) foot.shift = settle(next);
+          const push = foot.shift * ease(f.part);
           const left = 1 - ease(f.part * 1.05);
-          x = at.x + foot.slack.x * left; z = at.z + foot.slack.z * left;
+          x = at.x + foot.slack.x * left - sin * push; z = at.z + foot.slack.z * left - cos * push;
           foot.x = x; foot.z = z; foot.yaw += wrap(facing - foot.yaw) * (1 - Math.exp(-dt * 14));
-          const ahead = spot(foot, footAt(0, v).flat, foot.side * footGap(v));
-          const line = lerp(foot.slack.y, grade(ahead.x, ahead.z), ease(f.part));
+          // Up early and down late, so the sole clears the edges between.
+          const goal = under(next.x - sin * foot.shift, next.z - cos * foot.shift), way = stairs > 0.5 ? goal - foot.slack.y : 0;
+          const line = lerp(foot.slack.y, goal, ease(way < 0 ? (f.part - 0.25) / 0.75 : f.part * (1 + 0.35 * stairs)));
           y = Math.max(line, grade(x, z) - 0.02 * stairs) + lift;
           foot.y = y; yaw = foot.yaw; pitch = f.pitch * (1 - 0.6 * stairs); up = f.up; toe = f.toes;
         }
@@ -161,24 +187,25 @@ export function createStudent(grade: (x: number, z: number) => number) {
           foot.time += dt / 0.3;
           const t = ease(foot.time), raised = Math.sin(Math.PI * clamp(foot.time, 0, 1));
           x = lerp(foot.from.x, want.x, t); z = lerp(foot.from.z, want.z, t);
-          y = lerp(foot.from.y, grade(want.x, want.z), t) + 0.055 * raised;
+          y = lerp(foot.from.y, under(want.x, want.z), t) + 0.055 * raised;
           yaw = foot.from.yaw + wrap(facing - foot.from.yaw) * t;
           pitch = -0.3 * raised * (1 - t);
           foot.x = x; foot.z = z; foot.y = y; foot.yaw = yaw;
           if (foot.time >= 1) plant(foot, want);
-        } else { x = foot.x; z = foot.z; y = foot.y; yaw = foot.yaw; }
+        } else { foot.y += (under(foot.x, foot.z) - foot.y) * (1 - Math.exp(-dt * 12)); x = foot.x; z = foot.z; y = foot.y; yaw = foot.yaw; }
         up = pitch ? roll(pitch)[1] : ANKLE;
       }
       // Into the figure's own frame: it stands at the group's place and faces `facing`.
       const wx = x - group.position.x, wz = z - group.position.z, ground = y - floor;
       ankles.push([wx * cos - wz * sin, ground + up, wx * sin + wz * cos + HIP]);
       const lean = foot.mode === "down" ? ramp : ramp * 0.5;
-      turns.push(footTurn(wrap(yaw - facing) - foot.side * (moving ? 0.1 : 0.2), pitch + Math.atan(lean)));
+      turns.push(footTurn(wrap(yaw - facing) - foot.side * (moving ? 0.1 : 0.15), pitch + Math.atan(lean)));
       toes.push(toe);
       low = Math.min(low, ground);
+      if (foot.mode === "down") above = Math.max(above, foot.y - grade(foot.x, foot.z));
     }
     // On stairs the hips settle toward the lower foot.
-    dip += (low * 0.35 - dip) * (1 - Math.exp(-dt * 10));
+    dip += (low * 0.35 + clamp(above, 0, 0.18) * 0.6 * stairs - dip) * (1 - Math.exp(-dt * 10));
     pose.pelvis[1] += dip;
     if (air) leap(pose, jumpHeight);
     if (!air) standOn(pose, placed, ankles as [Vec, Vec], turns as [Quat, Quat], toes as [number, number], [[-0.13, 0, -1], [0.13, 0, -1]]);

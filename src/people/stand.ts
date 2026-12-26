@@ -1,6 +1,6 @@
 import {
   attribute, bitAnd, clamp, cos, float, floor, Fn, fract, int, ivec2, max, mix, mod, mul, normalLocal, positionPrevious, select, shiftRight, sin, smoothstep, sub, add, step, textureLoad, uniform,
-  varyingProperty, vec3, vertexIndex,
+  varyingProperty, vec3, vec4, vertexIndex,
 } from "three/tsl";
 import {
   BufferAttribute, Color, DoubleSide, Frustum, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, MeshStandardMaterial, Sphere, Vector3, type Camera, type DataTexture, type Node,
@@ -10,6 +10,7 @@ import { fanPiece, numbers, zoneNames } from "./figure.ts";
 import { dice } from "./dice.ts";
 import { someone, type Look } from "./look.ts";
 import { cheer, grip, shift, sit, stand } from "./postures.ts";
+import { plain, rise, type Mood, type Sums } from "./rise.ts";
 import { blend, BONES, bone, matrices, newPlaced, place, type Pose } from "./skeleton.ts";
 
 // A stand full of fans. Close ones are whole figures. The rest are one small shape whose postures were worked out beforehand,
@@ -19,33 +20,6 @@ import { blend, BONES, bone, matrices, newPlaced, place, type Pose } from "./ske
 type F = Node<"float">;
 type I = Node<"int">;
 type V4 = Node<"vec4">;
-
-/** The few sums `rise` needs, for plain numbers here and for shader nodes in the stand. */
-const plain = {
-  add: (a: number, b: number) => a + b, sub: (a: number, b: number) => a - b, mul: (a: number, b: number) => a * b, sin: Math.sin, cos: Math.cos,
-  max: (a: number, b: number) => Math.max(a, b), step: (e: number, x: number) => (x < e ? 0 : 1), fract: (x: number) => x - Math.floor(x),
-  clamp: (x: number, a: number, b: number) => Math.min(b, Math.max(a, x)),
-  smoothstep: (a: number, b: number, x: number) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); },
-};
-type Sums<T> = { [K in keyof typeof plain]: (...a: (T | number)[]) => T };
-type Mood<T> = { time: T; mood: T; cheer: T; wave: T; waving: T };
-
-/** How far a fan has risen. `luck` and `taste` are steady random numbers, `angle` is the place around the ground, 0 to 1. */
-function rise<T>({ add, sub, mul, sin, cos, max, step, fract, clamp, smoothstep }: Sums<T>, luck: T, taste: T, angle: T, stands: T, { time, mood, cheer, wave, waving }: Mood<T>): T {
-  // Now and then a share of the fans, `mood`, gets up.
-  const swell = sin(add(mul(time, add(mul(taste, 0.2), 0.22)), mul(luck, 91)));
-  const limit = cos(mul(mood, Math.PI));
-  const some = mul(smoothstep(limit, add(limit, 0.16), swell), add(0.5, mul(0.5, step(0.45, taste))));
-  // A score: nearly everyone, each a little sooner or later.
-  const all = mul(clamp(sub(mul(cheer, 1.5), mul(luck, 0.5)), 0, 1), add(0.5, mul(0.5, step(0.12, taste))));
-  const behind = fract(sub(wave, add(angle, mul(luck, 0.006))));
-  const passing = mul(waving, mul(smoothstep(0, 0.014, behind), sub(1, smoothstep(0.03, 0.055, behind))));
-  const up = max(max(mul(stands, 0.5), some), max(all, passing));
-  // Raised arms pump, and people sitting shift about.
-  const beat = sin(add(mul(time, add(5, mul(luck, 2.4))), mul(taste, 40)));
-  const idle = mul(0.03, add(1, sin(add(mul(time, add(0.4, mul(taste, 0.5))), mul(luck, 57)))));
-  return clamp(add(sub(up, mul(max(sub(up, 0.5), 0), add(0.16, mul(0.16, beat)))), mul(idle, sub(1, up))), 0, 1);
-}
 
 /** Five steps from sitting to cheering, in a few versions. */
 const KEYS = 5;
@@ -126,6 +100,27 @@ function carved(level: number): Shape {
 
 const colourOf = varyingProperty("vec3", "vFanColour");
 const shadeOf = varyingProperty("float", "vFanShade");
+const restOf = varyingProperty("vec3", "vFanRest");
+const hairOf = varyingProperty("vec4", "vFanHair");
+const topOf = varyingProperty("vec3", "vFanTop");
+const bottomOf = varyingProperty("vec3", "vFanBottom");
+const skinOf = varyingProperty("vec3", "vFanSkin");
+
+/** Colour by place on the resting body, so hairline, waist and cuffs stay clean lines however few corners there are. */
+const drawnOn = Fn(() => {
+  const p = restOf.toVar(), ax = p.x.abs().toVar(), blur = float(0.004);
+  const over = (edge: Node<"float"> | number, v: Node<"float">) => smoothstep(sub(edge as F, blur), add(edge as F, blur), v) as unknown as F;
+  const out = mix(vec3(0.3), bottomOf, over(0.1, p.y as F)).toVar();
+  out.assign(mix(out, topOf, over(0.93, p.y.add(over(0.24, ax as F)) as unknown as F)));
+  out.assign(mix(out, skinOf, over(0.515, ax as F).max(over(1.462, p.y.sub(p.z.mul(0.35)) as unknown as F).mul(over(0.1, ax as F).oneMinus()))));
+  // Hair to the brow in front and the nape behind. Some wear it long.
+  const line = mix(1.7, hairOf.w, smoothstep(-0.055, 0.05, p.z)) as unknown as F;
+  out.assign(mix(out, hairOf.xyz, over(line, p.y as F).mul(over(0.1, ax as F).oneMinus())));
+  const dab = (x: number, y: number, wide: number, tall: number) => ax.sub(x).div(wide).pow2().add(p.y.sub(y).div(tall).pow2()).negate().exp();
+  const front = smoothstep(-0.05, -0.075, p.z);
+  out.mulAssign(float(1).sub(dab(0.032, 1.637, 0.015, 0.009).mul(0.62).add(dab(0.0, 1.5705, 0.022, 0.0045).mul(0.4)).mul(front)));
+  return out;
+});
 
 /**
  * People for a list of seats: 40,000 and more in a few draws.
@@ -217,6 +212,11 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
     const zone = floor(about.x.add(0.5)), is = (name: string) => zone.equal(zoneNames.indexOf(name));
     colourOf.assign(select(is("hair"), paint(b.y as F), select(is("top"), paint(b.x as F), select(is("bottom"), paint(b.w as F), select(is("shoe"), vec3(0.25), paint(b.z as F))))));
     shadeOf.assign(about.y);
+    restOf.assign(attribute<"vec3">("position", "vec3"));
+    hairOf.assign(vec4(paint(b.y as F), select(c.y.greaterThan(0.62), 1.47, 1.585)));
+    topOf.assign(paint(b.x as F));
+    bottomOf.assign(paint(b.w as F));
+    skinOf.assign(paint(b.z as F));
     const world = vec3(local.x.mul(cy).add(local.z.mul(sy)), local.y, local.z.mul(cy).sub(local.x.mul(sy))).add(a.xyz).toVar();
     positionPrevious.assign(world);
     return world;
@@ -237,7 +237,7 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
     geometry.setIndex(s.index);
     geometry.instanceCount = 0;
     const material = Object.assign(new MeshStandardMaterial({ roughness: 0.9, side: level === 2 ? DoubleSide : 0 }), {
-      positionNode: seated, colorNode: colourOf.mul(shadeOf.mul(0.5).add(0.5)), aoNode: shadeOf,
+      positionNode: seated, colorNode: (level === 2 ? colourOf : drawnOn()).mul(shadeOf.mul(0.5).add(0.5)), aoNode: shadeOf,
     });
     const mesh = new Mesh(geometry, material);
     mesh.name = `fans-${level}`;
