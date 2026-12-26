@@ -154,7 +154,7 @@ export const jila = hallSite(
         ],
       },
       {
-        name: "middle range, east", outline: box(188.7, 196.45, 164.8, 188.5), roof: scanned([[192.35, 12.18, 176.05, 23.3, 90]], edge),
+        name: "middle range, east", outline: box(188.7, 196.42, 164.8, 188.5), roof: scanned([[192.35, 12.18, 176.05, 23.3, 90]], edge),
         faces: [
           // Photo: twin windows up here and single square ones below, against the lower roof.
           { on: "e", rows: [row(up(8.1), [3.2, 9.6, 15.9, 21.3].flatMap((u) => [u - 0.6, u + 0.6]), pane(1.02, 1.9)), row(up(4.75), [1.4, 5, 8.6, 12.2, 15.8, 19.4, 22.6], pane(0.95, 1.15))], bands: [course(6.9, 7.5), course(6.15, 6.35), course(10.15, 10.55)] },
@@ -169,7 +169,7 @@ export const jila = hallSite(
           { on: ["n", "s"], rows: [], bands: [course(2.55, 2.95)] },
         ],
       },
-      { name: "west aisle, end", outline: box(171.32, 179, 188.25, 193.35), roof: scanned([[176.82, 3.9, 168.12, 23, 270]], edge) },
+      { name: "west aisle, end", outline: box(171.32, 179, 188.3, 193.35), roof: scanned([[176.82, 3.92, 168.12, 23, 270]], edge) },
       {
         name: "west aisle", outline: box(175.44, 179, 164.85, 188.3), roof: scanned([[176.82, 3.9, 168.12, 23, 270]], edge),
         faces: [{ on: "w", rows: [row(up(0.9), [2.6, 6.2, 9.8, 13.4, 17, 20.6], pane(0.95, 1.35))], bands: [course(2.8, 3.25), course(0, 0.4)] }],
@@ -208,8 +208,8 @@ export const jila = hallSite(
       piers({ line: [174.95, 189.4, 174.95, 214.05], at: [[24.4, 0.45]], from: 0, to: 11.85 }),
       piers({ line: [174.95, 214.05, 178.6, 214.05], at: [[0.2, 0.42]], from: 0, to: 11.5 }),
       piers({ line: [171.32, 193.3, 171.32, 211.05], at: [0.25, 2.15, 5.55, 8.95, 12.35, 15.8, 17.5].map((u) => [u, 0.45] as const), from: -0.25, to: 3.7 }),
-      piers({ line: [196.45, 188.5, 196.45, 164.8], at: [[0.3, 0.5], [6.45, 0.35], [12.75, 0.35], [18.7, 0.35], [23.5, 0.45]], from: 3.6, to: 10.2 }),
-      piers({ line: [196.45, 164.8, 187.4, 164.8], at: [[0.25, 0.45], [4.6, 0.35], [8.7, 0.45]], from: 3.6, to: 9.8 }),
+      piers({ line: [196.42, 188.5, 196.42, 164.8], at: [[0.3, 0.5], [6.45, 0.35], [12.75, 0.35], [18.7, 0.35], [23.5, 0.45]], from: 3.6, to: 10.2 }),
+      piers({ line: [196.42, 164.8, 187.4, 164.8], at: [[0.25, 0.45], [4.6, 0.35], [8.7, 0.45]], from: 3.6, to: 9.8 }),
       piers({ line: [187.6, 164.85, 178.55, 164.85], at: [[1.3, 0.45], [5, 0.35], [8.8, 0.45]], from: 3.6, to: 9.8 }),
       piers({ line: [199.7, 213.55, 199.7, 189.4], at: [[0.35, 0.6], [23.8, 0.6]], from: 0, to: 11.6 }),
       // Gallery piers and rails. Photo: 0.95 m wide along the front.

@@ -105,7 +105,7 @@ export const mathematics = hallSite(
           { on: "s", rows: [row(up(terrace), [1.95], loggia({ w: 2.9, h: 2.95, bays: 1, columns: null, deep: 2.2, room: { walls: concrete, ceiling: concrete, floor: concrete } }))] },
         ],
       },
-      { name: "library walk, south end", outline: box(542.3, 545.6, 138.4, south), roof: scanned([[544.28, -4.34, 139.44, 21.9, 180]], edge), walls: stone },
+      { name: "library walk, south end", outline: box(542.3, 545.6, 138.4, south), roof: scanned([[544.28, -4.32, 139.44, 21.9, 180]], edge), walls: stone },
       // Scan: a sunk roof between the tile and the library.
       { name: "library walk deck", outline: box(541.6, 545.6, S - 0.1, 138.5), walls: stone, roof: flat({ y: -5.1 }) },
       { name: "low hall", outline: [[523.6, S - 0.1], [543.2, S - 0.1], [543.2, 118.4], [541.7, 118.4], [541.7, 121], [523.6, 121.2]], roof: flat({ y: -4.15, parapet: 0.35, coping: stone, copingHigh: 0.14 }), faces: [{ on: 5, rows: [row(up(-8), [4, 8, 12, 15.5], pane(1.6, 2))] }] },
@@ -126,7 +126,7 @@ export const mathematics = hallSite(
       },
       porch("east porch", 573.15, 582.62, [579.7, -4.15, 102.46, 27.6, 180], -6.42), porch("west porch", 511.15, 518, [514.07, -4.31, 102.7, 22.9, 180], -5.75),
       // The terrace before the walks.
-      { name: "terrace", outline: yard, roof: flat({ y: terrace }) },
+      { name: "terrace", outline: yard, roof: flat({ y: terrace - 0.02 }) },
     ],
     parts: [
       ({ step }) => step(yard, () => terrace),

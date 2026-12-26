@@ -69,7 +69,7 @@ export const wardenburg = hallSite(
       },
       {
         // The entrance: one tall sheet of glass in a stone frame, under a roof that climbs to two chimneys.
-        name: "entrance bay", outline: box(176.15, 182.4, 364.75, 371.2), roof: scanned([[176.21, 15.16, 370.58, 22.6, 0]], { ...edge, overRake: 0.12, edge: stone }),
+        name: "entrance bay", outline: box(176.15, 182.4, 364.75, 369.95), roof: scanned([[176.21, 15.16, 370.58, 22.6, 0]], { ...edge, overRake: 0.12, edge: stone }),
         faces: [{
           on: "n", rows: [
             row(up(3.02), [3.28], glassDoors({ w: 3.1, h: 1.94, deep: 0.5, surround: null, doors: { leaves: 2 } })), row(up(5.2), [3.28], curtain({ w: 4.25, h: 4.1, cols: 5, rows: 3, deep: 0.3, surround: { finish: stone, wide: 0.34, head: 0.8, out: 0.06 } })),

@@ -164,7 +164,7 @@ export const recCenter = hallSite(
         },
         { on: "e", rows: [row([up(-4), up(1.2)], bank(42, 4), pane(1.6, 2.2))] },
       ]),
-      ...skirted("entrance range, north", [93.4, 111.55, -155.2, -143.5], 5.65, 8.9, [], "e"),
+      ...skirted("entrance range, north", [93.4, 111.55, -155.2, -144], 5.65, 8.9, [], "e"),
       { name: "entrance range, low corner", outline: box(87.2, 94, -149.85, -143.8), roof: scanned([[92.4, 3.47, -149.27, 37.7, 270]], edge), faces: [{ on: "w", rows: [row(up(-3.6), [3], twin(1.35, 1.9))] }] },
       {
         name: "stair tower", outline: box(86.5, 92.2, -116.25, -110.8), roof: scanned([[90.76, 11.07, -113.13, 22.3, 90], [87.17, 11.59, -113.24, 18.1, 270]], { over: 0.3, overRake: 0.15, edge: "metal", spouts: [[3, 0.3]] }),
@@ -212,7 +212,7 @@ export const recHalls = hallSite(
     masses: [
       // The gymnasiums: two halls, the south one narrower. Scan: tile on their outer sides only.
       ...skirted("north gymnasium", [121.4, 186.6, -216.4, -186], 3.1, 6.35, [{ on: "n", rows: [row([up(0), up(-4.4)], bank(63, 4.9), wide(2.4)), row(up(-8.15), [29.65], serviceDoor({ w: 2, doors: { leaves: 2 } }))], bands: [{ ...band(-0.9, -0.3), finish: concrete }] }], "new"),
-      ...skirted("middle gymnasium", [131.1, 186.6, -187, -164.4], 3.1, 6.35, [], "es"),
+      ...skirted("middle gymnasium", [131.1, 186.6, -186, -164.4], 3.1, 6.35, [], "es"),
       ...skirted("south gymnasium", [131.1, 180.47, -165.5, -138.3], 3.4, 6.35, [{ on: "s", rows: [row(up(-0.4), bank(49, 4.9), wide(2.4)), row(up(-4.1), bank(49, 4.9), wide(2.4))], bands: [{ ...band(-1.3, -0.7), finish: concrete }] }], "es"),
       ...([[-164, -153.6], [-151.8, -144.4]] as const).map(([n, s], i): Mass => ({ name: "roof over the link " + (i + 1), outline: box(180.4, 185.6, n, s), foot: 2.4, roof: scanned([[183.95, 4.48, -158.64, 19.6, 90], [182, 4.71, -158.36, 11, 270]], edge) })),
       { name: "gymnasium plant floor", outline: box(133.6, 179, -177.6, -163.2), foot: 6.2, walls: "metal", roof: flat({ y: 7.9, parapet: 0.12, coping: "metal" }) },
