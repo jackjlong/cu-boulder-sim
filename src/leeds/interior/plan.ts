@@ -1,18 +1,19 @@
 import type { Skin } from "../../interiors/skins.ts";
+import { axis, floors } from "../openings.ts";
 
 // Measured levels and lines of the Koelbel and Rustandy buildings, in world metres. x is east, y up, z south.
 // "Solved" means fitted to a photo with a camera solve. "Guess" is marked wherever nothing shows the real thing.
 
-/** Floors: library and tables, main floor, offices, faculty offices, and the Rustandy entry. */
-export const L1 = -12.85;
-export const L2 = -8.45;
-export const L3 = -4.15;
-export const L4 = 0.1;
-export const HALL = -10.05;
+/** Floors, from the outside model: library and tables, main floor, offices, faculty offices, and the Rustandy entry. */
+export const L1 = floors.one;
+export const L2 = floors.two;
+export const L3 = floors.three;
+export const L4 = floors.four;
+export const HALL = floors.rustandy;
 
 /** Middle line of the Koelbel Building, and the middle of the dome. */
-export const AXIS = 631.92;
-export const DOME_Z = 355.7;
+export const AXIS = axis;
+export const DOME_Z = 355.84;
 
 /** Ordinary rooms are this high. Solved in the entry hall. */
 export const CEILING = 2.75;

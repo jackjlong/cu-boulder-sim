@@ -1,6 +1,6 @@
 import type { Builder, Flat } from "../../interiors/build.ts";
 import type { P3 } from "../../interiors/collider.ts";
-import { beam, chair, flight, glazing, lounger, pane, Piece, plant, rail, roundTable, table } from "../../interiors/parts.ts";
+import { beam, chair, flight, glazing, lounger, Piece, plant, rail, roundTable, table } from "../../interiors/parts.ts";
 import type { Skin } from "../../interiors/skins.ts";
 import { exitSign, led, light, plate, shutDoor, skirting } from "./common.ts";
 import { TABLES, SPINE } from "./atrium.ts";
@@ -88,12 +88,12 @@ export function library(b: Builder) {
   b.ceiling(S.ceilingTile, x0, x1, z0, z1, TOP, [well]);
   b.ceiling(S.ceilingTile, x0, x2, z1, z2, TOP);
   b.wall(S.white, "x", x0, 1, z0, z2, L1, TOP);
-  // High windows in the east wall. The shell has them at y -10.3 to -8.8, and the ceiling hides the upper part.
-  const lights = [[296.4, 0.85], [299.4, 0.85], [304.2, 3.9], [309.1, 0.85], [312.2, 0.85]].map(([z, w]) => [z - w / 2, z + w / 2, -10.3, TOP - 0.02] as const);
+  // High windows in the east wall. Outside they reach y -8.4, and the ceiling hides the upper part.
+  const lights = [[296.4, 0.8], [299.4, 0.8], [304.2, 2.1], [309.1, 0.8], [312.2, 0.8]].map(([z, w]) => [z - w / 2, z + w / 2, -9.85, TOP - 0.02] as const);
   b.wall(S.white, "x", x1, -1, z0, z1, L1, TOP, lights);
   for (const hole of lights) {
     b.reveal(S.white, "x", x1, 652.3, hole);
-    glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "x", at: 652.25, from: hole[0], to: hole[1], low: hole[2], high: hole[3], cuts: hole[1] - hole[0] > 2 ? [303.55, 304.85] : [], stop: false });
+    glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "x", at: 652.25, from: hole[0], to: hole[1], low: hole[2], high: hole[3], cuts: hole[1] - hole[0] > 2 ? [304.2] : [], stop: false });
   }
   b.wall(S.white, "x", x2, -1, z1, z2, L1, TOP);
   b.wall(S.white, "z", z0, 1, x0, x1, L1, TOP);
@@ -265,9 +265,9 @@ function openStair(b: Builder) {
     rail(b, { ...cable, line: [[second, half + rise, z], [x1, L2 + 0.02, z]], grip: { skin: S.oak, high: 0.86, side: -s } });
     // From the stair to the wall on level 2.
     rail(b, { ...cable, line: [[x1 + 0.12, L2, z], [x1 + 0.12, L2, s < 0 ? z0 : z1]] });
-    // Keep heads clear of the slope below.
-    b.shapes.box("block", first + 0.4, second - 0.6, L1, L1 + 1.5, mid - wide / 2, mid + wide / 2);
   }
+  // Nobody walks in under the low end.
+  b.shapes.fence("block", [[first + 2.6, L1, mid - wide / 2], [first + 2.6, L1, mid + wide / 2]], 1.6);
   for (const x of [624.6, 627.2, 629.8, 632]) light(b, x, top, mid, 1);
   // The glass meeting room that looks down into the well. Its depth is a guess.
   const [a, c, low, high] = glassRoom;
@@ -281,5 +281,4 @@ function openStair(b: Builder) {
   for (const s of [-1, 0, 1]) for (const t of [0, 1]) chair(new Piece(b, 628 + s, L2, 312.3 + (t ? -0.75 : 0.75), t ? Math.PI : 0), S.greyShell, S.steel, false);
   led(b, 626.8, high, 312.3, 1.5, "x", 0.9);
   led(b, 629.2, high, 312.3, 1.5, "x", 0.9);
-  void pane;
 }

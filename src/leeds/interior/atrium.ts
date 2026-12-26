@@ -6,15 +6,21 @@ import { HALL_E, HALL_W } from "./hall.ts";
 import { AXIS, CEILING, DOME_Z, L1, L2, L3, L4, S } from "./plan.ts";
 
 // The Koelbel atrium under the dome. The square, columns, windows, stairs and octagon are solved from the 2007 photo
-// pair and the 2025 entry photo together. The solved middle lies 5 cm from the dome's own middle.
+// pair and the 2025 entry photo together. The solved middle lies 9 cm from the dome's own middle.
+// Known gap: the photos put level 3 about 4.3 m above level 2. The scan leaves 4.0 m, so every storey here follows the scan.
 
 const HALF = 4.9;
 const DEEP = 0.52;
 export const W = AXIS - HALF;
 export const E = AXIS + HALF;
-export const N = DOME_Z + 0.05 - HALF;
+/** Solved middle of the square. */
+const MID_Z = 355.75;
+export const N = MID_Z - HALF;
 export const Z = N + 2 * HALF;
-const TOP = L2 + 10.6;
+const TOP = L4 + 2.05;
+/** Sill and head of the inner windows on levels 3 and 4. */
+const OFFICE = [L3 + 0.67, L3 + 2.38] as const;
+const FACULTY = [L4 + 0.35, L4 + 1.92] as const;
 /** Middle of the octagon to each side. */
 const WELL = 3.33;
 const DRUM = 13.6;
@@ -26,15 +32,15 @@ export const TABLES = { x0: AXIS - 8.9, x1: AXIS + 8.9, z0: 346.4, z1: 364.3 };
 /** The corridor north to the cafe. Its line is a guess: the library's open stair has to meet it. */
 export const SPINE = { x0: 633, x1: 636.6 };
 
-const RISE = 4.3 / 24;
+const RISE = (L3 - L2) / 24;
 const RUN = 0.286;
 const WIDE = 1.42;
 
 const sides = [
   { key: "s", axis: "z", at: Z, face: -1, mid: AXIS },
   { key: "n", axis: "z", at: N, face: 1, mid: AXIS },
-  { key: "w", axis: "x", at: W, face: 1, mid: DOME_Z + 0.05 },
-  { key: "e", axis: "x", at: E, face: -1, mid: DOME_Z + 0.05 },
+  { key: "w", axis: "x", at: W, face: 1, mid: MID_Z },
+  { key: "e", axis: "x", at: E, face: -1, mid: MID_Z },
 ] as const;
 type Side = (typeof sides)[number];
 
@@ -53,8 +59,8 @@ export function atrium(b: Builder) {
     const out = at - face * DEEP;
     const low = bays(mid, L1, L1 + 2.7);
     const main = bays(mid, L2, L2 + 2.6);
-    const office = key === "n" ? bays(mid, L3, L3 + 2.45) : bays(mid, L2 + 4.97, L2 + 6.68);
-    const top = bays(mid, L2 + 8.9, L2 + 10.47);
+    const office = key === "n" ? bays(mid, L3, L3 + 2.45) : bays(mid, ...OFFICE);
+    const top = bays(mid, ...FACULTY);
     b.wall(S.cream, axis, at, face, mid - HALF, mid + HALF, L1, TOP, [...low, ...main, ...office, ...top]);
     for (const hole of [...low, ...main]) b.reveal(S.creamPlain, axis, at, out, hole, false);
     for (const hole of office) b.reveal(S.creamPlain, axis, at, out, hole, key !== "n");
@@ -143,8 +149,6 @@ function well(b: Builder) {
     const side = Math.abs(dx) > Math.abs(dz);
     const from: P3 = side ? [dx > 0 ? E : W, TOP, DOME_Z + Math.sign(dz) * 2.85] : [AXIS + Math.sign(dx) * 2.85, TOP, dz > 0 ? Z : N];
     const [rx, rz] = rim[i];
-    void cx;
-    void cz;
     beam(b, S.creamPlain, from, [rx, TOP, rz], 0.5, 0.33, -0.33);
     const t = (i * Math.PI) / 4;
     light(b, AXIS + Math.cos(t) * 4.25, TOP, DOME_Z + Math.sin(t) * 4.25, 1.6);
@@ -274,7 +278,7 @@ function offices(b: Builder, { axis, at, face, mid }: Side, floor: number, board
   const far = out - face * 3;
   const [d0, d1] = out < far ? [out, far] : [far, out];
   const [s0, s1] = [mid - HALF, mid + HALF];
-  const low = floor === L3 ? L2 + 4.97 : L2 + 8.9;
+  const [low, head] = floor === L3 ? OFFICE : FACULTY;
   const top = floor + 2.6;
   const wall = board ? S.honey : S.white;
   const flat = (skin: typeof S.white, y: number, up: boolean) => {
@@ -289,7 +293,6 @@ function offices(b: Builder, { axis, at, face, mid }: Side, floor: number, board
   b.wall(wall, across, s0, 1, d0, d1, floor, top);
   b.wall(wall, across, s1, -1, d0, d1, floor, top);
   // The back of the window wall.
-  const head = floor === L3 ? L2 + 6.68 : L2 + 10.47;
   b.wall(S.white, axis, out, face === 1 ? -1 : 1, s0, s1, floor, top, bays(mid, low, Math.min(head, top)));
   const depth = (d0 + d1) / 2;
   const spot = (s: number, d: number): [number, number] => (axis === "z" ? [s, d] : [d, s]);
@@ -412,8 +415,8 @@ function tables(b: Builder) {
   };
   set(AXIS - 3.1, 357.6);
   set(AXIS - 3.1, 353.7);
-  set(AXIS + 3, 354.2);
-  set(AXIS + 3, 358.2);
+  set(AXIS + 3, 355.9);
+  set(AXIS + 3, 359.2);
   set(AXIS - 6.9, 359.6, Math.PI / 2);
   set(AXIS - 6.9, 362.4);
   set(AXIS - 2.6, 362.6);

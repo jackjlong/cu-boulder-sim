@@ -1,26 +1,25 @@
-import type { Builder, Flat, Hole } from "../../interiors/build.ts";
+import type { Builder, Hole } from "../../interiors/build.ts";
 import type { P3 } from "../../interiors/collider.ts";
-import { beam, chair, flight, glazing, lounger, pane, Piece, plant, rail, roundTable, sofa, stool, table, tube } from "../../interiors/parts.ts";
+import { beam, chair, flight, glazing, lounger, Piece, plant, rail, roundTable, sofa, stool, table, tube } from "../../interiors/parts.ts";
 import { exitSign, led, light, plate, shutDoor, skirting } from "./common.ts";
-import { HALL, L2, L3, lettering, S } from "./plan.ts";
+import { HALL, L2, L3, S } from "./plan.ts";
 
 // The Olson Atrium in Rustandy and the Caruso Connection lounge above its west end. Solved from the 2021 photo that
 // looks east, the photo from the stair and two lounge photos, against the shell's measured windows and doors.
-// Known gap: the photo puts level 2 about 2.0 m above this floor. The shell's measured floors leave 1.6 m, so the
-// stair has 10 steps here.
 
-export const OLSON = { x0: 613.5, x1: 644.5, z0: 263.4, z1: 277 };
+export const OLSON = { x0: 615.2, x1: 644.5, z0: 263.4, z1: 277 };
 /** The part that is open up to the ceiling. */
 const OPEN = { x0: 629.6, x1: 639.4, z0: 268.5 };
 /** Edge of level 2, and the grey wall that ends it on the west. */
 const EDGE = 274.8;
 const GREY = 630.2;
 const STAIR = { x0: 637.4, x1: 641 };
-const SOFFIT = L3 - 0.35 - 1;
 const SKY = -1.3;
 /** Ceiling of the tall west part of the lounge, and where it ends. */
 const LOFT = 3.2;
-const LOFT_X = 619.4;
+const LOFT_X = 621.1;
+/** Middle of the glass in the tall windows and side lights, west and east. */
+const PANE = [OLSON.x0 - 0.55, OLSON.x1 + 0.55] as const;
 /** Tall window columns on both fronts, north to south. */
 export const LIGHTS = [[265.4, 267.1], [268, 269.7], [270, 271.7], [272, 273.7], [274.65, 276.3]] as const;
 /** Windows beside the doors. */
@@ -36,20 +35,20 @@ export function olson(b: Builder) {
 
   b.floor(S.plank, x0, x1, z0, EDGE, HALL);
   // North wall with the glass onto the passage: 8 panes, then 4, over a low sill.
-  const north: Hole[] = [[624, 632.5, -8.75, -5.4], [634, 638, -8.75, -5.4]];
+  const north: Hole[] = [[624, 632.5, -8.65, -5.5], [634, 638, -8.65, -5.5]];
   b.wall(S.white, "z", z0, 1, x0, x1, HALL, under, north);
   for (const hole of north) {
     b.reveal(S.white, "z", z0, 263.02, hole);
     const count = Math.round(hole[1] - hole[0]);
     const cuts = Array.from({ length: count - 1 }, (_, i) => hole[0] + ((i + 1) * (hole[1] - hole[0])) / count);
     glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "z", at: 263.1, from: hole[0], to: hole[1], low: hole[2], high: hole[3], cuts, size: 0.065 });
-    b.box(S.white, hole[0], hole[1], -7.08, -6.75, 263.06, z0 + 0.06);
+    b.box(S.white, hole[0], hole[1], -6.98, -6.65, 263.06, z0 + 0.06);
   }
   plate(b, "z", z0, 1, 633.25, HALL + 2.35, ["Olson Atrium"], 1.1, 0.16, { ink: "#4b5157", size: 0.8 }, 170);
   b.box(S.screen, 633, 633.5, HALL + 1.35, HALL + 1.95, z0, z0 + 0.03);
 
   // End walls.
-  for (const [at, face, out] of [[x0, 1, 612.95], [x1, -1, 645.05]] as const) {
+  for (const [at, face, out] of [[x0, 1, PANE[0]], [x1, -1, PANE[1]]] as const) {
     const west = at === x0;
     const low: Hole[] = SIDE.map(([a, c]) => [a, c, HALL + 0.65, HALL + 4.25]);
     const door: Hole = [DOOR.z0, DOOR.z1, HALL, HALL + DOOR.high];
@@ -116,18 +115,20 @@ export function olson(b: Builder) {
   }
   b.box(S.screen, GREY + 0.15, 639.2, HALL + 5.87, HALL + 8.1, z1 - 0.05, z1);
 
-  // Level 2 in front of the cafe.
+  // Level 2 in front of the cafe. A bar keeps people out of the window beside it.
+  b.box(S.rail, x1 - 0.06, x1 - 0.02, L2 + 1.02, L2 + 1.06, EDGE, z1);
+  b.shapes.fence("block", [[x1, L2, EDGE], [x1, L2, z1]], 1.6);
   b.floor(S.step, GREY, x1, EDGE, z1, L2);
-  for (const x of [GREY, STAIR.x0, STAIR.x1, x1]) void x;
   rail(b, { ...cable, line: [[GREY + 0.05, L2, EDGE + 0.05], [STAIR.x0, L2, EDGE + 0.05]] });
   rail(b, { ...cable, line: [[STAIR.x1, L2, EDGE + 0.05], [x1 - 0.02, L2, EDGE + 0.05]] });
 
   // Wide grey steps with three oak handrails.
-  const rise = (L2 - HALL) / 10;
+  const steps = 12;
+  const rise = (L2 - HALL) / steps;
   const run = 0.3;
-  const foot = EDGE - 9 * run;
+  const foot = EDGE - (steps - 1) * run;
   const mid = (STAIR.x0 + STAIR.x1) / 2;
-  flight(b, { foot: [mid, HALL, foot], way: "s", wide: STAIR.x1 - STAIR.x0, steps: 10, rise, run, tread: S.step, riser: S.step, nose: S.stepDark });
+  flight(b, { foot: [mid, HALL, foot], way: "s", wide: STAIR.x1 - STAIR.x0, steps, rise, run, tread: S.step, riser: S.step, nose: S.stepDark });
   for (const x of [STAIR.x0, STAIR.x1]) {
     // Closed side of the stair.
     const p: P3[] = [[x, HALL, foot], [x, HALL, EDGE], [x, L2, EDGE], [x, HALL + rise, foot]];
@@ -135,12 +136,12 @@ export function olson(b: Builder) {
     b.shapes.face("wall", p);
   }
   const hand = (x: number, low: number, posts: boolean) => {
-    const y = (z: number) => HALL + rise + ((z - foot) / (9 * run)) * (L2 - HALL - rise);
+    const y = (z: number) => HALL + rise + ((z - foot) / ((steps - 1) * run)) * (L2 - HALL - rise);
     if (posts) rail(b, { ...cable, line: [[x, y(foot + 0.6), foot + 0.6], [x, L2, EDGE]] });
     tube(b, S.oak, [[x, HALL + 0.02, foot - 0.3], [x, HALL + low, foot - 0.3], [x, y(foot) + low - 0.05, foot], [x, L2 + low - 0.05, EDGE]], 0.022, 8);
     b.shapes.fence("block", [[x, HALL, foot - 0.3], [x, HALL + rise, foot], [x, L2, EDGE]], 1.6);
     for (const t of [0.12, 0.5, 0.85]) {
-      const z = foot + t * 9 * run;
+      const z = foot + t * (steps - 1) * run;
       tube(b, S.rail, [[x, y(z) - 0.1, z], [x, y(z) + low - 0.05, z]], 0.012, 6);
     }
   };
@@ -163,20 +164,20 @@ export function olson(b: Builder) {
   high(630.2, 266.9);
   high(634.6, 266.5);
   high(638.6, 265.6);
-  high(619.6, 266.4);
+  high(621.3, 266.4);
   for (const [x, z] of [[636, 264.35], [628.6, 264.35], [626, 264.35]]) {
     postTable2(b, x, z);
     for (const s of [-0.62, 0.62]) chair(new Piece(b, x + s, HALL, z, s > 0 ? Math.PI / 2 : -Math.PI / 2), S.blue, S.steel);
   }
-  for (const [x, z, t, skin] of [[642.7, 265.6, 2.2, S.blue], [643.3, 267.2, 0.9, S.blue], [642.4, 273.6, 2.7, S.hide], [643.3, 273.9, 3.6, S.blue], [616, 265.2, 0.4, S.blue], [617.4, 264.9, -0.6, S.blue], [615.4, 267, 2.4, S.hide]] as const) lounger(new Piece(b, x, HALL, z, t), skin, S.steel);
-  roundTable(new Piece(b, 616.6, HALL, 266.3), S.tableTop, S.steel, 0.4, 0.42);
+  for (const [x, z, t, skin] of [[642.7, 265.6, 2.2, S.blue], [643.3, 267.2, 0.9, S.blue], [642.4, 273.6, 2.7, S.hide], [643.3, 273.9, 3.6, S.blue], [617.7, 265.2, 0.4, S.blue], [619.1, 264.9, -0.6, S.blue], [617.1, 267, 2.4, S.hide]] as const) lounger(new Piece(b, x, HALL, z, t), skin, S.steel);
+  roundTable(new Piece(b, 618.3, HALL, 266.3), S.tableTop, S.steel, 0.4, 0.42);
   new Piece(b, 644.1, HALL, 268.05).drum(S.bin, 0, 0, 0, 0.75, 0.2, 18).block(-0.2, 0.2, -0.2, 0.2);
   b.box(S.rust, x1 - 0.03, x1, HALL + 1.15, HALL + 1.27, 268.15, 268.23);
 
   // Long lamps, scattered as in the photo.
   for (const [x, z] of [[637.4, 270.6], [641.9, 270.6], [632.8, 270.6], [639.8, 273.1], [635.2, 273.1], [642.6, 273.2], [630.6, 273.1], [638.2, 275.7], [633.6, 275.7]]) led(b, x, SKY, z, 2.3, "x", 1.7);
   for (let i = 0; i < 9; i++) {
-    const x = 615.6 + i * 3.1;
+    const x = 617.2 + i * 3.1;
     led(b, x, under, i % 2 ? 265 : 266.9, 2.3, "x", 1.0);
     if (x < OPEN.x0 - 1) led(b, x, under, i % 2 ? 269.6 : 271.9, 2.3, "x", 1.0);
   }
@@ -235,7 +236,8 @@ function upperStair(b: Builder, under: number) {
   const foot = 638.1;
   const top = foot + (steps - 1) * run;
   const { x1, z1 } = OLSON;
-  const wide = 1.55;
+  // The photo shows about 1.5 m. A little less leaves room to pass at the top of the wide steps.
+  const wide = 1.3;
   const mid = z1 - 0.06 - wide / 2;
   const inner = z1 - 0.06 - wide;
   flight(b, { foot: [foot, L2, mid], way: "e", wide, steps, rise, run, tread: S.stepDark, riser: S.stepDark, body: S.white, deep: 0.3 });
@@ -248,8 +250,8 @@ function upperStair(b: Builder, under: number) {
   b.wall(S.white, "z", 275.25, 1, OPEN.x1 + 0.12, top, under, L3);
   b.wall(S.white, "x", top, -1, inner - 0.12, z1, L3 - 0.4, L3, [], { stop: null });
   rail(b, { line: [[OPEN.x1 + 0.12, L3, 275.2], [top, L3, 275.2]], post: S.rail, cap: S.oak, cables: 0.095, every: 1.4, high: 1.07, capSize: [0.075, 0.045] });
-  // The space below the slope.
-  b.shapes.box("block", foot + 0.5, foot + 2.6, L2, L2 + 1.6, inner, z1);
+  // Nobody walks in under the low end.
+  b.shapes.fence("block", [[foot + 2.35, L2, inner], [foot + 2.35, L2, z1]], 1.6);
   // A round column carries the corner of the box above.
   new Piece(b, 640.2, HALL, 274.2).drum(S.frameWhite, 0, 0, 0, under - HALL, 0.11, 18).block(-0.1, 0.1, -0.1, 0.1);
 }
@@ -279,7 +281,7 @@ function desk(b: Builder) {
 /** Level 3: the lounge behind the tall west windows, the gallery along the north side and the east balcony. */
 function lounge(b: Builder) {
   const { x0, x1, z0, z1 } = OLSON;
-  b.enter("lounge", [x0, x1, L3, LOFT, z0, z1], [620.5, L3 + 1.6, 270]);
+  b.enter("lounge", [x0, x1, L3, LOFT, z0, z1], [622, L3 + 1.6, 270]);
   b.floor(S.charcoal, x0, OPEN.x0, z0, z1, L3);
   b.floor(S.charcoal, OPEN.x0, OPEN.x1, z0, OPEN.z0, L3);
   b.floor(S.charcoal, OPEN.x1, x1, z0, 275.25, L3);
@@ -288,25 +290,26 @@ function lounge(b: Builder) {
   b.ceiling(S.bigTile, OPEN.x0, OPEN.x1, z0, OPEN.z0, SKY);
   b.wall(S.white, "x", LOFT_X, -1, z0, z1, SKY, LOFT);
   // West wall: five columns of glass in two rows, with a beam between them.
-  const rows = [[-4.05, -1.05], [-0.53, 2.9]] as const;
+  const rows = [[-3.92, -1.05], [-0.53, 2.95]] as const;
   const tall: Hole[] = LIGHTS.flatMap(([a, c]) => rows.map(([y0, y1]): Hole => [a, c, y0, y1]));
   b.wall(S.white, "x", x0, 1, z0, z1, L3, LOFT, tall, { density: 8 });
   for (const [i, hole] of tall.entries()) {
-    b.reveal(S.white, "x", x0, 612.95, hole);
+    b.reveal(S.white, "x", x0, PANE[0], hole);
     const upper = i % 2 === 1;
-    glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "x", at: 612.95, from: hole[0], to: hole[1], low: hole[2], high: hole[3], cuts: [(hole[0] + hole[1]) / 2], bars: [upper ? 0.3 : -3.65], size: 0.085, deep: 0.12 });
+    glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "x", at: PANE[0], from: hole[0], to: hole[1], low: hole[2], high: hole[3], cuts: [(hole[0] + hole[1]) / 2], bars: [upper ? 0.45 : -3.38], size: 0.085, deep: 0.12 });
     // Grey roller blinds, partly down.
-    b.box(S.bin, 613.02, 613.1, hole[3] - 0.09, hole[3], hole[0] + 0.02, hole[1] - 0.02);
-    b.box({ ...BLIND }, 613.04, 613.05, hole[3] - (upper ? 0.62 : 0.5), hole[3] - 0.09, hole[0] + 0.05, hole[1] - 0.05);
+    b.box(S.bin, PANE[0] + 0.07, PANE[0] + 0.15, hole[3] - 0.09, hole[3], hole[0] + 0.02, hole[1] - 0.02);
+    b.box({ ...BLIND }, PANE[0] + 0.09, PANE[0] + 0.1, hole[3] - (upper ? 0.62 : 0.5), hole[3] - 0.09, hole[0] + 0.05, hole[1] - 0.05);
   }
   b.box(S.dark, x0, x0 + 0.14, L3, L3 + 0.24, 264.6, 276.6, { skip: "dw" });
   b.shapes.box("block", x0, x0 + 0.14, L3, L3 + 1.6, 264.6, 276.6);
   // East wall over the doors.
-  const east: Hole[] = LIGHTS.map(([a, c]) => [a, c, -4.05, SKY - 0.05]);
+  b.shapes.fence("block", [[x1, L3, 264.6], [x1, L3, 276.6]], 1.6);
+  const east: Hole[] = LIGHTS.map(([a, c]) => [a, c, -3.92, SKY - 0.05]);
   b.wall(S.white, "x", x1, -1, z0, z1, L3, SKY, east);
   for (const hole of east) {
-    b.reveal(S.white, "x", x1, 645.05, hole);
-    glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "x", at: 645.05, from: hole[0], to: hole[1], low: hole[2], high: hole[3], cuts: [(hole[0] + hole[1]) / 2], bars: [-3.65], size: 0.085, deep: 0.12 });
+    b.reveal(S.white, "x", x1, PANE[1], hole);
+    glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "x", at: PANE[1], from: hole[0], to: hole[1], low: hole[2], high: hole[3], cuts: [(hole[0] + hole[1]) / 2], bars: [-3.38], size: 0.085, deep: 0.12 });
   }
   b.wall(S.white, "z", z0, 1, x0, LOFT_X, L3, LOFT);
   b.wall(S.white, "z", z0, 1, LOFT_X, x1, L3, SKY);
@@ -320,34 +323,29 @@ function lounge(b: Builder) {
   plate(b, "z", z1, -1, 624.8, L3 + 1.75, ["Caruso Connection"], 2.4, 0.3, { ink: "#3a3f44" }, 150);
 
   // Furniture placed from the photo that looks south-west.
-  table(new Piece(b, 615.5, L3, 276.2), S.oak, S.oakUp, 2.6, 0.7, 0.95, { slab: 0.05 });
-  for (const s of [-0.75, 0, 0.75]) stool(new Piece(b, 615.5 + s, L3, 275.6, Math.PI), S.hide, S.oak, S.steel);
-  for (const s of [-0.35, 0.25]) plant(new Piece(b, 615.3 + s, L3 + 0.95, 276.3), S.leaf, S.oakUp, S.soil, 0.26, 0.1, 0.22, s * 9);
-  sofa(new Piece(b, 615.1, L3, 272.9, 0.35), S.tealHide, S.steel, 1.6);
-  const low = new Piece(b, 615.4, L3, 270.9);
+  table(new Piece(b, 617.2, L3, 276.2), S.oak, S.oakUp, 2.6, 0.7, 0.95, { slab: 0.05 });
+  for (const s of [-0.75, 0, 0.75]) stool(new Piece(b, 617.2 + s, L3, 275.6, Math.PI), S.hide, S.oak, S.steel);
+  for (const s of [-0.35, 0.25]) plant(new Piece(b, 617.0 + s, L3 + 0.95, 276.3), S.leaf, S.oakUp, S.soil, 0.26, 0.1, 0.22, s * 9);
+  sofa(new Piece(b, 616.8, L3, 272.9, 0.35), S.tealHide, S.steel, 1.6);
+  const low = new Piece(b, 617.1, L3, 270.9);
   low.drum(S.tableTop, 0, 0, 0.36, 0.385, 0.55, 32).drum(S.steel, 0, 0, 0.02, 0.36, 0.05, 12).drum(S.steel, 0, 0, 0, 0.02, 0.38, 28).block(-0.4, 0.4, -0.4, 0.4);
-  lounger(new Piece(b, 614.5, L3, 269.6, 3.6), S.hide, S.steel);
-  lounger(new Piece(b, 616.1, L3, 268.9, 4), S.hide, S.steel);
-  for (const [x, z, t] of [[615, 266.2, -1.2], [616.9, 264.9, 0.3], [617.4, 266.8, 1.9]]) lounger(new Piece(b, x, L3, z, t), S.hide, S.steel);
-  const other = new Piece(b, 615.8, L3, 266.4);
+  lounger(new Piece(b, 616.2, L3, 269.6, 3.6), S.hide, S.steel);
+  lounger(new Piece(b, 617.8, L3, 268.9, 4), S.hide, S.steel);
+  for (const [x, z, t] of [[616.7, 266.2, -1.2], [618.6, 264.9, 0.3], [619.1, 266.8, 1.9]]) lounger(new Piece(b, x, L3, z, t), S.hide, S.steel);
+  const other = new Piece(b, 617.5, L3, 266.4);
   other.drum(S.tableTop, 0, 0, 0.36, 0.385, 0.45, 28).drum(S.steel, 0, 0, 0, 0.36, 0.05, 12);
-  table(new Piece(b, 620.4, L3, 265.2, 0), S.oak, S.oakUp, 2.6, 0.9, 0.95, { slab: 0.05 });
+  table(new Piece(b, 622.1, L3, 265.2, 0), S.oak, S.oakUp, 2.6, 0.9, 0.95, { slab: 0.05 });
   for (const s of [-0.75, 0, 0.75]) {
-    stool(new Piece(b, 620.4 + s, L3, 265.85), S.hide, S.oak, S.steel);
-    stool(new Piece(b, 620.4 + s, L3, 264.55, Math.PI), S.hide, S.oak, S.steel);
+    stool(new Piece(b, 622.1 + s, L3, 265.85), S.hide, S.oak, S.steel);
+    stool(new Piece(b, 622.1 + s, L3, 264.55, Math.PI), S.hide, S.oak, S.steel);
   }
   for (const [x, z, t] of [[624.8, 266, 0.5], [626.2, 265.4, -0.9], [625, 274.6, 2.4], [626.6, 275, 3.7], [641.6, 265.8, 2.2], [643.2, 266.6, 1.2], [643, 271.6, 1.4]]) lounger(new Piece(b, x, L3, z, t), S.slate, S.steel);
-  for (const [x, z] of [[614.3, 263.9], [643.9, 264], [622.3, 276.4]]) {
+  for (const [x, z] of [[616.0, 263.9], [643.9, 264], [624.0, 276.4]]) {
     const p = new Piece(b, x, L3, z);
     plant(p, S.leaf, S.pot, S.soil, 1.7, 0.5, 0.48, x);
     p.block(-0.25, 0.25, -0.25, 0.25);
   }
-  for (const [x, z] of [[615.4, 275.6], [619.6, 274.2], [616, 271.2], [619.9, 269.6], [615.4, 267], [619.6, 265.2]]) led(b, x, LOFT, z, 2.3, "x", 2.1);
+  for (const [x, z] of [[617.1, 275.6], [621.3, 274.2], [617.7, 271.2], [621.6, 269.6], [617.1, 267], [621.3, 265.2]]) led(b, x, LOFT, z, 2.3, "x", 2.1);
   for (const [x, z] of [[624.2, 275.2], [626, 272.4], [624.2, 269.6], [626, 266.6], [624.2, 264.8], [631.4, 266], [635.4, 265.4], [641.8, 265.6], [642.2, 268.4], [641.8, 272.4]]) led(b, x, SKY, z, 2.3, "x", 1.0);
-  void pane;
-  void beam;
 }
 const BLIND = { color: 0x77787b, fiber: 0.15, rough: 0.9 };
-export type { Flat };
-void lettering;
-void SOFFIT;

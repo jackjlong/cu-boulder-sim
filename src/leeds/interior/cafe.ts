@@ -1,8 +1,9 @@
 import type { Builder } from "../../interiors/build.ts";
-import { chair, glazing, pane, Piece, plant, postTable, roundTable, stool, table } from "../../interiors/parts.ts";
+import { chair, glazing, pane, Piece, plant, postTable, roundTable, stool } from "../../interiors/parts.ts";
 import type { Skin } from "../../interiors/skins.ts";
 import { SPINE } from "./atrium.ts";
-import { exitSign, led, light, plate, shutDoor, skirting } from "./common.ts";
+import { exitSign, led, light, plate, skirting } from "./common.ts";
+import { PASS } from "./olson.ts";
 import { CEILING, L2, lettering, S } from "./plan.ts";
 
 // The cafe between the library wing and the Olson Atrium, solved from the 2021 photo along its east lane. An article
@@ -67,7 +68,8 @@ export function cafe(b: Builder) {
   exitSign(b, 634.8, TOP - 0.14, z1 - 0.2, "z");
   plate(b, "z", z1, -1, 631.9, L2 + 1.75, ["Atrium", "Library"], 0.9, 0.42, { back: "#2a2320", size: 0.6 });
 
-  // The neck.
+  // The neck. Its north wall has the two openings to the Olson Atrium.
+  b.wall(S.white, "z", NECK.z0, 1, NECK.x0, NECK.x1, L2, TOP, PASS);
   b.wall(S.white, "x", NECK.x1, -1, NECK.z0, z0, L2, TOP);
   b.wall(S.white, "x", NECK.x0, 1, NECK.z0, z0, L2, TOP);
   for (const [a, c] of [[GLASS, NECK.x1], [NECK.x0, flip(GLASS)]]) if (c - a > 0.02) b.wall(S.white, "z", z0, a < MID ? -1 : -1, a, c, L2, TOP);
@@ -225,7 +227,5 @@ function island(b: Builder) {
   b.box(slats, MID - 0.7, MID + 0.7, L2, TOP, z0 + 1.6, z1 - 2.2, { skip: "du" });
   b.picture(S.ink, [MID, L2 + 1.95, z1 - 2.18], [1.1, 0, 0], [0, 0.28, 0], 200, lettering(["Cafe"], { size: 0.9, ink: "#f4efe2" }));
   b.picture(S.ink, [MID, L2 + 1.95, z0 + 1.58], [-1.1, 0, 0], [0, 0.28, 0], 200, lettering(["Cafe"], { size: 0.9, ink: "#f4efe2" }));
-  void table;
-  void shutDoor;
 }
 const GREEN: Skin = { color: 0x3f8f72, rough: 0.2 };

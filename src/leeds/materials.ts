@@ -1,29 +1,27 @@
 import type { Material } from "three";
-import { concrete, glass, limestone, metal, sandstone, tile } from "../surfaces.ts";
+import { concrete, glass, koelbelMix, limestone, metal, mulch, sandstone, stonePanels, tile, walk } from "../surfaces/index.ts";
 import { finish } from "../masonry.ts";
+import { axis } from "./openings.ts";
 
 /** Every finish Leeds is made of. */
 export type Finishes = Record<string, Material>;
 
-/** The finishes of the running game. `src/surfaces` has better ones, which `lab.ts` here uses already. */
-export function gameFinishes(): Finishes {
-  const clay = tile({ color: 0xa4553d });
-  return {
-    front: sandstone({ color: 0xb48474 }),
-    stone: sandstone({ color: 0xb58e72 }),
-    panels: sandstone({ color: 0x8c5647 }),
-    lime: limestone({ color: 0xd8ceb8 }),
-    blush: limestone({ color: 0xc79c8c }),
-    concrete: concrete({ color: 0xbba18a }),
-    cast: concrete({ color: 0xc2b6a4 }),
-    paving: concrete({ color: 0xbdb5a8 }),
-    mulch: finish(0x4a3428, 1),
-    tile: clay,
-    dome: clay,
-    glass: glass(),
-    ...plainFinishes((color, roughness, metalness) => metal({ color, roughness, metalness })),
-  };
-}
+/** The finishes of the running game, as in `lab.ts` here. */
+export const gameFinishes = (): Finishes => ({
+  ...plainFinishes((color, roughness, metalness) => metal({ color, roughness, metalness })),
+  front: sandstone({ mix: koelbelMix }),
+  stone: sandstone(),
+  panels: stonePanels(),
+  lime: limestone(),
+  blush: limestone({ color: 0xc79c8c }),
+  concrete: concrete(),
+  cast: concrete({ boards: false }),
+  paving: walk({ joints: 1.8 }),
+  mulch: mulch(),
+  tile: tile(),
+  dome: tile({ around: { x: axis, y: 13.85, z: 355.84, radius: 3.6 } }),
+  glass: glass({ room: { wide: 3.1, high: 4.05, deep: 5.5, floor: -8.05 } }),
+});
 
 /** Finishes with one plain color. */
 export const plainFinishes = (make: (color: number, roughness: number, metalness: number) => Material): Finishes => ({

@@ -13,6 +13,8 @@ const SOUTH = 371.05;
 const PIER_S = 364.4;
 const PIER_N = 363.1;
 const TOP = L2 + CEILING;
+/** The clear opening of the south doors, from the outside model. */
+export const SOUTH_DOOR = { z: 371.27, half: 0.95, high: 2 };
 
 /** Gold lines on the entry mat: the front of the building. */
 function buildingMat(ctx: CanvasRenderingContext2D, wide: number, high: number) {
@@ -117,12 +119,13 @@ export function entryHall(b: Builder) {
   b.box(S.screen, HALL_W + 0.46, HALL_E - 0.46, L2 + 2.45, TOP, PIER_N, PIER_N + 0.3, { skip: "u" });
   b.ceiling(S.white, HALL_W + 0.46, HALL_E - 0.46, PIER_N + 0.3, PIER_S, TOP);
 
-  // South wall with the doors. The clear opening is 3.6 m wide in the shell.
-  const door = [AXIS - 1.8, AXIS + 1.8, L2, L2 + 2.85] as const;
-  b.wall(S.white, "z", SOUTH, -1, HALL_W, HALL_E, L2, TOP, [[door[0], door[1], L2, TOP]]);
-  b.reveal(S.white, "z", SOUTH, 371.62, [door[0], door[1], L2, TOP], false);
-  b.floor(S.stone, door[0], door[1], SOUTH, 372.15, L2);
-  glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "z", at: 371.42, from: door[0], to: door[1], low: L2 + 2.36, high: TOP, cuts: [AXIS], stop: false });
+  // South wall with one pair of doors under three small lights, as outside.
+  const door = [AXIS - SOUTH_DOOR.half, AXIS + SOUTH_DOOR.half, L2, -5.4] as const;
+  b.wall(S.white, "z", SOUTH, -1, HALL_W, HALL_E, L2, TOP, [door]);
+  b.reveal(S.white, "z", SOUTH, 371.52, door, false);
+  b.floor(S.stone, door[0], door[1], SOUTH, 371.8, L2);
+  glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "z", at: SOUTH_DOOR.z, from: door[0], to: door[1], low: L2 + SOUTH_DOOR.high, high: -5.4, cuts: [AXIS - 0.32, AXIS + 0.32], stop: false });
+  for (const s of [-1, 1]) skirting(b, "z", SOUTH, -1, s < 0 ? HALL_W : door[1], s < 0 ? door[0] : HALL_E, L2, S.stoneBase, 0.15);
   exitSign(b, AXIS, TOP - 0.2, 370.9, "z");
 
   suites(b);

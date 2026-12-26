@@ -125,7 +125,6 @@ async function start() {
   addEventListener("resize", () => {
     renderer.setSize(innerWidth, innerHeight);
     place(view);
-    light.reshape();
   });
   renderer.setAnimationLoop(() => {
     light.update();
@@ -143,8 +142,7 @@ async function start() {
       frames: () => frames,
       place(next: View) {
         place(next);
-        light.reshape();
-      },
+          },
     },
     labReady: true,
   });
