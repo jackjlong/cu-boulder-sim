@@ -61,7 +61,7 @@ export type Sight = { sphere(s: Sphere): boolean; castsIntoView(s: Sphere): bool
 /** Any number of trees and shrubs, instanced, each drawn at the detail its distance needs. */
 export function createForest(
   plantings: Planting[],
-  { shapes = 2, steps = [26, 72], shadowRange = 260, until = 1500, mask }: ForestOptions = {},
+  { shapes = 2, steps = [22, 56], shadowRange = 260, until = 1500, mask }: ForestOptions = {},
 ) {
   const group = new Group();
   group.name = "forest";
