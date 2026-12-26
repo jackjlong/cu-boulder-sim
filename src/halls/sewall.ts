@@ -216,12 +216,12 @@ const porch: Part = ({ sink, ground }) => {
   if (!sink.far) for (let k = 0; k < sides; k++) sink.face("buff", [disc(k, 0.69, 0.8), disc(k + 1, 0.69, 0.8), disc(k + 1, 0.74, 0.62), disc(k, 0.74, 0.62)], [shield.nx, 0, shield.nz]);
 };
 /**
- * The porch floor and the curved steps down to the drive. Scan: from -4.35 at 15.7 m from the hub to -5.1 at 13.6 m, between
+ * The porch floor and the curved steps down to the drive. Scan: from -4.35 at 15.7 m from the hub to -5.1 at 13.4 m, between
  * blocks at -4.15. Photograph: five risers of rose stone along the whole porch, and a pale cap on the block at the south end.
  */
 const porchSteps: Part = ({ sink, ground, low, step }) => {
-  const ends = [-18.5, 15.6] as const, top = -4.3, landing = 15.6, tread = 0.5, count = 5, parts = sink.far ? 3 : 10;
-  const foot = turn(axis, landing - (count - 1) * tread - 0.4), bottom = ground(foot[0], foot[1]), rise = (top - bottom) / count;
+  const ends = [-17.2, 15.6] as const, top = -4.22, landing = 15.35, tread = 0.5, count = 5, parts = sink.far ? 3 : 10;
+  const foot = turn(axis, landing - (count - 1) * tread - 0.3), bottom = ground(foot[0], foot[1]), rise = (top - bottom) / count;
   const at = (a: number, r: number, y: number): [number, number, number] => { const [x, z] = turn(a, r); return [x, y, z]; };
   const angle = (i: number) => ends[0] + ((ends[1] - ends[0]) * i) / parts;
   for (let i = 0; i < parts; i++) {
