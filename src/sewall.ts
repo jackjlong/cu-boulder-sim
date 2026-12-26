@@ -17,6 +17,7 @@ import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import { tintedBatch } from "./landmarkMesh.ts";
 import { breezeTime } from "./breeze.ts";
 import data from "../data/processed/boulder/main-campus/core/sewall.json" with { type: "json" };
+import type { Site } from "./site.ts";
 
 // OSM contributors, relation 2735662 (ways 46275959/60), field 203657391,
 // passage 438929280 and fountain 571147054. All dimensions above grade
@@ -500,3 +501,11 @@ export function createSewall(elevationAt: (x: number, z: number) => number, buil
   streams.finish();
   return group;
 }
+
+export const sewallSite: Site = {
+  name: "Sewall Hall",
+  rings: [...sewallRings, ...sewallObstacles],
+  field: sewallField,
+  clear: [[-75, 19, -232, -166]],
+  build: (ground, buildings) => ({ group: createSewall(ground, buildings) }),
+};

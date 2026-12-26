@@ -24,6 +24,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { tintedMesh, type Tinted } from "./landmarkMesh.ts";
 import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
+import type { Site } from "./site.ts";
 
 type Grade = (x: number, z: number) => number;
 type Point = [number, number];
@@ -682,3 +683,11 @@ export function createNorth(grade: Grade, buildings: Group) {
   group.add(tintedMesh(new BoxGeometry(), new MeshStandardMaterial({ roughness: 0.68 }), boxes));
   return group;
 }
+
+export const northSite: Site = {
+  name: "Recreation center, Balch and the stadium plaza bison",
+  footprints: ["CU Student Recreation Center", "Balch Fieldhouse"],
+  rings: northRings,
+  clear: [[86, 120, -99, -74]],
+  build: (ground, buildings) => ({ group: createNorth(ground, buildings) }),
+};

@@ -17,6 +17,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import neighbors from "../data/processed/boulder/main-campus/core/neighbors.json" with { type: "json" };
 import { tintedBatch } from "./landmarkMesh.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
+import type { Site } from "./site.ts";
 
 const vac = "Visual Arts Complex",
   museum = "CU Art Museum",
@@ -714,3 +715,21 @@ export function createArts(grade: (x: number, z: number) => number, buildings: G
   glazing.finish();
   return group;
 }
+
+export const artsSite: Site = {
+  name: "Visual Arts Complex, art museum, ATLAS and CASE",
+  footprints: [...artsNames],
+  // The exhibition entrances and the walks beside them.
+  clear: [
+    [25, 49, 162, 194],
+    [34, 50, 278, 309],
+  ],
+  clearPlanted: [
+    [23, 57, 158, 197],
+    [81, 109, 82, 115],
+    [48, 61, 109, 126],
+    [33, 58, 217, 252],
+    [42, 70, 285, 319],
+  ],
+  build: (ground, buildings) => ({ group: createArts(ground, buildings) }),
+};

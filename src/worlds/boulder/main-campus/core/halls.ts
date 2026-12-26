@@ -96,18 +96,7 @@ type WingCut = { axis: "x" | "z"; side: "le" | "ge"; cut: number; drop: number }
 // Footprints stay on the OSM rings. Heights, bay counts and trim are photo estimates.
 // Photographs are references, never textures.
 export function halls(facade: Facade): boolean {
-  const added = fronts.filter((s) => s.door && s.hall === facade.building.name);
-  const f: Facade = added.length
-    ? {
-        ...facade,
-        // Same floor rule the mapped doors get, now that there is a door to stand on.
-        datum: Math.min(facade.elevationAt(added[0].x, added[0].z), facade.y0 + 2.7),
-        building: {
-          ...facade.building,
-          entrances: [...facade.building.entrances, ...added.map(({ x, z }) => ({ x, z, kind: "main" }))],
-        },
-      }
-    : facade;
+  const f = withFronts(facade);
   switch (f.building.name) {
     case "Denison Arts and Sciences":
       denison(f);
@@ -195,6 +184,22 @@ export function halls(facade: Facade): boolean {
   }
   finishDoors(f);
   return true;
+}
+
+/** Adds the doors from `fronts` that the map does not have. A hall drawn from its
+ * own site file calls this first and `finishDoors` last to keep its rows. */
+export function withFronts(facade: Facade): Facade {
+  const added = fronts.filter((s) => s.door && s.hall === facade.building.name);
+  if (!added.length) return facade;
+  return {
+    ...facade,
+    // Same floor rule the mapped doors get, now that there is a door to stand on.
+    datum: Math.min(facade.elevationAt(added[0].x, added[0].z), facade.y0 + 2.7),
+    building: {
+      ...facade.building,
+      entrances: [...facade.building.entrances, ...added.map(({ x, z }) => ({ x, z, kind: "main" }))],
+    },
+  };
 }
 
 /** Front steps, then the doors standing at their own sills. */

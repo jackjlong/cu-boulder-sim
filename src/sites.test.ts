@@ -1,0 +1,66 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { sites as districtSites } from "./districts.ts";
+import { treeBlocker } from "./planting.ts";
+import type { Site } from "./site.ts";
+import { campusSites, claims, collisionRings, gradedGround, walkingSurface } from "./sites.ts";
+import { buildFacadeBatches } from "./worlds/boulder/main-campus/core/buildings.ts";
+import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
+import { halls } from "./worlds/boulder/main-campus/core/halls.ts";
+
+const slope = (x: number, z: number) => z * 0.01 - x * 0.018;
+
+test("each claimed footprint is on the map and belongs to one site", () => {
+  const known = new Set<string | number>(coreBuildings.flatMap(({ id, name }) => [id, name]));
+  for (const { id } of districtSites) known.add(id);
+  for (const footprint of claims().keys()) assert(known.has(footprint), `${footprint} is not a mapped building`);
+  assert.equal(new Set(campusSites.map(({ name }) => name)).size, campusSites.length, "two sites share a name");
+  const twin: Site = { name: "Twin", footprints: ["University Memorial Center"] };
+  assert.throws(() => claims([...campusSites, twin]), /both claim/);
+});
+
+test("a claimed core building is drawn by its site and by nothing else", () => {
+  const name = "Carlson Gymnasium";
+  // Text, because comparing these long lists item by item takes seconds.
+  const drawing = (...extra: Site[]) => JSON.stringify(buildFacadeBatches(slope, [...campusSites, ...extra]));
+  const before = drawing();
+  // The hook a hall uses to leave halls.ts. The same drawing code gives the same walls.
+  assert(drawing({ name, footprints: [name], facade: halls }) === before);
+  let drawn = 0;
+  const without = drawing({ name, footprints: [name], facade: () => drawn++ });
+  assert.equal(drawn, 1);
+  assert(without.length < before.length);
+  // A site that draws its own mesh leaves the shared batches alone.
+  assert(drawing({ name, footprints: [name] }) === without);
+});
+
+test("sites add up: grades, walks, rings and tree openings", () => {
+  const box = (x: number) => [0, 1, 2].map((i) => ({ x: x + i, z: i % 2 }));
+  const list: Site[] = [
+    { name: "a", grade: (base) => (x, z) => base(x, z) - 2, rings: [box(0)], clear: [[0, 4, 0, 4]] },
+    {
+      name: "b",
+      walk: (base) => (x, z) => base(x, z) + 1,
+      low: [box(10)],
+      high: [box(20)],
+      shade: [],
+      clearPlanted: [{ x: 10, z: 10, r: 2 }, (x) => x > 100],
+    },
+  ];
+  const ground = gradedGround(() => 5, list);
+  assert.equal(ground(0, 0), 3);
+  const built = list.map((site) => ({ site }));
+  assert.equal(walkingSurface(ground, built)(0, 0), 4);
+
+  const { walker, camera, shade, planting } = collisionRings(built);
+  const [wall, low, high] = [list[0].rings![0], list[1].low![0], list[1].high![0]];
+  assert(walker.includes(wall) && camera.includes(wall) && shade.includes(wall) && planting.includes(wall));
+  assert(walker.includes(low) && !camera.includes(low) && !shade.includes(low));
+  assert(camera.includes(high) && !walker.includes(high));
+
+  const blocked = treeBlocker(list);
+  const tree = (x: number, z: number, mapped: boolean) => blocked({ x, z, mapped });
+  assert(tree(2, 2, true) && !tree(4, 2, false));
+  assert(tree(11, 10, false) && !tree(11, 10, true) && !tree(12, 10, false));
+  assert(tree(101, 0, false));
+});

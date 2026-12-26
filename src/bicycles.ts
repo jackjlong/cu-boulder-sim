@@ -14,6 +14,7 @@ import {
   Vector3,
 } from "three";
 import { project } from "./worlds/boulder/main-campus/grounds/coordinates.ts";
+import type { Site } from "./site.ts";
 
 // Selected amenity=bicycle_parking nodes © OpenStreetMap contributors, ODbL
 // https://www.openstreetmap.org/copyright . Columns: node id, latitude, longitude,
@@ -163,3 +164,9 @@ export function createBicycles(elevationAt: (x: number, z: number) => number) {
   );
   return { group, rings };
 }
+
+export const bicyclesSite: Site = {
+  name: "Bicycle racks",
+  clearPlanted: sites.map(([, lat, lon]) => ({ ...project(lat, lon), r: Math.sqrt(3.6) })),
+  props: (ground) => ({ ...createBicycles(ground), cull: "parts" }),
+};

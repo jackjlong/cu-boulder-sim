@@ -20,8 +20,9 @@ import {
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import sites from "../data/processed/boulder/districts/sites.json" with { type: "json" };
 import { campusMaterial, finish, extruded, lengthSection, lettering, masonryKit, surface, type P2, type P3, type Side } from "./masonry.ts";
-import { buildCourt } from "./engineeringCourt.ts";
+import { buildCourt, courtRails, courtWalk, gradeEngineering } from "./engineeringCourt.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
+import type { Site } from "./site.ts";
 
 type Elevation = (x: number, z: number) => number;
 type Ring = number[][];
@@ -998,3 +999,12 @@ export function createEngineering(elevationAt: Elevation, buildings: Group) {
   flush();
   return group;
 }
+
+export const engineeringSite: Site = {
+  name: "Engineering Center",
+  footprints: [...engineeringIds],
+  grade: gradeEngineering,
+  walk: courtWalk,
+  low: courtRails,
+  build: (ground, buildings) => ({ group: createEngineering(ground, buildings) }),
+};

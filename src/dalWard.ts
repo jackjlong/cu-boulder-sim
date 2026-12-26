@@ -26,6 +26,7 @@ import {
   type P3,
   type Side,
 } from "./masonry.ts";
+import type { Site } from "./site.ts";
 
 type Ring = number[][];
 // Dal Ward and Champions Center, OSM ways 46371963 and 377378269. Both follow the survey
@@ -1017,3 +1018,9 @@ export function createDalWard(buildings: Group) {
   championsHall(group, { stone: buff, limestone, tile, glass, metal });
   return group;
 }
+
+export const dalWardSite: Site = {
+  name: "Dal Ward and Champions Center",
+  footprints: [...ids],
+  build: (_, buildings) => ({ group: createDalWard(buildings) }),
+};

@@ -21,6 +21,7 @@ import core from "../data/processed/boulder/main-campus/core/buildings.json" wit
 import neighbors from "../data/processed/boulder/main-campus/core/neighbors.json" with { type: "json" };
 import { tintedMesh, type Tinted } from "./landmarkMesh.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
+import type { Site } from "./site.ts";
 
 const woodbury = "Woodbury Arts and Sciences",
   guggenheim = "Guggenheim Geography",
@@ -621,3 +622,20 @@ export function createHistoric(grade: (x: number, z: number) => number, building
   }
   return group;
 }
+
+export const historicSite: Site = {
+  name: "Woodbury, Guggenheim, Hellems and its theater",
+  footprints: [...historicNames],
+  rings: historicRings,
+  // The theater seats and Guggenheim's front.
+  clear: [
+    [-181, -144, 137, 174],
+    [-294, -282, 66, 97],
+  ],
+  clearPlanted: [
+    [-175, -151, 71, 110],
+    [-135, -116, -52, -28],
+    [-192, -138, -102, -70],
+  ],
+  build: (ground, buildings) => ({ group: createHistoric(ground, buildings) }),
+};

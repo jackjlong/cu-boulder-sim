@@ -2,13 +2,11 @@ import { labs } from "./labs.ts";
 import { central } from "./central.ts";
 import { science } from "./science.ts";
 import { residences } from "./residences.ts";
-import { historicNames } from "../../../../historic.ts";
-import { artsNames } from "../../../../arts.ts";
+import { campusSites, claims } from "../../../../sites.ts";
 import { quad } from "./quad.ts";
 import { eastern } from "./eastern.ts";
 import { southern } from "./southern.ts";
 import { halls } from "./halls.ts";
-import { ids as dalWardIds } from "../../../../dalWard.ts";
 import { renderBatches } from "./batches.ts";
 import { coreBuildings } from "./footprints.ts";
 import {
@@ -30,9 +28,11 @@ export function createCoreBuildings(elevationAt: Facade["elevationAt"]) {
 }
 
 // Return true when a district has supplied the complete facade, including its entrances.
+// A site that claims a footprint comes before all of these.
 const districts = [quad, eastern, southern, science, residences, central, labs, halls];
 
-export function buildFacadeBatches(elevationAt: Facade["elevationAt"]): FacadeBatches {
+export function buildFacadeBatches(elevationAt: Facade["elevationAt"], sites = campusSites): FacadeBatches {
+  const owners = claims(sites);
   const materials = {
     walls: new Bucket(),
     buff: new Bucket(),
@@ -46,17 +46,9 @@ export function buildFacadeBatches(elevationAt: Facade["elevationAt"]): FacadeBa
   const batches: FacadeBatches = { ...materials, glass: [], recesses: [], frames: [] };
   const buckets = Object.values(materials);
   for (const building of coreBuildings) {
-    // Standalone landmarks already provide their own walls and windows.
-    if (
-      historicNames.has(building.name) ||
-      artsNames.has(building.name) ||
-      dalWardIds.has(building.id) ||
-      building.role === "umc" ||
-      building.name === "CU Student Recreation Center" ||
-      building.name === "Balch Fieldhouse" ||
-      building.name === "Center for Community (C4C)"
-    )
-      continue;
+    const owner = owners.get(building.id) ?? owners.get(building.name);
+    // A site without a facade provides its own walls and windows.
+    if (owner && !owner.facade) continue;
     const ring = openRing(building.ring);
     const y0 = building.role === "macky" ? elevationAt(-163.46, -119.56) : groundOf(ring, elevationAt);
     const mains = building.entrances
@@ -66,7 +58,8 @@ export function buildFacadeBatches(elevationAt: Facade["elevationAt"]): FacadeBa
     const grade = mains.length ? elevationAt(mains[0].x, mains[0].z) : y0;
     const datum = Math.min(grade, y0 + 2.7);
     const details: Facade = { ...batches, building, ring, mains, y0, datum, hallEave, elevationAt };
-    if (!districts.some((build) => build(details))) standardHall(details);
+    if (owner?.facade) owner.facade(details);
+    else if (!districts.some((build) => build(details))) standardHall(details);
     // Close every material once per footprint so culling never splits a building.
     for (const bucket of buckets) bucket.finishBuilding();
   }
