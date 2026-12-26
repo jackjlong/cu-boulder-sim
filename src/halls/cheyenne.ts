@@ -15,14 +15,14 @@ const up = (y: number) => y - floor;
 const stone = blocks({
   high: 0.095, long: 0.55, gap: 0.01, rough: 1, vary: 0.17, broken: true, joint: [0.15, 0.1, 0.07],
   mix: [
-    { color: [0.43, 0.30, 0.205], share: 5 }, { color: [0.36, 0.225, 0.155], share: 3 }, { color: [0.53, 0.40, 0.28], share: 2 },
-    { color: [0.27, 0.165, 0.115], share: 1.5 }, { color: [0.58, 0.48, 0.38], share: 0.9 },
+    { color: [0.43, 0.288, 0.187], share: 5 }, { color: [0.36, 0.216, 0.141], share: 3 }, { color: [0.53, 0.384, 0.255], share: 2 },
+    { color: [0.27, 0.158, 0.105], share: 1.5 }, { color: [0.58, 0.461, 0.346], share: 0.9 },
   ],
 });
 /** Orange brick with pale joints. Photograph in the sun: green 0.64 and blue 0.39 of red. */
 const brick = blocks({
   high: 0.075, long: 0.3, gap: 0.011, rough: 0, vary: 0.1, joint: [0.5, 0.4, 0.29],
-  mix: [{ color: [0.5, 0.315, 0.185], share: 5 }, { color: [0.45, 0.27, 0.155], share: 3 }, { color: [0.55, 0.37, 0.23], share: 2 }],
+  mix: [{ color: [0.5, 0.296, 0.152], share: 5 }, { color: [0.45, 0.254, 0.127], share: 3 }, { color: [0.55, 0.348, 0.189], share: 2 }],
 });
 const edges: Edges = { over: 0.42, overRake: 0.16, thick: 0.13, edge: "limestone", gutter: "metal" };
 const room = punched({ w: 1.06, h: 1.52, deep: 0.16, surround: { wide: 0.15, out: 0.03 }, sash: { lights: [1, 4] } });
@@ -32,7 +32,7 @@ const bases: Base[] = [...stony, { to: up(8.72), finish: stone }, { to: up(20), 
 const bands: Band[] = [{ y: up(8.64), high: 0.17, out: 0.04 }, { y: up(10.62), high: 0.26, out: 0.07 }];
 const pace = 3.6;
 /** Four storeys, or three where the ground stands higher. The far version keeps the upper ones. */
-const rows = (points: Pt[], low = true): Row[] => [{ at: beside(...points), sill: levels.slice(2), put: room }, { at: beside(...points), sill: levels.slice(low ? 0 : 1, 2), put: room, far: false }];
+const rows = (points: Pt[], low = true, afar: 1 | 2 = 2): Row[] => [{ at: beside(...points), sill: levels.slice(4 - afar), put: room }, ...(afar === 1 ? [{ at: beside(...points), sill: levels[2], put: room, far: false }] : []), { at: beside(...points), sill: levels.slice(low ? 0 : 1, 2), put: room, far: false }];
 
 const stack = (x: number, z: number, size: readonly [number, number], peak: number, foot = 10): Mass => {
   const [w, d] = size, wide = w > d, eave = peak - 0.42, hole = vent({ w: 0.42, h: 0.8, sill: null });
@@ -73,12 +73,12 @@ function side(o: Block): Mass[] {
   const gableFace = (on: "n" | "s", z: number): FaceSpec => ({ on, bases: stony, bands: [], rows: rows(across(gableX, z), false) });
   return [
     {
-      name: o.out + " block", outline: rect(o.inner, o.yard, o.north, o.south), bases, bands,
+      name: o.out + " block", outline: rect(o.inner, o.ridge + s * 4, o.north, o.south), bases, bands,
       // Scan: a ridge at 12.9, off the middle. The slope to the court stops at a flat strip.
       roof: scanned([[o.inner, 10.96, 0, 22.2, in90], [o.ridge + s * 4.6, 11.02, 0, 22.2, out90]], edges),
       faces: [
         { on: "all", rows: [] },
-        { on: inward, rows: [...rows(down([367.6, 371.1], o.inner), false), { ...row(up(9.72), beside(...down([376.2, 379.8, 383.4, 387, 390.6, 394.2], o.inner)), punched({ w: 1.06, h: 0.72, surround: { wide: 0.12, out: 0.03 }, sash: { lights: [1, 2] } })), far: false }, ...rows(down([402.5, 406, 409.4], o.inner), false)] },
+        { on: inward, rows: [...rows(down([367.6, 371.1], o.inner), false, 1), { ...row(up(9.72), beside(...down([376.2, 379.8, 383.4, 387, 390.6, 394.2], o.inner)), punched({ w: 1.06, h: 0.72, surround: { wide: 0.12, out: 0.03 }, sash: { lights: [1, 2] } })), far: false }, ...rows(down([402.5, 406, 409.4], o.inner), false, 1)] },
         { on: o.out, rows: [] },
         gableFace("n", o.north), gableFace("s", o.south),
       ],
