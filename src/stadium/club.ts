@@ -1,5 +1,6 @@
 import type { Hole, Kit } from "./kit.ts";
 import { chords, club, concourse, reach, shoulder, spotAt, upEast, upper, upperNorth, upperR, type Along, type P2, type P3 } from "./plan.ts";
+import { tubes } from "./street.ts";
 import { rim, wallY } from "./rim.ts";
 import { sweep } from "./stands.ts";
 
@@ -364,13 +365,15 @@ function under(kit: Kit) {
   const p = (u: Along, r: number, h: number): P3 => at3(spotAt(u, reach(u, r)), h);
   for (let i = 1; i < us.length; i++) {
     const [a, b] = [us[i - 1], us[i]];
-    kit.quad("floor", p(a, back, y), p(b, back, y), p(b, front - 0.4, y), p(a, front - 0.4, y));
+    kit.quad("hallfloor", p(a, back, y), p(b, back, y), p(b, front - 0.4, y), p(a, front - 0.4, y));
     const last = upperR(upper.east);
-    kit.quad("under", p(a, front, soffit(front)), p(b, front, soffit(front)), p(b, last, soffit(last)), p(a, last, soffit(last)));
-    kit.quad("under", p(a, last, soffit(last)), p(b, last, soffit(last)), p(b, back, soffit(last)), p(a, back, soffit(last)));
+    kit.quad("halltop", p(a, front, soffit(front)), p(b, front, soffit(front)), p(b, last, soffit(last)), p(a, last, soffit(last)));
+    kit.quad("halltop", p(a, last, soffit(last)), p(b, last, soffit(last)), p(b, back, soffit(last)), p(a, back, soffit(last)));
     // Back wall of the concourse, and its other side toward the street.
     const top = 4.2;
-    kit.quad("block", p(b, back, y), p(a, back, y), p(a, back, top), p(b, back, top));
+    kit.quad("hall", p(b, back, y - 0.05), p(a, back, y - 0.05), p(a, back, top), p(b, back, top));
+    kit.sheet("hallfloor", p(b, back - 0.07, y - 0.02), p(a, back - 0.07, y - 0.02), p(a, back - 0.07, y + 0.16), p(b, back - 0.07, y + 0.16));
+    kit.sheet("hallfloor", p(a, back - 0.07, y + 0.16), p(b, back - 0.07, y + 0.16), p(b, back, y + 0.16), p(a, back, y + 0.16));
     kit.quad("shade", p(a, back + 0.3, deckY - 1), p(b, back + 0.3, deckY - 1), p(b, back + 0.3, 13), p(a, back + 0.3, 13));
     // Undercroft floors.
     kit.quad("under", p(a, back + 0.3, 3.7), p(a, back + 9, 3.7), p(b, back + 9, 3.7), p(b, back + 0.3, 3.7));
@@ -380,8 +383,9 @@ function under(kit: Kit) {
   kit.plate("floor", [[411.5, -3], ...us.map((u): P2 => spotAt(u, reach(u, back + 0.2))), [450, -128], ...north.slice().reverse(), [449.6, -58], ...south.slice().reverse(), [431, 12], [414, 7.6]], wallY.ground - 0.02);
   for (let u = shoulder + 4; u < upperNorth - 1; u += Math.abs(u) > 90 ? 7.6 : 6.4) {
     if ([72.4, 79.5, 95.5, 112.8, 130, 147.3, 164.7].some((g) => Math.abs(g - u) < 1.6)) continue;
-    kit.bar("under", p(u, front - 0.3, soffit(front) - 0.6), p(u, 84.4, soffit(84.4) - 0.4), 0.5, 0.75);
-    for (const r of [68.6, 76.4]) kit.bar("under", p(u, r, y), p(u, r, soffit(r) - 0.4), 0.6);
+    kit.bar("halltop", p(u, front - 0.3, soffit(front) - 0.6), p(u, 84.4, soffit(84.4) - 0.4), 0.5, 0.75);
+    tubes(kit, p, u + 3.3 < upperNorth - 1 ? u + 3.3 : u - 3.3, soffit);
+    for (const r of [68.6, 76.4]) kit.bar("halltop", p(u, r, y), p(u, r, soffit(r) - 0.4), 0.6);
     kit.bar("steel", p(u, back + 8, wallY.ground - 0.1), p(u, back + 8, 13), 0.4);
   }
   // Wall behind the first rows, open at the portals.
@@ -389,7 +393,14 @@ function under(kit: Kit) {
   let u: Along = shoulder;
   const run = (a: Along, b: Along, y0: number) => {
     const list = chords(a, b, 3.4, 6);
-    for (let i = 1; i < list.length; i++) kit.wall("block", spotAt(list[i - 1], reach(list[i - 1], front + 0.34)), spotAt(list[i], reach(list[i], front + 0.34)), y0, soffit(front + 0.34) + 0.1);
+    for (let i = 1; i < list.length; i++) {
+      const [m, n] = [list[i - 1], list[i]];
+      kit.wall("hall", spotAt(m, reach(m, front + 0.34)), spotAt(n, reach(n, front + 0.34)), y0, soffit(front + 0.34) + 0.1);
+      if (y0 > y) continue;
+      const s = front + 0.41;
+      kit.sheet("hallfloor", p(m, s, y - 0.02), p(n, s, y - 0.02), p(n, s, y + 0.16), p(m, s, y + 0.16));
+      kit.sheet("hallfloor", p(m, s, y + 0.16), p(n, s, y + 0.16), p(n, s - 0.07, y + 0.16), p(m, s - 0.07, y + 0.16));
+    }
   };
   for (const g of gaps) {
     const w = g < 90 ? 1.08 : 1.25;
@@ -398,6 +409,10 @@ function under(kit: Kit) {
     u = g + w;
   }
   run(u, upperNorth, y - 0.05);
+  const high = soffit(upperR(upper.east));
+  kit.sheet("hall", p(upperNorth - 0.05, front, y - 0.05), p(upperNorth - 0.05, back, y - 0.05), p(upperNorth - 0.05, back, high), p(upperNorth - 0.05, front, soffit(front)));
+  kit.bar("hall", p(upperNorth - 0.15, front + 0.4, y - 0.05), p(upperNorth - 0.15, front + 0.4, soffit(front + 0.4)), 0.35);
+  kit.bar("hall", p(upperNorth - 0.15, back - 0.1, y - 0.05), p(upperNorth - 0.15, back - 0.1, 4), 0.35);
   // Sandstone end wall beside the first tall section, seen from the plaza, with doors at its foot.
   const [p0, p1] = [spotAt(shoulder, rim(shoulder)), spotAt(shoulder, 87)];
   kit.wall("sandstone", p0, p1, wallY.foot, [2.4, 7.4], [

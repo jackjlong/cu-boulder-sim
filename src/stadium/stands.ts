@@ -322,11 +322,11 @@ export function upperTier(kit: Kit) {
   const lip = (list: [number, number][], up: number) => list.map(([r, y]): [number, number] => [r, y + up]);
   const west = lip([...steps(0, upper.south), [rim(upperWest), deck + 0.3]], 0.85);
   cheek(kit, "sandstone", upperWest - 0.35, west, -8.6, -1);
-  cheek(kit, "concrete", upperWest, west, crossWalk.y, 1);
+  cheek(kit, "concrete", upperWest, west, concourse.y - 0.3, 1);
   sweep(kit, "precast", [upperWest - 0.35, upperWest], west);
   const north = lip([...steps(0, upper.east), [85.45, upperY(31)]], 1);
   cheek(kit, "sandstone", upperNorth + 0.4, north, -13, 1);
-  cheek(kit, "concrete", upperNorth, north, crossWalk.y, -1);
+  cheek(kit, "concrete", upperNorth, north, concourse.y - 0.3, -1);
   sweep(kit, "precast", [upperNorth, upperNorth + 0.4], north);
 }
 

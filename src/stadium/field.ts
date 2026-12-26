@@ -80,7 +80,7 @@ export function furniture(kit: Kit) {
   for (const x of [329.15, 343.4]) {
     const [dx, dz] = [x - centre.x, -11.5 - centre.z];
     const y = bankY((Math.atan2(dx, dz) * 180) / Math.PI, Math.hypot(dx, dz));
-    kit.bar("black", [x, y - 0.1, -11.5], [x, -3.3, -11.5], 0.14, 0.14, 8);
+    kit.bar("black", [x, y - 0.1, -11.5], [x, -3.3, -11.5], 0.1, 0.1, 8);
   }
   // Team benches between the thirty-five yard lines, one row for each team, with a table at each end.
   for (const side of [-1, 1]) {

@@ -1,6 +1,6 @@
 import { arches, GATE, HALF, pavilions, PROUD, STEP } from "./gates.ts";
 import type { Hole, Kit } from "./kit.ts";
-import { centre, chords, concourse, outward, shoulder, spotAt, upper, upperR, upperWest, upperY, type Along, type P2, type P3 } from "./plan.ts";
+import { centre, chords, clear, concourse, metresPer, outward, shoulder, spotAt, upper, upperR, upperWest, upperY, type Along, type P2, type P3 } from "./plan.ts";
 import { beam, WALL, wallY } from "./rim.ts";
 import type { Signs } from "./screens.ts";
 
@@ -241,6 +241,17 @@ export function aprons(kit: Kit, ground: (x: number, z: number) => number) {
   }
 }
 
+/** A pair of tube lights hung across one bay of a concourse. How they hang is a guess. */
+export function tubes(kit: Kit, at: (u: Along, r: number, h: number) => P3, u: Along, soffit: (r: number) => number) {
+  for (const r of [67.4, 72.6]) {
+    const h = soffit(r) - 0.55;
+    const wide = 1.2 / metresPer(u, r);
+    kit.bar("frame", at(u - wide, r, h + 0.07), at(u + wide, r, h + 0.07), 0.22, 0.06);
+    kit.bar("tube", at(u - wide, r, h), at(u + wide, r, h), 0.14, 0.07);
+    for (const s of [-0.8, 0.8]) kit.bar("frame", at(u + s * wide, r, h + 0.1), at(u + s * wide, r, soffit(r)), 0.03);
+  }
+}
+
 /** Walls, floor and raking soffit of the concourse under the upper tier. */
 export function underTier(kit: Kit) {
   const { y } = concourse;
@@ -248,35 +259,46 @@ export function underTier(kit: Kit) {
   const front = upperR(4);
   const soffit = (r: number) => upper.foot + ((r - upper.start) * upper.rise) / upper.tread - 0.42;
   const us = chords(upperWest, shoulder, 3.4);
+  const gates = [...arches.keys()].map((k) => k * STEP);
+  // Level floor up to the street wall, left open where the gates slope up to it.
+  const slope = inner - 2.2;
   const at = (u: Along, r: number, h: number): P3 => {
     const [x, z] = spotAt(u, r);
     return [x, h, z];
   };
   for (let i = 1; i < us.length; i++) {
     const [a, b] = [us[i - 1], us[i]];
-    kit.quad("floor", at(a, WALL, y), at(b, WALL, y), at(b, front - 0.4, y), at(a, front - 0.4, y));
+    kit.quad("hallfloor", at(a, slope, y), at(b, slope, y), at(b, front - 0.4, y), at(a, front - 0.4, y));
     // Seen from below.
     const last = upperR(upper.south);
-    kit.quad("under", at(a, front, soffit(front)), at(b, front, soffit(front)), at(b, last, soffit(last)), at(a, last, soffit(last)));
-    kit.quad("under", at(a, last, soffit(last)), at(b, last, soffit(last)), at(b, inner, soffit(last)), at(a, inner, soffit(last)));
+    kit.quad("halltop", at(a, front, soffit(front)), at(b, front, soffit(front)), at(b, last, soffit(last)), at(a, last, soffit(last)));
+    kit.quad("halltop", at(a, last, soffit(last)), at(b, last, soffit(last)), at(b, inner, soffit(last)), at(a, inner, soffit(last)));
+  }
+  for (const [a, b] of clear(upperWest, shoulder, inner, gates, GATE.width / 2)) {
+    const run = chords(a, b, 3.4);
+    for (let i = 1; i < run.length; i++) kit.quad("hallfloor", at(run[i - 1], WALL, y), at(run[i], WALL, y), at(run[i], slope - 0.06, y - 0.003), at(run[i - 1], slope - 0.06, y - 0.003));
   }
   // Raking beams and columns at every second row of windows.
   for (let u = upperWest + 3.2; u < shoulder - 1; u += 6.8) {
     if ([-26.5, 0, 26.5, -52.8, 52.8, -76.5].some((p) => Math.abs(p - u) < 1.6)) continue;
     const [r0, r1] = [front - 0.3, inner];
-    kit.bar("under", at(u, r0, soffit(r0) - 0.3), at(u, r1, soffit(r1 - 0.6) - 0.3), 0.5, 0.75);
-    for (const r of [68.2, 74.6]) kit.bar("under", at(u, r, y), at(u, r, soffit(r) - 0.4), 0.55);
-    for (const s of [-0.35, 0.35]) kit.bar("frame", at(u + s, 70, soffit(70) - 0.7), at(u + s, 70, soffit(70) - 0.3), 0.06);
+    kit.bar("halltop", at(u, r0, soffit(r0) - 0.3), at(u, r1, soffit(r1 - 0.6) - 0.3), 0.5, 0.75);
+    for (const r of [68.2, 74.6]) kit.bar("halltop", at(u, r, y), at(u, r, soffit(r) - 0.4), 0.55);
+    if (u + 3.4 < shoulder - 1) tubes(kit, (v, r, h) => at(v, r, h), u + 3.4, soffit);
   }
   // Inside face of the street wall, open at the gates, and the wall behind the first rows, open at the portals.
-  const gates = [...arches.keys()].map((k) => k * STEP);
   const wallRun = (r: number, gaps: number[], half: number, top: (r: number) => number, away: boolean) => {
     const run = (a: Along, b: Along) => {
       const list = chords(a, b, 3.4);
       for (let i = 1; i < list.length; i++) {
         const [p, q] = [spotAt(list[i - 1], r), spotAt(list[i], r)];
-        if (away) kit.wall("block", p, q, y - 0.05, top(r));
-        else kit.wall("block", q, p, y - 0.05, top(r));
+        if (away) kit.wall("hall", p, q, y - 0.05, top(r));
+        else kit.wall("hall", q, p, y - 0.05, top(r));
+        // A base course covers the joint with the floor.
+        const s = r + (away ? 0.07 : -0.07);
+        const c = [at(list[i - 1], s, y - 0.02), at(list[i], s, y - 0.02), at(list[i], s, y + 0.16), at(list[i - 1], s, y + 0.16)] as const;
+        kit.sheet("hallfloor", c[0], c[1], c[2], c[3]);
+        kit.sheet("hallfloor", c[3], c[2], at(list[i], r, y + 0.16), at(list[i - 1], r, y + 0.16));
       }
     };
     let u: Along = upperWest;
@@ -285,14 +307,16 @@ export function underTier(kit: Kit) {
       run(u, g - w);
       const [p, q] = [spotAt(g - w, r), spotAt(g + w, r)];
       const head = away ? -5.05 : GATE.top;
-      if (away) kit.wall("block", p, q, head, top(r));
-      else kit.wall("block", q, p, head, top(r));
+      if (away) kit.wall("hall", p, q, head, top(r));
+      else kit.wall("hall", q, p, head, top(r));
       u = g + w;
     }
     run(u, shoulder);
   };
   wallRun(inner, gates, GATE.width / 2, (r) => soffit(r) + 0.1, false);
   wallRun(front + 0.34, [-76.5, -52.8, -26.5, 0, 26.5, 52.8], 1.25, (r) => soffit(r) + 0.1, true);
+  kit.sheet("hall", at(upperWest + 0.04, front, y - 0.05), at(upperWest + 0.04, inner, y - 0.05), at(upperWest + 0.04, inner, soffit(inner)), at(upperWest + 0.04, front, soffit(front)));
+  kit.bar("hall", at(upperWest + 0.1, front + 0.4, y - 0.05), at(upperWest + 0.1, front + 0.4, soffit(front + 0.4)), 0.3);
   for (const g of gates) {
     // Sides and flat head of the passage behind each arch.
     const w = (GATE.width / 2 / inner) * (180 / Math.PI);
@@ -301,7 +325,8 @@ export function underTier(kit: Kit) {
       kit.sheet("sandstone", c[0], c[1], c[2], c[3]);
     }
     kit.sheet("under", at(g - w, inner, GATE.top), at(g + w, inner, GATE.top), at(g + w, WALL - 0.2, GATE.top), at(g - w, WALL - 0.2, GATE.top));
-    kit.quad("paving", at(g - w, WALL + 0.6, wallY.ground + 0.05), at(g + w, WALL + 0.6, wallY.ground + 0.05), at(g + w, inner - 2.2, y + 0.004), at(g - w, inner - 2.2, y + 0.004));
+    kit.quad("paving", at(g - w, WALL + 0.6, wallY.ground + 0.05), at(g + w, WALL + 0.6, wallY.ground + 0.05), at(g + w, slope - 0.06, y - 0.003), at(g - w, slope - 0.06, y - 0.003));
+    for (const s of [-1, 1]) kit.sheet("hallfloor", at(g + s * w, slope, y), at(g + s * w, slope, y - 0.05), at(g + s * w, WALL + 0.6, wallY.ground), at(g + s * w, WALL, y));
   }
   concessions(kit, at, y);
 }
@@ -315,11 +340,11 @@ function concessions(kit: Kit, at: (u: Along, r: number, h: number) => P3, y: nu
       const p = [at(a, r0, 0), at(b, r0, 0), at(b, r1, 0), at(a, r1, 0)];
       kit.plate(mat, p.map(([x, , z]): P2 => [x, z]), y1, y0, mat, [], true);
     };
-    box("goldwall", c - w, c + w, r - 2.6, r - 2.45, y, y + 1.05);
+    box("hallgold", c - w, c + w, r - 2.6, r - 2.45, y, y + 1.05);
     box("steel", c - w - 0.1, c + w + 0.1, r - 2.85, r - 2.2, y + 1.05, y + 1.1);
     box("black", c - w, c + w, r - 2.6, r - 2.35, y + 2.5, y + 3.3);
-    for (const s of [-w, 0, w]) box("goldwall", c + s - 0.12, c + s + 0.12, r - 2.62, r, y, y + 3.3);
+    for (const s of [-w, 0, w]) box("hallgold", c + s - 0.12, c + s + 0.12, r - 2.62, r, y, y + 3.3);
     box("steel", c - w + 0.4, c + w - 0.4, r - 0.75, r - 0.02, y, y + 0.95);
-    box("lamp", c - w + 0.5, c + w - 0.5, r - 1.6, r - 1.45, y + 3.2, y + 3.26);
+    box("tube", c - w + 0.5, c + w - 0.5, r - 1.6, r - 1.45, y + 3.2, y + 3.26);
   }
 }

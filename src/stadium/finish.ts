@@ -38,6 +38,7 @@ let made: Record<string, Material> | undefined;
 export function finishes(): Record<string, Material> {
   if (made) return made;
   const paint = (color: number | Color, roughness = 0.5, metalness = 0.1) => metal({ color, roughness, metalness });
+  const lit = (color: number, glow: number) => concrete({ boards: false, color, emissive: color, emissiveIntensity: glow });
   const level = -8.05;
   return (made = {
     sandstone: sandstone(),
@@ -56,6 +57,12 @@ export function finishes(): Record<string, Material> {
     under: concrete({ boards: false, color: 0xb6a896 }),
     block: concrete({ boards: false, color: 0xd9d0be }),
     goldwall: concrete({ boards: false, color: 0xc6b290 }),
+    // The concourses are lit by tubes. Nothing in the game casts that light, so these surfaces carry its glow themselves.
+    hall: lit(0xd9d0be, 0.16),
+    hallfloor: lit(0xa99a88, 0.13),
+    hallgold: lit(0xc6b290, 0.14),
+    halltop: lit(0xb6a896, 0.12),
+    tube: metal({ color: 0xf4f2ea, roughness: 0.4, metalness: 0, emissive: 0xfff4e0, emissiveIntensity: 1.6 }),
     // Walls deep under the club, which hardly get any light.
     shade: concrete({ boards: false, color: 0x5d5750 }),
     paving: walk({ joints: 3 }),
