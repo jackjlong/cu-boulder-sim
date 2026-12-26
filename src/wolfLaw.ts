@@ -26,6 +26,7 @@ import {
   type P3,
   type Side,
 } from "./masonry.ts";
+import type { Site } from "./site.ts";
 
 type Ring = number[][];
 type Span = [number, number];
@@ -505,3 +506,10 @@ export function createWolfLaw(ground: Elevation, buildings: Group) {
   group.add(doorMesh);
   return group;
 }
+
+export const wolfLawSite: Site = {
+  name: "Wolf Law",
+  footprints: [...wolfLawIds],
+  low: gardenWallRings,
+  build: (ground, buildings) => ({ group: createWolfLaw(ground, buildings) }),
+};

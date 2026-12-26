@@ -1,4 +1,5 @@
 import {
+  Box3,
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
@@ -19,6 +20,7 @@ import {
 import { carvedEntrance } from "./entrance.ts";
 import { glassMaterial, palette, settle } from "../../../../look.ts";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import type { Site } from "../../../../site.ts";
 
 // World coordinates from the west door and recess of OSM way 28828232.
 // Elevations and bay spacing are estimates from CU's west terrace photographs.
@@ -726,3 +728,39 @@ export function westTerrace(ground: Elevation, finishes: ReturnType<typeof norli
 
   return group;
 }
+
+// Solid sections inset into the reading room and both connected wings.
+// Keep inside the actual masonry, below each roof and above the base.
+export function norlinScreens({ position: { y, z } }: Group) {
+  return [
+    new Box3(new Vector3(-26.5, y - 2.9, z - 23), new Vector3(-26.2, y + 17.6, z + 23)),
+    new Box3(new Vector3(-26.4, y - 2.9, z - 51.4), new Vector3(-26.2, y + 12.25, z + 49.3)),
+  ];
+}
+
+// The terrace itself is drawn with the core halls, in batches.ts.
+export const norlinSite: Site = {
+  name: "Norlin Library and the quad",
+  rings: norlinWalkway(() => 0).rings,
+  shade: [],
+  walk: (ground) => norlinWalkway(ground).elevationAt,
+  clear: [[-36.6, -26.8, -46, 46]],
+  // The open lawn.
+  clearPlanted: [
+    [-125, -31, -31, 28],
+    [-199, -125, -13, 13],
+  ],
+  trees: [
+    // The three west portico trees stay detailed across the lawn. The
+    // shadow camera still clips anything outside the local light volume.
+    { x: -40, z: -16.8, height: 15, crown: 5.5, detailed: true },
+    { x: -39.8, z: 14.6, height: 12, crown: 4.6, detailed: true },
+    { x: -37.3, z: 21, height: 14, crown: 3.1, form: "conifer", detailed: true },
+    { x: -76, z: -21, height: 19, crown: 8 },
+    { x: -84, z: 17, height: 18, crown: 8.3 },
+    { x: -91, z: -15, height: 17, crown: 7.4 },
+    { x: -100, z: 13, height: 18, crown: 7 },
+    { x: -52, z: 23, height: 15, crown: 5.1, form: "conifer" },
+    { x: -113, z: -12, height: 17, crown: 6.9 },
+  ],
+};

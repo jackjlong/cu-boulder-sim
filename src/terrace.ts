@@ -10,6 +10,7 @@ import {
   TorusGeometry,
   Vector3,
 } from "three";
+import type { Site } from "./site.ts";
 
 /** Slatted benches and litter bins visible in CU's photos of the west terrace. */
 export function terraceFurniture(height: (x: number, z: number) => number) {
@@ -100,3 +101,8 @@ export function terraceFurniture(height: (x: number, z: number) => number) {
   }
   return { group, rings };
 }
+
+export const norlinPlazaSite: Site = {
+  name: "Norlin plaza furniture",
+  props: (ground) => ({ ...terraceFurniture(ground), cull: "whole" }),
+};

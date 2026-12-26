@@ -15,6 +15,7 @@ import {
 import { tintedBatch } from "./landmarkMesh.ts";
 import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
+import type { Site } from "./site.ts";
 
 type P = [number, number, number];
 type Lot = [number, number, number, number];
@@ -379,3 +380,24 @@ export function createSouth(grade: Grade, buildings: Group): Group {
   glass.finish();
   return south;
 }
+
+export const southSite: Site = {
+  name: "Center for Community and Baker court",
+  footprints: ["Center for Community (C4C)"],
+  rings: [bakerThreshold],
+  low: southObstacles,
+  high: southLamps,
+  clear: [[483, 521, 419, 446]],
+  clearPlanted: [
+    [455, 535, 417, 448],
+    // Preserve the surveyed row along Baker but keep the open field clear.
+    [215, 315, 217, 350],
+  ],
+  trees: [
+    { x: 482, z: 428, height: 10, crown: 3.6 },
+    { x: 521, z: 427, height: 12, crown: 4.4 },
+    { x: 250.7, z: 225.4, height: 5.9, crown: 1.72 },
+    { x: 266.3, z: 225.4, height: 5.9, crown: 1.72 },
+  ],
+  build: (ground, buildings) => ({ group: createSouth(ground, buildings) }),
+};

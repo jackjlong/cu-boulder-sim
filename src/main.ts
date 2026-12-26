@@ -106,7 +106,7 @@ function start() {
     const feet = walker.position;
     if (!shot && !reduced.matches) breezeTime.value += dt;
     flight(breezeTime.value);
-    world.updateFlag();
+    world.animate();
     // A subtle widening at a sprint eases back out as the runner coasts.
     const desired = reduced.matches ? 0 : Math.max(0, Math.min(1, (walker.speed - 2) / 3.4)) * 2.6;
     strideZoom += (desired - strideZoom) * (1 - Math.exp(-4 * dt));

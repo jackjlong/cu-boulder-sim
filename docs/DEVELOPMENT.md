@@ -7,7 +7,7 @@ Vite replaces `dist/` on each build. Never use a generated HTML file as source.
 ## How a frame reaches the screen
 
 1. `index.html` provides the canvas and controls. `src/main.ts` loads the static or embedded media, starts Three.js and coordinates the frame.
-2. `src/campus.ts` assembles the world. Ground, footprints, surroundings and walking constraints share local metres. Positive x points east, positive y up and positive z south.
+2. `src/campus.ts` assembles the world from the list in `src/sites.ts`. Ground, footprints, surroundings and walking constraints share local metres. Positive x points east, positive y up and positive z south.
 3. `src/walk.ts` reads input. `src/motion.ts` resolves movement, jumps, collisions and camera clearance. `src/student.ts` poses the avatar.
 4. `src/visibility.ts` limits geometry for the camera and sun. Check shadows, reflections and the transition between visible building ranges when changing it.
 5. `src/navigation.ts` connects the menu, controls and map. `src/map.ts` owns search, projections and the two north-up maps. `src/postcard.ts` produces the saved view.
@@ -16,9 +16,65 @@ Vite replaces `dist/` on each build. Never use a generated HTML file as source.
 
 `src/look.ts` owns the palette, light, haze and drawing distances. `installLook()` changes the shared shader parts before anything compiles, and `applyLook()` pulls each material toward its palette family before the first frame. The [style guide](STYLE.md) has the rules.
 
+### Sites
+
+A site is one building, or one outdoor place, in its own module. It exports an object that says what it adds, and `campusSites` in `src/sites.ts` lists them all. `campus.ts` loops over that list and names no building, apart from the two walls it uses to skip hidden geometry. To replace a building, edit its file. To add one, write its file and add one line at the end of the list.
+
+```ts
+// src/exampleHall.ts
+import type { Elevation, Site } from "./site.ts";
+
+function createExampleHall(ground: Elevation, buildings: Group) {
+  const group = new Group();
+  group.name = "example-hall";
+  // Add meshes here. campusMaterial(buildings, "sandstone-walls") borrows the shared stone.
+  return group;
+}
+
+export const exampleHallSite: Site = {
+  name: "Example Hall",
+  footprints: ["Example Hall"],
+  low: [[{ x: 10, z: 4 }, { x: 12, z: 4 }, { x: 12, z: 4.2 }, { x: 10, z: 4.2 }]],
+  walk: (base) => (x, z) => (x > 10 && x < 12 && z > 0 && z < 4 ? Math.max(base(x, z), 1.2) : base(x, z)),
+  clear: [[8, 14, 0, 20]],
+  build: (ground, buildings) => ({ group: createExampleHall(ground, buildings) }),
+};
+```
+
+`src/site.ts` documents every field. All but `name` are optional.
+
+| Field | What it does |
+| --- | --- |
+| `footprints` | Mapped buildings this site draws, by core name, core id (`"way/123"`) or district number. The generic passes then skip them. The mapped outline of a core or district building still blocks the walker by itself. |
+| `build` | Makes the building, after the shared halls. Its fixed meshes are merged by material. |
+| `props` | Makes outdoor pieces that need only the ground, before trees are placed. It can return its own rings, a walking surface and an `animate` step. |
+| `facade` | Draws a claimed core footprint into the shared batches instead. See below. |
+| `rings`, `low`, `high` | Outlines that stop walker and camera, walker only, camera only. Trees keep off `rings`. |
+| `shade` | Outlines with soft shade at the ground. The same as `rings` unless given. |
+| `grade`, `walk` | Wrap the ground height, or only the walker's height. |
+| `field` | Sports turf. |
+| `clear`, `clearPlanted` | Ground with no trees, or with surveyed trees only. An area is `[west, east, north, south]`, a circle or a function. |
+| `trees` | Trees placed by hand. |
+
+Rules:
+
+- A site module must not import `campus.ts`, `terrain.ts`, `perimeter.ts` or `sites.ts`. Those read the list, and a loop between them stops the page from loading.
+- Leave the order of the list alone. The comment above it says what depends on it.
+- A tree opening must not draw random numbers. `src/planting.ts` draws them in a fixed order for the whole campus.
+- `src/sites.test.ts` checks that each footprint exists and has one owner. `src/testWorld.ts` builds its walls from the same list, so new rings reach the walking tests by themselves.
+
+#### Moving a core hall into its own file
+
+Halls such as Carlson are drawn by `core/halls.ts` and its neighbors into shared batches. To take one out, create its file with a site that claims the name, and either
+
+- keep the shared facade parts: set `facade: (f) => { ... }` and move the hall's function there. Begin with `const g = withFronts(f)` and end with `finishDoors(g)` to keep its row in `fronts`, which draws the front steps and lets the walker climb them. Or
+- draw a new model: set `build`, and delete the hall's row from `fronts`. Supply the steps, `walk` and `low` yourself.
+
+Then delete its `case` in the old file and move its rows from `core/hallsSite.ts` to `clear` and `clearPlanted`. The site is asked before every district builder, so the old code is already unused by then.
+
 ### Digging into the ground
 
-The survey grid is smooth: 3 m apart near the quad and 9 m farther out. To dig a hole such as the Folsom bowl or the Engineering court, wrap the elevation function as `gradeFolsom` and `gradeEngineering` do in `src/campus.ts`. The drawn ground and the walker then share one surface. Never delete terrain triangles, because `terrainVisibility()` needs the full grid. Stairs and decks wrap `elevationAt` in the returned world, as `courtWalk` does. Walls that should stop the walker go in the `rings` list there.
+The survey grid is smooth: 3 m apart near the quad and 9 m farther out. To dig a hole such as the Folsom bowl or the Engineering court, give the site a `grade` that wraps the elevation function, as `gradeFolsom` and `gradeEngineering` do. The drawn ground and the walker then share one surface. Never delete terrain triangles, because `terrainVisibility()` needs the full grid. Stairs and decks go in `walk`, as `courtWalk` does. Walls that should stop only the walker go in `low`.
 
 ### Daylight and sky
 
@@ -50,17 +106,18 @@ The outer mesh, routes and collision code use the same east-positive x and south
 | Additional districts | `scripts/districts.py` writes the data. `src/districts.ts` defines terrain sampling, work fences, crossings and planting. `src/perimeter.ts` and `src/districtFronts.ts` build the exterior mesh. |
 | Core buildings | `src/worlds/boulder/main-campus/core/` owns the footprint catalogue, district builders, shared facade parts and render batches. |
 | Grounds, trees | The sibling `grounds/` and `landscape/` directories own generation and validation. |
+| The list of sites, tree openings, collision | `src/sites.ts`, `src/site.ts`, `src/planting.ts` and `core/hallsSite.ts`. See [Sites](#sites). |
 | Measured landmarks | `src/koelbel.ts`, `src/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
-| Other landmarks | `src/varsitySite.ts` defines the lake and crossing. `src/varsity.ts`, `src/sewall.ts`, `src/arts.ts` and `src/historic.ts` build individual sites. Check `src/campus.ts` for their collision rings. |
+| Other landmarks | `src/varsitySite.ts` defines the lake and crossing. `src/varsity.ts`, `src/sewall.ts`, `src/arts.ts` and `src/historic.ts` build individual sites. |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
 | Environment | `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
 | Browser and offline builds | `vite.config.ts`, `scripts/offline.mjs`, `public/` and `THIRD_PARTY.md` |
 
 ### Changing a facade
 
-Read the building's ring and entrances in the processed data first. In `core/`, `footprints.ts` exposes that data without a renderer. `buildings.ts` dispatches footprints to `quad`, `eastern`, `southern`, `science`, `residences`, `central`, `labs` and `halls` in order. A builder returning true owns the whole facade, including entrances. Unclaimed halls use the shared fallback.
+Read the building's ring and entrances in the processed data first. In `core/`, `footprints.ts` exposes that data without a renderer. `buildings.ts` first asks the site that claims a footprint. It dispatches the rest to `quad`, `eastern`, `southern`, `science`, `residences`, `central`, `labs` and `halls` in order. A builder returning true owns the whole facade, including entrances. Unclaimed halls use the shared fallback.
 
-Import the shared contract from `facade.ts` in district modules. Append geometry to its material buckets and instances. The dispatcher closes each footprint's material ranges once. `batches.ts` turns the result into shared meshes. This keeps district code independent and lets visibility trim whole buildings. A site with its own standalone renderer must stay out of the ordinary wall pass.
+Import the shared contract from `facade.ts` in district modules. Append geometry to its material buckets and instances. The dispatcher closes each footprint's material ranges once. `batches.ts` turns the result into shared meshes. This keeps district code independent and lets visibility trim whole buildings. A site with its own mesh claims its `footprints`, which keeps them out of the ordinary wall pass.
 
 Check the doorway both from the path and while jumping away from the wall. The camera, player and visible trim need to agree. Verify from ground level before relying on a map outline.
 

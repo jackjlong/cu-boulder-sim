@@ -1,5 +1,6 @@
 import { parking } from "./parking.ts";
 import { basin, fountainWater } from "./trumbo.ts";
+import { mackyWalk } from "./worlds/boulder/main-campus/core/quad.ts";
 import {
   BoxGeometry,
   CanvasTexture,
@@ -17,6 +18,7 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import type { Site } from "./site.ts";
 
 type Grade = (x: number, z: number) => number;
 
@@ -239,3 +241,13 @@ export function publicCourts(grade: Grade) {
   group.add(text);
   return { group, rings, tall };
 }
+
+export const courtsSite: Site = {
+  name: "Courts, signs and parking",
+  rings: fieldThresholds,
+  // The Macky sign and beds stand on its landing, not on the ground below.
+  props(ground) {
+    const { group, rings, tall } = publicCourts(mackyWalk(ground));
+    return { group, low: rings, high: tall, shade: rings, cull: "parts" };
+  },
+};

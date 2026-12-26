@@ -14,6 +14,7 @@ import {
   addOpenings,
   addDoors,
 } from "./facade.ts";
+import type { Site } from "../../../../site.ts";
 
 export function quad(f: Facade): boolean {
   const { building, ring, mains, y0, walls, buff, rose, tile, trim, doors, recesses, glass, frames } = f;
@@ -307,3 +308,16 @@ function addMacky(walls: Bucket, tile: Bucket, trim: Bucket, doors: Bucket, ring
     }
   }
 }
+
+export const mackySite: Site = {
+  name: "Macky Auditorium",
+  rings: mackyTurrets,
+  shade: [],
+  low: mackyRails,
+  walk: mackyWalk,
+  clearPlanted: [[-205, -120, -128, -98]],
+  trees: [
+    { x: -187, z: -108, height: 15, crown: 3.2, form: "conifer" },
+    { x: -137, z: -107, height: 12.4, crown: 3.1, form: "conifer" },
+  ],
+};

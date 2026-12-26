@@ -49,11 +49,15 @@ import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import {
   bridgeAngle,
   bridgePoint,
+  bridgeWalk,
   deck,
+  excludesTree,
   lakeOutline,
+  lakeRings,
   lakeTerrain,
   waterLevel,
 } from "./varsitySite.ts";
+import type { Site } from "./site.ts";
 
 // Planar reflections only near the lake. Ripple phase stays fixed in world
 // space when rotating or switching between the two follow distances.
@@ -309,3 +313,14 @@ export function createVarsity(base: (x: number, z: number) => number) {
     terrain: lakeTerrain(base),
   };
 }
+
+export const varsitySite: Site = {
+  name: "Varsity Lake",
+  grade: lakeTerrain,
+  walk: bridgeWalk,
+  low: lakeRings,
+  clear: [excludesTree, [-312, -298, -104, -86], [-291, -278, -156, -137]],
+  // Thin the invented trees on the banks, keeping about one in three.
+  clearPlanted: [(x, z) => x > -350 && x < -247 && z > -167 && z < -78 && Math.round(z * 100) % 3 !== 0],
+  props: (ground) => ({ ...createVarsity(ground), cull: "none" }),
+};

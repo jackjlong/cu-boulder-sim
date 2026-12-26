@@ -27,6 +27,7 @@ import {
   type Wall,
 } from "./masonry.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
+import type { Site } from "./site.ts";
 
 export const koelbelId = 136249436;
 export const rustandyId = 1000962570;
@@ -879,3 +880,18 @@ export function createKoelbel(elevationAt: Elevation, buildings: Group) {
   flush();
   return group;
 }
+
+export const leedsSite: Site = {
+  name: "Leeds School of Business",
+  footprints: [...leedsIds],
+  grade: gradeLeeds,
+  // The south steps. The photographed spruces stand to either side.
+  clear: [[627.26, 636.46, 376, 404]],
+  clearPlanted: [
+    // The west lawn is open in the aerial and in both west photographs.
+    [535, 612, 228, 352],
+    // Rustandy's east court.
+    [645, 676, 258, 290],
+  ],
+  build: (ground, buildings) => ({ group: createKoelbel(ground, buildings) }),
+};

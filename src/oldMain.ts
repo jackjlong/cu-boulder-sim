@@ -15,6 +15,7 @@ import {
 } from "three";
 import { tintedMesh, type Tinted } from "./landmarkMesh.ts";
 import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
+import type { Site } from "./site.ts";
 
 /**
  * Old Main, seen from the south quad and Macky Drive. The Gothic caps,
@@ -440,3 +441,19 @@ export function oldMainDetails(elevationAt: (x: number, z: number) => number) {
   group.add(forms, surfaces);
   return { group, updateFlag, walk, rings };
 }
+
+export const oldMainSite: Site = {
+  name: "Old Main",
+  clearPlanted: [
+    [-226, -197, -19, 0],
+    [-229, -194, -53, -38],
+    [-208, -170, -80, -44],
+    [-188, -150, -98, -55],
+    [-222, -194, -48, -16],
+  ],
+  // The walls are drawn with the core halls. The flag moves, so nothing here is culled.
+  props(ground) {
+    const { group, updateFlag, walk, rings } = oldMainDetails(ground);
+    return { group, walk, low: rings, animate: updateFlag, cull: "none" };
+  },
+};

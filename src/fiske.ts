@@ -14,6 +14,7 @@ import {
 } from "three";
 import sites from "../data/processed/boulder/districts/sites.json" with { type: "json" };
 import { campusMaterial, finish, extruded, masonryKit, surface, type Elevation, type P2, type P3 } from "./masonry.ts";
+import type { Site } from "./site.ts";
 
 type Ring = number[][];
 
@@ -283,3 +284,9 @@ export function createFiske(ground: Elevation, buildings: Group) {
   flush();
   return outer;
 }
+
+export const fiskeSite: Site = {
+  name: "Fiske Planetarium",
+  footprints: [...fiskeIds],
+  build: (ground, buildings) => ({ group: createFiske(ground, buildings) }),
+};

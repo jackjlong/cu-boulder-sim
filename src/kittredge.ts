@@ -14,6 +14,7 @@ import {
   type Side,
   type Wall,
 } from "./masonry.ts";
+import type { Site } from "./site.ts";
 
 type Ring = number[][];
 
@@ -727,3 +728,9 @@ export function createKittredge(ground: Elevation, buildings: Group) {
   flush();
   return group;
 }
+
+export const kittredgeSite: Site = {
+  name: "Kittredge Complex",
+  footprints: [...ids],
+  build: (ground, buildings) => ({ group: createKittredge(ground, buildings) }),
+};

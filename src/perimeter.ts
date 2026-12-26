@@ -1,11 +1,6 @@
 import { vertexNormals } from "./normals.ts";
 import { entranceFront } from "./districtFronts.ts";
-import { leedsIds } from "./koelbel.ts";
-import { engineeringIds } from "./engineering.ts";
-import { eventsCenterIds } from "./eventsCenter.ts";
-import { fiskeIds } from "./fiske.ts";
-import { ids as kittredgeIds } from "./kittredge.ts";
-import { wolfLawIds } from "./wolfLaw.ts";
+import { claims } from "./sites.ts";
 import { sites, works, rails } from "./districts.ts";
 import {
   BufferGeometry,
@@ -436,17 +431,9 @@ function campusFloors(id: number, name: string, levels: number, area: number) {
   return levels;
 }
 
-// Buildings with their own photo-matched module. The generic pass must not draw them too.
-const modeled = new Set<number>([
-  ...leedsIds,
-  ...engineeringIds,
-  ...eventsCenterIds,
-  ...fiskeIds,
-  ...kittredgeIds,
-  ...wolfLawIds,
-]);
-
 export function eastSkyline(ground: (x: number, z: number) => number) {
+  // Buildings with their own site. The generic pass must not draw them too.
+  const modeled = claims();
   const positions: number[] = [],
     colors: number[] = [];
   const tint = new Color();

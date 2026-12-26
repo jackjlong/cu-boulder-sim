@@ -22,6 +22,7 @@ import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import data from "../data/processed/boulder/main-campus/core/folsom.json" with { type: "json" };
 import { tintedMesh, type Tinted } from "./landmarkMesh.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
+import type { Site } from "./site.ts";
 
 type Point = [number, number];
 export const folsomOutline = data.outline as Point[];
@@ -1229,3 +1230,15 @@ export function createFolsom(ground: Elevation, buildings: Group) {
   group.add(tintedMesh(new BoxGeometry(), new MeshStandardMaterial({ roughness: 0.69 }), boxes));
   return group;
 }
+
+export const folsomSite: Site = {
+  name: "Folsom Field",
+  rings: folsomRings,
+  grade: gradeFolsom,
+  // The plaza in front of the south board.
+  clear: [
+    [304, 370, 24, 42],
+    [318, 356, 30, 86],
+  ],
+  build: (ground, buildings) => ({ group: createFolsom(ground, buildings) }),
+};
