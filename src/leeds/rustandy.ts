@@ -46,7 +46,7 @@ function front(k: Kit, wall: Face) {
   const face: Face = { at: (a, y, s) => wall.at(a, y, s + d), out: wall.out };
   const { a0, a1, top } = frameBox;
   k.wall("lime", face, rect(a0, a1, foot, top), [...rustandy.tall, ...rustandy.sides, rustandy.doors]);
-  mounted(k, face, "RUSTANDY", 270.8, -6.44, 0.38, 0.405);
+  mounted(k, face, "RUSTANDY", 270.8, -6.34, 0.4, 0.385);
   if (!k.fine) return;
   // Side returns of the slab, then the outer fillet.
   k.frame("lime", face, [[a1, foot], [a1, top], [a0, top], [a0, foot]], [[-0.34, 0], [-0.34, 0.09], [-0.03, 0.09], [0, 0.05], [0, -d]]);
