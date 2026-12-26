@@ -1,0 +1,92 @@
+{
+ "retrieved": "2026-12-26",
+ "frame": {
+  "x": "east meters",
+  "y": "up meters",
+  "z": "south meters",
+  "origin_lat": 40.00868,
+  "origin_lon": -105.27086,
+  "y_zero_navd88_m": 1646.9,
+  "scan_to_scene_shift_m": {
+   "x": -0.85,
+   "z": -0.5,
+   "why": "The mapped footprints sit 0.85 m west and 0.50 m north of the scan. Most of this is likely the gap between NAD83 and WGS84. Median over 59 buildings, standard error 0.06 m. The residual after the shift is 0.00, 0.00."
+  }
+ },
+ "scan": {
+  "title": "USGS 3DEP lidar point cloud CO_DRCOG_2020_B20, work unit CO_DRCOG_1_2020",
+  "license": "Public domain (U.S. Geological Survey)",
+  "flown_over_campus": "2020-05-29",
+  "crs": "EPSG:6342 NAD83(2011) / UTM zone 13N, metres",
+  "heights": "NAVD88, Geoid18, metres",
+  "points_per_m2": "about 20, 10 in some strips",
+  "tiles": [
+   {
+    "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/CO_DRCOG_2020_B20/CO_DRCOG_1_2020/LAZ/USGS_LPC_CO_DRCOG_2020_B20_w0476n4427.laz",
+    "bytes": 168670368,
+    "sha256": "d4ee161736c64014ca9cf4389d91cc027d82b2a6078e3e58ae925f175be20d58"
+   },
+   {
+    "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/CO_DRCOG_2020_B20/CO_DRCOG_1_2020/LAZ/USGS_LPC_CO_DRCOG_2020_B20_w0476n4428.laz",
+    "bytes": 165857738,
+    "sha256": "0ce8fdfa802fc56d19bbae42fd43b455b09e432420c170495e20502b1e8621f3"
+   },
+   {
+    "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/CO_DRCOG_2020_B20/CO_DRCOG_1_2020/LAZ/USGS_LPC_CO_DRCOG_2020_B20_w0476n4429.laz",
+    "bytes": 146360058,
+    "sha256": "035ae748e5a44c58885dc717cf8a525389a2e157a83a3812a67bd3470848abf0"
+   },
+   {
+    "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/CO_DRCOG_2020_B20/CO_DRCOG_1_2020/LAZ/USGS_LPC_CO_DRCOG_2020_B20_w0477n4427.laz",
+    "bytes": 155590086,
+    "sha256": "49a52b966d174569764f2f46a5c8fccb53d66b5d22ed35c1d9effb81f4368ef0"
+   },
+   {
+    "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/CO_DRCOG_2020_B20/CO_DRCOG_1_2020/LAZ/USGS_LPC_CO_DRCOG_2020_B20_w0477n4428.laz",
+    "bytes": 134574828,
+    "sha256": "a6e9474fec144aecc054a0458509766bc9491a2e1844a2d2d1f6fa925282420a"
+   },
+   {
+    "url": "https://rockyweb.usgs.gov/vdelivery/Datasets/Staged/Elevation/LPC/Projects/CO_DRCOG_2020_B20/CO_DRCOG_1_2020/LAZ/USGS_LPC_CO_DRCOG_2020_B20_w0477n4429.laz",
+    "bytes": 149569223,
+    "sha256": "440c369c4bb3544e74636aa6a8732c1a5f83b08963e5fdbf60d8379f5aa337a7"
+   }
+  ]
+ },
+ "ground_check": {
+  "title": "USGS 3DEP 1 m elevation model, exported from the 3DEP Elevation ImageServer",
+  "license": "Public domain (U.S. Geological Survey)",
+  "use": "Check only. No value is copied into the grids."
+ },
+ "footprints": {
+  "files": [
+   "core/buildings.json",
+   "core/neighbors.json",
+   "core/folsom.json",
+   "core/sewall.json",
+   "../districts/sites.json"
+  ],
+  "attribution": "© OpenStreetMap contributors",
+  "license": "ODbL-1.0",
+  "use": "Outlines that say which points belong to which building. buildings.json here carries their ids and names."
+ },
+ "tree_kinds": [
+  {
+   "title": "City of Boulder Tree Inventory Open Data",
+   "url": "https://gis.bouldercolorado.gov/ags_svr2/rest/services/parks/TreesOpenData/MapServer/0",
+   "license": "CC0-1.0",
+   "use": "Trains and tests the broadleaf or conifer guess. No record is copied."
+  },
+  {
+   "title": "OpenStreetMap trees in landscape/mapped-trees.json",
+   "license": "ODbL-1.0",
+   "use": "53 more trees with a known leaf type."
+  }
+ ],
+ "building_list": {
+  "title": "CU Boulder Master Building List, December 2026",
+  "url": "https://www.colorado.edu/space-optimization/media/150",
+  "sha256": "72c2a4875490ea7fc23730ba90fd1c845bdc0c94a266dc927648f8907c40de78",
+  "use": "Names and years for the building list. Not stored here."
+ }
+}

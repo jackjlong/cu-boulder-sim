@@ -15,6 +15,13 @@ Campus ground heights use [USGS 3DEP](https://www.usgs.gov/3d-elevation-program)
 samples. See `data/processed/boulder/main-campus/grounds/sources.json` for the
 grid and local origin.
 
+The files in `data/processed/boulder/main-campus/scan/` are measured from the
+[USGS 3DEP](https://www.usgs.gov/3d-elevation-program) laser scan
+CO_DRCOG_2020_B20, flown in May 2020. Data courtesy of the U.S. Geological Survey,
+public domain. Building records there use outlines, ids and names
+© OpenStreetMap contributors, ODbL 1.0. The broadleaf or conifer guess was
+trained on the City of Boulder [tree inventory](https://gis.bouldercolorado.gov/ags_svr2/rest/services/parks/TreesOpenData/MapServer/0), CC0.
+
 The Front Range uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
 The western terrain image combines Terrarium tiles at zoom 12, columns 849–850
 and rows 1549–1551. It stores cropped, resampled elevation in five-metre steps
