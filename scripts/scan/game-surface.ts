@@ -1,25 +1,24 @@
 // Draws the game's own buildings straight down into a half-metre height raster, so
 // they can be compared with the laser scan. No browser needed.
 // node --experimental-strip-types scripts/scan/game-surface.ts <output folder>
-import { readFileSync, writeFileSync } from "node:fs";
+import { writeFileSync } from "node:fs";
 import { Group, InstancedMesh, Matrix4, Mesh, Vector3, type Object3D } from "three";
 import { createArts } from "../../src/arts.ts";
 import { createDalWard } from "../../src/dalWard.ts";
 import { createEngineering } from "../../src/engineering.ts";
-import { gradeEngineering } from "../../src/engineeringCourt.ts";
 import { createEventsCenter } from "../../src/eventsCenter.ts";
 import { createFiske } from "../../src/fiske.ts";
-import { createFolsom, gradeFolsom } from "../../src/folsom.ts";
+import { createFolsom } from "../../src/folsom.ts";
 import { createHistoric } from "../../src/historic.ts";
 import { createKittredge } from "../../src/kittredge.ts";
 import { createLeeds, createLeedsGrounds } from "../../src/leeds/index.ts";
-import { gradeLeeds } from "../../src/leedsGround.ts";
 import { createNorth } from "../../src/north.ts";
 import { oldMainDetails } from "../../src/oldMain.ts";
 import { eastSkyline } from "../../src/perimeter.ts";
 import { createSewall } from "../../src/sewall.ts";
 import { createSouth } from "../../src/south.ts";
-import { continuousHeight, interpolateCells } from "../../src/terrain.ts";
+import { measured } from "../../src/ground/land.ts";
+import { gradedGround } from "../../src/sites.ts";
 import { withBlankCanvas } from "../../src/testWorld.ts";
 import { createUmc } from "../../src/umc.ts";
 import { createVarsity } from "../../src/varsity.ts";
@@ -37,20 +36,7 @@ const step = 0.5,
   columns = 2961,
   rows = 2681;
 
-// The same 12 m averages as buildElevation in src/campus.ts, which does not export it.
-const grounds = new URL("../../data/processed/boulder/main-campus/grounds/", import.meta.url);
-const cells = new Map<string, number[]>();
-for (const [name, line] of [["roads.geojson", true], ["greens.geojson", false]] as const) {
-  for (const { geometry } of JSON.parse(readFileSync(new URL(name, grounds), "utf8")).features) {
-    for (const [x, z, y] of line ? geometry.coordinates : geometry.coordinates[0]) {
-      const key = `${Math.floor(x / 12)},${Math.floor(z / 12)}`;
-      const slot = cells.get(key) ?? [0, 0];
-      cells.set(key, [slot[0] + y, slot[1] + 1]);
-    }
-  }
-}
-const mean = new Map([...cells].map(([key, [sum, n]]) => [key, sum / n]));
-const base = continuousHeight(interpolateCells(mean, 12), 12);
+const base = gradedGround(measured);
 
 const heights = new Float32Array(columns * rows).fill(NaN);
 const [a, b, c] = [new Vector3(), new Vector3(), new Vector3()];
@@ -96,8 +82,8 @@ function drawAll(root: Object3D) {
 }
 
 withBlankCanvas(() => {
-  const lake = createVarsity(gradeLeeds(gradeEngineering(gradeFolsom(base))));
-  const at = lake.terrain;
+  const lake = createVarsity(base);
+  const at = base;
   const ground = new Float32Array(columns * rows);
   for (let r = 0, k = 0; r < rows; r++) for (let q = 0; q < columns; q++) ground[k++] = at(left + q * step, top + r * step);
   writeFileSync(out + "/game-ground.f32", ground);

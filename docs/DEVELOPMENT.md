@@ -77,7 +77,9 @@ Then delete its `case` in the old file and move its rows from `core/hallsSite.ts
 
 ### Digging into the ground
 
-The survey grid is smooth: 3 m apart near the quad and 9 m farther out. Around Leeds, `src/leedsGround.ts` lays a measured 1 m grid over it. To dig a hole such as the Folsom bowl or the Engineering court, give the site a `grade` that wraps the elevation function, as `gradeFolsom` and `gradeEngineering` do. The drawn ground and the walker then share one surface. Never delete terrain triangles, because `terrainVisibility()` needs the full grid. Stairs and decks go in `walk`, as `courtWalk` does. Walls that should stop only the walker go in `low`.
+The land is one net of right triangles, `src/ground/heights.json`, made from the laser scan by `scripts/ground/heights.ts`. Triangles are down to 1 m near walks, walls and banks, and larger where the ground is even. `src/ground/land.ts` reads it. The picture, the walker and the rides use the same triangles. Outside the scan (x -420 to 1000, z -330 to 950) the heights come from the 24 m grid of the districts, bent to meet the scan. Leeds keeps a finer patch of its own, `src/leedsGround.ts`.
+
+To dig a hole such as the Folsom bowl, give the site a `grade` that wraps the elevation function, as `gradeBowl` does. It is applied to every corner of the net. Then run `node --experimental-strip-types scripts/ground/heights.ts`, which makes the net fine along the new edges. `src/ground/land.test.ts` fails if you forget. Stairs and decks go in `walk`, as `courtWalk` does. Walls that should stop only the walker go in `low`.
 
 ### Daylight and sky
 
@@ -176,7 +178,7 @@ Rules:
 | Change | Start here |
 | --- | --- |
 | Buildings, roads, landscape, exterior context | `data/processed/boulder/main-campus/` contains the local records. See [source credits](../THIRD_PARTY.md). |
-| Additional districts | `scripts/districts.py` writes the data. `src/districts.ts` defines terrain sampling, work fences, crossings and planting. `src/perimeter.ts` and `src/districtFronts.ts` build the exterior mesh. |
+| Additional districts | `scripts/districts.py` writes the data. `src/districts.ts` defines work fences, crossings and planting. `src/perimeter.ts` and `src/districtFronts.ts` build the exterior mesh. |
 | Core buildings | `src/worlds/boulder/main-campus/core/` owns the footprint catalogue, district builders, shared facade parts and render batches. |
 | Grounds, trees | The sibling `grounds/` and `landscape/` directories own generation and validation. |
 | The list of sites, tree openings, collision | `src/sites.ts`, `src/site.ts`, `src/planting.ts` and `core/hallsSite.ts`. See [Sites](#sites). |

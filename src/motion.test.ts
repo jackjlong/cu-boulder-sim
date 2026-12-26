@@ -4,7 +4,6 @@ import { parking } from "./parking.ts";
 import { basinRing } from "./trumbo.ts";
 import { sewallRings } from "./sewall.ts";
 import { bridgeWalk, bridgePoint, deck, lakeTerrain, shoreDistance } from "./varsitySite.ts";
-import { continuousHeight } from "./terrain.ts";
 import { terraceFurniture } from "./terrace.ts";
 
 import { test } from "node:test";
@@ -94,18 +93,6 @@ test("camera arm shortens before crossing a wall, including a clear endpoint", (
   const world = { ...empty, rings: [strip] };
   assert.equal(cameraReach(zero(), -Math.PI / 2, world), 4.4);
   assert(cameraReach(zero(), Math.PI / 2, world) < 0.8);
-});
-
-test("the interpolated ground is continuous across a 12 m boundary and level at the stairs", () => {
-  const ground = continuousHeight((x, z) => Math.floor(x / 12) + Math.floor(z / 12), 12);
-  for (let x = -114; x < -58; x += 6) {
-    assert(Math.abs(ground(x - 0.001, 1) - ground(x + 0.001, 1)) < 0.001);
-  }
-  const base = ground(-36.5, -1);
-  for (let z = -14; z <= 12; z++) {
-    assert.equal(ground(-36.5, z), base);
-    assert.equal(ground(-41, z), base);
-  }
 });
 
 test("the quad approach is clear between benches with solid stops at pier and parapet", () => {
