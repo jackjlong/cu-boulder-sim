@@ -139,12 +139,8 @@ async function start() {
   addEventListener("resize", () => {
     renderer.setSize(innerWidth, innerHeight);
     place(view);
-    light.reshape();
   });
-  const go = (next: View) => {
-    place(next);
-    light.reshape();
-  };
+  const go = place;
   walkAbout(renderer.domElement, camera, () => view, go);
   let frames = 0, last = performance.now();
   const times: number[] = [];

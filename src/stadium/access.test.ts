@@ -1,0 +1,114 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Collider } from "../interiors/collider.ts";
+import { folsomRings } from "../folsom.ts";
+import { advance, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
+import { stadiumShapes } from "./access.ts";
+import { folsomRooms } from "./folsomRooms.ts";
+import { crossWalk, lowerR, lowerY, seats, spot, spotAt, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
+
+const [west, east, north, south] = folsomRooms.plan[0];
+const bowl = new Collider(stadiumShapes());
+const street = -8.1;
+const indoors: Indoors = {
+  within: (x, z) => x > west && x < east && z > north && z < south,
+  owns: (ring) => ring === folsomRings[0],
+  floorAt: (x, y, z) => bowl.floorAt(x, y, z),
+  push: (p, low, high, r) => bowl.push(p, low, high, r),
+};
+const world = { rings: folsomRings, nearTrunks: [], indoors };
+
+/** Walk through some points. Fails when the walker gets stuck or falls. */
+function walk(p: Feet, to: readonly P2[], speed = WALK) {
+  const v = { x: 0, z: 0 };
+  for (const [x, z] of to) {
+    let time = 0;
+    while (Math.hypot(x - p.x, z - p.z) > 0.25) {
+      const far = Math.hypot(x - p.x, z - p.z);
+      const before = p.y!;
+      advance(p, v, { x: ((x - p.x) / far) * speed, z: ((z - p.z) / far) * speed }, 1 / 60, world);
+      // Outside the walls the ground is the street.
+      if (bowl.floorAt(p.x, p.y!, p.z) === undefined) p.y = p.z > 0 ? street : before;
+      assert(p.y! > before - 0.4, `fell from ${before.toFixed(2)} to ${p.y!.toFixed(2)} at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`);
+      assert((time += 1 / 60) < 90, `stuck at ${p.x.toFixed(2)}, ${p.y!.toFixed(2)}, ${p.z.toFixed(2)} on the way to ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
+  }
+  return p;
+}
+const near = (a: number, b: number, by: number, what: string) => assert(Math.abs(a - b) < by, `${what}: ${a} is not ${b}`);
+/** Points along the bowl at one radius. */
+const round = (from: number, to: number, r: number) => {
+  const n = Math.ceil(Math.abs(to - from) / 4);
+  return Array.from({ length: n + 1 }, (_, i) => spot(from + ((to - from) * i) / n, r));
+};
+
+for (const [gate, portal] of [[0, 0], [27.2, 26.5], [-27.2, -26.5]])
+  test(`in by the gate at ${gate} degrees, along the concourse, to the rows and down to the field`, () => {
+    const [x, z] = spotAt(gate, 83);
+    const p: Feet = { x, y: street, z };
+    walk(p, [spotAt(gate, 75), spotAt(gate, 71)]);
+    near(p.y!, -7.72, 0.05, "concourse floor");
+    walk(p, [...round(gate, portal, 71), spotAt(portal, 66), spotAt(portal, 60.5)]);
+    near(p.y!, crossWalk.y, 0.05, "walk between the tiers");
+    const side = gate < 0 ? -1 : 1;
+    const aisle = side * 65.9;
+    walk(p, [...round(portal, aisle, 59.9), spot(aisle, lowerR(16)), spot(aisle, 36)]);
+    near(p.y!, -16.76, 0.1, "walk in front of the rows");
+    walk(p, [...round(aisle, side * 79, 36.2), spotAt(side * 87.5, 36.4), spotAt(side * 89, 36), spotAt(side * 88.8, 32.8), spotAt(side * 78, 28), [336, -60]], RUN);
+    near(p.y!, turfAt(336), 0.03, "field");
+  });
+
+test("up a steel stair and to the last row of the upper tier", () => {
+  const p: Feet = { x: spotAt(24, 60)[0], y: crossWalk.y, z: spotAt(24, 60)[1] };
+  walk(p, [spotAt(27.5, 60.9), spotAt(28.2, 62), spotAt(32.8, 62), spotAt(32.8, 64), spotAt(32.8, upperR(19) + 0.35)]);
+  near(p.y!, upperY(19), 0.15, "last row");
+  const q: Feet = { ...p };
+  assert.throws(() => walk(q, [spotAt(32.8, 80)]), /stuck/, "the parapet holds");
+});
+
+test("in beside Balch, and down both ramps to the field", () => {
+  const p: Feet = { x: 257.6, y: -7.6, z: -34 };
+  walk(p, [[264, -36], [272.5, -42], spotAt(-88, 60), spotAt(-80.5, 60)]);
+  near(p.y!, crossWalk.y, 0.05, "walk between the tiers");
+  for (const [from, by] of [[[300, -200], [[300, -185], [302, -172], [306, -155], [306, -144]]], [[375, -200], [[375, -185], [369, -171], [365, -155], [364, -144.5]]]] as [P2, P2[]][]) {
+    const w: Feet = { x: from[0], y: bowl.floorAt(from[0], -14, from[1])!, z: from[1] };
+    walk(w, [...by, [336, -100]], RUN);
+    near(w.y!, turfAt(336), 0.03, "field");
+  }
+});
+
+test("from the walk between the tiers to the terrace at Champions and down its rows", () => {
+  const u = upEast(-134);
+  const p: Feet = { x: spot(u, 60)[0], y: crossWalk.y, z: -134 };
+  walk(p, [[401, -137], [402.5, -140], [402.5, -144.5]]);
+  near(p.y!, -6.6, 0.02, "terrace");
+  walk(p, [[396, -160], [387.5, -166], [381, -154]]);
+  assert(p.y! < -9 && p.y! > -13.2);
+});
+
+test("walls hold from outside, and the field wall and the front rail hold from above", () => {
+  for (const [from, to] of [[spotAt(20, 84), spotAt(20, 70)], [[456, -40], [430, -40]]] as [P2, P2][]) {
+    const p: Feet = { x: from[0], y: street, z: from[1] };
+    assert.throws(() => walk(p, [to], RUN), /stuck/);
+  }
+  for (const [u, r, y, to] of [[95, 31.9, -19.85, 25], [20, 36, -16.76, 30], [20, 63.4, upper.foot, 58]]) {
+    const [x, z] = spot(u, r);
+    const p: Feet = { x, y, z };
+    assert.throws(() => walk(p, [spotAt(u, to)], RUN), /stuck/, `rail at ${u}`);
+  }
+});
+
+test("the seat list covers the stands, and every bench has a floor under it", () => {
+  let n = 0, kinds: Record<string, number> = {};
+  const sections = new Set<number>();
+  for (const seat of seats()) {
+    kinds[seat.kind] = (kinds[seat.kind] ?? 0) + 1;
+    sections.add(seat.section);
+    if (n++ % 41 || seat.kind === "chair") continue;
+    const y = bowl.floorAt(seat.x, seat.y, seat.z);
+    assert(y !== undefined && Math.abs(y - seat.y) < 0.35, `seat ${JSON.stringify(seat)} floor ${y}`);
+  }
+  console.log(n, kinds, sections.size, "sections");
+  assert(n > 42000 && n < 54000, String(n));
+  assert(lowerY(31) < crossWalk.y);
+});

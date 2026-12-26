@@ -24,6 +24,8 @@ import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
 import { hallsSite } from "./worlds/boulder/main-campus/core/hallsSite.ts";
 import { norlinSite } from "./worlds/boulder/main-campus/core/norlin.ts";
 import { mackySite } from "./worlds/boulder/main-campus/core/quad.ts";
+import { balch } from "./stadium/balch.ts";
+import { practice } from "./stadium/practice.ts";
 
 /**
  * Every site on campus. To add a building, add its line at the end. To replace
@@ -58,6 +60,8 @@ export const campusSites: readonly Site[] = [
   hallsSite,
   farrandFieldSite,
   franklinFieldSite,
+  balch,
+  practice,
 ];
 
 /** The site that draws each claimed footprint, by core name, core id or district number. */
