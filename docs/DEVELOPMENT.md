@@ -169,7 +169,7 @@ Rules:
 | Core buildings | `src/worlds/boulder/main-campus/core/` owns the footprint catalogue, district builders, shared facade parts and render batches. |
 | Grounds, trees | The sibling `grounds/` and `landscape/` directories own generation and validation. |
 | The list of sites, tree openings, collision | `src/sites.ts`, `src/site.ts`, `src/planting.ts` and `core/hallsSite.ts`. See [Sites](#sites). |
-| Measured landmarks | `src/koelbel.ts`, `src/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
+| Measured landmarks | `src/leeds/` (Koelbel and Rustandy), `src/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
 | Other landmarks | `src/varsitySite.ts` defines the lake and crossing. `src/varsity.ts`, `src/sewall.ts`, `src/arts.ts` and `src/historic.ts` build individual sites. |
 | Rooms and doors | `src/interiors/` and `src/leeds/interior/`. See [Walking inside a building](#walking-inside-a-building). |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |

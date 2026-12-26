@@ -4,7 +4,8 @@ import type { Elevation, Site } from "../site.ts";
 import { buildGrounds, gradeLeeds, walkLeeds } from "./grounds.ts";
 import { Kit } from "./kit.ts";
 import { buildKoelbel } from "./koelbel.ts";
-import { gameFinishes, type Finishes } from "./materials.ts";
+import type { Finishes } from "./materials.ts";
+import { realFinishes } from "./realFinishes.ts";
 import { axis } from "./openings.ts";
 import { outline } from "./outline.ts";
 import { buildRustandy } from "./rustandy.ts";
@@ -48,7 +49,7 @@ function distant(name: string, x: number, z: number, near: Group, far: Group) {
   return group;
 }
 
-export function createLeeds(finishes: Finishes = gameFinishes()) {
+export function createLeeds(finishes: Finishes = realFinishes()) {
   const [near, far] = [true, false].map((fine) => {
     const k = new Kit(fine);
     buildKoelbel(k);
@@ -71,7 +72,7 @@ function names(group: Group) {
   carved.receiveShadow = true;
 }
 
-export function createLeedsGrounds(ground: Elevation, finishes: Finishes = gameFinishes()) {
+export function createLeedsGrounds(ground: Elevation, finishes: Finishes = realFinishes()) {
   const near = new Kit(true);
   const { low, high } = buildGrounds(near, ground);
   const far = new Kit(false);

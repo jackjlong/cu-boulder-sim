@@ -8,7 +8,7 @@ import { atrium, RING, SPINE, TABLES } from "./atrium.ts";
 import { CAFE, cafe, NECK } from "./cafe.ts";
 import { glassLeaf } from "./common.ts";
 import { entryHall, SOUTH_DOOR } from "./hall.ts";
-import { LIB, library, LIBRARY_DOOR, lowerCorridor, LOWER, spine, VOID } from "./library.ts";
+import { DAYLIGHT, LIB, library, LIBRARY_DOOR, lowerCorridor, LOWER, spine, VOID } from "./library.ts";
 import { DOOR, LIGHTS, OLSON, olson, UPPER } from "./olson.ts";
 import { createSitters } from "./people.ts";
 import { AXIS, CEILING, DOME_Z, HALL, L1, L2, L3, S } from "./plan.ts";
@@ -55,6 +55,7 @@ const spaces: Space[] = [
   room(TABLES.x1, LOWER.x0, L1 - 0.1, L1 + 2.5, 347.1, 350.3),
   room(LIB.x0 - 0.05, LIB.x1 + 0.05, L1 - 0.1, L1 + 3.25, LIB.z0 - 0.05, LIB.z1 + 0.05),
   room(LIB.x0 - 0.05, LIB.x2 + 0.05, L1 - 0.1, L1 + 3.25, LIB.z1, LIB.z2 + 0.05),
+  ...DAYLIGHT.map(([from, to, low, high]) => room(LIB.x1, LIB.x1 + 0.8, low - 0.02, high, from - 0.02, to + 0.02)),
   room(VOID.x0 - 0.05, SPINE.x0, L1 + 3, top2 + 0.05, 310.5, VOID.z1 + 0.05),
   room(SPINE.x0 - 0.05, SPINE.x1 + 0.05, L2 - 0.1, top2 + 0.05, 305.9, 347.3),
   // Cafe, neck and Rustandy.

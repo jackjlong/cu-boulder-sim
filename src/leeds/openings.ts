@@ -66,6 +66,11 @@ export const wing = {
     ...[283.5, 286.7, 296.4, 299.4, 309.1, 312.2, 321.8, 324.9, 334.6, 337.8].map((a) => ({ ...slot(a, 0.9, -7.5, -5.88), set: 0.3 })),
     ...[291.5, 304.2, 316.9, 329.8].map((a): Opening => ({ ...slot(a, 3.9, -7.5, -5.88), set: 0.3, cols: 3 })),
   ],
+  /** Level 1, in line with the row above. Those from z 321 to 335 look into the sunken plant court: a guess, a tree hides them. */
+  eastBase: [
+    ...[283.5, 286.7, 296.4, 299.4, 309.1, 312.2, 321.8, 324.9, 334.6, 337.8].map((a) => slot(a, 0.62, -10.7, -9.08)),
+    ...[291.5, 304.2, 316.9, 329.8].map((a): Opening => ({ ...slot(a, 1.95, -10.7, -9.08), cols: 2 })),
+  ],
   /** Glass doors under the west canopy: two pairs with fixed lights between and beside them. */
   westDoors: [{ a: 297.65, w: 5.5, y0: floors.two, y1: -5.32, set: 0.12, cols: 6, rows: [-5.75], trim: null, lining: "frame", sash: 0.07 }] as Opening[],
   /** Doors at the back of the arched porch: a pair with a glazed grid, and one narrow leaf. */

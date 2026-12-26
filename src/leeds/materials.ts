@@ -1,28 +1,8 @@
 import type { Material } from "three";
-import { campusMix, concrete, glass, koelbelMix, limestone, metal, mulch, sandstone, stonePanels, tile, walk } from "../surfaces/index.ts";
 import { finish } from "../masonry.ts";
-import { axis } from "./openings.ts";
 
 /** Every finish Leeds is made of. */
 export type Finishes = Record<string, Material>;
-
-/** The finishes of the running game, as in `lab.ts` here. */
-export const gameFinishes = (): Finishes => ({
-  ...plainFinishes((color, roughness, metalness) => metal({ color, roughness, metalness })),
-  // The colors that the look branch has settled on.
-  front: sandstone({ mix: { ...koelbelMix, rose: [0.555, 0.275, 0.218], gold: [0.57, 0.355, 0.235], grey: [0.5, 0.395, 0.37], joint: [0.1, 0.066, 0.054] } }),
-  stone: sandstone({ mix: { ...campusMix, rose: [0.47, 0.235, 0.16], gold: [0.63, 0.425, 0.225] } }),
-  panels: stonePanels(),
-  lime: limestone(),
-  blush: limestone({ color: 0xccab9b }),
-  concrete: concrete(),
-  cast: concrete({ boards: false }),
-  paving: walk({ joints: 1.8 }),
-  mulch: mulch(),
-  tile: tile({ color: 0xf7e9cd }),
-  dome: tile({ color: 0xf7e9cd, around: { x: axis, y: 13.85, z: 355.84, radius: 3.6 } }),
-  glass: glass({ room: { wide: 3.1, high: 4.05, deep: 5.5, floor: -8.05 } }),
-});
 
 /** Finishes with one plain color. */
 export const plainFinishes = (make: (color: number, roughness: number, metalness: number) => Material): Finishes => ({
@@ -52,10 +32,12 @@ export const plainFinishes = (make: (color: number, roughness: number, metalness
   lamp: finish(0xf0e6cf, 0.5),
   leaf: finish(0x55683a, 0.9),
   shade: finish(0x3c4a2b, 1),
-  straw: finish(0xb08c55, 0.95),
-  husk: finish(0xcaa86e, 0.95),
-  amber: finish(0xa87842, 0.95),
-  thatch: finish(0x86693f, 1),
+  straw: finish(0xa88c5e, 0.95),
+  husk: finish(0xc6ab7a, 0.95),
+  amber: finish(0x9d774a, 0.95),
+  thatch: finish(0x7f6b49, 1),
+  hollow: finish(0x574a33, 1),
+  cedar: finish(0xb49468, 0.9),
   notice: finish(0x9a3a2c, 0.6),
   sign: finish(0xe9e7e0, 0.7),
 });

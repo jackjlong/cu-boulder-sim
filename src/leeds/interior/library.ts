@@ -1,20 +1,23 @@
-import type { Builder, Flat } from "../../interiors/build.ts";
+import type { Builder, Flat, Hole } from "../../interiors/build.ts";
 import type { P3 } from "../../interiors/collider.ts";
 import { beam, chair, flight, glazing, lounger, Piece, plant, rail, roundTable, table } from "../../interiors/parts.ts";
 import type { Skin } from "../../interiors/skins.ts";
 import { exitSign, led, light, plate, shutDoor, skirting } from "./common.ts";
 import { TABLES, SPINE } from "./atrium.ts";
+import { wing } from "../openings.ts";
 import { CEILING, L1, L2, lettering, S } from "./plan.ts";
 
 // The William White business library on level 1, and the corridors that join it to the atrium and the cafe.
 // Rooms, desk, stair and shelves stand where the library's own 2024 plan puts them, scaled on the surveyed wing.
 
-export const LIB = { x0: 612.4, x1: 651.9, x2: 643.2, z0: 293.7, z1: 318.3, z2: 333.9 };
+export const LIB = { x0: 612.4, x1: 651.4, x2: 643.2, z0: 293.7, z1: 318.3, z2: 333.9 };
 const TOP = L1 + 3.2;
 /** Opening above the open stair. */
 export const VOID = { x0: 623, x1: 632.7, z0: 314, z1: 317.4 };
 /** Lower corridor from the tables to the library door. Its width is a guess. */
 export const LOWER = { x0: 643.4, x1: 647.4, z0: LIB.z1 + 0.2, z1: 351 };
+/** Windows in the east wall, from the outside model. The ceiling hides their top edge. */
+export const DAYLIGHT: Hole[] = wing.eastBase.map(({ a, w, y0 }): Hole => [a - w / 2, a + w / 2, y0, TOP - 0.06]).filter(([from, to]) => from > LIB.z0 && to < LIB.z1);
 export const LIBRARY_DOOR = { x: 644.6, z: LIB.z1 + 0.1 };
 
 const books = (color: number): Skin => ({ color, joint: [0.042, 0.345, 0.006], seam: 0.25, vary: 0.42, rough: 0.8 });
@@ -88,8 +91,12 @@ export function library(b: Builder) {
   b.ceiling(S.ceilingTile, x0, x1, z0, z1, TOP, [well]);
   b.ceiling(S.ceilingTile, x0, x2, z1, z2, TOP);
   b.wall(S.white, "x", x0, 1, z0, z2, L1, TOP);
-  // No windows: two photos of the east side show plain concrete here.
-  b.wall(S.white, "x", x1, -1, z0, z1, L1, TOP);
+  b.wall(S.white, "x", x1, -1, z0, z1, L1, TOP, DAYLIGHT);
+  for (const hole of DAYLIGHT) {
+    const [from, to, low, high] = hole;
+    b.reveal(S.white, "x", x1, x1 + 0.2, hole);
+    glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "x", at: x1 + 0.17, from, to, low, high, cuts: to - from > 1 ? [(from + to) / 2] : [], size: 0.06, stop: false });
+  }
   b.wall(S.white, "x", x2, -1, z1, z2, L1, TOP);
   b.wall(S.white, "z", z0, 1, x0, x1, L1, TOP);
   b.wall(S.white, "z", z2, -1, x0, x2, L1, TOP);
@@ -180,7 +187,7 @@ export function library(b: Builder) {
   for (const [x, z, t] of [[614, 313.8, 0.5], [616.4, 314.6, -0.7], [615.2, 316.4, 3.1], [648.8, 306.2, 1.6], [646.4, 306.8, -1.4]]) lounger(new Piece(b, x, L1, z, t), S.slate, S.steel);
   roundTable(new Piece(b, 615.2, L1, 315), S.tableTop, S.steel, 0.4, 0.42);
   roundTable(new Piece(b, 647.6, L1, 306.5), S.tableTop, S.steel, 0.36, 0.42);
-  for (const [x, z] of [[613, 317], [650.9, 317.4], [651.2, 294.4], [630.4, 305]]) {
+  for (const [x, z] of [[613, 317], [650.7, 315.2], [650.9, 294.4], [630.4, 305]]) {
     const p = new Piece(b, x, L1, z);
     plant(p, S.leaf, S.pot, S.soil, 1.6, 0.48, 0.46, z);
     p.block(-0.24, 0.24, -0.24, 0.24);
