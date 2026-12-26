@@ -80,7 +80,7 @@ const masses: Mass[] = [
     ],
   }),
   mass({
-    name: "north wing, low roof", at: [636, 665.5, 611.35, 616], planes: [[651.35, 5.23, 611.88, 21, 0]], edges: { pipes: [[0, 1], [0, -1]] },
+    name: "north wing, low roof", at: [636, 665.5, 611.35, 616], planes: [[651.35, 5.23, 611.88, 21, 0]], edges: { pipes: [[0, 1], [0, 28.5]] },
     faces: [{ on: "n", rows: [...stack(at("x", 640, 644.2, 648.4, 652.6, 656.8, 661), 1.7), ...lower(at("x", 640, 644.2, 648.4, 656.8, 661), 1.7).slice(0, 1)] }],
   }),
   mass({ name: "north bay", at: [664.6, 670.2, 611.35, 618], planes: [mainN], faces: [{ on: "n", rows: [...stack(at("x", 667.4), 1.7), row(up(-4.16), at("x", 667.4), doors())] }] }),
@@ -163,7 +163,7 @@ const masses: Mass[] = [
 
   // South half, three storeys around a court that opens to the south.
   mass({
-    name: "middle wing", at: [642, 679, 648.5, 664], planes: [midN, midS], edges: { pipes: [[0, 4], [0, -2], [2, 5]] },
+    name: "middle wing", at: [642, 679, 648.5, 664], planes: [midN, midS], edges: { pipes: [[0, 4], [0, 35], [2, 5]] },
     faces: [
       { on: "n", rows: [row([up(-0.4), up(-3.5)], at("x", ...Array.from({ length: 12 }, (_, i) => 647.4 + i * 2.65)), slim(1.85)), row(up(-7.95), at("x", 648, 651.6, 655.2, 662.4, 666, 669.6, 673.2, 676.6), tallGlass(1.2, 2.9)), row(0, at("x", 658.8), doors(1.9, 2.9))] },
       { on: "s", rows: [...three(at("x", 650.6, 653.4, 656.2, 659, 661.8, 664.6)).slice(0, 2), row(up(-6.9), at("x", 650.6, 653.4, 656.2, 664.6), slim(2.2)), row(0, at("x", 660.8), doors())] },

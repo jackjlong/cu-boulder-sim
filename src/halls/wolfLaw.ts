@@ -100,7 +100,7 @@ const masses: Mass[] = [
     faces: [{ on: "s", rows: court("x", 701.3, 703.15) }, { on: "w", rows: [{ ...row(up(8.9), at("z", 838.4), curved(1, 1.75)), far: false }] }],
   }),
   mass({
-    name: "south tower", at: [723.65, 738.6, 853.15, 861.65], planes: [[731.41, 14.49, 855.49, 22.2, 0], [730.89, 14.24, 859.87, 22.2, 180]], bands: belt, edges: { pipes: [[2, -0.5]] },
+    name: "south tower", at: [723.65, 738.6, 853.15, 861.65], planes: [[731.41, 14.49, 855.49, 22.2, 0], [730.89, 14.24, 859.87, 22.2, 180]], bands: belt, edges: { pipes: [[2, 14.45]] },
     faces: [{ on: "w", rows: court("z", 857.45, 855.5, -5.65) }, { on: "s", rows: [{ ...row(up(8.6), at("x", 727.05), curved(1.15, 1.9)), far: false }] }],
   }),
   mass({
@@ -137,7 +137,7 @@ const masses: Mass[] = [
   mass({ name: "south wing, north foot", at: [705, 742.5, 808.95, 814], planes: [[723.02, 3.16, 810.23, 21.6, 0]], faces: [{ on: "n", rows: bays(0, 808.95, run(707.6, 3.3, 11), 1.75, [-5.3, -1.22, 0.28, 1.54]) }] }),
   mass({ name: "east wing, band", at: [746.8, 749.95, 823, 853.3], planes: [[748.23, 11.66, 839.44, 21.4, 90]], faces: [{ on: "e", bands: lintel, rows: band("z", 826, 1.69, 16, 1.15) }] }),
   mass({ name: "east wing, upper tier", at: [746, 753.6, 823, 853.3], planes: [[751.97, 7.37, 838.65, 21.3, 90]], faces: [{ on: "e", rows: [row(up(4.4), at("z", ...run(827.05, 3.3, 8)), sash(1.4, 1.35))] }] }),
-  mass({ name: "east wing, foot", at: [750, 757.35, 823, 853.3], planes: [[755.29, 3.24, 839.51, 21.4, 90]], edges: { pipes: [[1, 0.8], [1, -0.8]] }, faces: [{ on: "e", rows: bays(90, 757.35, run(827, 3.31, 8), 1.9, LOWER) }] }),
+  mass({ name: "east wing, foot", at: [750, 757.35, 823, 853.3], planes: [[755.29, 3.24, 839.51, 21.4, 90]], edges: { pipes: [[1, 0.8], [1, 29.5]] }, faces: [{ on: "e", rows: bays(90, 757.35, run(827, 3.31, 8), 1.9, LOWER) }] }),
   mass({ name: "east wing, court band", at: [733.4, 736.9, 829, 853.3], planes: [[734.99, 11.67, 842.63, 21.8, 270]], faces: [{ on: "w", bands: lintel, rows: band("z", 833.4, 1.58, 13) }] }),
   mass({ name: "east wing, court", at: [729.75, 737, 832, 853.3], planes: [[731.72, 7.56, 842.38, 21.3, 270]], edges: { pipes: [[3, 6]] }, faces: [{ on: "w", rows: bays(270, 729.75, [837.8, 841.1, 844.4, 847.7, 851], 1.75, COURT) }] }),
   deck("west roof", 692.4, 700, 814.8, 829.8, 12.23), deck("middle roof", 699, 719, 819, 829, 12.23), deck("east roof", 736.7, 747, 843.5, 862, 12.21), deck("south roof", 734.2, 752.8, 860.5, 867.4, 12.21),
