@@ -217,6 +217,8 @@ export const quatrefoil = (x: number, y: number, r: number): [number, number][][
   ...[45, 135, 225, 315].map((a): [number, number][] => { const c = Math.sin((a * Math.PI) / 180), d = Math.cos((a * Math.PI) / 180); return [[x + c * r, y + d * r], [x + c * r * 0.55, y + d * r * 0.55]]; }),
 ];
 
+/** For the last argument of hallSite: our rings are all of the walls, so the mapped outline stops nobody (Site.ownWalls). */
+export const ownWalls = { ownWalls: true };
 /** Outlines of the masses that stand on the ground, to stop the walker where a hall and its survey outline differ. */
 export const standing = (masses: readonly Mass[]) => masses.filter(({ foot }) => foot === undefined).map(({ outline }) => outline.map(([x, z]) => ({ x, z })));
 

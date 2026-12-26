@@ -2,7 +2,7 @@ import {
   arc, beside, block, blocks, box, chimney, even, flat, glassDoors, hallSite, louvred, middle, open, plant, portal, punched, railing, row,
   scanned, shed, steps, storefront, vent, vents, wall, type Band, type FaceSpec, type Mass, type Part, type Pt, type Row, type Vec,
 } from "../kit/index.ts";
-import { carved, lantern, own, pot } from "./parts/quad.ts";
+import { carved, lantern, own, ownWalls, pot, standing } from "./parts/quad.ts";
 
 // Norlin Library, 1939, with the east side of 1977. Outline: survey way of the campus map. Roof and terrace heights: laser scan, 2020.
 // West front: LIBR-norlin-15 and -10, camera solved, good to 0.15 m. Wings: a Commons photograph of 2020, good to 0.4 m.
@@ -328,7 +328,34 @@ export const norlin = hallSite(
     ],
   },
   {
+    ...ownWalls,
     footprints: ["Norlin Library"],
+    // The porch is open: its front wall is cut back to the doors, and the piers stop the walker by themselves.
+    rings: [
+      ...standing(masses.filter(({ name }) => name !== "main")),
+      [
+        [west, -22.13], [-23.7, -22.13], [-23.7, -26.5], [-5, -26.5], [-5, 22.9], [-23.7, 22.9], [-23.7, 18.6], [west, 18.6],
+        [west, porchS], [west + 3.97, porchS], [west + 3.97, porchN], [west, porchN],
+      ].map(([x, z]) => ({ x, z })),
+    ],
+    walk: (base) => (x, z) => (x > west - 0.1 && x < west + 3.97 && z > porchN && z < porchS ? 1.62 : base(x, z)),
+    // Moved from the older builder: the terrace, the open lawn and the trees of the west front.
+    clear: [[-36.6, -26.8, -46, 46]],
+    clearPlanted: [
+      [-125, -31, -31, 28],
+      [-199, -125, -13, 13],
+    ],
+    trees: [
+      { x: -40, z: -16.8, height: 15, crown: 5.5, detailed: true },
+      { x: -39.8, z: 14.6, height: 12, crown: 4.6, detailed: true },
+      { x: -37.3, z: 21, height: 14, crown: 3.1, form: "conifer", detailed: true },
+      { x: -76, z: -21, height: 19, crown: 8 },
+      { x: -84, z: 17, height: 18, crown: 8.3 },
+      { x: -91, z: -15, height: 17, crown: 7.4 },
+      { x: -100, z: 13, height: 18, crown: 7 },
+      { x: -52, z: 23, height: 15, crown: 5.1, form: "conifer" },
+      { x: -113, z: -12, height: 17, crown: 6.9 },
+    ],
     // The measured ground is a smooth slope here. Stay under the terrace and the steps, which are built above.
     grade: (base) => (x, z) => {
       const y = base(x, z);

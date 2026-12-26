@@ -2,7 +2,7 @@ import {
   beside, block, box, chimney, even, flat, glassDoors, hallSite, loggia, middle, punched, railing, row, scanned, shed, steps, turnedShaft, woodDoors,
   type Edges, type Mass, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { distant, lantern, own, standing, thin } from "./parts/quad.ts";
+import { distant, lantern, own, ownWalls, standing, thin } from "./parts/quad.ts";
 
 // McKenna Languages, 1937: a low house of thin sandstone and red tile around a west court, with an arcade under a terrace.
 // Outline: survey. Roofs, chimneys, terrace and the raised east landing: laser scan, 2020.
@@ -148,5 +148,5 @@ export const mckenna = hallSite(
       railing({ path: [[-217.1, 2.87, -107.3], [-214.9, 2.87, -107.3], [-214.9, 2.87, -100.4]] }),
     ],
   },
-  { footprints: ["McKenna Languages"], rings: standing(masses) },
+  { footprints: ["McKenna Languages"], clear: [[-219, -194, -104.54, -98.34], [-238, -207, -128, -118]], ...ownWalls, rings: standing(masses) },
 );

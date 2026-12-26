@@ -2,7 +2,7 @@ import {
   beside, block, blocks, box, facing, glassDoors, hallSite, louvred, middle, open, plant, punched, row, scanned, steps, wall,
   woodDoors, type Band, type Base, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { battlement, buttress, cutShaft, distant, hoods, lantern, own, standing, thin, withHood } from "./parts/quad.ts";
+import { battlement, buttress, cutShaft, distant, hoods, lantern, own, ownWalls, standing, thin, withHood } from "./parts/quad.ts";
 import { flag } from "./parts/flag.ts";
 
 // Old Main, 1876. Red brick over a rough buff stone storey, an open belfry on the south and a taller tower with a slate cap on the north.
@@ -341,7 +341,14 @@ export const oldMain = hallSite(
   },
   {
     footprints: ["Old Main"],
-    rings: standing(masses),
+    clearPlanted: [
+      [-226, -197, -19, 0],
+      [-229, -194, -53, -38],
+      [-208, -170, -80, -44],
+      [-188, -150, -98, -55],
+      [-222, -194, -48, -16],
+    ],
+    ...ownWalls, rings: standing(masses),
     props: () => flag([tower[0] - 0.17, tower[1] - 0.3], 39.05),
   },
 );

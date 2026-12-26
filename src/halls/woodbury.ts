@@ -2,7 +2,7 @@ import {
   beside, block, blocks, box, chimney, glassDoors, hallSite, hip, middle, open, punched, row, scanned, shed, steps, turnedShaft, woodDoors,
   type Band, type Edges, type FaceSpec, type Mass, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { carved, distant, drum, hoop, own, standing, thin } from "./parts/quad.ts";
+import { carved, distant, drum, hoop, own, ownWalls, standing, thin } from "./parts/quad.ts";
 
 // Woodbury Hall, 1890: pale rock-faced sandstone with red sandstone courses, arches and a turreted north entrance.
 // Roofs, dormers, chimney and the stair to the next building: laser scan, 2020.
@@ -299,5 +299,5 @@ export const woodbury = hallSite(
       steps({ at: [axis, back], faces: "n", wide: 1.94, top: floor, landing: 0.45, bottom: 0.9, tread: 0.3, riser: 0.145, finish: "concrete", cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Woodbury Arts and Sciences"], rings: standing(masses) },
+  { footprints: ["Woodbury Arts and Sciences"], clearPlanted: [[-135, -116, -52, -28]], ...ownWalls, rings: standing(masses) },
 );

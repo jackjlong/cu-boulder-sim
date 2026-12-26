@@ -2,7 +2,7 @@ import {
   beside, block, blocks, box, chimney, facing, glassDoors, hallSite, lamp, louvred, middle, plant, punched, row, scanned, steps, wall,
   woodDoors, type Edges, type Frame, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane, type Sink,
 } from "../kit/index.ts";
-import { distant, lantern, own, shield, standing, thin } from "./parts/quad.ts";
+import { distant, lantern, own, shield, ownWalls, standing, thin } from "./parts/quad.ts";
 
 // Hellems Arts and Sciences, 1921, reopened in April 2026 after a rebuild. Thin sandstone, black steel windows, red tile and copper gutters.
 // Outline: survey. Roofs, towers and chimneys: laser scan, 2020.
@@ -303,7 +303,7 @@ export const hellems = hallSite(
       lamp({ at: [-168.0, 105.6] }), lamp({ at: [-156.2, 105.6] }),
     ],
   },
-  { footprints: ["Hellems Arts and Sciences"], rings: standing(masses),
+  { footprints: ["Hellems Arts and Sciences"], clearPlanted: [[-175, -151, 71, 110]], ...ownWalls, rings: standing(masses),
     // Brings the ground just under the terrace.
     grade: (base) => (x, z) => (x > -167.4 && x < -156.6 && z > 104.8 && z < 110 ? Math.min(base(x, z), 6.3) : base(x, z)),
   },
