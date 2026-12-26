@@ -84,7 +84,7 @@ test("the ball never passes through the bar", () => {
 });
 
 test("a good kick stays good, and the ball comes to rest in the net, on the turf or in the crowd", () => {
-  const { f, hits } = shot(20, 0.3);
+  const { f, hits } = shot(20, 0.65);
   assert.equal(f.outcome, "good");
   assert(hits.includes("net"));
   assert(f.p.z < net.z);
