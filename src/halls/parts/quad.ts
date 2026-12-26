@@ -36,6 +36,7 @@ const letters: Record<string, Letter> = {
   "0": [0.62, round(0.31, 0.5, 0.31, 0.5, 0, 360, 10)],
   "1": [0.24, [[0, 0.8], [0.16, 1], [0.16, 0]]],
   "2": [0.54, [...round(0.27, 0.72, 0.26, 0.28, -80, 130, 6), [0, 0], [0.54, 0]]],
+  "8": [0.56, round(0.28, 0.76, 0.23, 0.24, 0, 360, 8), round(0.28, 0.26, 0.28, 0.26, 0, 360, 8)],
   "9": [0.58, [...round(0.29, 0.68, 0.29, 0.32, 80, 440, 9), [0.56, 0.5], [0.24, 0]]],
   ".": [0.04, [[0, 0], [0.04, 0.02]]],
   Y: [0.66, [[0, 1], [0.33, 0.5], [0.66, 1]], [[0.33, 0.5], [0.33, 0]]],
@@ -44,13 +45,13 @@ const GAP = 0.24, SPACE = 0.62;
 const lengthOf = (text: string) => [...text].reduce((sum, c) => sum + (c === " " ? SPACE : letters[c][0] + GAP), -GAP);
 
 /** Cut capitals, drawn as dark strokes a hair in front of the stone. `at` is the middle of the line and `wide` its length. */
-export const carved = (o: { text: string; at: Pt; y: number; high: number; wide?: number; faces: number | string; finish?: Finish; stroke?: number }): Part => ({ sink }) => {
+export const carved = (o: { text: string; at: Pt; y: number; high: number; wide?: number; faces: number | string; finish?: Finish; stroke?: number; tone?: Vec }): Part => ({ sink }) => {
   if (sink.far) return;
   const f = facing(o.at[0], o.y, o.at[1], bearingOf(o.faces));
   const total = lengthOf(o.text), across = o.wide ? o.wide / total : o.high, t = (o.stroke ?? 0.055) * o.high;
   let pen = -total / 2;
   sink.quiet = true;
-  sink.tone = [0.3, 0.27, 0.24];
+  sink.tone = o.tone ?? [0.3, 0.27, 0.24];
   for (const c of o.text) {
     if (c === " ") { pen += SPACE; continue; }
     const [wide, ...lines] = letters[c];
