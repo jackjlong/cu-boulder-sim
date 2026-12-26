@@ -29,6 +29,8 @@ export type Edges = {
   raised?: { up: number; coping?: Finish; thick?: number; high?: number; out?: number };
   /** Downpipes as [side of the outline, metres from its left end]. */
   pipes?: readonly (readonly [side: number, u: number])[];
+  /** Short curved spouts under the gutter that run back into the wall, in the same form. */
+  spouts?: readonly (readonly [side: number, u: number])[];
 };
 
 /** [x, y, z, slope in degrees, bearing it falls toward], straight from `centre`, `plane[0]`, `slope` and `fall` in the scan. */
@@ -166,7 +168,7 @@ export function drawRoof(sink: Sink, shell: Shell, clear: Clear, ground: (x: num
         // A flat top on a steep roof ends in a low metal curb, not a ridge.
         const curb = !!twin.cover !== !!plane.cover;
         if (curb) capRow(sink, a, b, up, normalOf(twin), 0.07, "metal", Infinity);
-        else if (ridge === "tiles") for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.115, "clay", 0.46);
+        else if (ridge === "tiles") for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.115, "clay", 0.5);
         else for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.06, ridge, Infinity);
         continue;
       }
@@ -210,12 +212,14 @@ export function drawRoof(sink: Sink, shell: Shell, clear: Clear, ground: (x: num
   }
   if (roof.raised) sides.forEach((side, k) => shell.lift[k] && cope(sink, shell, k, roof.raised!.coping ?? "limestone", roof.raised!.thick ?? 0.35, roof.raised!.high ?? 0.12, roof.raised!.out ?? 0.05, "sandstone", clear));
   if (!sink.far)
-    for (const [index, u] of roof.pipes ?? []) {
+    for (const [index, u, short] of [...(roof.pipes ?? []).map(([k, u]) => [k, u, false] as const), ...(roof.spouts ?? []).map(([k, u]) => [k, u, true] as const)]) {
       const k = sides.findIndex((s) => s.index === index), side = sides[k];
       if (!side) continue;
       const over = roof.over ?? 0.4;
       const at: Pt = [side.a[0] + ((side.b[0] - side.a[0]) * u) / side.length, side.a[1] + ((side.b[1] - side.a[1]) * u) / side.length];
-      pipe(sink, gutter ?? "metal", at, side, over, lowest(planes, at[0] + side.nx * over, at[1] + side.nz * over) - thick, ground(at[0] + side.nx * 0.2, at[1] + side.nz * 0.2));
+      const top = lowest(planes, at[0] + side.nx * over, at[1] + side.nz * over) - thick;
+      if (short) spout(sink, gutter ?? "metal", at, side, over, top);
+      else pipe(sink, gutter ?? "metal", at, side, over, top, ground(at[0] + side.nx * 0.2, at[1] + side.nz * 0.2));
     }
 }
 
@@ -237,8 +241,9 @@ function eaveRow(sink: Sink, a: Vec, b: Vec, plane: Plane, up: Vec, outward: Vec
     for (let i = 0; i <= steps; i++) {
       const angle = (i / steps) * Math.PI, x = Math.cos(angle) * r, y = Math.sin(angle) * r;
       near.push(move(move(move(foot, t, x), up, y + 0.004), s, -0.045 * rise));
-      mouth.push(move(move(move(foot, t, x * 0.78), up, y * 0.74), s, -0.052 * rise));
     }
+    // The dark mouth is a single triangle. It is a few centimetres wide and never nearer than a storey.
+    for (const [x, y] of [[r * 0.84, 0], [0, r * 0.84], [-r * 0.84, 0]]) mouth.push(move(move(move(foot, t, x), up, y), s, -0.052 * rise));
     // The tile runs out into the slope. Its own shader draws the round, so these faces keep the normal of the slope.
     const tip = move(move(foot, up, 0.012), s, COURSE * 1.25 * rise);
     for (let i = 0; i < steps; i++) sink.face("tile", [near[i], near[i + 1], tip], up, up);
@@ -315,6 +320,20 @@ function pipe(sink: Sink, finish: Finish, [x, z]: Pt, side: Side, over: number, 
   sink.face(finish, [f.at(-r, top, over + 0.05), f.at(r, top, over + 0.05), f.at(r, neck, 0.04), f.at(-r, neck, 0.04)], [-side.nx, -0.4, -side.nz]);
   block(sink, finish, f, [-r, r], [foot + 0.12, neck], [0.04, 0.13], { back: false, top: false });
   for (let y = foot + 1.2; y < neck; y += 2.6) block(sink, finish, f, [-r - 0.025, r + 0.025], [y, y + 0.05], [0, 0.142]);
+}
+
+/** A square tube that drops from the gutter and bends back into the wall. */
+function spout(sink: Sink, finish: Finish, [x, z]: Pt, side: Side, over: number, top: number) {
+  const f = new Frame([x, 0, z], side.nx, side.nz), r = 0.045, w = over + 0.085;
+  const line: [number, number][] = [[w, top + 0.02], [w, top - 0.3], [w * 0.75, top - 0.44], [-0.02, top - 0.5]];
+  for (let i = 1; i < line.length; i++) {
+    const [[w0, v0], [w1, v1]] = [line[i - 1], line[i]];
+    const l = Math.hypot(w1 - w0, v1 - v0), a: [number, number] = [(-(v1 - v0) / l) * r, ((w1 - w0) / l) * r];
+    for (const d of [-1, 1]) {
+      sink.face(finish, [f.at(-r, v0 + a[1] * d, w0 + a[0] * d), f.at(r, v0 + a[1] * d, w0 + a[0] * d), f.at(r, v1 + a[1] * d, w1 + a[0] * d), f.at(-r, v1 + a[1] * d, w1 + a[0] * d)], [side.nx * a[0] * d, a[1] * d, side.nz * a[0] * d]);
+      sink.face(finish, [f.at(r * d, v0 + a[1], w0 + a[0]), f.at(r * d, v0 - a[1], w0 - a[0]), f.at(r * d, v1 - a[1], w1 - a[0]), f.at(r * d, v1 + a[1], w1 + a[0])], [f.right[0] * d, 0, f.right[2] * d]);
+    }
+  }
 }
 
 /** Cap a raised wall, and close the back of it down to the roof. */

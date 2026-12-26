@@ -1,4 +1,4 @@
-import { BufferGeometry, Float32BufferAttribute, Group, Mesh, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from "three/webgpu";
+import { BufferGeometry, Float32BufferAttribute, Group, LoadingManager, Mesh, PerspectiveCamera, Scene, Vector3, WebGPURenderer } from "three/webgpu";
 import grids from "../../data/processed/boulder/main-campus/scan/ground.json";
 import groundUrl from "../../data/processed/boulder/main-campus/scan/ground.bin.gz?url";
 import treesUrl from "../../data/processed/boulder/main-campus/scan/trees.json?url";
@@ -8,7 +8,7 @@ import { sidesOf } from "../kit/plan.ts";
 import { lawn, walk } from "../surfaces/ground.ts";
 import { campusTime, createLight } from "../surfaces/light.ts";
 import { createPipeline, exposure } from "../surfaces/pipeline.ts";
-import { surfacesReady } from "../surfaces/textures.ts";
+import { loadSurfaces, surfacesReady } from "../surfaces/textures.ts";
 import { createForest, type Planting } from "../surfaces/trees/forest.ts";
 
 // One hall, or all of them, on the measured ground: lab.html?hall=hale. A new file in src/halls appears by itself.
@@ -18,6 +18,7 @@ import { createForest, type Planting } from "../surfaces/trees/forest.ts";
 //   &far      holds the far version, &near the near one
 //   &when=2025-06-01T17:00:00Z   the sun of a photograph
 //   ?hall=all every hall there is, for speed
+//   &copies=110   that many halls in a grid 105 m apart, for speed. Copies repeat the halls shown
 
 const files = import.meta.glob<Record<string, unknown>>("../halls/*.ts", { eager: true });
 const isSite = (value: unknown): value is HallSite => typeof value === "object" && !!value && "plan" in value && "build" in value;
@@ -90,7 +91,26 @@ async function start() {
     group.add(model.group);
     model.group.traverse((child) => child instanceof HallModel && models.push(child));
   }
-  const lines = models.map((model) => {
+  const copies = Number(query.get("copies")) || 0;
+  if (copies) {
+    // Whole campus, roughly: the first hall stays where it is and the rest stand around it.
+    group.clear();
+    models.length = 0;
+    const centre = (site: HallSite) => [0, 1].map((k) => {
+      const all = site.plan.masses.flatMap((mass) => mass.outline.map((p) => p[k]));
+      return (Math.min(...all) + Math.max(...all)) / 2;
+    });
+    const [ox, oz] = centre(shown[0]), across = Math.ceil(Math.sqrt(copies));
+    for (let i = 0; i < copies; i++) {
+      const site = shown[i % shown.length], [x, z] = centre(site);
+      const dx = ox - x + ((i % across) - across / 2) * 105, dz = oz - z + (Math.floor(i / across) - across / 2) * 105;
+      const model = site.build!((px, pz) => site.plan.floor - 0.1 + 0 * (px + pz), group);
+      model.group.position.set(dx, ground(ox, oz) - site.plan.floor + 0.2, dz);
+      group.add(model.group);
+      model.group.traverse((child) => child instanceof HallModel && models.push(child));
+    }
+  }
+  const lines = (copies ? [] : models).map((model) => {
     const near = model.ready().stats, far = model.far.stats;
     if (query.has("far")) model.hold = 1;
     if (query.has("near")) model.hold = 0;
@@ -128,7 +148,9 @@ async function start() {
     scene.add(forest.group);
   }
   const picture = createPipeline(renderer, scene, camera);
+  loadSurfaces(new LoadingManager());
   await surfacesReady();
+  forest?.prepare(renderer);
   light.survey([plain, group], { x: cx, z: cz }, 420);
 
   if (query.has("sides")) labelSides(shown, camera);
@@ -139,13 +161,8 @@ async function start() {
   addEventListener("resize", () => {
     renderer.setSize(innerWidth, innerHeight);
     place(view);
-    light.reshape();
   });
-  const go = (next: View) => {
-    place(next);
-    light.reshape();
-  };
-  walkAbout(renderer.domElement, camera, () => view, go);
+  walkAbout(renderer.domElement, camera, () => view, place);
   let frames = 0, last = performance.now();
   const times: number[] = [];
   renderer.setAnimationLoop(() => {
@@ -159,7 +176,7 @@ async function start() {
     frames++;
   });
   Object.assign(window, {
-    lab: { renderer, scene, camera, light, models, times, handover, ground, stats: lines, problems, frames: () => frames, place: go },
+    lab: { renderer, scene, camera, light, models, times, handover, ground, stats: lines, problems, frames: () => frames, place },
     labReady: true,
   });
 }

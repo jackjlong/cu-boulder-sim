@@ -17,6 +17,8 @@ export type Row = {
   /** Height of the bottom above the hall's `floor`, or several heights to repeat the row upward. */
   sill: number | readonly number[];
   put: Opening;
+  /** False leaves the row out of the far version. For small windows in dark corners. */
+  far?: boolean;
 };
 /** A level course that runs around the walls and stops at openings. `y` is above the hall's `floor`. */
 export type Band = { y: number; high?: number; out?: number; finish?: Finish };
@@ -92,6 +94,9 @@ export function places(at: At, side: { a: Pt; b: Pt; length: number }): number[]
   return list.map((u) => (u < 0 || Object.is(u, -0) ? length + u : u));
 }
 
+/** Walls closer together than this count as one, so that no window ends up buried a finger deep. */
+const JUST = 0.06;
+
 /** A stretch of an upright that lies inside other masses. */
 type Hidden = { from: number; to: number };
 
@@ -132,8 +137,8 @@ function buried(all: readonly Built[], me: number, a: Vec, b: Vec, nx: number, n
       const list: Hidden[] = [];
       for (const { shell, mass } of near) {
         // Just outside the wall. A wall flush with another mass's wall belongs to the mass listed first.
-        const covered = inside(shell.inner, x + nx * 0.03, z + nz * 0.03);
-        const flush = !covered && nx + nz !== 0 && all.indexOf(all.find((o) => o.shell === shell)!) < me && inside(shell.inner, x - nx * 0.03, z - nz * 0.03) && shell.sides.some((s) => s.nx * nx + s.nz * nz > 0.999 && Math.abs((x - s.a[0]) * s.nx + (z - s.a[1]) * s.nz) < 0.02);
+        const covered = inside(shell.inner, x + nx * JUST, z + nz * JUST);
+        const flush = !covered && nx + nz !== 0 && all.indexOf(all.find((o) => o.shell === shell)!) < me && inside(shell.inner, x - nx * JUST, z - nz * JUST) && shell.sides.some((s) => s.nx * nx + s.nz * nz > 0.999 && Math.abs((x - s.a[0]) * s.nx + (z - s.a[1]) * s.nz) < 0.02);
         if (covered || flush) list.push({ from: mass.foot ?? -Infinity, to: roofHeight(shell, x, z) });
       }
       list.sort((p, q) => p.from - q.from);
@@ -220,7 +225,8 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
 
       const holes: Hole[] = [];
       const put: { o: Opening; u: number; v: number }[] = [], laid: typeof put = [];
-      for (const row of spec?.rows ?? [])
+      for (const row of spec?.rows ?? []) {
+        if (far && row.far === false) continue;
         for (const sill of Array.isArray(row.sill) ? row.sill : [row.sill as number])
           for (const mid of places(row.at, side)) {
             const u = mid - spanOf(row.put) / 2, v = plan.floor + sill, end = u + spanOf(row.put);
@@ -228,7 +234,11 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
             // The hole must lie in wall that can be seen.
             const half = v + row.put.h * 0.5;
             const hidden = (x: number) => cover(Math.min(side.length - e, Math.max(e, x))).some(({ from, to }) => from < half && to > half);
-            if (hidden(u) && hidden(end)) continue;
+            if (hidden(u) && hidden(end)) {
+              const thin = all.find((other) => other.mass !== mass && justBehind(other.shell, side, mid, half));
+              if (thin) say(mass, `${thin.mass.name ?? "another mass"} has its wall less than 0.25 m in front of the opening at side ${side.index}, ${mid.toFixed(2)} m along. Line the walls up`);
+              continue;
+            }
             const where = `side ${side.index}, ${mid.toFixed(2)} m along, sill ${sill}`;
             if (u < 0.02 || end > side.length - 0.02) {
               say(mass, `opening runs past the end of ${where} (side is ${side.length.toFixed(2)} m)`);
@@ -249,6 +259,7 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
             holes.push(...(far ? own.map((h) => widened(h, row.put)) : own));
             put.push({ o: row.put, u, v });
           }
+      }
       drawWall(sink, face, regions, holes, zones);
       for (const { o, u, v } of [...put, ...laid]) {
         // An opening belongs to the course its middle is in, and stands out with it.
@@ -289,6 +300,12 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
   };
   for (const part of plan.parts ?? []) part(site);
   return { sink, problems, tops: all };
+}
+
+/** Is this point of a wall buried under another mass's parallel wall, by less than a hand? */
+function justBehind(shell: Shell, side: Side, u: number, y: number) {
+  const x = side.a[0] + ((side.b[0] - side.a[0]) * u) / side.length, z = side.a[1] + ((side.b[1] - side.a[1]) * u) / side.length;
+  return inside(shell.inner, x + side.nx * 1e-3, z + side.nz * 1e-3) && !inside(shell.inner, x + side.nx * 0.25, z + side.nz * 0.25) && roofHeight(shell, x, z) > y;
 }
 
 /** Where an opening runs through courses that stand out by different amounts, close the ends of the prouder ones. */

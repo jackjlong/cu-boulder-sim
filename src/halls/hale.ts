@@ -17,15 +17,17 @@ const base: Base[] = [{ to: up(10.1), finish: buff, out: 0.09 }];
 const course: Band = { y: up(10.0), high: 0.2, out: 0.13, finish: buff };
 
 // Windows.
-const low = paired({ w: 1.85, h: 2.4, stone: 0.3, stoneFinish: rock, surround: null, lintel: { finish: rock, high: 0.35, out: 0.03 }, fill: { kind: "sash", transom: 0.27, frame: 0.08 } });
-const lowOne = punched({ w: 1.0, h: 2.4, surround: null, sill: null, lintel: { finish: rock, high: 0.35, out: 0.03 }, fill: { kind: "sash", transom: 0.27, frame: 0.08 } });
-const flatPair = paired({ w: 1.95, h: 2.75, stone: 0.3, surround: null, lintel: { finish: trim, high: 0.42, horn: 0.02, out: 0.03 }, sill: { finish: trim, high: 0.22 }, stoneFinish: trim, fill: { kind: "sash", transom: 0.26, frame: 0.08 } });
-const flatOne = punched({ w: 1.0, h: 2.75, surround: null, lintel: { finish: trim, high: 0.42, out: 0.03 }, sill: { finish: trim, high: 0.22 }, stoneFinish: trim, fill: { kind: "sash", transom: 0.26, frame: 0.08 } });
+const low = paired({ w: 1.85, h: 2.4, stone: 0.3, stoneFinish: rock, rows: [2.7, 1], cross: 0.2, surround: null, lintel: { finish: rock, high: 0.35, out: 0.03 }, fill: { kind: "sash", frame: 0.08 } });
+const lowOne = punched({ w: 1.0, h: 2.4, rows: [2.7, 1], cross: 0.2, stoneFinish: rock, surround: null, sill: null, lintel: { finish: rock, high: 0.35, out: 0.03 }, fill: { kind: "sash", frame: 0.08 } });
+const flatPair = paired({ w: 1.95, h: 2.75, stone: 0.3, rows: [2.7, 1], cross: 0.2, surround: null, lintel: { finish: trim, high: 0.42, horn: 0.02, out: 0.03 }, sill: { finish: trim, high: 0.22 }, stoneFinish: trim, fill: { kind: "sash", frame: 0.08 } });
+const flatOne = punched({ w: 1.0, h: 2.75, rows: [2.7, 1], cross: 0.2, surround: null, lintel: { finish: trim, high: 0.42, out: 0.03 }, sill: { finish: trim, high: 0.22 }, stoneFinish: trim, fill: { kind: "sash", frame: 0.08 } });
 const round = arched({ w: 0.78, h: 2.25, surround: { finish: trim, wide: 0.11, out: 0.03 }, sill: { finish: trim, high: 0.2 } });
 const roundOne = arched({ w: 1.0, h: 2.4, surround: { finish: trim, wide: 0.36, out: 0.04, stones: 9 }, sill: { finish: trim, high: 0.2 } });
 /** The big arches over each pair on the second floor. */
 const relieving = arched({ w: 2.34, h: 1.5, relief: true, surround: { finish: trim, wide: 0.44, out: 0.07, stones: 13 } });
-const attic = arched({ w: 0.62, h: 1.4, surround: { finish: trim, wide: 0.13, out: 0.04 }, sill: { finish: trim, high: 0.16 } });
+const attic = arched({ w: 0.62, h: 1.8, surround: { finish: trim, wide: 0.13, out: 0.04 }, sill: { finish: trim, high: 0.16 } });
+/** The stone across the top of each gable. */
+const peak = panel({ w: 1.9, h: 0.36, deep: 0.01, fill: { kind: "blind", finish: trim } });
 
 /** Front of a gabled bay: 8.1 m wide with two pairs on every floor. */
 const bay: FaceSpec["rows"] = [
@@ -33,7 +35,8 @@ const bay: FaceSpec["rows"] = [
   row(up(11.3), middle(-1.62, 1.62), flatPair),
   row(up(15.8), middle(-2.12, -1.12, 1.12, 2.12), round),
   row(up(17.45), middle(-1.62, 1.62), relieving),
-  row(up(20.75), middle(-0.46, 0.46), attic),
+  row(up(20.35), middle(-0.46, 0.46), attic),
+  row(up(23.55), middle(), peak),
 ];
 const impost: Band = { y: up(17.2), high: 0.3, out: 0.05, finish: trim };
 
@@ -77,7 +80,7 @@ const stairDoor = portal({ w: 1.5, h: 3.1, head: "flat", surround: null, lintel:
 const tower: Mass[] = [
   {
     name: "tower", outline: box(tw, te, tn, ts),
-    roof: hip({ eave: 22.95, pitch: 62.5, cover: "shingle", over: 0.02, thick: 0.1, edge: trim, gutter: null, caps: "metal" }),
+    roof: hip({ eave: 22.95, pitch: 62.5, cover: "shingle", over: 0.02, thick: 0.1, edge: trim, gutter: null, caps: "steel" }),
     bases: [{ to: up(14.0), finish: buff, out: 0.09 }],
     bands: [
       { y: up(13.85), high: 0.2, out: 0.16, finish: buff }, { y: up(16.5), high: 0.17, out: 0.06, finish: trim }, { y: up(18.98), high: 0.42, out: 0.03, finish: trim },
@@ -107,7 +110,7 @@ const tower: Mass[] = [
   ...([["n", mx, tn + 1.6, 3.3], ["e", te - 1.6, mz, 3.1], ["w", tw + 1.6, mz, 3.1]] as const).map(([way, x, z, wide]): Mass => ({
     name: `tower ${way} pavilion`, foot: 20.72,
     outline: way === "n" ? box(x - wide / 2, x + wide / 2, tn - 0.08, z + 1.6) : way === "e" ? box(x - 1.6, te + 0.08, z - wide / 2, z + wide / 2) : box(tw - 0.08, x + 1.6, z - wide / 2, z + wide / 2),
-    roof: hip({ eave: 24.7, pitch: 61, cover: "shingle", over: 0.04, thick: 0.1, edge: trim, gutter: null, caps: "metal" }),
+    roof: hip({ eave: 24.7, pitch: 61, cover: "shingle", over: 0.04, thick: 0.1, edge: trim, gutter: null, caps: "steel" }),
     bands: [{ y: up(24.45), high: 0.2, out: 0.05, finish: trim }],
     faces: [{ on: way, rows: [row(up(21.35), middle(), paired({ w: 1.66, h: 1.3, stone: 0.2, stoneFinish: trim, surround: { finish: trim, wide: 0.12, out: 0.03 }, sill: { finish: trim } })), row(up(22.95), middle(-0.46, 0.46), arched({ w: 0.73, h: 1.2, surround: { finish: trim, wide: 0.1, out: 0.03 }, sill: null }))] }],
   })),
@@ -120,10 +123,10 @@ const corners = (w: number, e: number, n: number, s: number, d: number): Pt[] =>
 const stairs = ([-1, 1] as const).flatMap((s) => {
   const at = (d: number) => mx + s * d;
   return [
-    steps({ at: [at(3.3), -68.45], faces: s > 0 ? "e" : "w", wide: 2.0, top: 9.3, landing: 0.35, bottom: 7.5, tread: 0.29, finish: "concrete", cheeks: { finish: buff, cap: rock, high: 0.55, wide: 0.4 }, rails: null }),
-    steps({ at: [at(7.35), -67.35], faces: "n", wide: 1.75, top: 7.5, landing: 2.3, bottom: 6.2, tread: 0.33, finish: "concrete", cheeks: { finish: buff, cap: rock, high: 0.75, wide: 0.4 }, rails: "sides" }),
+    steps({ at: [at(3.3), -68.45], faces: s > 0 ? "e" : "w", wide: 2.0, top: 9.3, landing: 0.35, bottom: 7.5, tread: 0.29, finish: "panels", cheeks: { finish: buff, cap: rock, high: 0.55, wide: 0.4 }, rails: null }),
+    steps({ at: [at(7.35), -67.35], faces: "n", wide: 1.75, top: 7.5, landing: 2.3, bottom: 6.2, tread: 0.33, finish: "panels", cheeks: { finish: buff, cap: rock, high: 0.75, wide: 0.4 }, rails: "sides" }),
     wall({ from: [at(6.4), -67.15], to: [at(8.6), -67.15], thick: 0.4, top: 8.4, finish: buff, cap: rock }),
-    steps({ at: [at(7.35), -73.4], faces: "n", wide: 2.6, top: 6.25, landing: 0.4, tread: 0.34, finish: "sandstone", cheeks: null, rails: "sides" }),
+    steps({ at: [at(7.35), -73.4], faces: "n", wide: 2.6, top: 6.25, landing: 0.4, tread: 0.34, finish: "panels", cheeks: null, rails: "sides" }),
     lamp({ at: [at(5.4), -71.2], style: "gooseneck", faces: "n", high: 3.9 }),
   ];
 });
@@ -140,7 +143,7 @@ export const hale = hallSite(
       {
         // Scan: eaves 19.3, 47 degrees up to a flat top at 24.3.
         name: "middle", outline: box(-361.5, -338.7, -64.67, -48.67), bases: base, bands: [course],
-        roof: scanned([[-350, 19.35, -64.67, 47, 0], [-350, 19.35, -48.67, 47, 180]], { flatAt: 24.25, cover: "shingle", over: 0.35, overRake: 0, thick: 0.18, caps: null, pipes: [] }),
+        roof: scanned([[-350, 19.35, -64.67, 47, 0], [-350, 19.35, -48.67, 47, 180]], { flatAt: 24.25, cover: "shingle", over: 0.35, overRake: 0, thick: 0.18, caps: null, pipes: [[0, 6.25], [0, 16.55]] }),
         faces: [
           { on: "n", rows: recess([-354.3, 0], [-356.25, 0], [-345.9, 0], [-343.95, 0]) },
           { on: "s", rows: [...recess([-356.2, 0], [-354.2, 0], [-346, 0], [-344, 0]), ...recess([-351.6, 0], [-350.1, 0], [-348.6, 0]).slice(1)] },

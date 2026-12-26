@@ -79,8 +79,9 @@ export type Opening = {
   cols?: number | readonly number[];
   /** Lights above each other, from the bottom. */
   rows?: number | readonly number[];
-  /** Width of the stone bars. */
+  /** Width of the stone bars, and of the level ones where they differ. */
   stone?: number;
+  cross?: number;
   stoneFinish?: Finish;
   surround?: Surround | null;
   sill?: Sill | null;
@@ -113,7 +114,8 @@ function headLine(o: Opening, far: boolean): Profile {
   const { w, h, head = "flat" } = o;
   if (head === "flat") return [{ u: 0, v: h }, { u: w, v: h }];
   const half = w / 2;
-  const steps = far ? (w > 1.8 ? 8 : w > 0.7 ? 4 : 2) : w > 1.8 ? 16 : 10;
+  // From afar a small arch keeps three straight pieces. Two would make it pointed.
+  const steps = far ? (w > 1.8 ? 8 : head === "point" ? (w > 0.7 ? 4 : 2) : 3) : w > 1.8 ? 16 : 10;
   const points: Profile = [];
   if (head === "point") {
     const rise = o.rise ?? w * 0.75;
@@ -297,6 +299,8 @@ export type Draw = {
 /** Draw everything that belongs to an opening except the hole itself. */
 export function drawOpening({ sink, face, wall, ground }: Draw, o: Opening, u: number, v: number) {
   const far = sink.far;
+  // Narrow level bars are too thin to see from afar.
+  if (far && (o.cross ?? 1) < 0.25) o = { ...o, rows: undefined };
   const deep = o.deep ?? (o.fill?.kind === "doors" ? 0.35 : 0.2);
   const s = o.surround;
   const out = s ? (s.out ?? 0.045) : 0;
@@ -433,7 +437,7 @@ function cells(o: Opening, hole: Hole): Cell[] {
   const u0 = hole.lo[0].u, u1 = hole.lo[hole.lo.length - 1].u, v0 = hole.lo[0].v;
   const list: Cell[] = [];
   if (o.fill?.kind === "room") return [{ u0, u1, v0, hi: hole.hi }];
-  const ups = split(o.h, o.rows, bar);
+  const ups = split(o.h, o.rows, o.cross ?? bar);
   for (const [a, b] of split(u1 - u0, o.cols, bar))
     ups.forEach(([lo, hi], i) => list.push({ u0: u0 + a, u1: u0 + b, v0: v0 + lo, hi: cutProfile(hole.hi, u0 + a, u0 + b, i === ups.length - 1 ? Infinity : v0 + hi) }));
   return list;
@@ -444,7 +448,7 @@ function stoneBars(sink: Sink, o: Opening, face: Face, hole: Hole, front: number
   if (o.fill?.kind === "room") return;
   const bar = o.stone ?? 0.14, finish = o.stoneFinish ?? o.surround?.finish ?? TRIM, f = face.frame;
   const u0 = hole.lo[0].u, u1 = hole.lo[hole.lo.length - 1].u, v0 = hole.lo[0].v;
-  const cols = split(u1 - u0, o.cols, bar), rows = split(o.h, o.rows, bar);
+  const cols = split(u1 - u0, o.cols, bar), rows = split(o.h, o.rows, o.cross ?? bar);
   const flat = { left: front > back, right: front > back, top: false, bottom: false };
   for (let i = 1; i < cols.length; i++) {
     const a = u0 + cols[i - 1][1], b = u0 + cols[i][0];

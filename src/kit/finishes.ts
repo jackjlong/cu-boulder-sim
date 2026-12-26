@@ -112,7 +112,7 @@ const gravelTop = () =>
   }));
 
 const redAshlar = blocks({
-  high: 0.17, long: 0.5, broken: true, gap: 0.011, rough: 0.8, vary: 0.1, joint: [0.33, 0.2, 0.145],
+  high: 0.11, long: 0.36, broken: true, gap: 0.008, rough: 0.4, vary: 0.09, joint: [0.38, 0.205, 0.145],
   mix: [{ color: [0.52, 0.205, 0.125], share: 5 }, { color: [0.57, 0.245, 0.15], share: 3 }, { color: [0.46, 0.175, 0.11], share: 2 }, { color: [0.60, 0.31, 0.20], share: 1 }],
 });
 const buffAshlar = blocks({

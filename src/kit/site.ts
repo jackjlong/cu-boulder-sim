@@ -115,6 +115,8 @@ export class HallModel extends Object3D {
 
   update(camera: Camera) {
     const eye = here.setFromMatrixPosition(camera.matrixWorld);
+    // Halls are built in place, but a copy may be moved.
+    eye.sub(moved.setFromMatrixPosition(this.matrixWorld));
     const away = this.box.distanceToPoint(eye);
     const { from, to, build, drop } = handover;
     if (!this.near && away < build) {
@@ -150,7 +152,7 @@ export class HallModel extends Object3D {
     });
   }
 }
-const here = new Vector3();
+const here = new Vector3(), moved = new Vector3();
 
 const ringOf = (ring: readonly Pt[]): Ring => ring.map(([x, z]) => ({ x, z }));
 
