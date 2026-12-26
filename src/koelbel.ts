@@ -25,6 +25,7 @@ import {
 } from "./masonry.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import type { Site } from "./site.ts";
+import { gradeLeeds } from "./leedsGround.ts";
 
 export const koelbelId = 136249436;
 export const rustandyId = 1000962570;
@@ -70,31 +71,6 @@ const wing = {
 };
 const porch = { west: 605.05, north: 294, south: 301.2 };
 const tower = { west: 610.6, east: 653.35, north: 266, south: 280.6, top: 9.6 };
-
-/** The 12 m ground grid predates the Rustandy court and smooths out the drop
- * below the south steps. Both levels are read from the same photo solve. */
-export function gradeLeeds(base: Elevation): Elevation {
-  const pads = [
-    { x0: 653, x1: 662, z0: 266, z1: 281, y: datum + floor - 0.05, ease: 10 },
-    { x0: 619, x1: 645, z0: 386, z1: 397, y: datum - 10.1, ease: 7 },
-    // The walk up to the arched north-west entrance is lower than the lawn.
-    { x0: 574, x1: 606, z0: 328, z1: 350, y: datum + floor - 0.1, ease: 14 },
-  ];
-  return (x, z) => {
-    let y = base(x, z);
-    for (const pad of pads) {
-      const dx = Math.max(pad.x0 - x, 0, x - pad.x1),
-        dz = Math.max(pad.z0 - z, 0, z - pad.z1);
-      // Nearly every query is far from the pads, and hypot is slow.
-      if (dx >= pad.ease || dz >= pad.ease) continue;
-      const away = Math.hypot(dx, dz);
-      if (away >= pad.ease) continue;
-      const t = 1 - away / pad.ease;
-      y += (pad.y - y) * t * t * (3 - 2 * t);
-    }
-    return y;
-  };
-}
 
 export function createKoelbel(elevationAt: Elevation, buildings: Group) {
   const group = new Group();

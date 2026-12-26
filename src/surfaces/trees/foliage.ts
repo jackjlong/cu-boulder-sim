@@ -20,12 +20,18 @@ export const leaves: Record<Species, Leaf> = {
   maple: { summer: [0.075, 0.135, 0.030], autumn: [0.52, 0.115, 0.022], through: 0.8, gloss: 0.8 },
   locust: { summer: [0.120, 0.185, 0.035], autumn: [0.74, 0.47, 0.045], through: 1.1, gloss: 0.8 },
   lilac: { summer: [0.075, 0.140, 0.030], autumn: [0.24, 0.22, 0.05], through: 0.8, gloss: 0.7 },
-  pine: { summer: [0.056, 0.100, 0.030], autumn: [0.22, 0.15, 0.05], through: 0.35, gloss: 0.85 },
+  pine: { summer: [0.088, 0.128, 0.044], autumn: [0.22, 0.15, 0.05], through: 0.35, gloss: 0.85 },
   spruce: { summer: [0.105, 0.155, 0.150], autumn: [0.15, 0.2, 0.18], through: 0.25, gloss: 0.7 },
 };
 
 const barks: Record<"pine" | "spruce" | "other", Tone> = { pine: [0.215, 0.135, 0.105], spruce: [0.19, 0.15, 0.125], other: [0.235, 0.205, 0.17] };
 export const barkTone = (species: Species) => vec3(...barks[species === "pine" || species === "spruce" ? species : "other"]);
+
+/** Bark at a brightness of 0 to 1, one half being its usual tone. Ponderosa plates are orange and their furrows grey. */
+export const barkLight = (species: Species, value: F) => {
+  const tone = barkTone(species).mul(value.mul(2));
+  return (species === "pine" ? tone.mul(mix(vec3(0.72, 0.95, 1.12), vec3(1.16, 1.0, 0.86), smoothstep(0.2, 0.62, value))) : tone) as V3;
+};
 
 /** Color of a leaf. `own` is a random number for each spray, `open` its place in the crown, `season` as on the instance. */
 export function leafTone(species: Species, own: F, open: F, season: V3) {
@@ -88,7 +94,7 @@ function barkNodes(species: Species) {
   const n = normalWorldGeometry;
   const t = normalize(vec3(n.z, 0, n.x.negate().add(1e-4)));
   const b = cross(n, t);
-  const colorNode = barkTone(species).mul(texel.b.mul(2));
+  const colorNode = barkLight(species, texel.b as F);
   const roughnessNode = float(0.95);
   const tilt = texel.xy.mul(2).sub(1).mul(1.1);
   const normalNode = inView(n.add(t.mul(tilt.x)).add(b.mul(tilt.y)) as V3);

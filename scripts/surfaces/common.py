@@ -1,5 +1,5 @@
 """Shared helpers for the texture generators. Everything here is drawn from random numbers and measured sizes.
-No photograph is read by any generator. Run `python3 scripts/surfaces/build.py` to make every texture."""
+Only bark.py reads outside pictures. Run `python3 scripts/surfaces/build.py` to make all the others."""
 import os
 import numpy as np
 from PIL import Image

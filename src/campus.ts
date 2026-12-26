@@ -22,7 +22,7 @@ import { createForest, createLight, loadSurfaces, sunDirection } from "./surface
 import { plantCampus } from "./planting.ts";
 import type { Model } from "./site.ts";
 import { buildProps, campusSites, collisionRings, gradedGround, walkingSurface } from "./sites.ts";
-import { interpolateCells, continuousHeight, campusSurface, groundsMap, lawnBlades } from "./terrain.ts";
+import { interpolateCells, continuousHeight, campusSurface, groundsMap, lawnBlades, leedsSurface } from "./terrain.ts";
 import { umcScreen } from "./umc.ts";
 import {
   cameraVolumes,
@@ -100,8 +100,9 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const forest = createForest(trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z))), { mask: clearView as never });
   scene.add(forest.group);
   const field = campusSurface(elevationAt, ground.finish(trees, collision.shade), ground.outer);
-  const grass = lawnBlades(field, ground.turf);
-  scene.add(field, grass.group);
+  const leeds = leedsSurface(elevationAt, ground.patch);
+  const grass = lawnBlades(field, leeds, ground.turf);
+  scene.add(field, leeds, grass.group);
 
   const buildings = createCoreBuildings(elevationAt);
   for (const model of props) model.finish?.(buildings);
@@ -184,7 +185,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   return {
     scene,
     light,
-    solids: [field, buildings, ...groups],
+    solids: [field, leeds, buildings, ...groups],
     elevationAt: walkingSurface(elevationAt, outdoors),
     cameraRings: collision.camera,
     rings: collision.walker,

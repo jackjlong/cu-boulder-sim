@@ -273,15 +273,15 @@ function growPine(random: Random) {
             for (let q = 0; q < 3; q++) {
               const at = nodes[twig[q]].p;
               const ahead = tip(q, twig).normalize();
-              tuft(at, ahead.clone(), 0.40 + random() * 0.14, open * (0.8 + q * 0.1));
+              tuft(at, ahead.clone(), 0.47 + random() * 0.15, open * (0.8 + q * 0.1));
               // Short spurs carry brushes to the sides and above.
               for (let s = 0; s < 2; s++) {
                 const off = spread(random, 0.2).setY((random() - 0.25) * 0.3);
-                tuft(at.clone().add(off), ahead.clone().addScaledVector(off.normalize(), 0.9), 0.36 + random() * 0.14, open * (0.72 + q * 0.12));
+                tuft(at.clone().add(off), ahead.clone().addScaledVector(off.normalize(), 0.9), 0.43 + random() * 0.15, open * (0.72 + q * 0.12));
               }
             }
           }
-        if (i > 3) for (let s = 0; s < 3; s++) tuft(nodes[main[i]].p.clone().add(spread(random, 0.12 * s)), tip(i, main), 0.42 + random() * 0.14, open);
+        if (i > 3) for (let s = 0; s < 3; s++) tuft(nodes[main[i]].p.clone().add(spread(random, 0.12 * s)), tip(i, main), 0.5 + random() * 0.15, open);
       }
     }
   }

@@ -19,10 +19,11 @@ import {
   vec3,
 } from "three/tsl";
 import { palette } from "./palette.ts";
-import { SurfaceMaterial, createGrass, type Nodes } from "./surfaces/index.ts";
-import { asphaltNodes, lawnNodes, walkNodes } from "./surfaces/ground.ts";
+import { SurfaceMaterial, concrete, createGrass, type Nodes } from "./surfaces/index.ts";
+import { asphaltNodes, lawnNodes, mulchNodes, walkNodes } from "./surfaces/ground.ts";
+import { kerbs, leedsPatch, paintLeeds } from "./leedsGround.ts";
 import { vertexNormals } from "./normals.ts";
-import { BufferAttribute, CanvasTexture, Mesh, PlaneGeometry, type Texture } from "three";
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Mesh, PlaneGeometry, type Texture } from "three";
 import type { GeoCollection, GreenProps, LineProps, PlazaProps } from "./worlds/boulder/main-campus/grounds/types.ts";
 import { surfaceColor } from "./worlds/boulder/main-campus/grounds/materials.ts";
 import type { TreeInstance } from "./worlds/boulder/main-campus/landscape/types.ts";
@@ -539,16 +540,46 @@ export function groundsMap(
   const outer = new CanvasTexture(wide);
   outer.flipY = false;
   const outerTurf = turfOf(clean.data, width, depth, 1);
+  // Leeds has ground of its own, drawn ten times finer.
+  const { x0, z0, x1, z1 } = leedsPatch;
+  const near = document.createElement("canvas");
+  near.width = (x1 - x0) * FINE;
+  near.height = (z1 - z0) * FINE;
+  const leeds = near.getContext("2d", { willReadFrequently: true })!;
+  leeds.fillStyle = "#0000ff";
+  leeds.fillRect(0, 0, near.width, near.height);
+  leeds.setTransform(FINE, 0, 0, FINE, -x0 * FINE, -z0 * FINE);
+  leeds.lineJoin = leeds.lineCap = "round";
+  paintCampusDistricts(leeds, owned, continuations, surveyWidth, surveyLines, plazaIds, greens);
+  paintSurveyedWalks(leeds, roads, plazas, owned, paint, false);
+  paintLeeds(leeds);
+  const leedsData = leeds.getImageData(0, 0, near.width, near.height).data;
+  const patch = new CanvasTexture(near);
+  patch.flipY = false;
+  patch.anisotropy = 8;
+  /** Green and blue tell lawn from mulch where nothing is paved. */
+  const leedsTurf = new Uint8Array((near.width * near.height) / 4);
+  for (let i = 0; i < leedsTurf.length; i++) {
+    const w = near.width / 2;
+    const k = 4 * (Math.floor(i / w) * 2 * near.width + (i % w) * 2);
+    leedsTurf[i] = leedsData[k] < 96 && leedsData[k + 2] > 128 ? 255 : 0;
+  }
+  const inLeeds = (x: number, z: number) => x > x0 && z > z0 && x < x1 && z < z1;
   /** 1 on lawn, less on short sports turf, 0 on paving. */
   const turf = (x: number, z: number) => {
+    if (inLeeds(x, z))
+      return leedsTurf[Math.floor(((z - z0) * FINE) / 2) * (near.width / 2) + Math.floor(((x - x0) * FINE) / 2)] / 255;
     if (x >= left && z >= top && x < left + span && z < top + span)
       return innerTurf[Math.floor(((z - top) * scale) / 2) * (size / 2) + Math.floor(((x - left) * scale) / 2)] / 255;
     const i = Math.floor(x - extent.left),
       j = Math.floor(z - extent.top);
     return i < 0 || j < 0 || i >= width || j >= depth ? 1 : outerTurf[j * width + i] / 255;
   };
-  return { onPaving, finish, outer, extraTrees, turf };
+  return { onPaving, finish, outer, extraTrees, turf, patch };
 }
+
+/** Pixels per metre of the Leeds paint. */
+const FINE = 10;
 
 type Point = Node<"vec2">;
 
@@ -569,12 +600,11 @@ function coverage(inner: Texture, outer: Texture) {
 }
 
 /** Lawn, walks, roads and painted water, blended by the masks. */
-function groundNodes(mask: Texture, outer: Texture): Nodes {
+function groundNodes(at: (p: Point) => Node<"vec3">, reach: number, beds: boolean): Nodes {
   const lawn = lawnNodes(),
     walk = walkNodes(1.5, 0),
     asphalt = asphaltNodes();
   const p = positionWorld.xz;
-  const at = coverage(mask, outer);
   const m = at(p).toVar();
   // Five turned taps smooth the pixel steps on diagonal path edges while keeping field lines sharp.
   const taps = [
@@ -582,7 +612,7 @@ function groundNodes(mask: Texture, outer: Texture): Nodes {
     [-0.12, -0.29],
     [-0.29, 0.12],
     [0.29, -0.12],
-  ].map(([x, z]) => at(p.add(vec2(x, z)) as Point));
+  ].map(([x, z]) => at(p.add(vec2(x * reach, z * reach)) as Point));
   const soft = m.mul(0.24).add(taps[0].add(taps[1]).add(taps[2]).add(taps[3]).mul(0.19)).toVar();
   const pathEdge = clampNode(fwidth(soft.r).mul(1.15), 0.075, 0.35);
   const paved = smoothstep(float(0.48).sub(pathEdge), float(0.48).add(pathEdge), soft.r).toVar();
@@ -593,7 +623,18 @@ function groundNodes(mask: Texture, outer: Texture): Nodes {
   // Painted lines on sports turf.
   const turf = mix(lawn.colorNode as Colour, vec3(0.62, 0.61, 0.55), smoothstep(0.19, 0.72, marks).mul(0.8));
   const tone = clampNode(value.mul(1.36), 0.7, 1.08);
-  const path = mix(asphalt.colorNode as Colour, (walk.colorNode as Colour).mul(tone), pale);
+  // Sealed and newer asphalt is darker than the rest.
+  const worn = (asphalt.colorNode as Colour).mul(mix(0.62, 1, smoothstep(0.14, 0.21, value)));
+  const path = mix(worn, (walk.colorNode as Colour).mul(tone), pale);
+  if (beds) {
+    const mulch = mulchNodes();
+    const bed = smoothstep(0.42, 0.58, float(1).sub(soft.b)).toVar();
+    return {
+      colorNode: mix(mix(turf, path, paved), mulch.colorNode as Colour, bed),
+      normalNode: mix(mix(lawn.normalNode as Colour, mix(asphalt.normalNode as Colour, walk.normalNode as Colour, pale), paved), mulch.normalNode as Colour, bed).normalize(),
+      roughnessNode: float(0.92),
+    };
+  }
   // Sun shadows end 260 m out. Beyond that the painted ones carry on.
   const shade = mix(vec3(0.46, 0.5, 0.58), vec3(1), mix(1, soft.b, smoothstep(170, 250, length(positionView))));
   const colorNode = mix(mix(turf, path, paved), color(palette.water).mul(0.5), wet).mul(shade);
@@ -628,7 +669,9 @@ export function campusSurface(elevationAt: Elevation, mask: Texture, outer: Text
     const x = vertex(col, cols, extent.left, left),
       z = vertex(row, rows, extent.top, top);
     points[3 * i] = x;
-    points[3 * i + 1] = elevationAt(x, z);
+    // The fine ground at Leeds lies over this one, which drops out of its way.
+    const covered = x > leedsPatch.x0 && z > leedsPatch.z0 && x < leedsPatch.x1 && z < leedsPatch.z1;
+    points[3 * i + 1] = elevationAt(x, z) - (covered ? 4 : 0);
     points[3 * i + 2] = z;
     uv[2 * i] = (x - left) / span;
     uv[2 * i + 1] = 1 - (z - top) / span;
@@ -639,7 +682,7 @@ export function campusSurface(elevationAt: Elevation, mask: Texture, outer: Text
   grid.setAttribute("uv", new BufferAttribute(uv, 2));
   grid.setIndex(new BufferAttribute(indices, 1));
   vertexNormals(grid);
-  const material = new SurfaceMaterial("ground", {}, groundNodes(mask, outer));
+  const material = new SurfaceMaterial("ground", {}, groundNodes(coverage(mask, outer), 1, false));
   const surface = new Mesh(grid, material);
   surface.add(eastSkyline(elevationAt));
   surface.name = "core-ground";
@@ -647,8 +690,63 @@ export function campusSurface(elevationAt: Elevation, mask: Texture, outer: Text
   return surface;
 }
 
+/** Measured ground around Leeds on a 1 m grid, with its kerbs. */
+export function leedsSurface(elevationAt: Elevation, mask: Texture) {
+  const { x0, z0, x1, z1, columns, rows: deep } = leedsPatch;
+  const grid = new PlaneGeometry(x1 - x0, z1 - z0, columns - 1, deep - 1);
+  const points = grid.getAttribute("position") as BufferAttribute;
+  for (let i = 0; i < points.count; i++) {
+    const x = x0 + (i % columns),
+      z = z0 + Math.floor(i / columns);
+    points.setXYZ(i, x, elevationAt(x, z), z);
+  }
+  vertexNormals(grid);
+  const painted = textureNode(mask);
+  const at = (p: Point) => painted.sample(p.sub(vec2(x0, z0)).div(vec2(x1 - x0, z1 - z0))).rgb as Node<"vec3">;
+  const surface = new Mesh(grid, new SurfaceMaterial("ground", { name: "leeds-ground" }, groundNodes(at, 0.18, true)));
+  surface.name = "leeds-ground";
+  surface.receiveShadow = true;
+
+  // Kerb stones follow the ground every half metre.
+  const position: number[] = [],
+    index: number[] = [];
+  for (const line of kerbs) {
+    const spots: [number, number][] = [];
+    for (let i = 1; i < line.length; i++) {
+      const [ax, az] = line[i - 1],
+        [bx, bz] = line[i];
+      const parts = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.5));
+      for (let t = i === 1 ? 0 : 1; t <= parts; t++) spots.push([ax + ((bx - ax) * t) / parts, az + ((bz - az) * t) / parts]);
+    }
+    spots.forEach(([x, z], i) => {
+      const a = spots[Math.max(0, i - 1)],
+        b = spots[Math.min(spots.length - 1, i + 1)];
+      const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const nx = ((b[1] - a[1]) / long) * 0.08,
+        nz = (-(b[0] - a[0]) / long) * 0.08;
+      const y = elevationAt(x, z);
+      const row = position.length / 3;
+      // Foot, shoulder, shoulder, foot. The top corners are eased by a narrow chamfer.
+      for (const [side, h] of [[1.25, -0.2], [1, 0.11], [0.8, 0.13], [-0.8, 0.13], [-1, 0.11], [-1.25, -0.2]])
+        position.push(x + nx * side, y + h, z + nz * side);
+      if (i) for (let k = 0; k < 5; k++) index.push(row + k - 6, row + k, row + k - 5, row + k - 5, row + k, row + k + 1);
+    });
+  }
+  const stones = new BufferGeometry();
+  stones.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
+  stones.setIndex(index);
+  const flat = stones.toNonIndexed();
+  flat.computeVertexNormals();
+  const kerb = new Mesh(flat, concrete({ color: 0xd8d2c8, side: DoubleSide }));
+  kerb.name = "leeds-kerbs";
+  kerb.castShadow = kerb.receiveShadow = true;
+  surface.add(kerb);
+  return surface;
+}
+
 /** Blades of mown grass near the eye, standing on the drawn ground. */
-export function lawnBlades(surface: Mesh<PlaneGeometry>, turf: (x: number, z: number) => number) {
+export function lawnBlades(surface: Mesh<PlaneGeometry>, leeds: Mesh<PlaneGeometry>, turf: (x: number, z: number) => number) {
+  const patch = leeds.geometry.getAttribute("position");
   const points = surface.geometry.getAttribute("position");
   const { widthSegments } = surface.geometry.parameters;
   const heights = new Float32Array(points.count);
@@ -658,6 +756,16 @@ export function lawnBlades(surface: Mesh<PlaneGeometry>, turf: (x: number, z: nu
     (q - origin) / 9 + (Math.min(span, Math.max(0, q - start)) * 2) / 9;
   /** Height of the terrain triangle at a point inside the survey. */
   const height = (x: number, z: number) => {
+    const { x0, z0, x1, z1, columns } = leedsPatch;
+    if (x > x0 && z > z0 && x < x1 && z < z1) {
+      const i = Math.floor(x - x0),
+        k = Math.floor(z - z0) * columns + i;
+      const a = x - x0 - i,
+        b = (z - z0) % 1;
+      return a + b < 1
+        ? patch.getY(k) * (1 - a - b) + patch.getY(k + 1) * a + patch.getY(k + columns) * b
+        : patch.getY(k + columns + 1) * (a + b - 1) + patch.getY(k + columns) * (1 - a) + patch.getY(k + 1) * (1 - b);
+    }
     const u = Math.min(cols - 1.001, Math.max(0, cell(x, left, extent.left))),
       v = Math.min(rows - 1.001, Math.max(0, cell(z, top, extent.top)));
     const i = Math.floor(u),
