@@ -40,8 +40,8 @@ body.kicking #gameday .sound { bottom: 24px; right: 22px; }
 body.photo #gameday, body:has(dialog[open]) #gameday { visibility: hidden; }
 [data-motion="full"] #gameday .word { animation: gameday-in .32s cubic-bezier(.2,1.5,.4,1); }
 @keyframes gameday-in { from { transform: translate(-50%, 0) scale(.6); opacity: 0; } }
-@media (max-width: 1100px) { #gameday .sound input { display: none; } }
-@media (max-width: 900px) { #gameday .sound { bottom: 14px; } #gameday .sound button { height: 38px; font-size: 13px; padding: 0 12px; } }
+@media (max-width: 1100px) { #gameday .sound input { display: none; } body.kicking #gameday .sound { top: 14px; bottom: auto; } }
+@media (max-width: 900px) { body:not(.kicking) #gameday .sound { bottom: 14px; } #gameday .sound button { height: 38px; font-size: 13px; padding: 0 12px; } }
 `;
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, name = "", inside = "") => { const e = document.createElement(tag); if (name) e.className = name; e.innerHTML = inside; return e; };

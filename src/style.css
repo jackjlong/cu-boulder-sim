@@ -238,7 +238,7 @@ h2 {
   user-select: none;
   background:
     linear-gradient(#08192680, transparent 21%, transparent 58%, #061311a6 94%, #061311cc),
-    radial-gradient(ellipse 58% 74% at 0% 100%, #061417d1, #06141700 72%);
+    radial-gradient(ellipse 58% 74% at 0% 100%, #061417e0, #06141700 74%);
 }
 /* The campus comes up out of the loading screen. */
 #hud:not([inert])::before {
