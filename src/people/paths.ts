@@ -208,7 +208,6 @@ export function createWalkers(paths: Paths, { walk = 92, run = 3, ride = 8, seed
     let side = 0, slow = 1;
     const meet = (o: Point, room: number, speed: number, facing: number) => {
       const rx = o.x - w.x, rz = o.z - w.z;
-      if (Math.abs(rx) > reach || Math.abs(rz) > reach) return;
       const ahead = rx * fx + rz * fz, right = rz * fx - rx * fz;
       if (ahead < -0.2 || ahead > reach || Math.abs(right) > room) return;
       const close = 1 - Math.max(0, ahead) / reach;
@@ -217,8 +216,8 @@ export function createWalkers(paths: Paths, { walk = 92, run = 3, ride = 8, seed
       side += way * (room - Math.abs(right)) * (0.5 + close) * 1.3;
       if (ahead > 0 && ahead < 1.3 && Math.abs(right) < 0.42) slow = Math.min(slow, clamp((ahead - 0.45) / 0.7 + (facing > 0.3 ? speed / w.pace : 0) * 0.8, 0.12, 1));
     };
-    for (const o of people) if (o !== w && o.leader !== w && o.on) meet(o, wide, o.speed, -Math.sin(o.yaw) * fx - Math.cos(o.yaw) * fz);
-    for (const o of still) meet(o, wide, 0, 0);
+    for (const o of people) if (Math.abs(o.x - w.x) < reach && Math.abs(o.z - w.z) < reach && o !== w && o.leader !== w && o.on) meet(o, wide, o.speed, -Math.sin(o.yaw) * fx - Math.cos(o.yaw) * fz);
+    for (const o of still) if (Math.abs(o.x - w.x) < reach && Math.abs(o.z - w.z) < reach) meet(o, wide, 0, 0);
     meet(player, wide + 0.3, 0, 0);
     w.shift += (clamp(side, -1.1, 1.1) - w.shift) * (1 - Math.exp(-dt * 3.2));
 
