@@ -113,7 +113,7 @@ export const engineeringWest = hallSite(
       own.hoods,
       posts([[607.55, 160], [607.55, 166.6], [607.55, 172.2], [607.55, 177.6], [619.4, 160], [619.4, 166.4], [619.4, 172.2], [611.5, 159.85], [615.5, 159.85]], -14.4, -7.38, 0.27),
       dish({ at: [620.6, 187.6], y: 0.2, foot: roof, radius: 2.15, faces: 145, tilt: 52 }),
-      duct(600.5, 601.7, 192.6, 194.4, roof, -1.5), duct(630.5, 633, 206, 209.5, roof, -1.3), duct(622.5, 624, 200, 203, roof, -1.7),
+      duct(600.5, 601.7, 192.6, 194.4, roof, -1.5), duct(630.5, 633, 206, 209.5, roof, -1.3), duct(622.5, 624, 200, 203, roof, -1.7), duct(622, 625, 226, 231, 0.55, 1.4), duct(620.9, 625.4, 231, 234, 0.55, 1.5), duct(620, 622, 226, 229, 0.55, 0.95),
       // The sign over the west doors.
       ({ sink }) => { if (!sink.far) block(sink, "panels", facing(607.25, 0, 165.8, 270), [-0.42, 0.42], [-7.12, -6.88], [0, 0.04]); },
       // The court: walls, two flights and the landing between them.

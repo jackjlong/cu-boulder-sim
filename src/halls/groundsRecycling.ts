@@ -18,7 +18,7 @@ const masses: Mass[] = [
     { on: "s", rows: [row(up(-15.8), beside(...[947.5, 951.5, 955.5, 959.5, 963.5].map((x) => [x, 221] as const)), window), row(up(-20), beside([947.5, 221], [951.5, 221], [955.5, 221]), window)] },
     { on: "e", rows: [row(up(-15.8), beside([967.8, 206], [967.8, 211], [967.8, 216]), window), row(up(-18.72), beside([967.8, 213.5]), serviceDoor({ w: 1.1, h: 2.2 }))] },
   ] },
-  { name: "stair", outline: box(960.6, 966.2, 194.9, 199.6), roof: roof(-14.3, 0.2) },
+  { name: "stair", outline: box(960.6, 964.9, 194, 199.6), roof: roof(-14.3, 0.2) },
   { name: "dock", outline: box(960.6, 981, 191.1, 199.6), roof: flat({ y: -17.85, cover: "metal", coping: "metal" }) },
 ];
 

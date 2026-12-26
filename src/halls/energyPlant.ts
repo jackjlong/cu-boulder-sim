@@ -67,7 +67,7 @@ const masses: Mass[] = [
   { name: "cooling towers", outline: box(956.6, 967.3, 357.7, 376.9), foot: 2.3, soffit: "metal", walls: tan, roof: flat({ y: 7.6, parapet: 1.25, wall: 0.9, cover: "concrete", coping: tan, copingOut: 0 }) },
   { name: "tower stair", outline: box(956.9, 961.9, 376.2, 380), foot: 2.3, soffit: "metal", walls: tan, roof: flat({ y: 9.2, parapet: 0.85, wall: 0.3, coping: tan, copingOut: 0 }) },
   // The entry: offices to the east, a glass hall to the south, and a porch in the corner, all under one hip.
-  { name: "entry roof", outline: box(942.6, 961.4, 313.95, 330), foot: -8, soffit: "limestone", walls: "concrete", roof: { ...roof([952.99, -5.62, 317.64, 26.3, 0.2], [945.1, -5.58, 323.71, 26.2, 270]), over: 0.22 } },
+  { name: "entry roof", outline: [[942.6, 313.95], [961.4, 313.95], [961.4, 322.7], [950.8, 322.7], [950.8, 330], [942.6, 330]], foot: -8, soffit: "limestone", walls: "concrete", roof: { ...roof([952.99, -5.62, 317.64, 26.3, 0.2], [945.1, -5.58, 323.71, 26.2, 270]), over: 0.22 } },
   {
     name: "offices", outline: box(949.4, 961.5, 313.75, 329.8), roof: flat({ y: -7.6, cover: "gravel" }),
     faces: [
