@@ -116,7 +116,6 @@ body {
   background: var(--gold);
   transform: scaleX(0);
   transform-origin: 0 50%;
-  transition: transform 0.25s;
 }
 [data-failure] #loadingBar {
   display: none;
@@ -626,6 +625,7 @@ dialog {
   color: white;
   box-shadow: 0 20px 80px #0006;
   scrollbar-color: #ffffff4d transparent;
+  color-scheme: dark;
 }
 dialog::backdrop {
   background: #0e151959;
@@ -734,7 +734,7 @@ dialog[data-screen="instructions"] {
 }
 #keys section {
   break-inside: avoid;
-  padding-bottom: 20px;
+  padding-bottom: 14px;
 }
 dl {
   margin: 8px 0 0;
@@ -747,9 +747,9 @@ dl {
 }
 dt,
 dd {
-  min-height: 33px;
+  min-height: 31px;
   margin: 0;
-  padding: 5px 0;
+  padding: 4px 0;
   border-bottom: 1px solid #ffffff17;
 }
 dd {
@@ -771,7 +771,7 @@ dialog[data-screen="settings"]::backdrop {
   gap: 4px;
 }
 #settings h3:not(:first-child) {
-  margin-top: 16px;
+  margin-top: 10px;
 }
 #settings label,
 .line {
@@ -779,7 +779,7 @@ dialog[data-screen="settings"]::backdrop {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 36px;
+  min-height: 34px;
   font-size: 14px;
   font-weight: 550;
 }
@@ -822,9 +822,6 @@ select {
   font: inherit;
   font-size: 13.5px;
   font-weight: 600;
-}
-option {
-  color: black;
 }
 
 /* Credits */
@@ -873,7 +870,7 @@ dialog[data-screen="destinations"]:not([open]) {
   border-radius: 12px;
   touch-action: none;
 }
-.mapArea :is(button, .legend, small) {
+.mapArea :is(#mapScale, .legend, small) {
   position: absolute;
   background: var(--glass);
   border-radius: 9px;
@@ -886,7 +883,8 @@ dialog[data-screen="destinations"]:not([open]) {
   gap: 6px;
 }
 .zoom button {
-  position: static;
+  background: var(--glass);
+  border-radius: 9px;
   width: 36px;
   height: 36px;
   padding: 0;
@@ -1014,6 +1012,8 @@ dialog[data-screen="destinations"]:not([open]) {
 }
 #stops button,
 #matches button {
+  flex-wrap: wrap;
+  gap: 0 10px;
   justify-content: flex-start;
   width: 100%;
   min-height: 38px;
@@ -1046,7 +1046,7 @@ dialog[data-screen="destinations"]:not([open]) {
   font-weight: 600;
 }
 :is(#stops, #matches) button[data-inside]::after {
-  content: attr(data-inside);
+  content: attr(data-code) "  " attr(data-inside);
   color: var(--gold);
   white-space: nowrap;
 }
@@ -1120,6 +1120,10 @@ dialog[data-screen="destinations"]:not([open]) {
   dialog {
     padding: 16px 18px 18px;
   }
+  .choose button {
+    padding: 0 4px;
+    font-size: 12.5px;
+  }
   h2 {
     font-size: 28px;
   }
@@ -1135,6 +1139,29 @@ dialog[data-screen="destinations"]:not([open]) {
   }
 }
 @media (max-height: 600px) {
+  dialog[data-screen="pause"] {
+    width: min(560px, 94vw);
+  }
+  #pause {
+    grid-template-columns: 1fr 1fr;
+  }
+  #pause :is(.gold, h3, .places) {
+    grid-column: 1 / -1;
+  }
+  #pause .places {
+    grid-template-columns: repeat(3, auto);
+  }
+  #pause button {
+    height: 38px;
+    padding: 0 12px;
+    font-size: 14px;
+  }
+  #pause .places button {
+    font-size: 13px;
+  }
+  #pause h3 {
+    margin-top: 4px;
+  }
   .lead {
     margin-bottom: 14px;
     font-size: 16px;

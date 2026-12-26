@@ -118,8 +118,9 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     teleport(SPAWN.x, SPAWN.z);
   }
 
-  function toggleView() {
+  function toggleView(atOnce = false) {
     zoom = zoom < (CHASE + CLOSE) / 2 ? CHASE : CLOSE;
+    if (atOnce) distance = zoom;
   }
 
   function look(dx: number, dy: number) {

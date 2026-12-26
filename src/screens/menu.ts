@@ -14,7 +14,8 @@ const titles: Record<Screen, string> = {
   result: "Your postcard",
 };
 
-export function createMenu(walker: Walker, closed: () => void) {
+/** `changed` asks for a new picture behind the open panel. */
+export function createMenu(walker: Walker, closed: () => void, changed: () => void) {
   const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
   const panel = el<HTMLDialogElement>("panel");
   const back = el("back");
@@ -94,16 +95,25 @@ export function createMenu(walker: Walker, closed: () => void) {
     forms[key] = () => (input.checked = settings[key]);
     input.onchange = () => change(key, input.checked);
   }
-  const motion = el<HTMLSelectElement>("set-motion");
-  forms.motion = () => (motion.value = settings.motion);
-  motion.onchange = () => change("motion", motion.value as Settings["motion"]);
+  for (const key of ["motion", "hour"] as const) {
+    const input = el<HTMLSelectElement>("set-" + key);
+    forms[key] = () => (input.value = settings[key]);
+    input.onchange = () => change(key, input.value as never);
+  }
   for (const fill of Object.values(forms)) fill();
   onSetting((key) => forms[key]?.());
   const viewMode = el("viewMode");
+  /** Before play the menu goes back to the first screen, not to a walk. */
+  function begun(playing: boolean) {
+    el("continue").textContent = playing ? "Resume" : "Back to the start";
+    titles.pause = playing ? "Paused" : "Menu";
+  }
+  begun(false);
   const nameView = () => (viewMode.textContent = walker.closeView ? "Move back" : "Move closer");
   viewMode.onclick = () => {
-    walker.toggleView();
+    walker.toggleView(true);
     nameView();
+    changed();
   };
 
   return {
@@ -116,10 +126,6 @@ export function createMenu(walker: Walker, closed: () => void) {
     get screen() {
       return panel.open ? screen : undefined;
     },
-    /** Before play the menu goes back to the first screen, not to a walk. */
-    begun(playing: boolean) {
-      el("continue").textContent = playing ? "Resume" : "Back to the start";
-      titles.pause = playing ? "Paused" : "Menu";
-    },
+    begun,
   };
 }

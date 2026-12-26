@@ -36,7 +36,7 @@
     <canvas id="view" inert tabindex="0" aria-label="Walk around the University of Colorado Boulder campus"></canvas>
     <div id="hud" inert>
       <section id="intro">
-        <div class="kicker">CU Boulder Sim</div>
+        <div class="kicker">Boulder, Colorado</div>
         <h1 id="place">Norlin Quad</h1>
         <p class="lead">Walk around the CU Boulder campus in 3D.</p>
         <div class="actions">
@@ -186,6 +186,14 @@
         <input id="set-view" type="range" step="1" />
         <div class="line"><span id="cameraLabel">Camera</span><button id="viewMode" aria-describedby="cameraLabel"></button></div>
         <h3>Screen and sound</h3>
+        <div class="line">
+          <label for="set-hour">Time of day</label>
+          <select id="set-hour">
+            <option value="midday">Midday</option>
+            <option value="afternoon">Afternoon</option>
+            <option value="evening">Evening</option>
+          </select>
+        </div>
         <label for="set-volume">Sound volume<output id="volume-value"></output></label>
         <input id="set-volume" type="range" step="0.05" aria-describedby="soundNote" />
         <small id="soundNote">Only game day has sound. Turn it on at the stadium.</small>

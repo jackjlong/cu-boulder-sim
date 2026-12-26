@@ -196,17 +196,21 @@ export function createMap(options: {
     const write = (text: string, x: number, z: number, font: string, color: string) => {
       ctx.font = font;
       const [tx, ty] = project(x, z);
-      if (!free(tx, ty, ctx.measureText(text).width, 13)) return false;
+      const wide = ctx.measureText(text).width;
+      // Beside a dot rather than on it.
+      const shift = [0, -16, 16, -27, 27].find((dy) => free(tx, ty + dy, wide, 13));
+      if (shift === undefined) return false;
       ctx.lineJoin = "round";
       ctx.strokeStyle = "#0f2226e6";
       ctx.lineWidth = 3.5;
-      ctx.strokeText(text, tx, ty);
+      ctx.strokeText(text, tx, ty + shift);
       ctx.fillStyle = color;
-      ctx.fillText(text, tx, ty);
+      ctx.fillText(text, tx, ty + shift);
       return true;
     };
     const said = new Set<string>();
-    if (active) write(selected!.title, active.x, active.z, `650 13px ${FONT}`, "#fff");
+    // The name of the picked place sits above its pin.
+    if (active) write(selected!.title, active.x, active.z - 24 / scale, `650 13px ${FONT}`, "#fff");
     for (const [label, x, z] of LABELS) if (label !== selected?.title) write(label, x, z, `650 12.5px ${FONT}`, "#fff8e6");
     if (scale > 0.8)
       for (const l of landmarks) {
@@ -350,6 +354,8 @@ export function createMap(options: {
     tab.onclick = () => {
       select(undefined);
       show(tab.dataset.group as Group);
+      if (group === "far") frame(ALL);
+      else if (zoom.textContent === "Main Campus") frame(MAIN);
     };
   jump.onclick = () => selected && land(selected);
   enter.onclick = () => selected?.inside && go(selected.inside, selected.title);

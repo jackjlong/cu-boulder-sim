@@ -95,8 +95,17 @@ function summarize(frames) {
   };
 }
 
+// Tips come and go, so leave them out of a measurement.
+async function withoutTips(page) {
+  await page.click("#home");
+  await page.click('#pause [data-screen="settings"]');
+  await page.uncheck("#set-tips");
+  await page.click(".close");
+  await page.waitForSelector("#hint", { state: "hidden" });
+}
+
 async function measure(page, name, profile, route) {
-  await page.waitForSelector("#dragHint", { state: "hidden" });
+  await withoutTips(page);
   profile.trials = [];
   for (let i = 1; i <= 3; i++) {
     const { fromX, toX, frames } = await page.evaluate(sprint, route);
@@ -184,7 +193,7 @@ module.exports = async function benchmark(browser, url, output, ready, navigate)
       await save("controls");
       if (process.env.BENCHMARK === "districts") {
         profile.courses = {};
-        await page.waitForSelector("#dragHint", { state: "hidden" });
+        await withoutTips(page);
         for (const [area, startX, z] of [
           ["Norlin", -100.75, -1.12],
           ["Williams", 1576, 1008.87],

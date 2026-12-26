@@ -54,7 +54,8 @@ export type Lesson = {
   done(s: Scene): boolean;
   /** Whether the tip makes sense now. */
   fits?(s: Scene): boolean;
-  /** Goes before the others when it fits, because it is about this place. */
+  /** Goes before the others when it fits, because it is about this place. It waits for a first step, so that a new
+   * player learns to walk first. */
   here?: boolean;
   line(s: Scene): Line;
 };
@@ -68,7 +69,7 @@ export const lessons: readonly Lesson[] = [
     done: (s) => s.looked > 0.5,
     line: (s) => ({ words: s.capture ? "Move the mouse to look around" : "Drag with the mouse to look around" }),
   },
-  { id: "doors", here: true, done: inLeeds, fits: (s) => onFoot(s) && s.leeds < 60, line: () => ({ words: "Walk up to the doors of Leeds. They open by themselves" }) },
+  { id: "doors", here: true, done: inLeeds, fits: (s) => onFoot(s) && s.leeds < 60 && s.walked > 0.5, line: () => ({ words: "Walk up to the doors of Leeds. They open by themselves" }) },
   { id: "run", done: (s) => s.ran > 0.8, fits: (s) => !s.ride, line: () => ({ keys: [{ key: "Shift", does: "Hold to run" }] }) },
   {
     id: "ride",

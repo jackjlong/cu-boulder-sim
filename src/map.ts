@@ -193,7 +193,7 @@ export function placeName(x: number, z: number) {
   if (x > 364 && x < 394 && z > 154 && z < 250) return "Libby Hall";
   if (x > -94 && x < -65 && z > 90 && z <= 98.8) return "Ekeley Sciences Building";
   if (x > 689 && x < 750 && z > 776 && z < 806) return "Wolf Law";
-  if (x > 600 && x < 665 && z > 275 && z < 385) return "Koelbel Building/Leeds School of Business";
+  if (x > 600 && x < 665 && z > 275 && z < 425) return "Leeds School of Business";
   if (x > 598 && x < 660 && z > 538 && z < 590) return "Fiske Planetarium";
   if (x > 2280 && x < 2345 && z > -123 && z < -65) return "Aerospace Engineering Sciences";
   if (x > 2362 && x < 2398 && z > -110 && z < -70) return "SEEC";

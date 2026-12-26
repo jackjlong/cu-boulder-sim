@@ -20,16 +20,16 @@ import { continuationTails, osmNumber, pathLength } from "../terrain.ts";
 
 /** Colors of the maps, from the same dark teal as the rest of the interface. */
 export const ink = {
-  land: "#1c3b3c",
+  land: "#193536",
   lawn: "#2c5a4b",
   water: "#2f7796",
-  parking: "#2a4645",
-  street: "#8ea79f",
-  path: "#64857c",
+  parking: "#223f40",
+  street: "#648079",
+  path: "#446a62",
   hall: "#c39a78",
-  other: "#5d726d",
+  other: "#41595a",
   edge: "#4b382e",
-  works: "#8a5638",
+  works: "#6d4a38",
   bronze: "#665338",
   bridge: "#e8d3ab",
 };

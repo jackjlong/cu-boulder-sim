@@ -117,15 +117,46 @@ async function verify(browser, url, output) {
     ["leeds", "Leeds School of Business", 632, 408],
     ["fiske-stop", "Fiske Planetarium", 588, 567],
   ];
-  // Pick a stop on the open map and check that it leads where it says.
+  const farther = new Set(["creek", "east", "seec", "village", "cinc"]);
+  // The map lists the stops of the other campuses on a tab of their own.
+  async function countStops(page) {
+    let count = 0;
+    for (const group of ["far", "sights"]) {
+      await page.click(`#groups [data-group="${group}"]`);
+      count += await page.locator("#stops button").count();
+    }
+    return count;
+  }
+  // Pick a stop on the open map, jump there and check that it leads where it says.
   async function goToStop(page, i) {
-    const [, title, x, z] = stops[i];
-    await page.locator("#stops button").nth(i).click();
+    const [name, title, x, z] = stops[i];
+    await page.click(`#groups [data-group="${farther.has(name) ? "far" : "sights"}"]`);
+    await page.click(`#stops [data-id="${name.replace("-stop", "")}"]`);
+    await page.click("#jump");
+    assert(await page.isHidden("#panel") && await page.isHidden("#walk"));
     await drawn(page);
     assert.equal(await page.locator("#place").textContent(), title);
     const pose = await state(page);
     standing(pose, x, z);
     return pose;
+  }
+  // Click a place on the plan, given in metres.
+  async function clickPlan(page, x, z) {
+    await drawn(page);
+    const box = await page.locator("#plan").boundingBox();
+    const [cx, cz, scale] = (await page.getAttribute("#plan", "data-view")).split(" ").map(Number);
+    await page.mouse.click(box.x + box.width / 2 + (x - cx) * scale, box.y + box.height / 2 + (z - cz) * scale);
+  }
+  async function openSettings(page) {
+    await page.click("#home");
+    await page.click('#pause [data-screen="settings"]');
+  }
+  // Pictures of the campus have no tips on them.
+  async function quiet(page) {
+    await openSettings(page);
+    await page.uncheck("#set-tips");
+    await page.click(".close");
+    await page.waitForSelector("#hint", { state: "hidden" });
   }
   if (process.env.CROSS_CAMPUS) {
     const page = await browser.newPage();
@@ -151,15 +182,17 @@ async function verify(browser, url, output) {
     await page.click("#mapScale");
     await save(page, "all");
     await page.click(".close");
-    // Hide the minimap from the Controls panel here, and bring it back with H below.
-    await page.click("#help");
-    await page.click("#landmarks");
+    // Hide the minimap from the Settings panel here, and bring it back with H below.
+    await openSettings(page);
+    await page.uncheck("#set-labels");
+    await page.click(".close");
     assert(await page.isHidden("#bearing") && await page.isHidden("#radarButton"));
-    assert.equal(await page.locator("#stops button").count(), stops.length);
+    await page.click("#map");
+    assert.equal(await countStops(page), stops.length);
+    await page.click(".close");
     for (const [i, [id]] of stops.entries()) {
       await page.click("#map");
       const pose = await goToStop(page, i);
-      await page.click("#walk");
       console.log(id, pose.x, pose.z, pose.y, pose.triangles);
       await save(page, id);
     }
@@ -230,13 +263,9 @@ async function verify(browser, url, output) {
     assert.equal((await state(page)).yaw, turned.yaw);
     await pin(page, "C4C");
     assert.match(await page.textContent("#destinationName"), /Center for Community/);
-    // Click inside the library footprint (local origin), away from stops 1 and 2.
+    // Click inside the library footprint, away from its stop.
     await page.click("#map");
-    const plan = await page.locator("#plan").boundingBox();
-    await page.mouse.click(
-      plan.x + (plan.width * (530 - 73 * 1.06)) / 1060,
-      plan.y + (plan.height * (480 - 105 * 1.06)) / 960,
-    );
+    await clickPlan(page, 0, 0);
     assert.match(await page.textContent("#mapLabel"), /Norlin Library/);
     await page.click("#pinDestination");
     assert.match(await page.textContent("#destinationName"), /Norlin Library/);
@@ -459,7 +488,7 @@ async function verify(browser, url, output) {
     }
     async function tour() {
       if (await page.locator("#walk").isVisible()) await page.click("#walk");
-      await page.waitForSelector("#dragHint", { state: "hidden" });
+      await quiet(page);
       await page.mouse.move(1, 1);
       const detailViews = [
         ["university-theatre", -215.49, 24, 3.14, 0.25],
@@ -783,7 +812,7 @@ async function verify(browser, url, output) {
       assert(result.includes(name), term + " matched " + result);
     }
     await page.fill("#lookup", "");
-    assert.equal(await page.locator("#stops button").count(), stops.length);
+    assert.equal(await countStops(page), stops.length);
     for (const [i, [id]] of stops.entries()) {
       if (i) await page.click("#map");
       await goToStop(page, i);
@@ -791,14 +820,11 @@ async function verify(browser, url, output) {
       console.log(id, await page.locator("#place").textContent());
     }
     await page.click("#map");
-    // The last stop is in the northern research district. Return to the core map.
-    await page.locator("#stops button").first().click();
+    // Go back to the quad, then jump to the library from its marker on the plan.
+    await goToStop(page, 0);
     await page.click("#map");
-    const box = await page.locator("#plan").boundingBox();
-    await page.mouse.click(
-      box.x + (box.width * (530 - 134 * 1.06)) / 1060,
-      box.y + (box.height * (480 - 112 * 1.06)) / 960,
-    );
+    await clickPlan(page, -61, -7);
+    await page.click("#jump");
     assert.equal(await page.locator("#place").textContent(), "Norlin Library");
     await page.keyboard.press("v");
     await page.waitForFunction(() => window.campusSnapshot().distance < 4.1);
@@ -814,6 +840,9 @@ async function verify(browser, url, output) {
     await page.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.5);
     await page.waitForFunction(() => !window.campusSnapshot().airborne);
     await page.keyboard.press("r");
+    // The first P hides the interface and the second takes the picture.
+    await page.keyboard.press("p");
+    assert(await page.isHidden("header") && await page.isHidden("#dock") && await page.isVisible("#take"));
     await page.keyboard.press("p");
     await page.waitForSelector("#save");
     assert(
@@ -830,7 +859,10 @@ async function verify(browser, url, output) {
     await page.click("#resume");
     await page.click("#help");
     await save(page, "controls");
+    await page.click(".close");
+    await openSettings(page);
     await page.click("#viewMode");
+    await page.click(".close");
     await page.waitForFunction(() => window.campusSnapshot().distance < 4.1);
     await norlin(page, "");
     await crossings(page);
@@ -883,7 +915,7 @@ async function verify(browser, url, output) {
     const fit = await page.locator("#panel").evaluate((e) => [e.scrollHeight, e.clientHeight]);
     console.log("Map content, available", fit);
     assert(fit[0] <= fit[1] + 1);
-    assert.equal(await page.locator("#stops button").count(), stops.length);
+    assert.equal(await countStops(page), stops.length);
     await goToStop(page, 1);
     assert.equal((await state(page)).x, -61);
     assert(await page.locator("#destinationGuide").evaluate((el) => el.hidden));

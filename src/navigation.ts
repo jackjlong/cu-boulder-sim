@@ -86,7 +86,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     if (!playing) return;
     canvas.focus();
     hold();
-  });
+  }, () => (fresh = 24));
   const tips = createTips(walker);
   const map = createMap({ walker, world, guide, go });
   const photo = createPhoto(canvas, walker, () => {
@@ -145,7 +145,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   label();
   onSetting((key) => {
     if (key === "labels") label();
-    if (key === "view" || key === "motion") fresh = 24;
+    if (key === "view" || key === "motion" || key === "hour") fresh = 24;
     if (key === "volume" && gameday) loudness();
   });
   function loudness() {

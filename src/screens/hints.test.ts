@@ -51,8 +51,11 @@ test("a tip that was followed never comes back, in this visit or the next", () =
 test("a tip waits while something more important is on screen, and the doors of Leeds come first beside them", () => {
   const coach = createCoach([], () => {});
   for (let i = 0; i < 1000; i++) assert.match(JSON.stringify(coach.update(0.1, quad, false)), /Walk/);
-  const near = createCoach(["walk", "look"], () => {});
-  assert.match(near.update(0.1, { ...quad, leeds: 40 })!.words!, /open by themselves/);
+  const near = createCoach([], () => {});
+  assert.match(JSON.stringify(near.update(0.1, { ...quad, leeds: 40 })), /Walk/);
+  let line = "";
+  for (let i = 0; i < 40; i++) line = JSON.stringify(near.update(0.1, { ...quad, leeds: 36, walked: 4 }) ?? "");
+  assert.match(line, /open by themselves/);
 });
 
 test("the controls sheet lists the keys that the game listens for, and no others", () => {
