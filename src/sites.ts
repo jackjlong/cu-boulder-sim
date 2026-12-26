@@ -6,6 +6,7 @@ import { banks, districtWalls, rails, ringOf } from "./districts.ts";
 import { engineeringSite } from "./engineering.ts";
 import { eventsCenterSite } from "./eventsCenter.ts";
 import { farrandFieldSite, franklinFieldSite } from "./fields.ts";
+import { halls } from "./halls.ts";
 import { fiskeSite } from "./fiske.ts";
 import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
@@ -58,6 +59,7 @@ export const campusSites: readonly Site[] = [
   hallsSite,
   farrandFieldSite,
   franklinFieldSite,
+  ...halls,
 ];
 
 /** The site that draws each claimed footprint, by core name, core id or district number. */

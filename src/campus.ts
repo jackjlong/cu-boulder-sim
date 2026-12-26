@@ -18,6 +18,7 @@ import { addFoothills } from "./foothills.ts";
 import { mergeStatic } from "./landmarkMesh.ts";
 import { applyLook, massingReach } from "./look.ts";
 import { breezeTime } from "./breeze.ts";
+import { finishSamples, installFinishes } from "./kit/finishes.ts";
 import { createForest, createLight, loadSurfaces, sunDirection } from "./surfaces/index.ts";
 import { plantCampus } from "./planting.ts";
 import type { Model } from "./site.ts";
@@ -90,6 +91,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const hillsInView = addFoothills(scene, manager, (x, z) => elevationAt(x, z));
   const light = createLight(scene, camera, renderer);
 
+  installFinishes();
   const elevationAt = gradedGround(buildElevation());
   const outdoors = buildProps(elevationAt);
   const props = outdoors.flatMap((built) => built.props ?? []);
@@ -110,7 +112,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   for (const { group } of landmarks) mergeStatic(group);
   const models: Model[] = [...props, ...landmarks];
   const groups = models.map(({ group }) => group);
-  scene.add(buildings, ...groups);
+  scene.add(buildings, ...groups, finishSamples());
   // Before the visibility filters copy any instance colors.
   applyLook(buildings, field, ...groups);
   const terrace = buildings.getObjectByName("norlin-west-terrace") as Group;

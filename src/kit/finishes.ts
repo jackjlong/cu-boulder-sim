@@ -4,11 +4,13 @@ import { SHARP, cellHash, near, slope, tilted, wallFrame, type F, type V2, type 
 import { concrete, glass, koelbelMix, limestone, metal, sandstone, stonePanels, tile } from "../surfaces/index.ts";
 import { SurfaceMaterial, shared, tint, type Look, type Nodes } from "../surfaces/material.ts";
 import { frameTick } from "../surfaces/softShadow.ts";
-import grainUrl from "../surfaces/tex/grain.jpg";
 import { surfaceMap } from "../surfaces/textures.ts";
 import { blocks, keyOf, namedFinishes, type Blocks, type Finish } from "./finish.ts";
 import { TONE_ONE } from "./mesh.ts";
 import { supplyFinishes } from "./site.ts";
+
+// Tests run without a bundler and cannot import a picture.
+const grainUrl = new URL("../surfaces/tex/grain.jpg", import.meta.url).href;
 
 // Finish names turned into materials. Stone, tile, glass, limestone, concrete and metal come from src/surfaces. What it
 // lacks is made here with the same shader pieces: laid blocks, plain clay, wood, boarding and roof gravel.
@@ -154,8 +156,7 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   sandstone: () => sandstone(),
   sandstoneRose: () => sandstone({ mix: koelbelMix }),
   sandstoneThin: () => laid(thinSlabs),
-  // Warmer than the surface's own default. In two photographs blue is 0.82 of red in the sun, and the default gives 0.93.
-  limestone: () => limestone({ color: 0xd8caae }),
+  limestone: () => limestone(),
   buff: () => limestone({ color: 0xd8bf9c }),
   concrete: () => concrete({ boards: false }),
   boards: () => concrete(),
@@ -164,8 +165,7 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   brick: () => laid(brick),
   redAshlar: () => laid(redAshlar),
   buffAshlar: () => laid(buffAshlar),
-  // Three photographs show less blue than the default gives.
-  tile: () => tile({ color: 0xfffae4 }),
+  tile: () => tile(),
   clay: () => plain("clay", [0.47, 0.138, 0.072], 0.74),
   clayDark: () => plain("clay-dark", [0.055, 0.026, 0.02], 0.9),
   slate: () => laid(slate),
