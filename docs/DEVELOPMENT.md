@@ -41,6 +41,8 @@ export const exampleHallSite: Site = {
 };
 ```
 
+If `walk` is a smooth slope over drawn steps, add `treads: (base) => (x, z) => height or null` with the level top of each step. The student's feet then land on them. A `walk` that goes up in steps needs no `treads`.
+
 `src/site.ts` documents every field. All but `name` are optional.
 
 | Field | What it does |
@@ -103,7 +105,7 @@ The outer mesh, routes and collision code use the same east-positive x and south
 `src/interiors/` lets the walker into a building through its own doors, with no loading screen. `src/interiors/list.ts` lists the buildings. The first is `src/leeds/interior/`: read it as the full example.
 
 - `world.ts` builds the rooms a few milliseconds at a time once the walker is within 70 m, draws them within 160 m, and picks what stops the walker.
-- `collider.ts` holds floors, walls, furniture and ceilings as plain triangles. The walker carries a height, so floors can lie above each other. A step of up to 0.36 m is climbed. Use a smooth ramp for a stair, which `flight()` adds by itself.
+- `collider.ts` holds floors, walls, furniture and ceilings as plain triangles. The walker carries a height, so floors can lie above each other. A step of up to 0.36 m is climbed. Use a smooth ramp for a stair, which `flight()` adds by itself. `flight()` also records the drawn steps, and `walker.treads(x, z)` gives the one under a sole on the walker's own level.
 - `camera.ts` keeps the camera in the room. Outdoors nothing changes.
 - `hollow.ts` cuts the outside model where the rooms are. Nobody edits the outside model for this.
 - `build.ts` and `parts.ts` collect walls, floors, lamps, signs and furniture. `assemble.ts` turns them into a few meshes for each part of the building.

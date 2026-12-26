@@ -125,6 +125,24 @@ test("the guide leads out of the building by the door that suits the place, and 
     }
 });
 
+test("soles rest on the drawn step of the level the walker is on", () => {
+  for (const path of leeds.paths!) {
+    const levels = new Set<string>();
+    let climbed = 0;
+    const track = follow(path, WALK, 60);
+    for (const [i, { x, y, z }] of track.entries()) {
+      // A sole lands up to a stride ahead of the walker.
+      const ahead = track[Math.min(track.length - 1, i + 14)];
+      const step = rooms.treadAt(ahead.x, y!, ahead.z);
+      if (i) climbed = Math.max(climbed, Math.abs(y! - track[0].y!));
+      if (step === null) continue;
+      levels.add(step.toFixed(2));
+      assert(Math.abs(step - ahead.y!) < 0.21, `the step at ${ahead.x.toFixed(2)}, ${ahead.z.toFixed(2)} is ${(step - ahead.y!).toFixed(2)} off`);
+    }
+    if (climbed > 1.5) assert(levels.size >= 11, `${levels.size} steps on the way from ${path[0]}`);
+  }
+});
+
 test("the baked light was made from these rooms", () => {
   const rooms = new Builder();
   for (const _ of collect(rooms));

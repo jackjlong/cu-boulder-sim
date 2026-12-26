@@ -1,5 +1,5 @@
 import type { Material } from "three";
-import { concrete, glass, koelbelMix, limestone, metal, mulch, sandstone, stonePanels, tile, walk } from "../surfaces/index.ts";
+import { campusMix, concrete, glass, koelbelMix, limestone, metal, mulch, sandstone, stonePanels, tile, walk } from "../surfaces/index.ts";
 import { finish } from "../masonry.ts";
 import { axis } from "./openings.ts";
 
@@ -9,17 +9,18 @@ export type Finishes = Record<string, Material>;
 /** The finishes of the running game, as in `lab.ts` here. */
 export const gameFinishes = (): Finishes => ({
   ...plainFinishes((color, roughness, metalness) => metal({ color, roughness, metalness })),
-  front: sandstone({ mix: koelbelMix }),
-  stone: sandstone(),
+  // The colors that the look branch has settled on.
+  front: sandstone({ mix: { ...koelbelMix, rose: [0.555, 0.275, 0.218], gold: [0.57, 0.355, 0.235], grey: [0.5, 0.395, 0.37], joint: [0.1, 0.066, 0.054] } }),
+  stone: sandstone({ mix: { ...campusMix, rose: [0.47, 0.235, 0.16], gold: [0.63, 0.425, 0.225] } }),
   panels: stonePanels(),
   lime: limestone(),
-  blush: limestone({ color: 0xc79c8c }),
+  blush: limestone({ color: 0xccab9b }),
   concrete: concrete(),
   cast: concrete({ boards: false }),
   paving: walk({ joints: 1.8 }),
   mulch: mulch(),
-  tile: tile(),
-  dome: tile({ around: { x: axis, y: 13.85, z: 355.84, radius: 3.6 } }),
+  tile: tile({ color: 0xf7e9cd }),
+  dome: tile({ color: 0xf7e9cd, around: { x: axis, y: 13.85, z: 355.84, radius: 3.6 } }),
   glass: glass({ room: { wide: 3.1, high: 4.05, deep: 5.5, floor: -8.05 } }),
 });
 
@@ -41,15 +42,20 @@ export const plainFinishes = (make: (color: number, roughness: number, metalness
   ballast: finish(0xa89d90, 1),
   gravel: finish(0x6b6763, 1),
   plant: finish(0xb9bcbb, 0.6),
-  timber: finish(0x6a5444, 0.85),
+  timber: finish(0x64503f, 0.85),
+  walnut: finish(0x59493c, 0.88),
+  umber: finish(0x6c5a4a, 0.88),
+  ash: finish(0x8e8174, 0.9),
   board: finish(0x84786c, 0.9),
-  plank: finish(0x776a5e, 0.9),
+  plank: finish(0x7a6d61, 0.9),
   charcoal: finish(0x3f403f, 0.6),
   lamp: finish(0xf0e6cf, 0.5),
   leaf: finish(0x55683a, 0.9),
-  shade: finish(0x2f3a22, 1),
-  straw: finish(0x9a7d50, 0.95),
-  husk: finish(0xb39b72, 0.95),
-  thatch: finish(0x75623f, 1),
+  shade: finish(0x3c4a2b, 1),
+  straw: finish(0xb08c55, 0.95),
+  husk: finish(0xcaa86e, 0.95),
+  amber: finish(0xa87842, 0.95),
+  thatch: finish(0x86693f, 1),
+  notice: finish(0x9a3a2c, 0.6),
   sign: finish(0xe9e7e0, 0.7),
 });

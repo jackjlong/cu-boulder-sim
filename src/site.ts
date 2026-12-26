@@ -8,6 +8,8 @@ import type { Facade } from "./worlds/boulder/main-campus/core/facade.ts";
 
 /** Ground height at x (east) and z (south), in metres. */
 export type Elevation = (x: number, z: number) => number;
+/** Height of the drawn step at a place, or null where there is no stair. */
+export type Treads = (x: number, z: number) => number | null;
 export type Ring = { x: number; z: number }[];
 
 /** Ground to keep free of trees: a box, a circle, or a test of your own. */
@@ -53,6 +55,8 @@ export interface Outlines {
 export interface Props extends Model, Outlines {
   /** See `Site.walk`. For a surface that is worked out while building. */
   walk?: (base: Elevation) => Elevation;
+  /** See `Site.treads`. */
+  treads?: (base: Elevation) => Treads;
   /** Runs once the shared halls exist, to borrow one of their materials. */
   finish?: (buildings: Group) => void;
 }
@@ -69,6 +73,8 @@ export interface Site extends Outlines {
   grade?: (base: Elevation) => Elevation;
   /** Lifts the walker over stairs, ramps and decks. The drawn ground stays. */
   walk?: (base: Elevation) => Elevation;
+  /** The level steps as they are drawn, for the student's soles, where `walk` is a smooth slope over them. */
+  treads?: (base: Elevation) => Treads;
   /** Outline of sports turf. No trees grow on it. */
   field?: number[][];
   /** No tree at all may stand here. */

@@ -439,7 +439,17 @@ export function oldMainDetails(elevationAt: (x: number, z: number) => number) {
     forms.instanceMatrix.needsUpdate = true;
   };
   group.add(forms, surfaces);
-  return { group, updateFlag, walk, rings };
+  /** The drawn steps under that slope. */
+  const treads = () => (x: number, z: number) => {
+    for (const f of flights) {
+      const run = (z - f.z) * f.side;
+      if (Math.abs(x - f.x) > f.half || run < f.landing - f.tread || run > f.length) continue;
+      return group.position.y + threshold - Math.max(0, Math.floor((run - f.landing) / f.tread)) * f.rise;
+    }
+    return null;
+  };
+
+  return { group, updateFlag, walk, treads, rings };
 }
 
 export const oldMainSite: Site = {
@@ -453,7 +463,7 @@ export const oldMainSite: Site = {
   ],
   // The walls are drawn with the core halls. The flag moves, so nothing here is culled.
   props(ground) {
-    const { group, updateFlag, walk, rings } = oldMainDetails(ground);
-    return { group, walk, low: rings, animate: updateFlag, cull: "none" };
+    const { group, updateFlag, walk, treads, rings } = oldMainDetails(ground);
+    return { group, walk, treads, low: rings, animate: updateFlag, cull: "none" };
   },
 };

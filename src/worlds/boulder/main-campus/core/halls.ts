@@ -1190,6 +1190,25 @@ export function regentWalk(base: Facade["elevationAt"]) {
   };
 }
 
+/** The drawn steps under `regentWalk`. */
+export function regentTreads(base: Facade["elevationAt"]) {
+  const { x: mid, half, foot, tread, count, back } = regentSteps;
+  const low = base(mid, foot),
+    high = base(mid, back);
+  const flights = fronts.map((s) => ({ s, ...flight(s, base) }));
+  return (x: number, z: number) => {
+    for (const { s, sill, foot: end, landing, tread: step, count: risers, run } of flights) {
+      const dx = x - s.x,
+        dz = z - s.z;
+      const d = dx * s.out[0] + dz * s.out[1];
+      if (d < landing - step || d > run || Math.abs(dz * s.out[0] - dx * s.out[1]) > s.width / 2) continue;
+      return Math.max(base(x, z), sill - (Math.max(0, Math.ceil((d - landing) / step)) * (sill - end)) / risers);
+    }
+    if (Math.abs(x - mid) > half || z < foot || z > foot + tread * (count + 1)) return null;
+    return low + ((high - low) * Math.min(count, Math.floor((z - foot) / tread) + 1)) / count;
+  };
+}
+
 export const regentPlanters = [-1, 1].map((side) => {
   const a = regentSteps.x + side * regentSteps.half,
     b = a + side * regentSteps.planter;

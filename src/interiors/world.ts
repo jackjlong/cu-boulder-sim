@@ -133,6 +133,8 @@ export function createIndoors(
     within: (x: number, z: number) => !locked && !!placeAt(x, z),
     owns: (ring: Point[]) => owned.has(ring),
     floorAt: (x: number, y: number, z: number) => placeAt(x, z)?.collider!.floorAt(x, y, z),
+    /** The drawn step under a sole on the walker's own level, or null away from stairs. */
+    treadAt: (x: number, y: number, z: number) => placeAt(x, z)?.collider!.treadAt(x, y, z),
     push: (p: Point, low: number, high: number, radius: number) =>
       placeAt(p.x, p.z)?.collider!.push(p, low, high, radius) ?? false,
     /** The building at a point, once its rooms are built. */

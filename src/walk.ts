@@ -59,6 +59,11 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   const outdoorHeight = world.elevationAt;
   // From here on, whoever asks for the height under a point gets the floor the walker is on.
   world.elevationAt = (x, z) => indoors.floorAt(x, feet.y, z) ?? outdoorHeight(x, z);
+  /** The drawn step under a sole on the level the walker is on, or null away from stairs. For `createStudent`. */
+  const treads = (x: number, z: number) => {
+    const inside = indoors.treadAt(x, feet.y, z);
+    return inside === undefined ? world.treadAt(x, z) : inside;
+  };
   const ground = { ...world, indoors };
   let placedCamera: Vector3 | undefined;
   const velocity = { x: 0, z: 0 };
@@ -325,6 +330,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     },
     indoors,
     position,
+    treads,
     reset,
     teleport,
     toggleView,

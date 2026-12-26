@@ -166,7 +166,9 @@ export function flight(b: Builder, { foot, way, wide, steps, rise, run, tread, r
     if (slab === undefined) b.face(riser, [p(s, h, y), p(s, -h, y), p(s, -h, top), p(s, h, top)]);
     if (last && slab === undefined) break;
     if (last) break;
-    b.face(tread, [p(s, h, top), p(s, -h, top), p(s + run, -h, top), p(s + run, h, top)]);
+    const flat = [p(s, h, top), p(s, -h, top), p(s + run, -h, top), p(s + run, h, top)];
+    b.face(tread, flat);
+    b.shapes.tread(flat);
     if (nose) b.face(nose, [p(s, h, top + 0.002), p(s, -h, top + 0.002), p(s + 0.035, -h, top + 0.002), p(s + 0.035, h, top + 0.002)]);
     if (slab !== undefined) {
       const e = s + run + 0.02;
@@ -188,6 +190,8 @@ export function flight(b: Builder, { foot, way, wide, steps, rise, run, tread, r
     }
     b.face(body, [p(0, -h, 0), p(0, h, 0), p(length, h, line(length) - deep), p(length, -h, line(length) - deep)]);
   }
+  // The ramp starts a little before the first step and ends on the floor above, so the soles need those floors too.
+  b.shapes.tread([p(-run, h, 0), p(-run, -h, 0), p(0, -h, 0), p(0, h, 0)]);
   b.shapes.face("floor", [p(-run * 0.9, h, 0), p(-run * 0.9, -h, 0), p(length, -h, height), p(length, h, height)]);
   return p(length, 0, height);
 }

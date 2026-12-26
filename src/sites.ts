@@ -14,7 +14,7 @@ import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
 import { oldMainSite } from "./oldMain.ts";
 import { sewallSite } from "./sewall.ts";
-import type { Elevation, Outlines, Props, Ring, Site } from "./site.ts";
+import type { Elevation, Outlines, Props, Ring, Site, Treads } from "./site.ts";
 import { southSite } from "./south.ts";
 import { norlinPlazaSite } from "./terrace.ts";
 import { umcSite } from "./umc.ts";
@@ -87,6 +87,27 @@ export const walkingSurface = (ground: Elevation, built: Built[]) =>
     const over = site.walk?.(under) ?? under;
     return props?.walk?.(over) ?? over;
   }, ground);
+
+/**
+ * The drawn step under a sole outdoors. A site whose walking surface is a slope gives its steps in `treads`. Where the
+ * surface itself goes up in steps, those are found from it: level ground with an edge within a stride.
+ */
+export function drawnTreads(ground: Elevation, built: Built[]): Treads {
+  const known = built.flatMap(({ site, props }) => [site.treads, props?.treads]).flatMap((make) => (make ? [make(ground)] : []));
+  const surface = walkingSurface(ground, built);
+  return (x, z) => {
+    for (const treads of known) {
+      const y = treads(x, z);
+      if (y !== null) return y;
+    }
+    const y = surface(x, z);
+    for (const [dx, dz] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) {
+      const edge = Math.abs(surface(x + dx, z + dz) - y);
+      if (edge > 0.08 && edge < 0.4 && Math.abs(surface(x + dx * 0.05, z + dz * 0.05) - y) < 0.004) return y;
+    }
+    return null;
+  };
+}
 
 /** Everything that stops the walker or the camera, or shades the ground. */
 export function collisionRings(built: Built[]) {
