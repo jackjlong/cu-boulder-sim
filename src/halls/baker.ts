@@ -46,6 +46,8 @@ function corner(o: Corner): Mass[] {
   const at = (d: number) => 258.41 + s * d;
   const boxed = (x0: number, x1: number, z0: number, z1: number) => { const [w, e] = between(x0, x1), [n, so] = between(z0, z1); return box(w, e, n, so); };
   const court = [29.55, 32.43, 35.3, 38.2, 41.1, 44].map((d) => [at(d), o.courtZ] as const); // photo: 2.88 m apart
+  // The lowest windows stand behind hedges, so the far version goes without them.
+  const courtRows: Row[] = [{ at: beside(...court), sill: [first, second], put: small }, { at: beside(...court), sill: ground, put: small, far: false }];
   const street = [22.7, 27.1, 31.5, 36, 40.1].map((d) => [at(d), o.streetZ] as const); // photo: 4.4 m apart
   const quad = beside(...[2.4, 5.4, 8.4, 11.2].map((d) => [0, o.streetZ + (o.street === "s" ? -d : d)] as const)); // photo: 3 m apart
   const rear = o.court === "s" ? 190.4 : 215.8;
@@ -53,7 +55,7 @@ function corner(o: Corner): Mass[] {
     {
       name: o.name + " wing", outline: boxed(at(20.5), o.step, o.streetZ, o.courtZ), roof: hip(low), bands,
       faces: [
-        { on: o.court, rows: storeys(3, court) },
+        { on: o.court, rows: courtRows },
         {
           on: o.street,
           rows: [
@@ -68,7 +70,7 @@ function corner(o: Corner): Mass[] {
     },
     {
       name: o.name + " end", outline: boxed(at(38), o.end, o.stepZ, o.courtZ), roof: hip(low), bands,
-      faces: [{ on: o.court, rows: storeys(3, court) }, { on: o.out, rows: [row([ground, first, second], even(2, 0.6, 0.6), small)] }],
+      faces: [{ on: o.court, rows: courtRows }, { on: o.out, rows: [row([ground, first, second], even(2, 0.6, 0.6), small)] }],
     },
     {
       name: o.name + " upper storey", outline: boxed(at(21), o.tall, o.stepZ, o.courtZ), roof: gable({ eave: mid.eave, pitch: mid.pitch, over: 0.35, overRake: 0.12, along: "e" }), bands,
@@ -100,7 +102,8 @@ const side = (out: "e" | "w"): Mass[] => {
   const east = out === "e", s = east ? 1 : -1;
   const wall = east ? 283.91 : 232.92, inner = east ? 271.87 : 244.95, face = east ? 279.95 : 237.2, ridge = east ? 277.1 : 240.15;
   const [w, e] = between(wall, inner), [pw, pe] = between(face, inner);
-  const yard: FaceSpec["rows"] = storeys(4, [190.1, 193.13, 196.15, 209.7, 212.7, 215.2].map((z) => [0, z] as const)); // photo: 3.02 m apart
+  const along = beside(...[190.1, 193.13, 196.15, 209.7, 212.7, 215.2].map((z) => [0, z] as const)); // photo: 3.02 m apart
+  const yard: FaceSpec["rows"] = [{ at: along, sill: [first, second, third], put: small }, { at: along, sill: ground, put: small, far: false }];
   return [
     {
       // Entrance block. Scan: 9.7 at the front, rising at 20 degrees into the middle roof. Photo: it stands out far enough

@@ -114,6 +114,8 @@ function headLine(o: Opening, far: boolean): Profile {
   const { w, h, head = "flat" } = o;
   if (head === "flat") return [{ u: 0, v: h }, { u: w, v: h }];
   const half = w / 2;
+  // From afar the little arches of a chimney are square, and as large as before.
+  if (far && w < 0.6) return [{ u: 0, v: h - w * 0.11 }, { u: w, v: h - w * 0.11 }];
   // From afar a small arch keeps three straight pieces. Two would make it pointed.
   const steps = far ? (w > 1.8 ? 8 : head === "point" ? (w > 0.7 ? 4 : 2) : 3) : w > 1.8 ? 16 : 10;
   const points: Profile = [];
@@ -335,7 +337,11 @@ export function drawOpening({ sink, face, wall, ground }: Draw, o: Opening, u: n
       cells(o, hole).forEach((c) => {
         const fill = o.fill;
         const finish: Finish = !fill || fill.kind === "sash" ? (fill?.glass ?? "glass") : fill.kind === "doors" ? (fill.style === "glazed" ? "glass" : (fill.finish ?? "wood")) : fill.kind === "blind" ? (fill.finish ?? TRIM) : "dark";
+        // From afar the dark frame and bars blend with the glass, so the glass gives that much less light.
+        const share = finish === "glass" || finish === "glassOffice" ? glassShare(fill, c) : 1;
+        sink.tone = [share, share, share];
         pane(sink, finish, face, c, 0);
+        sink.tone = [1, 1, 1];
       });
       stoneBars(sink, o, face, hole, 0, 0);
       if (o.sill && !s?.foot && !thinFrame(o)) {
@@ -488,6 +494,14 @@ function drawFill(sink: Sink, face: Face, fill: Fill, c: Cell, w: number) {
   }
   if (fill.kind === "doors") return drawDoors(sink, face, fill, c, w);
   sash(sink, face, fill, c, w);
+}
+
+/** How much of a window is glass and not frame. */
+function glassShare(fill: Opening["fill"], c: Cell) {
+  const { frame = 0.055, lights = [1, 1], transom, bar = 0.028, hung } = (fill?.kind === "sash" ? fill : {}) as Partial<Sash>;
+  const wide = c.u1 - c.u0, high = Math.max(...c.hi.map(({ v }) => v)) - c.v0;
+  const across = wide - frame * 2 - (lights[0] - 1) * bar, up = high - frame * 2 - (lights[1] - 1) * bar - (transom || hung ? 0.05 : 0);
+  return Math.min(1, Math.max(0.4, (across * up) / (wide * high) + 0.05));
 }
 
 function sash(sink: Sink, face: Face, fill: Sash, c: Cell, w: number) {

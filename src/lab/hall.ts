@@ -2,9 +2,10 @@ import { BufferGeometry, Float32BufferAttribute, Group, LoadingManager, Mesh, Pe
 import grids from "../../data/processed/boulder/main-campus/scan/ground.json";
 import groundUrl from "../../data/processed/boulder/main-campus/scan/ground.bin.gz?url";
 import treesUrl from "../../data/processed/boulder/main-campus/scan/trees.json?url";
-import { installFinishes } from "../kit/finishes.ts";
+import { finishSamples, installFinishes } from "../kit/finishes.ts";
 import { HallModel, handover, type HallSite } from "../kit/site.ts";
 import { sidesOf } from "../kit/plan.ts";
+import { linkPrograms } from "../programs.ts";
 import { lawn, walk } from "../surfaces/ground.ts";
 import { campusTime, createLight } from "../surfaces/light.ts";
 import { createPipeline, exposure } from "../surfaces/pipeline.ts";
@@ -152,6 +153,13 @@ async function start() {
   await surfacesReady();
   forest?.prepare(renderer);
   light.survey([plain, group], { x: cx, z: cz }, 420);
+  const linking = performance.now();
+  if (copies) {
+    // As the game does, so that a speed test does not time the building of shaders.
+    scene.add(finishSamples());
+    await linkPrograms(renderer, scene, picture.main);
+  }
+  const linked = performance.now() - linking;
 
   if (query.has("sides")) labelSides(shown, camera);
   const problems = models.flatMap((model) => model.problems.map((text) => `${model.plan.name}: ${text}`));
@@ -165,7 +173,7 @@ async function start() {
   walkAbout(renderer.domElement, camera, () => view, place);
   let frames = 0, last = performance.now();
   const times: number[] = [];
-  renderer.setAnimationLoop(() => {
+  const draw = () => {
     const now = performance.now();
     times.push(now - last);
     if (times.length > 600) times.shift();
@@ -174,9 +182,10 @@ async function start() {
     forest?.update(camera, now / 1000);
     picture.render();
     frames++;
-  });
+  };
+  renderer.setAnimationLoop(draw);
   Object.assign(window, {
-    lab: { renderer, scene, camera, light, models, times, handover, ground, stats: lines, problems, frames: () => frames, place },
+    lab: { renderer, scene, camera, light, models, times, handover, ground, stats: lines, problems, linked, frames: () => frames, place, draw },
     labReady: true,
   });
 }

@@ -22,6 +22,7 @@ export type Blocks = {
 export const namedFinishes = [
   "sandstone", // Lyons sandstone, the campus wall
   "sandstoneRose", // the cooler Koelbel mix
+  "sandstoneThin", // long thin rose slabs with cream ones between, as on halls from about 2000 on
   "limestone",
   "buff", // sawn buff sandstone, warmer than limestone
   "concrete", // smooth

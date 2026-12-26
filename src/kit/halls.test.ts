@@ -14,7 +14,9 @@ for (const file of readdirSync(folder).filter((name) => name.endsWith(".ts") && 
   test(file, () => {
     assert.ok(halls.length, "exports no hallSite");
     for (const { plan, name } of halls) {
-      const near = drawHall(plan, new Sink(), () => plan.floor - 0.3), far = drawHall(plan, new Sink(true), () => plan.floor - 0.3);
+      // Rough ground, because walls that follow it take more triangles than walls on a level.
+      const ground = (x: number, z: number) => plan.floor - 0.4 + 0.3 * Math.sin(x / 7) * Math.cos(z / 9);
+      const near = drawHall(plan, new Sink(), ground), far = drawHall(plan, new Sink(true), ground);
       assert.deepEqual(near.problems, [], name);
       assert.ok(near.sink.triangles < 60000, `${name} has ${near.sink.triangles} triangles near`);
       assert.ok(far.sink.triangles < 5000, `${name} has ${far.sink.triangles} triangles far`);

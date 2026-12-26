@@ -91,7 +91,14 @@ const strip = (name: string, a: number, y0: number, y1: number, put: Opening, si
   return {
     name, outline, roof: open(y1), walls: "limestone", foot: y0, soffit: "limestone",
     faces: [
-      { on: 2, rows: [row(up(sill), [wide - 0.1 - put.w / 2], put)] },
+      {
+        on: 2,
+        rows: [
+          row(up(sill), [wide - 0.1 - put.w / 2], put),
+          // Photo: upright ribs in the stone over each group of lights.
+          { ...row(up(sill) + put.h + 0.12, [wide / 2], paired({ w: wide - 0.2, h: y1 - sill - put.h - 0.3, cols: Math.round(wide / 0.4), stone: 0.05, deep: 0.045, surround: null, fill: { kind: "blind", finish: "limestone" } })), far: false },
+        ],
+      },
       { on: 1, rows: [row(up(sill), [0.1 + side / 2], { ...put, w: side, cols: 2 })] },
     ],
   };
@@ -104,7 +111,7 @@ export const visualArts = hallSite(
   {
     name: "Visual Arts Complex",
     floor,
-    walls: "sandstone",
+    walls: "sandstoneThin",
     masses: [
       // The south front, west to east.
       { name: "south-west shoulder", outline: behind(towerFront, 3), roof: scanned([[17.5, 9.45, 165.6, 20.8, 171.1]], { ...tileRoof, spouts: [[2, 0.5], [2, 6.2]] }), bases: foot(-0.3) },
@@ -147,10 +154,10 @@ export const visualArts = hallSite(
       strip("stair glass, foot", 5.25, 1.4, 6.65, stairLights(2.1, 3.35, 3), 1.8, 1.45),
       // Scan: the stair tower has a flat roof at 19.1. Its south and east walls climb above that to a point at 23.35.
       { name: "stair tower, south screen", outline: behind(stairFront, 1.3), foot: 19.4, roof: scanned([[48.45, 21.55, 161.79, 23.6, 260.2]], { over: 0, overRake: 0.05, gutter: null, thick: 0.1, edge: "copper" }) },
-      { name: "stair tower, east screen", outline: [[50.35, 152.2], [51.6, 152.2], [52.52, 161.08], [51.2, 161.31]], foot: 19.4, roof: scanned([[52.4, 23.35, 160.8, 22, 353]], { over: 0, overRake: 0.05, gutter: null, thick: 0.1, edge: "copper" }) },
+      { name: "stair tower, east screen", outline: [[51.1, 152.2], [51.6, 152.2], [52.52, 161.08], [52.05, 161.16]], foot: 19.4, roof: scanned([[52.4, 23.35, 160.8, 22, 353]], { over: 0, overRake: 0.05, gutter: null, thick: 0.1, edge: "copper" }) },
       {
         name: "stair tower", outline: [[44.6, 152.2], [51.6, 152.2], [52.52, 161.08], [44.37, 162.49]], roof: flat({ y: 19.1, parapet: 0.65, wall: 0.5 }), bases: foot(-0.45),
-        faces: [{ on: 2, rows: [row(up(1.4), [1.42], panel({ w: 2.3, h: 2.7, deep: 0.03, fill: { kind: "blind", finish: "limestone" } }))] }],
+        faces: [{ on: 2, rows: [row(up(1.4), [1.6], panel({ w: 3.0, h: 2.7, deep: 0.03, fill: { kind: "blind", finish: "limestone" } }))] }],
       },
       // The north front, in three steps between two towers.
       ...northTower("north-west tower", 14.1, 21.1, [14.1, 21, 94.05], [[17.39, 21.57, 100.98, 22.5, 0], [17.49, 22.56, 106.48, 20.9, 180]], true),

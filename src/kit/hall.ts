@@ -96,6 +96,8 @@ export function places(at: At, side: { a: Pt; b: Pt; length: number }): number[]
 
 /** Walls closer together than this count as one, so that no window ends up buried a finger deep. */
 const JUST = 0.06;
+/** Where to look for other masses, in metres out from a wall: right in front of it, and a finger away. */
+const PROBES = [0.003, JUST];
 
 /** A stretch of an upright that lies inside other masses. */
 type Hidden = { from: number; to: number };
@@ -114,8 +116,12 @@ function buried(all: readonly Built[], me: number, a: Vec, b: Vec, nx: number, n
       const ex = b[0] - a[0], ez = b[2] - a[2];
       const cross = ex * dz - ez * dx;
       if (Math.abs(cross) > 1e-6) {
-        const t = ((px - a[0]) * dz - (pz - a[2]) * dx) / cross, s = ((px - a[0]) * ez - (pz - a[2]) * ex) / cross;
-        if (t > 0 && t < 1 && s > -0.001 && s < 1.001) us.add(t * length);
+        // The lines that `cover` looks along, not the wall itself: on a slant they cross somewhere else.
+        for (const out of PROBES) {
+          const qx = px - a[0] - nx * out, qz = pz - a[2] - nz * out;
+          const t = (qx * dz - qz * dx) / cross, s = (qx * ez - qz * ex) / cross;
+          if (t > 0 && t < 1 && s > -0.001 && s < 1.001) us.add(t * length);
+        }
       } else {
         for (const [x, z] of [side.a, side.b]) {
           const t = ((x - a[0]) * ex + (z - a[2]) * ez) / (length * length);
@@ -137,7 +143,7 @@ function buried(all: readonly Built[], me: number, a: Vec, b: Vec, nx: number, n
       const list: Hidden[] = [];
       for (const { shell, mass } of near) {
         // Just outside the wall. A wall flush with another mass's wall belongs to the mass listed first.
-        const covered = inside(shell.inner, x + nx * JUST, z + nz * JUST);
+        const covered = PROBES.some((out) => inside(shell.inner, x + nx * out, z + nz * out));
         const flush = !covered && nx + nz !== 0 && all.indexOf(all.find((o) => o.shell === shell)!) < me && inside(shell.inner, x - nx * JUST, z - nz * JUST) && shell.sides.some((s) => s.nx * nx + s.nz * nz > 0.999 && Math.abs((x - s.a[0]) * s.nx + (z - s.a[1]) * s.nz) < 0.02);
         if (covered || flush) list.push({ from: mass.foot ?? -Infinity, to: roofHeight(shell, x, z) });
       }
@@ -269,7 +275,7 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
       }
       for (const band of spec?.bands ?? mass.bands ?? []) {
         const { high = 0.2, out = 0.05, finish: own = "limestone" } = band;
-        if (far && high < 0.25) continue;
+        if (far && high < 0.15) continue;
         const v = plan.floor + band.y;
         // A course also stops at the surround of an opening it meets.
         const wide = put.map(({ o, u, v: y }): Hole => {
@@ -280,6 +286,7 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
           const p = (u: number, y: number, w: number) => onFace(face, u, y, w);
           const depth = far ? Math.max(out, 0.02) : out;
           sink.face(own, [p(u0, v, depth), p(u1, v, depth), p(u1, v + high, depth), p(u0, v + high, depth)]);
+          if (far && high < 0.25) continue;
           sink.face(own, [p(u0, v + high, depth), p(u1, v + high, depth), p(u1, v + high, 0), p(u0, v + high, 0)], [0, 1, 0]);
           if (far) continue;
           sink.face(own, [p(u0, v, depth), p(u1, v, depth), p(u1, v, 0), p(u0, v, 0)], [0, -1, 0]);

@@ -1,4 +1,4 @@
-import { Fn, interleavedGradientNoise, float, floor, fract, max, mix, screenCoordinate, smoothstep, texture, userData, vec2, vec3 } from "three/tsl";
+import { Fn, interleavedGradientNoise, float, floor, fract, max, mix, screenCoordinate, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
 import { BufferAttribute, BufferGeometry, Group, Mesh, type MeshStandardMaterial, type Node } from "three/webgpu";
 import { SHARP, cellHash, near, slope, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
 import { concrete, glass, koelbelMix, limestone, metal, sandstone, stonePanels, tile } from "../surfaces/index.ts";
@@ -37,21 +37,34 @@ function laid(o: Blocks): SurfaceMaterial {
     const u = right.select(inTwo.sub(split), inTwo).mul(long);
     // Signed metres to the nearest joint in each direction.
     const du = u.min(wide.sub(u)), dv = v.min(tall.sub(v));
-    const edge = du.min(dv).toVar() as F;
-    const width = max(f.pixel, float(o.gap * 0.5));
-    const joint = smoothstep(width.mul(1.35), width.mul(0.55), edge).mul(float(o.gap * 0.5).div(width));
+    // Metres under a pixel along the course and up the wall. Seen at a slant they differ a lot, and courses last longest.
+    const along = f.dx.x.abs().max(f.dy.x.abs()).toVar() as F, upward = f.dx.y.abs().max(f.dy.y.abs()).toVar() as F;
+    const line = (d: F, pixel: F) => {
+      const width = max(pixel, float(o.gap * 0.5));
+      return smoothstep(width.mul(1.35), width.mul(0.55), d).mul(float(o.gap * 0.5).div(width));
+    };
+    const joint = line(du as F, along).max(line(dv as F, upward));
 
-    const pick = cellHash(id, 21);
-    let colour = rgb(o.mix[0].color), average = [0, 0, 0], sum = 0;
+    let average = [0, 0, 0];
     const total = o.mix.reduce((s, m) => s + m.share, 0);
     for (const m of o.mix) average = average.map((c, i) => c + (m.color[i] * m.share) / total);
-    for (const m of o.mix) {
-      if (sum) colour = pick.greaterThan(sum / total).select(rgb(m.color), colour) as unknown as V3;
-      sum += m.share;
+    const colourOf = (cell: V2) => {
+      const pick = cellHash(cell, 21), value = cellHash(cell, 22).sub(0.5).mul(2 * o.vary).add(1);
+      let colour = rgb(o.mix[0].color), sum = 0;
+      for (const m of o.mix) {
+        if (sum) colour = pick.greaterThan(sum / total).select(rgb(m.color), colour) as unknown as V3;
+        sum += m.share;
+      }
+      return colour.mul(value) as V3;
+    };
+    const clear = (high: number, long: number) => smoothstep(high, high * 0.3, upward).mul(smoothstep(long, long * 0.3, along));
+    let beyond = rgb(average as [number, number, number]);
+    if (o.rough > 0.05) {
+      // From further off a rubble wall still shows patches, where a few stones of one colour lie together.
+      const band = floor(f.uv.y.div(o.high * 3)), patch = vec2(floor(f.uv.x.div(o.long * 2.2).add(cellHash(vec2(band, 41) as V2))), band) as V2;
+      beyond = mix(beyond, colourOf(patch), clear(o.high * 2.6, o.long * 2).mul(0.42)) as V3;
     }
-    const seen = near(f, o.high * 0.9);
-    const value = cellHash(id, 22).sub(0.5).mul(2 * o.vary).add(1);
-    const own = mix(rgb(average as [number, number, number]), colour.mul(value), seen);
+    const own = mix(beyond, colourOf(id), clear(o.high * 0.95, o.long * 0.8));
     const fine = texture(grain, f.uv.div(0.5)).toVar(), close = near(f, 0.006);
     const drift = texture(grain, f.uv.div(vec2(23, 17))).b.sub(0.5).mul(0.3).add(texture(grain, f.uv.div(vec2(2.7, 1.9))).b.sub(0.5).mul(0.35));
     let slopes: V2;
@@ -119,6 +132,11 @@ const buffAshlar = blocks({
   high: 0.42, long: 0.95, broken: true, gap: 0.016, rough: 1.2, vary: 0.1, joint: [0.33, 0.265, 0.2],
   mix: [{ color: [0.54, 0.435, 0.32], share: 5 }, { color: [0.59, 0.49, 0.375], share: 3 }, { color: [0.49, 0.37, 0.27], share: 2 }, { color: [0.51, 0.43, 0.36], share: 1 }],
 });
+// Hue from two photographs of the Visual Arts Complex: green 0.70 and blue 0.52 of red in the sun.
+const thinSlabs = blocks({
+  high: 0.078, long: 0.5, gap: 0.009, rough: 0.6, vary: 0.17, broken: true, joint: [0.15, 0.10, 0.08],
+  mix: [{ color: [0.37, 0.21, 0.155], share: 5 }, { color: [0.24, 0.13, 0.10], share: 2.5 }, { color: [0.52, 0.39, 0.235], share: 1.5 }, { color: [0.62, 0.53, 0.42], share: 1.2 }],
+});
 const brick = blocks({
   high: 0.068, long: 0.21, gap: 0.01, rough: 0, vary: 0.16, joint: [0.42, 0.38, 0.33],
   mix: [{ color: [0.36, 0.13, 0.085], share: 5 }, { color: [0.42, 0.17, 0.11], share: 3 }, { color: [0.26, 0.10, 0.08], share: 2 }],
@@ -135,7 +153,9 @@ const shingle = blocks({
 const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial> = {
   sandstone: () => sandstone(),
   sandstoneRose: () => sandstone({ mix: koelbelMix }),
-  limestone: () => limestone(),
+  sandstoneThin: () => laid(thinSlabs),
+  // Warmer than the surface's own default. In two photographs blue is 0.82 of red in the sun, and the default gives 0.93.
+  limestone: () => limestone({ color: 0xd8caae }),
   buff: () => limestone({ color: 0xd8bf9c }),
   concrete: () => concrete({ boards: false }),
   boards: () => concrete(),
@@ -144,8 +164,9 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   brick: () => laid(brick),
   redAshlar: () => laid(redAshlar),
   buffAshlar: () => laid(buffAshlar),
-  tile: () => tile(),
-  clay: () => plain("clay", [0.47, 0.143, 0.093], 0.74),
+  // Three photographs show less blue than the default gives.
+  tile: () => tile({ color: 0xfffae4 }),
+  clay: () => plain("clay", [0.47, 0.138, 0.072], 0.74),
   clayDark: () => plain("clay-dark", [0.055, 0.026, 0.02], 0.9),
   slate: () => laid(slate),
   shingle: () => laid(shingle),
@@ -179,6 +200,8 @@ function trio(finish: Finish): Trio {
       own.vertexColors = true;
       // Tones are stored a little under full so that a stone can also be lighter than its neighbours.
       own.colorNode = (own.colorNode as unknown as V3).mul(1 / TONE_ONE) as never;
+      // Far windows store how much of them is glass. See glassShare.
+      if (own.emissiveNode) own.emissiveNode = (own.emissiveNode as unknown as V3).mul(vertexColor().r.div(TONE_ONE)) as never;
       if (mask) own.maskNode = mask(userData("fade", "float") as unknown as F) as never;
       return own;
     };
