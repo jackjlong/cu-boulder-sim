@@ -16,6 +16,7 @@ export function gameFinishes(): Finishes {
     blush: limestone({ color: 0xccab9b }),
     concrete: concrete({ color: 0xbba18a }),
     cast: concrete({ color: 0xc2b6a4 }),
+    buff: concrete({ color: 0xcdbc9f }),
     paving: concrete({ color: 0xbdb5a8 }),
     mulch: finish(0x4a3428, 1),
     tile: clay,

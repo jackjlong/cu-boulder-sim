@@ -198,21 +198,21 @@ const plinth = { top: -7.95, foot: -8.5 };
 
 /** Windows sunk in the concrete base. Narrow ones are splayed on the north side only, wide ones on both. */
 function sunk(k: Kit, face: Face, outline: P2[], list: Opening[]) {
-  if (!k.fine) return k.wall("cast", face, outline, list);
+  if (!k.fine) return k.wall("buff", face, outline, list);
   const deep = 0.45;
   const holes = list.map((o): P2[] => {
     const wide = o.w > 1;
     return rect(o.a - o.w / 2 - (wide ? 0.75 : 0.34), o.a + o.w / 2 + (wide ? 0.75 : 0.02), o.y0, o.y1);
   });
-  k.sheet("cast", face, outline, holes);
+  k.sheet("buff", face, outline, holes);
   const p = face.at;
   list.forEach((o, i) => {
     const [[l], [r]] = holes[i];
     const [g0, g1] = [o.a - o.w / 2, o.a + o.w / 2];
-    k.quad("cast", p(l, o.y0, 0), p(l, o.y1, 0), p(g0, o.y1, -deep), p(g0, o.y0, -deep), [face.out[0], 0, 1]);
-    k.quad("cast", p(r, o.y0, 0), p(r, o.y1, 0), p(g1, o.y1, -deep), p(g1, o.y0, -deep), [face.out[0], 0, -1]);
-    for (const [y, up] of [[o.y0, 1], [o.y1, -1]] as const) k.quad("cast", p(l, y, 0), p(r, y, 0), p(g1, y, -deep), p(g0, y, -deep), [0, up, 0]);
-    k.window("cast", { ...face, at: (a, y, d) => p(a, y, d - deep + 0.1) }, { ...o, set: 0.1, lining: "frame" });
+    k.quad("buff", p(l, o.y0, 0), p(l, o.y1, 0), p(g0, o.y1, -deep), p(g0, o.y0, -deep), [face.out[0], 0, 1]);
+    k.quad("buff", p(r, o.y0, 0), p(r, o.y1, 0), p(g1, o.y1, -deep), p(g1, o.y0, -deep), [face.out[0], 0, -1]);
+    for (const [y, up] of [[o.y0, 1], [o.y1, -1]] as const) k.quad("buff", p(l, y, 0), p(r, y, 0), p(g1, y, -deep), p(g0, y, -deep), [0, up, 0]);
+    k.window("buff", { ...face, at: (a, y, d) => p(a, y, d - deep + 0.1) }, { ...o, set: 0.1, lining: "frame" });
   });
 }
 
@@ -251,9 +251,9 @@ function walls(k: Kit) {
   k.wall("concrete", facing.N(lowNorth), rect(lowWest, lowEast, -13.6, foot));
   // On the east side the lower storey stands on a concrete base with a long sloping top and windows sunk in it.
   const side: P2[] = [[lowEast, -13.6], [baseEast, -13.6], [baseEast, plinth.foot], [lowEast, plinth.top]];
-  k.sheet("cast", facing.N(lowNorth), [[lowEast, -13.6], ...side.slice(1, 4)]);
-  k.sheet("cast", facing.S(lowSouth), [[link.east, -13.6], ...side.slice(1, 4), [link.east, plinth.top]]);
-  k.quad("cast", [lowEast, plinth.top, lowNorth], [lowEast, plinth.top, lowSouth], [baseEast, plinth.foot, lowSouth], [baseEast, plinth.foot, lowNorth], [1, 1, 0]);
+  k.sheet("buff", facing.N(lowNorth), [[lowEast, -13.6], ...side.slice(1, 4)]);
+  k.sheet("buff", facing.S(lowSouth), [[link.east, -13.6], ...side.slice(1, 4), [link.east, plinth.top]]);
+  k.quad("buff", [lowEast, plinth.top, lowNorth], [lowEast, plinth.top, lowSouth], [baseEast, plinth.foot, lowSouth], [baseEast, plinth.foot, lowNorth], [1, 1, 0]);
   sunk(k, facing.E(baseEast), rect(lowNorth, lowSouth, -13.6, plinth.foot), wing.eastBase);
   // Low slot sills.
   if (k.fine) for (const { a, w, y0 } of wing.westLower) k.block("cast", facing.W(lowWest), a - w / 2, a + w / 2, y0 - 0.08, y0, -0.28, 0.03, "b");

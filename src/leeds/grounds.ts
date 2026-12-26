@@ -54,7 +54,7 @@ const paved: Paved[] = [
   { outline: box(598, reach, 278, 284.6), y: mid, ease: 1.2 },
   { outline: [[591, 286.4], [reach, 286.4], [reach, 294], [600.7, 294], [600.7, 304], [601.6, 304], [601.6, 338], [reach, 338], [reach, 339.6], [604.2, 341.7], [597.4, 347.3], [594.4, 349.7], [594.4, 350], [591, 350]], y: plaza, ease: 3.5 },
   // West canopy, with its way in between two beds.
-  { outline: [[604.4, 294], [reach, 294], [reach, 302], [604.4, 302], [604.4, 299.7], [601.4, 299.7], [601.4, 297.5], [604.4, 297.5]], y: two, ease: 0.3 },
+  { outline: [[604.4, 294], [reach, 294], [reach, 303.62], [604.4, 303.62], [604.4, 299.7], [601.4, 299.7], [601.4, 297.5], [604.4, 297.5]], y: two, ease: 0.3 },
   // The landing by the arched door slopes west to the lawn walk.
   { outline: [[reach, 339.4], [reach, 338.6], [615.5, 338.6], [615.5, 350.5], [602, 350.5], [600, 352], [599, 352.1], [599, 345.97], [604.3, 341.6]], y: two - 0.02, ease: 0.8 },
   { outline: [[599, 352.1], [594.4, 352.6], [594.4, 349.8], [597.5, 347.2], [599, 345.97]], y: landingFall, ease: 0.8 },
@@ -436,7 +436,8 @@ function clumps(k: Kit, x0: number, x1: number, z0: number, z1: number, y: numbe
   for (let i = 0; i < cx; i++)
     for (let j = 0; j < cz; j++) {
       const corners = (list: P3[][]): [P3, P3, P3, P3] => [list[i][j], list[i + 1][j], list[i + 1][j + 1], list[i][j + 1]];
-      const deep = k.fine && net[i][j][1] + net[i + 1][j + 1][1] < 2 * y + height(net[i][j][2]) * 0.55;
+      const [px, , pz] = net[i][j];
+      const deep = k.fine && Math.min(px - x0, x1 - px, pz - z0, z1 - pz) > 0.4 && net[i][j][1] + net[i + 1][j + 1][1] < 2 * y + height(net[i][j][2]) * 0.55;
       k.soft(k.fine ? (deep ? "hollow" : "thatch") : (i * 7 + j * 3) % 5 ? "straw" : "husk", corners(net), corners(normals));
     }
   if (!k.fine) return;
@@ -490,7 +491,7 @@ function bed(k: Kit, low: Ring[], ring: RingOf) {
       const under = (v: P3): P3 => [v[0] + 0.012, v[1] - 0.012, v[2]];
       const [e, f] = [p, Math.min(q + 0.03, b1)];
       k.quad("mouth", under([601, y + 0.455, e]), under([601, y + 0.455, f]), under(back(f)), under(back(e)), [-1, 0.6, 0]);
-      k.quad("mouth", under(back(e)), under(back(f)), under(back(f, 0.36)), under(back(e, 0.36)), [0, 1, 0]);
+      k.quad("mouth", under(back(e)), under(back(f)), under(back(f, 0.345)), under(back(e, 0.345)), [0, 1, 0]);
     }
     k.quad(face, [601, y + 0.455, p], [601, y + 0.455, q], back(q), back(p), [-1, 0.6, 0]);
     k.quad(face, back(p), back(q), back(q, 0.36), back(p, 0.36), [0, 1, 0]);

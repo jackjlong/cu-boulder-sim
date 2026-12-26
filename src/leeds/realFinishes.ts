@@ -16,6 +16,7 @@ export const realFinishes = (): Finishes => ({
   blush: limestone({ color: 0xccab9b }),
   concrete: concrete(),
   cast: concrete({ boards: false }),
+  buff: concrete({ boards: false, color: 0xe6d3b6 }),
   paving: walk({ joints: 1.8 }),
   mulch: mulch(),
   tile: tile({ color: 0xf7e9cd }),
