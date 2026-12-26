@@ -510,7 +510,7 @@ export class Kit {
       const bend = (m: P2, n: P2, k: P2) => Math.sign((n[0] - m[0]) * (k[1] - n[1]) - (n[1] - m[1]) * (k[0] - n[0]));
       const prev = closed || i > 0 ? bend(line[(i - 1 + line.length) % line.length], p, q) : 0;
       const next = closed || i < line.length - 2 ? bend(p, q, line[(i + 2) % line.length]) : 0;
-      this.covers(at(p, -prev * over + 0.05), at(q, next * over - 0.05), [-o[0], pitch, -o[1]]);
+      this.covers(at(p, -prev * over + (prev > 0 ? 0.17 : 0.05)), at(q, next * over - (next > 0 ? 0.17 : 0.05)), [-o[0], pitch, -o[1]]);
       const straps = Math.max(1, Math.round(l / 0.9));
       for (let s = 0; s <= straps; s++) {
         const g = at(p, (l * s) / straps);
@@ -525,6 +525,14 @@ export class Kit {
   kick(line: P2[], top: number, pitch: number, over: number, lift = 0.22, back = 0.75): [number, number] {
     const [low, high] = [top - pitch * over + lift, top + pitch * back + 0.015];
     this.run("tile", line, [[over, low], [-back, high]], { ends: false });
+    // Hip tiles carry on over the outside corners.
+    for (let i = 1; i < line.length - 1; i++) {
+      const [[ax, az], [bx, bz], [cx, cz]] = [line[i - 1], line[i], line[i + 1]];
+      if ((bx - ax) * (cz - bz) - (bz - az) * (cx - bx) <= 0) continue;
+      const [l, m] = [Math.hypot(bx - ax, bz - az), Math.hypot(cx - bx, cz - bz)];
+      const [ox, oz] = [(bz - az) / l + (cz - bz) / m, -(bx - ax) / l - (cx - bx) / m];
+      this.caps([bx + ox * (over + 0.02), low + 0.02, bz + oz * (over + 0.02)], [bx - ox * back, high, bz - oz * back]);
+    }
     const flat = (high - low) / (over + back);
     return [low + flat * over, flat];
   }

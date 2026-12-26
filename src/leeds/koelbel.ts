@@ -69,9 +69,10 @@ function half(k: Kit, side: 1 | -1) {
 
   // ---- Roof
   const slab = (points: P3[]) => k.tiles(points.map(([x, y, z]): P3 => [m(x), y, z]));
-  const [low, crest] = [roof.top - roof.pitch * roof.over, roof.flat];
+  // The main slopes start at the wall. The flatter lowest courses, laid by `kick`, cover the overhang.
+  const [low, crest] = [roof.top, roof.flat];
   const run = (crest - low) / roof.pitch;
-  const [x0, zs, zn] = [west - roof.over, south + roof.over, north - roof.over];
+  const [x0, zs, zn] = [west, south, north];
   const valley = (y: number) => zs - (y - low) / roof.pitch;
   const back = (y: number) => zn + (y - low) / roof.pitch;
   const bayLow = bay.peak - bay.pitch * (bay.ridge - bay.outer + roof.over);

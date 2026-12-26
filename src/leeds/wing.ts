@@ -49,12 +49,13 @@ const channelsE: Channel[] = [
 const hole = ({ x0, x1, z0, z1 }: Channel): P2[] => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 
 function roofs(k: Kit) {
-  const [x0, x1, z0, z1] = [west - over, east + over, north - over, south + over];
+  // The planes start at the wall, where `kick` lays the lowest courses, and pass it only beside the neck and the links.
+  const [x0, x1, z0, z1] = [west, east, north, south];
   const [hipN, hipS] = [292.45, 328.6];
   k.floor("tile", [[x0, z0], [wedge.w, hipN], [wedge.w, wedge.n], [ridge.w, wedge.n], [ridge.w, wedge.s], [wedge.w, wedge.s], [wedge.w, hipS], [x0, z1]], (x) => slopeW(x), channelsW.map(hole));
   k.floor("tile", [[x1, z0], [wedge.e, hipN], [wedge.e, wedge.n], [ridge.e, wedge.n], [ridge.e, wedge.s], [wedge.e, wedge.s], [wedge.e, hipS], [x1, z1]], (x) => slopeE(x), channelsE.map(hole));
-  k.floor("tile", [[x0, z0], [x1, z0], [wedge.e, hipN], [wedge.e, wedge.n], [wedge.w, wedge.n], [wedge.w, hipN]], (_x, z) => slopeN(z));
-  k.floor("tile", [[x0, z1], [wedge.w, hipS], [wedge.w, wedge.s], [wedge.e, wedge.s], [wedge.e, hipS], [x1, z1], [small.x1, z1], [small.x1, small.z0], [small.x0, small.z0], [small.x0, z1]], (_x, z) => slopeS(z));
+  k.floor("tile", [[x0, z0], [617.2, z0], [617.2, z0 - over], [641.3, z0 - over], [641.3, z0], [x1, z0], [wedge.e, hipN], [wedge.e, wedge.n], [wedge.w, wedge.n], [wedge.w, hipN]], (_x, z) => slopeN(z));
+  k.floor("tile", [[x0, z1], [wedge.w, hipS], [wedge.w, wedge.s], [wedge.e, wedge.s], [wedge.e, hipS], [x1, z1], [link.east + 0.35, z1], [link.east + 0.35, z1 + over], [small.x1, z1 + over], [small.x1, small.z0], [small.x0, small.z0], [small.x0, z1 + over], [link.west - 0.35, z1 + over], [link.west - 0.35, z1]], (_x, z) => slopeS(z));
   k.caps([x0, slopeW(x0), z0], [wedge.w, slopeW(wedge.w), hipN]);
   k.caps([x1, slopeE(x1), z0], [wedge.e, slopeE(wedge.e), hipN]);
   k.caps([x0, slopeW(x0), z1], [wedge.w, slopeW(wedge.w), hipS]);
@@ -192,12 +193,13 @@ function splayed(k: Kit, face: Face, outline: P2[], list: Opening[], flare: numb
 }
 
 function walls(k: Kit) {
-  const top = 0.12;
+  // Up to the underside of the tiles.
+  const top = 0.3;
   // Upper floor, hung out over the lower one on a concrete band.
   splayed(k, facing.W(west), rect(north, porch.z0, band.top, top), wing.westUpper, 0.1);
   splayed(k, facing.W(west), rect(porch.z1, south, band.top, top), wing.westWide, 0.92);
-  k.wall("stone", facing.N(north), rect(west, 621.4, band.top, top));
-  k.wall("stone", facing.N(north), rect(638, east, band.top, top));
+  k.wall("stone", facing.N(north), [[west, band.top], [621.4, band.top], [621.4, 0.12], [617.2, 0.12], [617.2, top], [west, top]]);
+  k.wall("stone", facing.N(north), [[638, band.top], [east, band.top], [east, top], [641.3, top], [641.3, 0.12], [638, 0.12]]);
   splayed(k, facing.E(east), rect(north, south, band.top, top), wing.eastUpper, 0.1);
   k.wall("stone", facing.S(south), rect(west, link.west, band.top, top));
   k.wall("stone", facing.S(south), rect(link.east, east, band.top, top));
@@ -245,7 +247,7 @@ function walls(k: Kit) {
 function westPorch(k: Kit) {
   const { x, z0, z1 } = porch;
   const edge = x - 0.4;
-  k.floor("tile", [[edge, z0 - 0.25], [west - over + 0.02, z0 - 0.25], [west - over + 0.02, z1 + 0.25], [edge, z1 + 0.25]], (px) => slopeW(px));
+  k.floor("tile", [[edge, z0 - 0.25], [west + 0.02, z0 - 0.25], [west + 0.02, z1 + 0.25], [edge, z1 + 0.25]], (px) => slopeW(px));
   k.eave([[x, z1 + 0.2], [x, z0 - 0.2]], slopeW(x), 0.501, 0.4, { ends: true, slim: true, band: 0.14 });
   const beam = -5.2;
   const pierX: P2 = [606.42, 607.42];
