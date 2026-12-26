@@ -68,7 +68,7 @@ Rules:
 
 #### Moving a core hall into its own file
 
-Halls such as Carlson are drawn by `core/halls.ts` and its neighbors into shared batches. To take one out, create its file with a site that claims the name, and either
+Halls such as Denison are drawn by `core/halls.ts` and its neighbors into shared batches. To take one out, create its file with a site that claims the name, and either
 
 - keep the shared facade parts: set `facade: (f) => { ... }` and move the hall's function there. Begin with `const g = withFronts(f)` and end with `finishDoors(g)` to keep its row in `fronts`, which draws the front steps and lets the walker climb them. Or
 - draw a new model: set `build`, and delete the hall's row from `fronts`. Supply the steps, `walk` and `low` yourself.
