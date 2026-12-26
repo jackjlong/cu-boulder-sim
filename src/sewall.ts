@@ -17,7 +17,7 @@ import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import { tintedBatch } from "./landmarkMesh.ts";
 import { abs, color, positionLocal, sin } from "three/tsl";
 import { breezeTime } from "./breeze.ts";
-import { withNodes } from "./surfaces.ts";
+import { withNodes } from "./surfaces/index.ts";
 import data from "../data/processed/boulder/main-campus/core/sewall.json" with { type: "json" };
 import type { Site } from "./site.ts";
 

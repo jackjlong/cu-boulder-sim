@@ -1,10 +1,11 @@
 import { float, floor, fract, mix, smoothstep, texture, vec2, vec3 } from "three/tsl";
-import colourUrl from "./tex/stone-c.jpg";
-import reliefUrl from "./tex/stone-n.jpg";
-import grainUrl from "./tex/grain.jpg";
 import { SHARP, bumpShadow, cellHash, near, slope, tilted, wallFrame, type Around, type F, type V2 } from "./frame.ts";
 import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
 import { surfaceMap } from "./textures.ts";
+
+const colourUrl = new URL("./tex/stone-c.jpg", import.meta.url).href;
+const reliefUrl = new URL("./tex/stone-n.jpg", import.meta.url).href;
+const grainUrl = new URL("./tex/grain.jpg", import.meta.url).href;
 
 /** Colours are linear reflectance. */
 export type StoneMix = {

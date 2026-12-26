@@ -8,7 +8,7 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Mesh,
-  MeshLambertMaterial,
+  MeshStandardMaterial,
   Uint8BufferAttribute,
   ShapeUtils,
   Vector2,
@@ -39,7 +39,7 @@ import {
   vec2,
   vec3,
 } from "three/tsl";
-import { withNodes } from "./surfaces.ts";
+import { withNodes } from "./surfaces/index.ts";
 import type { TreeInstance } from "./worlds/boulder/main-campus/landscape/types.ts";
 import neighbors from "../data/processed/boulder/main-campus/core/neighbors.json" with { type: "json" };
 import perimeter from "../data/processed/boulder/main-campus/core/perimeter.json" with { type: "json" };
@@ -1055,7 +1055,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
   geometry.setIndex(indices);
   geometry.userData.buildingEnds = ends;
   vertexNormals(geometry);
-  const mesh = new Mesh(geometry, new MeshLambertMaterial({ side: DoubleSide }));
+  const mesh = new Mesh(geometry, new MeshStandardMaterial({ side: DoubleSide, roughness: 0.85 }));
   districtStone(mesh.material);
   mesh.name = "Campus districts";
   mesh.castShadow = mesh.receiveShadow = true;
@@ -1063,7 +1063,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
 }
 
 // Kept outside eastSkyline. A callback made in there would hold its build arrays, 59 MB, for good.
-function districtStone(material: MeshLambertMaterial) {
+function districtStone(material: MeshStandardMaterial) {
   const sash = attribute<"vec2">("pane", "vec2");
   const window = step(0.0001, sash.x.add(sash.y));
   const colorNode = Fn(() => {
