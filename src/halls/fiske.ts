@@ -49,7 +49,7 @@ const masses: Mass[] = [
       { on: 5, bands: [{ y: up(-4.39), high: 1.09, out: 0.14, finish: concrete }], rows: [row(up(-5.16), [2.5], frosted(3.9, 2)), row(up(-5.16), [7.7], frosted(5.6, 3)), row(up(-5.16), [13.75], frosted(5.7, 3))] },
       { on: 4, bands: [{ y: up(-4.39), high: 1.09, out: 0.14, finish: concrete }], rows: [row(up(-5.16), [3.4], frosted(5.7, 3)), row(up(-5.16), [9.4], frosted(5.7, 3)), row(up(-5.16), [15.2], frosted(5.2, 3))] },
       {
-        on: 8, walls: "black",
+        on: 8, bases: [{ to: up(-4.7), finish: "black", out: 0.01 }],
         rows: [
           row(0, [1.9], glassDoors({ w: 1.95, h: 2.28, deep: 0.05, surround: null, doors: { leaf: 2.1, finish: "black" } })),
           row(0, [0.48], storefront({ w: 0.8, h: 2.28, cols: 1, deep: 0.05, fill: { kind: "sash", finish: "black", lights: [1, 1] } })),
