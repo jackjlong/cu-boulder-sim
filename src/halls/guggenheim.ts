@@ -116,6 +116,7 @@ export const guggenheim: Site = hallSite(
   },
   {
     footprints: ["Guggenheim Geography"],
+    clear: [[-295, -281, 36, 47], [-291, -284, 68, 77]],
     // The portico is open, so the walls stop the walker and not the mapped outline.
     ownWalls: true,
     rings: [ring(west, east, north, south), ring(-294.05, -291.45, 42.4, north), ring(-284.45, -281.85, 42.4, north), ring(-289.6, -288.6, south, 71.2), ring(-286.4, -285.4, south, 71.2)],

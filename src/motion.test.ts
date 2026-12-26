@@ -326,7 +326,9 @@ test("reverse jump at Baker keeps the sightline outside the projecting door cap"
 test("historic approaches, field entrances and arts lobbies permit retreat", () => {
   for (const [x, z, tx, tz] of [
     [-125.61, -35, -125.61, -54.7],
-    [-288.3, 90, -288.3, 73.385],
+    // Guggenheim: up the south steps to the door, and through the open portico on the north.
+    [-287.5, 90, -287.5, 66.52],
+    [-287.95, 25, -287.95, 48.98],
     [-162.57, 77, -162.57, 109.4],
     [-162.57, 169, -162.57, 150.22],
     [159.72, 350, 159.72, 339.97],

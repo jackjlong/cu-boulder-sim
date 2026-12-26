@@ -24,9 +24,8 @@ import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import type { Site } from "./site.ts";
 
 const woodbury = "Woodbury Arts and Sciences",
-  guggenheim = "Guggenheim Geography",
   hellems = "Hellems Arts and Sciences";
-export const historicNames = new Set<string>([woodbury, guggenheim, hellems]);
+export const historicNames = new Set<string>([woodbury, hellems]);
 const W = -125.61,
   G = -288.3,
   H = -162.57;
@@ -362,94 +361,6 @@ export function createHistoric(grade: (x: number, z: number) => number, building
   for (const z of [-65.68, -62.55, -59.75, -56.94])
     for (const y of [2.67, 6.21, 9.44]) windowAt(-138.1, wy + y, z, 1.36, 2.14, -pi / 2, y > 8 ? 1 : 0, rust);
 
-  // Four Ionic columns and a dark pediment, following the broad south stairs
-  // and inscription in CU's Guggenheim Geography comparison photographs.
-  const gy = grade(G, 70),
-    gz = 65.69,
-    landing = gy + 2.14;
-  shell(guggenheim, gy + 11.88, 0xfff6d8);
-  hip(-287.95, gy + 11.87, 56.89, 38.24, 18.9, 4.41, true);
-  hip(-288, gy + 11.89, 47.31, 12.35, 5.31, 1.71, true);
-  for (const y of [2.19, 6.92, 11.28, 11.55]) {
-    box(-287.95, gy + y, 56.97, 36.93, 0.18, 17.68, y > 11.45 ? coal : cream);
-  }
-  for (const s of [-1, 1]) {
-    for (let i = -2; i <= 2; i++) {
-      const x = s > 0 ? -269.56 : -306.34,
-        z = 56.95 + i * 3.32;
-      for (const y of [1.11, 4.47, 8.92]) windowAt(x, gy + y, z, 1.52, y < 2 ? 1.15 : 2.64, (s * pi) / 2, 0);
-    }
-    for (const d of [3.32, 6.54, 9.81, 13.08, 16.34]) {
-      const x = G + s * d;
-      for (const y of [1.1, 4.43, 8.9]) {
-        if (d > 4 || y > 2) windowAt(x, gy + y, gz, 1.52, y < 2 ? 1.14 : 2.64);
-        windowAt(x, gy + y, 48.53 + (x + 300) * -0.014 - (d < 6 ? 3.32 : 0), 1.54, y < 2 ? 1.14 : 2.64, pi);
-      }
-    }
-  }
-  for (let i = -28; i <= 28; i++) box(G + i * 0.66, gy + 11.54, 66.08, 0.19, 0.32, 0.61, cream);
-  windowAt(G, gy + 8.9, gz, 1.51, 2.64);
-  doorway(G, landing, gz, 2.12, 3.18);
-  stone(G, gy + 0.56, 67.01, 10.23, 3.12, 2.91, 0xfff7db);
-  box(G, landing - 0.08, 67.06, 10.37, 0.23, 3.12, cream);
-  // The deep eave shadows the entire run. Keep a thin contrasting
-  // nosing so the individual steps still read from the south lawn.
-  for (let i = 0; i < 12; i++) {
-    const y = gy - 0.09 + i * 0.184,
-      z = 72.77 - i * 0.375;
-    box(G, y, z, 9.17, 0.42, 0.41, 0xb29f89);
-    box(G, y + 0.195, z + 0.04, 9.19, 0.053, 0.39, cream);
-  }
-  for (const s of [-1, 1]) {
-    for (const d of [1.38, 4.12]) {
-      const x = G + s * d;
-      pillar(x, gy + 6.36, 68, 0.47, 8.44, cream);
-      for (const [y, r] of [
-        [2.24, 0.59],
-        [2.44, 0.535],
-        [10.42, 0.56],
-        [10.62, 0.66],
-      ])
-        pillar(x, gy + y, 68, r, 0.18, cream);
-      for (const t of [-1, 1]) {
-        for (const r of [0.256, 0.146])
-          paint(
-            ornament,
-            new CylinderGeometry(r, r, r > 0.2 ? 0.8 : 0.89, 12)
-              .rotateX(pi / 2)
-              .translate(x + t * 0.47, gy + 10.51, 68),
-            r > 0.2 ? cream : 0x9a7d5c,
-          );
-      }
-    }
-    for (const d of [1.56, 4.31]) {
-      for (const [y, z] of [
-        [gy + 0.39, 72.16],
-        [gy + 1.17, 70.59],
-        [gy + 2.03, 68.84],
-      ])
-        box(G + s * d, y + 0.27, z, 0.07, 1.23, 0.07, coal);
-      box(G + s * d, gy + 2.01, 70.52, 5.01, 0.083, 0.076, coal, pi / 2, 0.457);
-    }
-    stone(G + s * 4.84, gy + 0.69, 70.52, 0.55, 2.54, 4.18, 0xfff4cc);
-    box(G + s * 4.84, gy + 1.97, 70.52, 0.61, 0.14, 4.26, cream);
-  }
-  box(G, gy + 11.16, 67, 10.52, 0.95, 3.42, cream);
-  panes.face(9, G, gy + 11.19, 68.75, 8.85, 0.55);
-  box(G, gy + 11.83, 67, 11.49, 0.42, 3.97, coal);
-  gable(G, gy + 12.02, 68.88, 11.6, 2.62, 3.8);
-  for (let i = -12; i <= 12; i++) box(G + i * 0.439, gy + 11.75, 69, 0.175, 0.16, 0.24, cream);
-  paint(
-    ornament,
-    new CylinderGeometry(0.42, 0.42, 0.18, 18).rotateX(pi / 2).translate(G, gy + 13.02, 68.92),
-    bronze,
-  );
-  paint(
-    ornament,
-    new CylinderGeometry(0.27, 0.27, 0.19, 18).rotateX(pi / 2).translate(G, gy + 13.02, 68.95),
-    cream,
-  );
-
   // Hellems. Tall gridded lights run across two floors on the north front.
   // The paired towers above the courtyard break the long tile ridge.
   const hy = grade(H, 109.82);
@@ -624,13 +535,13 @@ export function createHistoric(grade: (x: number, z: number) => number, building
 }
 
 export const historicSite: Site = {
-  name: "Woodbury, Guggenheim, Hellems and its theater",
+  name: "Woodbury, Hellems and its theater",
   footprints: [...historicNames],
-  rings: historicRings,
-  // The theater seats and Guggenheim's front.
+  // The first ring was the old front of Guggenheim, now in halls/guggenheim.ts.
+  rings: historicRings.slice(1),
+  // The theater seats.
   clear: [
     [-181, -144, 137, 174],
-    [-294, -282, 66, 97],
   ],
   clearPlanted: [
     [-175, -151, 71, 110],
