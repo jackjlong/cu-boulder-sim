@@ -13,6 +13,8 @@ fullest example.
   order you wrote its corners: side 0 runs from the first corner to the second.
 - `at` counts metres from the **left end of a side as seen from outside**. Below 0 counts from the right end. Or use
   `even(5)`, `every(3.2)`, `middle(-2, 2)`, or `beside([x, z])` for a survey point such as an entrance.
+- Where walls of two masses lie in one plane, the mass **listed first** draws the wall and its windows. Walls within 6 cm of
+  each other count as one plane.
 - In `faces`, the last entry that names a side wins, and it replaces the earlier rows for that side.
 
 ## What there is
@@ -20,16 +22,18 @@ fullest example.
   Doors: `glassDoors`, `woodDoors`, `serviceDoor`, `portal`, `loggia`. Each takes changes: `tall({ w: 1.2, sash: { lights: [2, 5] } })`.
 - Fields of an opening: `w`, `h`, `head` (flat, round, segment, point), `deep`, `cols`, `rows`, `stone` (bar width),
   `surround` (`wide`, `head`, `out`, `moulded`, `stones` for a laid arch), `sill`, `lintel`, `fill`, `bays`, `columns`,
-  `rail`, `relief` (laid on the wall, cuts nothing).
+  `rail`, `relief` (laid on the wall, cuts nothing), `cross` (width of level stone bars between the rows).
+- A row with `far: false` is left out of the far version. Use it for windows that hardly show from 100 m.
 - Roofs: `hip`, `gable`, `shed`, `flat`, `scanned([[x, y, z, slope, fall], ...])`, `open`. Edges: `cover`, `over`, `overRake`,
-  `gutter`, `tails` (spacing), `caps`, `raised` (stone gable ends), `pipes`. Tile with dark gutters is the default.
+  `gutter`, `tails` (spacing), `caps`, `raised` (stone gable ends), `pipes`, `spouts` (short water spouts, `[side, metres]`). Tile with dark gutters is the default.
 - Small masses, for `masses`: `chimney` (dovecote or plain), `cupola`, `dormer`.
 - Parts, for `parts`: `steps`, `ramp`, `railing`, `columns`, `pier`, `balcony`, `lamp`, `plant`, `vents`, `wall`. A part is a
   function, so you can write your own with `block`, `Frame` and `facing`.
 - Finishes: names in `finish.ts`, or your own with `blocks({ ... })`.
 
 ## Look at it
-`npm run dev`, then `lab.html?hall=<file name>`. Add `&sides` to see side numbers, `&trees`, `&paved`, `&near`, `&far`, or
+`npm run dev`, then `lab.html?hall=<file name>`. Add `&sides` to see side numbers, `&trees`, `&paved`, `&near`, `&far`,
+`&copies=110` for a speed test, or
 `&when=2025-06-21T01:20Z` for the sun of a photograph. W A S D to walk, Q and E for height. Mistakes such as an opening past
 the end of a wall are listed on the page, and `halls.test.ts` fails on them.
 
