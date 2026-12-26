@@ -1,5 +1,5 @@
 import {
-  attribute, bitAnd, cos, cross, dot, float, floor, Fn, If, int, ivec2, mix, normalLocal, positionPrevious, select, shiftRight, sin, smoothstep, textureLoad, time, vec2, vec3, vec4,
+  attribute, bitAnd, cos, cross, dot, float, floor, Fn, If, int, ivec2, mix, normalLocal, positionPrevious, select, shiftRight, sin, smoothstep, textureLoad, time, varyingProperty, vec2, vec3, vec4,
 } from "three/tsl";
 import {
   BufferAttribute, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, MeshStandardMaterial, NearestFilter, RGBAFormat,
@@ -104,7 +104,10 @@ const posed = (people: Text, poses: Text, still: boolean) =>
     const item = floor(kind.z.mul(255).add(0.5)).toVar(), bit = item.sub(1).toVar();
     const words = select(bit.lessThan(15.5), build.w, wear.x) as unknown as F;
     const hidden = item.greaterThan(0.5).and(bitAnd(shiftRight(int(words.add(0.5)), int(bit.sub(select(bit.lessThan(15.5), 0, 16)).add(0.5))), 1).equal(0));
-    const out = vec3(0, -500, 0).toVar(), before = vec3(0, -500, 0).toVar(), outward = vec3(0, 1, 0).toVar();
+    const out = vec3(0, -500, 0).toVar(), before = vec3(0, -500, 0).toVar();
+    // Handed on like `restAt`: three drops what a branch writes to a plain variable that only `normalLocal` reads.
+    const outward = varyingProperty("vec3", "vPersonNormal");
+    outward.assign(vec3(0, 1, 0));
     restAt.assign(attribute<"vec3">("position", "vec3"));
     // What this person does not wear costs no more than this.
     If(hidden.not(), () => {
