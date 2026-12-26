@@ -9,7 +9,6 @@ import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
 import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
-import { oldMainSite } from "./oldMain.ts";
 import { sewallSite } from "./sewall.ts";
 import type { Elevation, Outlines, Props, Ring, Site, Treads } from "./site.ts";
 import { southSite } from "./south.ts";
@@ -18,8 +17,6 @@ import { umcSite } from "./umc.ts";
 import { varsitySite } from "./varsity.ts";
 import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
 import { hallsSite } from "./worlds/boulder/main-campus/core/hallsSite.ts";
-import { norlinSite } from "./worlds/boulder/main-campus/core/norlin.ts";
-import { mackySite } from "./worlds/boulder/main-campus/core/quad.ts";
 import { balch } from "./stadium/balch.ts";
 import { practice } from "./stadium/practice.ts";
 import { bridgeSite } from "./ground/bridges.ts";
@@ -37,13 +34,10 @@ export const campusSites: readonly Site[] = [
   varsitySite,
   bicyclesSite,
   norlinPlazaSite,
-  oldMainSite,
   artsSite,
   historicSite,
   northSite,
   southSite,
-  norlinSite,
-  mackySite,
   courtsSite,
   sewallSite,
   folsomSite,

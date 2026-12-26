@@ -1,0 +1,123 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { layLand, measured } from "./ground/land.ts";
+import { advance, cameraReach, CHASE, RUN } from "./motion.ts";
+import { buildProps, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
+import { withBlankCanvas } from "./testWorld.ts";
+
+// Doors, stairs and porches of the halls round the Norlin Quad, walked on the ground of the game.
+
+const ground = layLand(gradedGround(measured)).elevationAt;
+const built = withBlankCanvas(() => buildProps(ground));
+const surface = walkingSurface(ground, built);
+const treads = drawnTreads(ground, built);
+const { walker, camera } = collisionRings(built);
+const world = { rings: walker, cameraRings: camera, nearTrunks: [] };
+type Point = { x: number; z: number };
+
+/** One riser and the rise of the ground before it. The walker steps up that much at the foot of a stair. */
+const RISER = 0.21;
+
+/** Runs a straight line and gives the end, and the largest change of height in a tenth of a second. */
+function run(from: Point, [dx, dz]: readonly [number, number], metres: number) {
+  const p = { ...from }, v = { x: dx * RUN, z: dz * RUN };
+  let jump = 0, last = surface(p.x, p.z);
+  for (let gone = 0; gone < metres; gone += 0.1) {
+    advance(p, { ...v }, v, 0.1 / RUN, world);
+    const y = surface(p.x, p.z);
+    jump = Math.max(jump, Math.abs(y - last));
+    last = y;
+  }
+  return { ...p, y: last, jump };
+}
+
+test("the walker climbs Norlin's steps, enters the portico and stops at the doors in its back wall", () => {
+  const p = run({ x: -48, z: -1.95 }, [1, 0], 28);
+  assert(Math.abs(p.x - -23.42) < 0.02 && Math.abs(p.z - -1.95) < 0.02, JSON.stringify(p));
+  assert(Math.abs(p.y - 1.62) < 0.01 && p.jump < RISER, JSON.stringify(p));
+  // Along the porch behind the piers, and out again.
+  for (const side of [-1, 1]) {
+    const end = run({ x: -24.5, z: -1.95 }, [0, side], 20);
+    assert(Math.abs(end.x - -24.5) < 0.01 && Math.abs(end.z - (side < 0 ? -15.55 : 11.65)) < 0.05, JSON.stringify(end));
+  }
+  assert(run({ x: -24, z: -1.95 }, [-1, 0], 14).x < -37.5);
+});
+
+test("benches, beds and the piers of the portico are solid", () => {
+  assert(Math.abs(run({ x: -48, z: -8.15 }, [1, 0], 20).x - -40.46) < 0.02);
+  assert(Math.abs(run({ x: -48, z: -18 }, [1, 0], 20).x - -35.62) < 0.02);
+  // A pier stops both ways: from the steps and from inside.
+  for (const [x, way, stop] of [[-30, 1, -27.39], [-24, -1, -25.25]] as const) {
+    const p = run({ x, z: 5.52 }, [way, 0], 5);
+    assert(Math.abs(p.x - stop) < 0.02, JSON.stringify(p));
+  }
+});
+
+test("the camera has room behind a walker in the portico and never leaves it backwards", () => {
+  assert.equal(cameraReach({ x: -26, z: -1.95 }, -Math.PI / 2, world, CHASE), CHASE);
+  const p = { x: -24, z: -1.95 };
+  assert(p.x + cameraReach(p, Math.PI / 2, world, CHASE) < -23);
+});
+
+test("both tower stairs of Old Main reach their doors, hold at the rails and lead down again", () => {
+  for (const [x, z, way] of [[-212.3, -47.4, -1], [-212.7, -72.2, 1]] as const) {
+    const foot = z - way * 9;
+    const up = run({ x, z: foot }, [0, way], 12);
+    assert(Math.abs(up.x - x) < 0.02 && Math.abs(Math.abs(up.z - z) - 0.42) < 0.05, JSON.stringify(up));
+    assert(Math.abs(up.y - 5.4) < 0.01 && up.jump < RISER, JSON.stringify(up));
+    const down = run(up, [0, -way], 9);
+    assert(down.y < 3.6 && down.jump < RISER, JSON.stringify(down));
+  }
+});
+
+test("Macky's three front doors and both wing doors are reached from the walk", () => {
+  for (const x of [-168.6, -161.9, -155.2]) {
+    const p = run({ x, z: -104 }, [0, -1], 16);
+    assert(Math.abs(p.x - x) < 0.02 && Math.abs(p.z - -118.03) < 0.05 && p.jump < 0.1, JSON.stringify(p));
+    // The sills lie at 2.55.
+    assert(Math.abs(p.y - 2.55) < 0.2, JSON.stringify(p));
+  }
+  for (const [x, wall, way] of [[-207, -197.05, 1], [-117, -127, -1]] as const) {
+    const p = run({ x, z: -121.5 }, [way, 0], 12);
+    assert(Math.abs(Math.abs(p.x - wall) - 0.42) < 0.1 && Math.abs(p.y - 2.55) < 0.01 && p.jump < RISER, JSON.stringify(p));
+  }
+});
+
+test("McKenna's arcade is open between its piers", () => {
+  for (const z of [-128.65, -124.65, -120.65]) {
+    const p = run({ x: -248, z }, [1, 0], 12);
+    assert(Math.abs(p.x - -239.32) < 0.02 && Math.abs(p.y - 2.35) < 0.01 && p.jump < RISER, JSON.stringify(p));
+  }
+  for (const z of [-126.65, -122.65]) assert(Math.abs(run({ x: -248, z }, [1, 0], 12).x - -242.22) < 0.02);
+  const p = run({ x: -240.2, z: -128.65 }, [0, 1], 12);
+  assert(Math.abs(p.z - -118.52) < 0.02 && p.jump < 0.01, JSON.stringify(p));
+});
+
+test("no ground comes up through the floors of the open porches", () => {
+  for (const [west, east, north, south, floor] of [[-26.9, -23.1, -15.9, 12, 1.62], [-241.7, -239, -129.9, -118.2, 2.35]])
+    for (let x = west; x <= east; x += 0.35) for (let z = north; z <= south; z += 0.5) assert(ground(x, z) < floor, `${x}, ${z}`);
+});
+
+test("the soles meet each drawn step at Norlin, Old Main, Macky, Hellems, Henderson and the theatre", () => {
+  // The middle of each stair from its foot to its landing, and how many levels it has, landing included.
+  const stairs: Record<string, [from: [number, number], to: [number, number], steps: number]> = {
+    Norlin: [[-34.6, -1.95], [-31, -1.95], 6],
+    "Old Main, south": [[-212.3, -41.8], [-212.3, -46.5], 12],
+    "Old Main, north": [[-212.7, -76.6], [-212.7, -73], 13],
+    Macky: [[-123.4, -121.5], [-126.6, -121.5], 8],
+    Hellems: [[-162.6, 101.3], [-162.6, 109], 7],
+    Henderson: [[-147.6, 208.8], [-147.6, 208], 3],
+    "University Theatre": [[-214.8, 40.6], [-214.8, 45.3], 11],
+  };
+  for (const [name, [from, to, steps]] of Object.entries(stairs)) {
+    const levels = new Set<string>();
+    for (let i = 0; i <= 400; i++) {
+      const x = from[0] + ((to[0] - from[0]) * i) / 400, z = from[1] + ((to[1] - from[1]) * i) / 400;
+      const y = treads(x, z), under = surface(x, z) - (y ?? NaN);
+      // The walker follows the edges of the steps, so a sole goes down by up to one riser and never up.
+      assert(y !== null && under > -0.03 && under < 0.2, `${name}: ${y} at ${x.toFixed(2)}, ${z.toFixed(2)}, walked at ${surface(x, z).toFixed(2)}`);
+      levels.add(y.toFixed(2));
+    }
+    assert(levels.size >= steps, `${name} has ${levels.size} levels: ${[...levels].join(" ")}`);
+  }
+});

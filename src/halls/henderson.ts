@@ -1,8 +1,8 @@
 import {
   beside, block, blocks, box, chimney, even, glassDoors, hallSite, louvred, middle, panel, punched, row, scanned, serviceDoor, shed, steps, wall,
-  type Edges, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row,
+  type Edges, type FaceSpec, type Mass, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { distant, lantern, own, ribs, shield, ownWalls, standing, thin } from "./parts/quad.ts";
+import { distant, lantern, own, ribs, shield, standing, thin } from "./parts/quad.ts";
 
 // Museum of Natural History in the Henderson Building, 1937. Thin sandstone, limestone frames and red tile, the same on both sides of its door.
 // Roofs, raised rooms, chimneys, entry court and wall lines: laser scan, 2020. The scan stands 1 m east of the survey outline, and is followed here.
@@ -162,7 +162,7 @@ export const henderson = hallSite(
       steps({ at: [x(-15.75), 207.3], faces: "e", wide: 1.4, top: 6.12, landing: 1.6, bottom: 6.05, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Museum of Natural History - Henderson Building"], clear: [[-174, -151, 205, 234]], ...ownWalls, rings: standing(masses),
+  { footprints: ["Museum of Natural History - Henderson Building"], clear: [[-174, -151, 205, 234]], ownWalls: true, rings: standing(masses),
     // The paving falls from the street to the door between the two walls. Scan: 5.0 at the door, 5.35 and 5.6 at the street.
     grade: (base) => (px, z) => {
       const side = Math.abs(px - axis);

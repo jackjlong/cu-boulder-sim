@@ -1,8 +1,9 @@
+import { Box3, Vector3 } from "three";
 import {
   arc, beside, block, blocks, box, chimney, even, flat, glassDoors, hallSite, louvred, middle, open, plant, portal, punched, railing, row,
   scanned, shed, steps, storefront, vent, vents, wall, type Band, type FaceSpec, type Mass, type Part, type Pt, type Row, type Vec,
 } from "../kit/index.ts";
-import { carved, lantern, own, ownWalls, pot, standing } from "./parts/quad.ts";
+import { carved, lantern, own, pot, standing } from "./parts/quad.ts";
 
 // Norlin Library, 1939, with the east side of 1977. Outline: survey way of the campus map. Roof and terrace heights: laser scan, 2020.
 // West front: LIBR-norlin-15 and -10, camera solved, good to 0.15 m. Wings: a Commons photograph of 2020, good to 0.4 m.
@@ -299,6 +300,15 @@ const bed = (x0: number, x1: number, z0: number, z1: number, y: number): Part[] 
 
 const masses: Mass[] = [...old, ...wings(-1), ...wings(1), ...east];
 
+/** West, east, north and south of the windows that look at the quad. They mirror it, see src/reflections.ts. */
+export const quadGlass = [-33, -22, -47, 43.5] as const;
+
+/** Solid sections behind the west front, below every roof. What they hide from the quad is not drawn. */
+export const norlinScreens = [
+  new Box3(new Vector3(-22.5, 1, -22), new Vector3(-22.3, 19, 22)),
+  new Box3(new Vector3(-22.5, 1, -46), new Vector3(-22.3, 13.6, 42)),
+];
+
 export const norlin = hallSite(
   {
     name: "Norlin Library",
@@ -328,7 +338,7 @@ export const norlin = hallSite(
     ],
   },
   {
-    ...ownWalls,
+    ownWalls: true,
     footprints: ["Norlin Library"],
     // The porch is open: its front wall is cut back to the doors, and the piers stop the walker by themselves.
     rings: [
@@ -359,6 +369,8 @@ export const norlin = hallSite(
     // The measured ground is a smooth slope here. Stay under the terrace and the steps, which are built above.
     grade: (base) => (x, z) => {
       const y = base(x, z);
+      // The ends of the porch reach past the steps.
+      if (x >= -27 && x <= -23 && z >= -16 && z <= 13) return Math.min(y, 1.5);
       if (z < -13.1 || z > 9.2 || x < -35 || x > -23) return y;
       return Math.min(y, x < -31.8 ? 0.55 : 1.5);
     },

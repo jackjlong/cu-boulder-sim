@@ -2,7 +2,7 @@ import {
   beside, block, blocks, box, facing, glassDoors, hallSite, louvred, middle, open, plant, punched, row, scanned, steps, wall,
   woodDoors, type Band, type Base, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { battlement, buttress, cutShaft, distant, hoods, lantern, own, ownWalls, standing, thin, whitePaint, withHood } from "./parts/quad.ts";
+import { battlement, buttress, cutShaft, distant, hoods, lantern, own, standing, thin, whitePaint, withHood } from "./parts/quad.ts";
 import { flag } from "./parts/flag.ts";
 
 // Old Main, 1876. Red brick over a rough buff stone storey, an open belfry on the south and a taller tower with a slate cap on the north.
@@ -339,9 +339,9 @@ export const oldMain = hallSite(
       lantern({ at: [[west, -59.0]], faces: "w", y: 9.15, high: 0.5, radius: 0.14 }),
       lantern({ at: [[tower[0], tower[1] - 3.1]], faces: "n", y: 10.0, high: 0.5, radius: 0.15 }),
       // Scan: landings 5.4 on the south, 5.55 on the west and 5.4 on the north.
-      steps({ at: [belfry[0] - 0.25, belfry[1] + 2.42], faces: "s", wide: 2.85, top: 5.4, landing: 2.6, bottom: 3.45, tread: 0.29, riser: 0.18, cheeks: null, rails: "sides" }),
+      steps({ at: [belfry[0] - 0.25, belfry[1] + 2.42], faces: "s", wide: 2.85, top: 5.4, landing: 2.6, bottom: 3.32, tread: 0.29, riser: 0.18, cheeks: null, rails: "sides" }),
       steps({ at: [west, -58.95], faces: "w", wide: 3.0, top: 5.4, landing: 1.5, bottom: 3.45, tread: 0.32, riser: 0.18, cheeks: { wide: 0.25, high: 0.05, finish: "concrete" }, rails: "sides" }),
-      steps({ at: [tower[0], tower[1] - 3.1], faces: "n", wide: 5.3, top: 5.4, landing: 1.7, bottom: 3.0, tread: 0.24, riser: 0.18, cheeks: { wide: 0.3, high: 0.05, finish: rough }, rails: "both" }),
+      steps({ at: [tower[0], tower[1] - 3.1], faces: "n", wide: 5.3, top: 5.4, landing: 1.7, bottom: 2.93, tread: 0.24, riser: 0.18, cheeks: { wide: 0.3, high: 0.05, finish: rough }, rails: "both" }),
       // Stone seat beside the door of the Heritage Center.
       wall({ from: [-196.6, -63.3], to: [-193.2, -61.9], thick: 0.5, top: 2.9, finish: rough, cap: stone }),
     ],
@@ -355,7 +355,7 @@ export const oldMain = hallSite(
       [-188, -150, -98, -55],
       [-222, -194, -48, -16],
     ],
-    ...ownWalls, rings: standing(masses),
+    ownWalls: true, rings: standing(masses),
     props: () => flag([tower[0] - 0.17, tower[1] - 0.3], 39.05),
   },
 );

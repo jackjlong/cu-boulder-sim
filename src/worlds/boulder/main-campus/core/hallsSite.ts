@@ -25,7 +25,6 @@ const clear: Openings = {
     [-363, -338, -49, -9],
     [-363, -338, -99, -65],
   ],
-  "Museum of Natural History - Henderson Building": [[-174, -151, 205, 234]],
   "Ramaley Biology": [[71, 95, -11, 6]],
   "Ekeley Sciences Building": [[-91, -74, 90, 108]],
   "Wardenburg Health Center": [[181, 191, 418, 430]],
@@ -41,10 +40,6 @@ const clear: Openings = {
     [433, 448, 52, 65],
     [435, 447, 91, 116],
   ],
-  "McKenna Languages": [
-    [-219, -194, -104.54, -98.34],
-    [-238, -207, -128, -118],
-  ],
   "Lucile Berkeley Buchanan Building": [[-228, -196, 161.78, 167.98]],
   "Ketchum Arts and Sciences Building": [
     [91, 117, 65.93, 72.13],
@@ -54,7 +49,6 @@ const clear: Openings = {
   "Gold Biosciences Building": [[222, 230, 32, 47]],
   "Porter Biosciences": [[139, 150, -62, -40]],
   "Joint Institute for Lab Astrophysics": [[172, 185, 218.73, 224.73]],
-  "University Theatre": [[-222, -209, 25, 46]],
 };
 
 /** The same, but surveyed trees stay. */

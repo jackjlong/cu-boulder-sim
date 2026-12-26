@@ -2,7 +2,7 @@ import {
   beside, block, blocks, box, facing, flat, glassDoors, hallSite, lamp, louvred, middle, plant, punched, ribbon, row, scanned, serviceDoor, steps, wall,
   type Edges, type FaceSpec, type Frame, type Mass, type Opening, type Part, type Pt, type Row, type Sink,
 } from "../kit/index.ts";
-import { carved, distant, hoop, own, ownWalls, standing, thin } from "./parts/quad.ts";
+import { carved, distant, hoop, own, standing, thin } from "./parts/quad.ts";
 
 // University Theatre: the Buckingham Library of 1902 with later stage, wings and link. Pale brick on red sandstone, dark green iron cornices.
 // Roofs, stage house, steps and all wall lines: laser scan, 2020.
@@ -237,5 +237,5 @@ export const universityTheatre = hallSite(
       steps({ at: [east, 61.6], faces: "e", wide: 5.6, top: 7.32, landing: 3.1, tread: 0.34, riser: 0.16, finish: "concrete", cheeks: null, rails: "sides" }),
     ],
   },
-  { footprints: ["University Theatre"], clear: [[-222, -209, 25, 46]], ...ownWalls, rings: standing(masses) },
+  { footprints: ["University Theatre"], clear: [[-222, -209, 25, 46]], ownWalls: true, rings: standing(masses) },
 );

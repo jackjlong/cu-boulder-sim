@@ -220,8 +220,6 @@ export const quatrefoil = (x: number, y: number, r: number): [number, number][][
 /** Smooth white paint. The kit's own finishes have none. */
 export const whitePaint = blocks({ high: 60, long: 90, gap: 0, rough: 0, vary: 0, joint: [0.72, 0.71, 0.67], mix: [{ color: [0.72, 0.71, 0.67], share: 1 }] });
 
-/** For the last argument of hallSite: our rings are all of the walls, so the mapped outline stops nobody (Site.ownWalls). */
-export const ownWalls = { ownWalls: true };
 /** Outlines of the masses that stand on the ground, to stop the walker where a hall and its survey outline differ. */
 export const standing = (masses: readonly Mass[]) => masses.filter(({ foot }) => foot === undefined).map(({ outline }) => outline.map(([x, z]) => ({ x, z })));
 

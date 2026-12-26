@@ -2,7 +2,7 @@ import {
   beside, block, box, chimney, even, flat, glassDoors, hallSite, loggia, middle, punched, railing, row, scanned, shed, steps, turnedShaft, woodDoors,
   type Edges, type Mass, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { distant, lantern, own, ownWalls, standing, thin } from "./parts/quad.ts";
+import { distant, lantern, own, standing, thin } from "./parts/quad.ts";
 
 // McKenna Languages, 1937: a low house of thin sandstone and red tile around a west court, with an arcade under a terrace.
 // Outline: survey. Roofs, chimneys, terrace and the raised east landing: laser scan, 2020.
@@ -35,6 +35,8 @@ const arcade = loggia({
   },
 });
 const arches = [-128.65, -124.65, -120.65];
+/** North and south edges of the piers between the arches. */
+const piers = [court0, ...arches.flatMap((z) => [z - 1.3, z + 1.3]), court1].flatMap((z, i, all) => (i % 2 ? [] : [[z, all[i + 1]] as const]));
 
 const masses: Mass[] = [
   {
@@ -148,5 +150,14 @@ export const mckenna = hallSite(
       railing({ path: [[-217.1, 2.87, -107.3], [-214.9, 2.87, -107.3], [-214.9, 2.87, -100.4]] }),
     ],
   },
-  { footprints: ["McKenna Languages"], clear: [[-219, -194, -104.54, -98.34], [-238, -207, -128, -118]], ...ownWalls, rings: standing(masses) },
+  { footprints: ["McKenna Languages"], clear: [[-219, -194, -104.54, -98.34], [-238, -207, -128, -118]], ownWalls: true,
+    // The arcade is open: only its piers and its back wall stop the walker.
+    rings: [
+      ...standing(masses.filter(({ name }) => name !== "terrace")),
+      ...[box(west + 2.9, wall + 0.05, court0, court1), ...piers.map(([a, b]) => box(west, west + 0.45, a, b))].map((outline) => outline.map(([x, z]) => ({ x, z }))),
+    ],
+    walk: (base) => (x, z) => (x > west && x < west + 2.9 && z > court0 && z < court1 ? floor : base(x, z)),
+    // The measured ground runs under the terrace and would come up through the paving.
+    grade: (base) => (x, z) => (x > west && x < wall && z > court0 && z <= -118 ? Math.min(base(x, z), 2.25) : base(x, z)),
+  },
 );
