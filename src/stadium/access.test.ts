@@ -5,7 +5,7 @@ import { folsomRings } from "../folsom.ts";
 import { advance, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
 import { stadiumShapes } from "./access.ts";
 import { folsomRooms } from "./folsomRooms.ts";
-import { crossWalk, lowerR, lowerY, seats, spot, spotAt, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
+import { crossWalk, lowerR, lowerY, midfield, seatPlaces, seats, spot, spotAt, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
 
 const bowl = new Collider(stadiumShapes());
 const street = -8.1;
@@ -127,4 +127,17 @@ test("the seat list covers the stands, and every bench has a floor under it", ()
   console.log(n, kinds, sections.size, "sections");
   assert(n > 42000 && n < 54000, String(n));
   assert(lowerY(31) < crossWalk.y);
+});
+
+test("the packed seats are x, y, z, yaw, and everyone looks toward the field", () => {
+  const list = seatPlaces();
+  assert.equal(list.length % 4, 0);
+  assert(list.length / 4 > 40000);
+  for (let i = 0; i < list.length; i += 4) {
+    const [x, , z, yaw] = list.subarray(i, i + 4);
+    // Yaw 0 looks to -z and a quarter turn looks to -x. Seats near the ends look across the field, so aim at the nearest part of it.
+    const aim = [midfield.x - x, Math.max(-125, Math.min(-45, z)) - z];
+    const ahead = (-Math.sin(yaw) * aim[0] - Math.cos(yaw) * aim[1]) / Math.hypot(aim[0], aim[1]);
+    assert(ahead > 0.6, `seat ${i / 4} at ${x}, ${z} looks away, ${ahead}`);
+  }
 });

@@ -38,6 +38,20 @@ export function cheek(kit: Kit, mat: string, u: Along, profile: Profile, base: n
     else kit.quad(mat, c[3], c[2], c[1], c[0]);
   }
 }
+/** The concrete of one row: worn and stained under the benches, clean on the aisles. */
+function rowFloor(kit: Kit, gold: boolean, us: readonly Along[], profile: Profile, aisles: readonly Along[], at: Reach = reach) {
+  const [from, to] = [us[0], us.at(-1)!];
+  const run = (mat: string, a: Along, b: Along) => {
+    if (b - a > 1e-4) sweep(kit, mat, [a, ...us.filter((u) => u > a + 0.02 && u < b - 0.02), b], profile, at);
+  };
+  let last = from;
+  for (const [a, b] of clear(from, to, profile[0][0], aisles, aisleWidth / 2)) {
+    run("concrete", last, a);
+    run(gold ? "stained" : "worn", a, b);
+    last = b;
+  }
+  run("concrete", last, to);
+}
 /** One plank on brackets along a row. */
 function bench(kit: Kit, mat: string, us: readonly Along[], r: number, y: number, at: Reach = reach) {
   const [a, b, t, d] = [r + 0.33, r + 0.63, y + 0.44, 0.045];
@@ -87,15 +101,15 @@ export function lowerTier(kit: Kit) {
       if (own.length < 2) continue;
       const [r0, r1, y] = [lowerR(i), lowerR(i + 1), lowerY(i)];
       const below = i === lower.first ? fieldWall.walk : i === 0 ? null : lowerY(i - 1);
-      if (below !== null) sweep(kit, "concrete", own, [[r0, below], [r0, y]], cut);
+      if (below !== null) rowFloor(kit, gold, own, [[r0, below], [r0, y]], lowerAisles, cut);
       else {
         // The first row round the south end stands on the level walk. On the straights it follows the rows in front.
         const turn = own.filter((u) => Math.abs(u) <= 90 + 1e-6);
         const straight = own.filter((u) => Math.abs(u) >= 90 - 1e-6);
-        if (turn.length > 1) sweep(kit, "concrete", turn, [[r0, -20.6], [r0, y]], cut);
-        if (straight.length > 1) sweep(kit, "concrete", straight, [[r0, lowerY(-1)], [r0, y]], cut);
+        if (turn.length > 1) rowFloor(kit, gold, turn, [[r0, -20.6], [r0, y]], lowerAisles, cut);
+        if (straight.length > 1) rowFloor(kit, gold, straight, [[r0, lowerY(-1)], [r0, y]], lowerAisles, cut);
       }
-      sweep(kit, "concrete", own, [[r0, y], [r1, y]], cut);
+      rowFloor(kit, gold, own, [[r0, y], [r1, y]], lowerAisles, cut);
       for (const [a, b] of clear(own[0], own.at(-1)!, r0, lowerAisles, aisleWidth / 2 + 0.05)) {
         const span = [a, ...own.filter((u) => u > a + 0.02 && u < b - 0.02), b];
         // Leave out the stretches where the row runs into the field wall or under the suites.
@@ -246,7 +260,7 @@ export function upperTier(kit: Kit) {
         const spans = i < cutRows ? clear(a0, b0, r0, portals, half) : ([[a0, b0]] as [Along, Along][]);
         for (const [a, b] of spans) {
           const run = [a, ...us.filter((u) => u > a + 0.02 && u < b - 0.02), b];
-          sweep(kit, "concrete", run, i ? [[r0, upperY(i - 1)], [r0, y], [r1, y]] : [[r0, y], [r1, y]]);
+          rowFloor(kit, gold, run, i ? [[r0, upperY(i - 1)], [r0, y], [r1, y]] : [[r0, y], [r1, y]], upperAisles);
         }
         for (const [a, b] of spans.flatMap(([p, q]) => clear(p, q, r0, upperAisles, aisleWidth / 2 + 0.05))) {
           const run = [a, ...us.filter((u) => u > a + 0.02 && u < b - 0.02), b];

@@ -75,11 +75,12 @@ export function furniture(kit: Kit) {
     }
     for (const x of [pitch.west, pitch.east]) for (const line of [z, z - away * 9.14]) kit.box("orange", x, line, turfAt(x), turfAt(x) + 0.46, 0.1, 0.1, 0, "b");
   }
-  // Two tall poles hold the ball net behind the south goal. The net itself is raised only for kicks.
-  for (const s of [-6.6, 6.6]) {
-    const [x, z] = [mid + s, -20.6];
-    kit.bar("black", [x, turfAt(x), z], [x, turfAt(x) + 15.2, z], 0.16, 0.16, 8);
-    kit.box("black", x, z, turfAt(x), turfAt(x) + 1.8, 0.4, 0.4, 0, "b");
+  // Two tall poles hold the ball net behind the south goal. They stand on the black bank at the foot of the wall, placed
+  // from the 2025 aerial and an end zone photograph. The net itself is raised only for kicks.
+  for (const x of [329.15, 343.4]) {
+    const [dx, dz] = [x - centre.x, -11.5 - centre.z];
+    const y = bankY((Math.atan2(dx, dz) * 180) / Math.PI, Math.hypot(dx, dz));
+    kit.bar("black", [x, y - 0.1, -11.5], [x, -3.3, -11.5], 0.14, 0.14, 8);
   }
   // Team benches between the thirty-five yard lines, one row for each team, with a table at each end.
   for (const side of [-1, 1]) {

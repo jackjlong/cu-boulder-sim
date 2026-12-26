@@ -315,14 +315,14 @@ function towers(kit: Kit) {
   kit.roof([over(s.c, 25, 0.4), over(s.b, 25, 0.4), over(Q, 29.3, 0.4), over(P, 29.3, 0.4)]);
   kit.ridge(over(P, 29.3, 0.4), over(Q, 29.3, 0.4));
   // Lower wing between the tower and the street front, with a tile roof that falls to the east.
-  const wing: P2[] = [s.c, [433.4, 14.2], [438.4, 4.4], [436.9, 3.6]];
+  const wing: P2[] = [s.c, [433.7, 12.4], [438.4, 3.4], [436.9, 3]];
   kit.wall("sandstone", wing[0], wing[1], base, [21.4, 18], [{ s: 4, y0: 10.2, y1: 13.6, w: 1.3, deep: 0.3, bars: [2, 3], fill: "clubglass" }, { s: 4, y0: 1, y1: 4.4, w: 1.3, deep: 0.3, bars: [2, 3], fill: "clubglass" }]);
   kit.wall("sandstone", wing[1], wing[2], base, 18);
-  kit.roof([[425.2, 21.6, 12.6], [434, 17.85, 14.8], [439.1, 17.85, 4.5], [430, 22.9, 0.8]]);
+  kit.roof([[425.6, 21.9, 11.6], [434.3, 17.85, 12.9], [439.2, 17.85, 3.4], [430, 22.9, 0.8]]);
 }
 
 export const southTower = {
-  a: [422.9, 0.2] as P2, b: [430, 0.6] as P2, c: [424.9, 11.3] as P2, d: [416.6, 6.5] as P2,
+  a: [422.9, 0.2] as P2, b: [430, 0.6] as P2, c: [424.9, 11.3] as P2, d: [415.7, 6.3] as P2,
   ridge: [[420.6, 8], [424.2, 1.3]] as [P2, P2],
 };
 

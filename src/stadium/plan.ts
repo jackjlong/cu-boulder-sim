@@ -248,6 +248,13 @@ export function* seats(pitchM = PLACE): Generator<Seat> {
   for (const seat of chairs()) yield seat;
 }
 
+/** The same seats packed as x, y, z, yaw for each one, which is what `createStand` in `src/people/stand.ts` takes. */
+export function seatPlaces(): Float32Array {
+  const out: number[] = [];
+  for (const { x, y, z, yaw } of seats()) out.push(x, y, z, yaw);
+  return new Float32Array(out);
+}
+
 // ---- Chairs in front of Dal Ward, below Champions and in the east club --
 
 /** Dal Ward's stand: a bank of chairs in the middle and terraces with counters on both sides. */
