@@ -66,21 +66,36 @@ def asphalt(rng, n=1024, size=2.0):
     packed("asphalt.jpg", height, value, m, 82)
 
 
-def boards(rng, w=1024, h=1024, wide=2.24, tall=2.24, count=16):
-    """Concrete cast against sawn boards 14 cm wide, upright, with wood grain, steps between boards and air holes."""
-    m = wide / w
-    u = (np.arange(w) + 0.5) / w * count
-    board = u.astype(int)
-    across = u - board
-    fibre = noise((h, w), rng, 220, 0.35, (26.0, 1.0))
-    knots = noise((h, w), rng, 150, 1.4, (3.0, 1.0))
+def boards(rng, w=1024, h=1024, size=2.432, count=16):
+    """Concrete cast against upright sawn boards. Measured on the Engineering Center, 2025: boards 15.2 cm wide, thin dark
+    seams that come and go, now and then a second line inside a board, and air holes. Every board here stands alone, because
+    the shader lays them in random order and slides each one up or down."""
+    m = size / w
+    n = w // count
+    x = (np.arange(n) + 0.5) * m
+    height, value = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
+    fibre = noise((h, w), rng, 36, 0.2, (26.0, 1.0))
     sand = noise((h, w), rng, 5, 0.1)
-    step = rng.normal(0, 0.0013, count)[board][None]
-    shade = rng.normal(0, 0.05, count)[board][None]
-    fin = np.exp(-(np.minimum(across, 1 - across) / 0.022) ** 2)[None]
-    holes = smooth(2.35, 3.1, noise((h, w), rng, 13, 0.7) + 0.25 * knots)
-    height = step + 0.0007 * fibre + 0.0007 * knots + 0.0016 * fin + 0.0001 * sand - 0.003 * holes
-    value = 0.5 + shade + 0.045 * fibre + 0.05 * knots + 0.025 * sand - 0.10 * fin - 0.26 * holes
+    pores = noise((h, w), rng, 12, 0.6)
+    y = np.arange(h)[:, None]
+
+    def line(at, wide, some):
+        """One upright line that fades in and out along its length and wanders by a few millimetres."""
+        fade = smooth(-1.0 - some, 0.9 - some, noise((h, 1), rng, 260, 0.5)[:, 0])[:, None]
+        rough = 1 + 0.35 * noise((h, 1), rng, 18, 0.2)[:, 0][:, None]
+        drift = 0.0012 * noise((h, 1), rng, 300, 1.2)[:, 0][:, None]
+        return fade * np.clip(rough, 0.2, 1.8) * np.exp(-(((x[None] - at - drift) / wide) ** 2))
+
+    for i in range(count):
+        # Half of every seam belongs to each neighbour.
+        seam = line(0, rng.uniform(0.003, 0.006), rng.normal(0.35, 0.5)) + line(n * m, rng.uniform(0.003, 0.006), rng.normal(0.35, 0.5))
+        inner = line(rng.uniform(0.04, 0.112), rng.uniform(0.002, 0.004), -0.3) if rng.random() < 0.45 else 0 * y
+        at = slice(i * n, (i + 1) * n)
+        height[:, at] = -0.0022 * seam - 0.0010 * inner
+        value[:, at] = 0.5 + rng.normal(0, 0.012) - 0.24 * np.minimum(seam, 1.3) - 0.13 * inner
+    holes = smooth(2.3, 3.0, pores)
+    height += 0.0004 * fibre + 0.0001 * sand - 0.0028 * holes
+    value += 0.022 * fibre + 0.024 * sand - 0.24 * holes
     packed("boards.jpg", blur(height, 0.5), value, m)
 
 

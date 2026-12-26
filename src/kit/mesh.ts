@@ -187,6 +187,10 @@ export function block(sink: Sink, finish: Finish, f: Frame, [u0, u1]: readonly [
   if (bottom) sink.face(finish, [f.at(u0, v0, w0), f.at(u1, v0, w0), f.at(u1, v0, w1), f.at(u0, v0, w1)]);
 }
 
+/** Finishes laid in courses or boards. Their pattern runs along a flat face, so a round shaft of them is built from flat ones. */
+const plainRound = new Set<Finish>(["limestone", "buff", "concrete", "clay", "clayDark", "gravel", "metal", "black", "steel", "copper", "verdigris", "wood", "glass", "glassOffice", "dark"]);
+const staysRound = (finish: Finish) => (typeof finish === "string" ? plainRound.has(finish) : finish.rough < 0.05 && Math.min(finish.high, finish.long) > 20);
+
 /** A round shaft. `rows` are heights with the radius there. */
 export function turnedShaft(sink: Sink, finish: Finish, [x, y, z]: Vec, rows: readonly (readonly [height: number, radius: number])[], sides = 16, cap = false) {
   const skin: Vec[][] = [], normals: Vec[][] = [];
@@ -209,7 +213,8 @@ export function turnedShaft(sink: Sink, finish: Finish, [x, y, z]: Vec, rows: re
     skin.length = normals.length = 0;
     row(h0, r0, slope);
     row(h1, r1, slope);
-    sink.skin(finish, skin, normals);
+    if (staysRound(finish)) sink.skin(finish, skin, normals);
+    else for (let k = 0; k < sides; k++) sink.face(finish, [skin[0][k], skin[0][k + 1], skin[1][k + 1], skin[1][k]], [0, 1, 2].map((d) => normals[0][k][d] + normals[0][k + 1][d]) as unknown as Vec);
   }
   if (cap) {
     const [h, r] = rows[rows.length - 1];
