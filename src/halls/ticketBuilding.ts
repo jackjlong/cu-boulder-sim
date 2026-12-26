@@ -17,4 +17,4 @@ const masses: Mass[] = [
   { name: "south end", outline: box(452.8, 456.5, 29.2, 33.2), roof: { ...tiles([455.65, -6.66, 31, 18.1, 180]), ...edges }, faces: [{ on: "s", rows: [row(0.85, middle(0), window)] }, { on: "w", rows: [row(0.85, middle(0), window)] }] },
 ];
 
-export const ticketBuilding = hallSite({ name: "Stadium Ticket Building", floor, walls: "sandstone", masses }, { footprints: [206453460] });
+export const ticketBuilding = hallSite({ name: "Stadium Ticket Building", floor, walls: "sandstone", masses }, { footprints: ["Stadium Ticket Building"] });

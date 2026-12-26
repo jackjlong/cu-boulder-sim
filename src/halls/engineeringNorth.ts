@@ -107,5 +107,5 @@ export const engineeringNorth = hallSite(
       vents({ at: [[730, 134], [717, 142], [712, 117], [700, 115], [686, 140], [623, 105], [625, 126], [645, 84]], y: roof, high: 0.6, radius: 0.12 }),
     ],
   },
-  { footprints: ["Mechanical Wing", "Electrical Wing", "Aerospace Wing", "North Tower"] },
+  { footprints: [205668778, 205668776, 205668771, 205668779] },
 );

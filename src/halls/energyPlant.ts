@@ -118,5 +118,5 @@ export const energyPlant = hallSite(
       duct(965.4, 967.2, 361.9, 364, -1, 6, tan), duct(966.8, 969.8, 371.2, 372.4, 5.6, 6.1, tan),
     ],
   },
-  { footprints: ["East District Energy Plant"] },
+  { footprints: [301963744] },
 );

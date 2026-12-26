@@ -63,5 +63,5 @@ export const itll = hallSite(
       duct(784.2, 786, 186.6, 188.4, roof, roof + 1.2), duct(786.6, 787.6, 186.2, 187.2, roof, roof + 0.9), stack(785.4, 207.5, roof, -5, 0.45),
     ],
   },
-  { footprints: ["Integrated Teaching and Learning Laboratory"] },
+  { footprints: [-9826676] },
 );

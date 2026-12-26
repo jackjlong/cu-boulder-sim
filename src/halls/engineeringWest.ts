@@ -135,7 +135,7 @@ export const engineeringWest = hallSite(
     ],
   },
   {
-    footprints: ["Classroom Wing", "Computer Science Department Wing"],
+    footprints: [205668774, 205668775],
     // The scan sees the trees over the court and carries the plaza across it.
     grade: (base) => (x, z) => x > court.w + 0.1 && x < court.e + 0.4 && z > court.n - 0.4 && z < court.s + 0.4 ? Math.min(base(x, z), bottom - 0.05) : base(x, z),
   },

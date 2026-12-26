@@ -123,5 +123,5 @@ export const engineeringTower = hallSite(
       posts([...corners(632.85, 644.3, 159.6, 172.25).slice(2), [633.09, 159.84], ...corners(650.35, 662.6, 152.9, 165.55).slice(2), ...corners(643.8, 655.25, 134.55, 147.35)], floor - 0.8, under + 0.02),
     ],
   },
-  { footprints: ["Engineering Center Office Tower"] },
+  { footprints: [205668780] },
 );
