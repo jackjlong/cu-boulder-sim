@@ -2,8 +2,43 @@ import { districtTrees, extent, width, depth, outerGrade, surfaces, works } from
 import { grassVisibility, type Volumes } from "./visibility.ts";
 import { eastSkyline, paintPerimeter, paintCrossing, perimeterRoads } from "./perimeter.ts";
 import { paintBridgeAprons } from "./varsitySite.ts";
-import { breezeTime, breezeVertex } from "./breeze.ts";
-import { glsl, palette } from "./look.ts";
+import type { Node } from "three/webgpu";
+import {
+  Fn,
+  abs,
+  attribute,
+  cameraPosition,
+  clamp as clampNode,
+  color,
+  dot,
+  float,
+  floor,
+  fract,
+  fwidth,
+  ivec2,
+  length,
+  max as maxNode,
+  mix,
+  mod,
+  positionGeometry,
+  positionView,
+  positionWorld,
+  select,
+  sin,
+  smoothstep,
+  step,
+  tanh,
+  texture as textureNode,
+  textureLoad,
+  transformNormalToView,
+  varyingProperty,
+  vec2,
+  vec3,
+} from "three/tsl";
+import { lumps } from "./atmosphere.ts";
+import { campusBreeze } from "./breeze.ts";
+import { palette } from "./look.ts";
+import { ground as groundSurface, leaves, withNodes } from "./surfaces.ts";
 import { vertexNormals } from "./normals.ts";
 import {
   BufferAttribute,
@@ -12,7 +47,6 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   FloatType,
-  MeshLambertMaterial,
   RedFormat,
   CanvasTexture,
   Mesh,
@@ -530,27 +564,90 @@ export function groundsMap(
   return { onPaving, finish, outer, extraTrees };
 }
 
-// Ease the taller west lawn blades into the adjoining walks, in world coordinates.
-const quadLawn = /* glsl */ `
-  float quadLawn(vec2 p) {
-    vec2 edge = smoothstep(vec2(69., 21.), vec2(83., 32.), abs(p - vec2(-120., -1.)));
-    return (1. - edge.x) * (1. - edge.y);
-  }
-`;
+type Point = Node<"vec2">;
 
-// Both ground and grass sample the same high-resolution central mask.
-const masks = `
-  uniform sampler2D outerPaths;
-  vec3 coverage(vec2 p, sampler2D innerPaths){
-    vec2 uv=(p-vec2(${left}.0,${top}.0))/${span}.0;
-    vec2 wide=(p-vec2(${extent.left}.0,${extent.top}.0))/vec2(${width}.0,${depth}.0);
-    vec2 edge=abs(uv-.5);
-    vec3 painted=mix(texture2D(innerPaths,uv).rgb,texture2D(outerPaths,wide).rgb,smoothstep(.495,.5,max(edge.x,edge.y)));
+// Ease the taller west lawn blades into the adjoining walks, in world coordinates.
+const quadLawn = (p: Point) => {
+  const edge = smoothstep(vec2(69, 21), vec2(83, 32), abs(p.sub(vec2(-120, -1))));
+  return float(1).sub(edge.x).mul(float(1).sub(edge.y));
+};
+
+/** What the painted masks hold at a point: red for paving, green for the kind
+ * of surface, blue for shade. Both ground and grass read the same high-resolution
+ * central mask. A vertex shader has no derivatives, so it must name a mip level. */
+function coverage(inner: Texture | null, outer: Texture | null, level?: number) {
+  const near = textureNode(inner ?? undefined),
+    wide = textureNode(outer ?? undefined);
+  const read = (map: typeof near, uv: Point) => {
+    const sample = map.sample(uv);
+    return (level === undefined ? sample : sample.level(float(level))).rgb;
+  };
+  return (p: Point) => {
+    const uv = p.sub(vec2(left, top)).div(span);
+    const far = p.sub(vec2(extent.left, extent.top)).div(vec2(width, depth));
+    const edge = abs(uv.sub(0.5));
+    const painted = mix(read(near, uv), read(wide, far), smoothstep(0.495, 0.5, maxNode(edge.x, edge.y)));
     // Past the survey the last row of paint would smear into stripes. Plain grass instead.
-    vec2 past=abs(wide-.5);
-    return mix(painted,vec3(0.,0.,1.),smoothstep(.494,.499,max(past.x,past.y)));
-  }
-`;
+    const past = abs(far.sub(0.5));
+    return mix(painted, vec3(0, 0, 1), smoothstep(0.494, 0.499, maxNode(past.x, past.y))) as Node<"vec3">;
+  };
+}
+/** Tree shade on the ground, from the blue channel of the mask. */
+const shaded = (blue: Node<"float">) => mix(vec3(0.5, 0.55, 0.72), vec3(1), blue);
+
+/** Lawn, paths, roads and painted water on the ground, by the masks. */
+const groundColor = (mask: Texture, outer: Texture, grass: Texture, paving: Texture) =>
+  Fn(() => {
+    const p = positionWorld.xz;
+    const at = coverage(mask, outer);
+    const m = at(p).toVar();
+    // 5-tap rotated Gaussian filter eliminates 25 cm / 50 cm bilinear diamond
+    // scallops on diagonal path edges while keeping field lines sharp.
+    const taps = [
+      [0.12, 0.29],
+      [-0.12, -0.29],
+      [-0.29, 0.12],
+      [0.29, -0.12],
+    ].map(([x, z]) => at(p.add(vec2(x, z))));
+    const soft = m.mul(0.24).add(taps[0].add(taps[1]).add(taps[2]).add(taps[3]).mul(0.19)).toVar();
+    const pathEdge = clampNode(fwidth(soft.r).mul(1.15), 0.075, 0.35);
+    const paved = smoothstep(float(0.48).sub(pathEdge), float(0.48).add(pathEdge), soft.r).toVar();
+    const blades = textureNode(grass);
+    const closeup = blades.sample(p.div(3.2)).rgb;
+    const turned = vec2(p.x.mul(0.8).add(p.y.mul(0.6)), p.y.mul(0.8).sub(p.x.mul(0.6)));
+    const broad = blades.sample(turned.div(22)).rgb;
+    // Flat color first. Broad patches of drier turf and soft mowing bands
+    // carry the lawn, and single blades only show around the feet.
+    const away = length(positionView).toVar();
+    const near = float(1).sub(smoothstep(4, 30, away)).toVar();
+    const drift = lumps(vec3(p.mul(0.034), 1)).mul(0.65).add(lumps(vec3(p.mul(0.13), 7)).mul(0.35)).toVar();
+    const dry = smoothstep(0.5, 0.92, drift.add(broad.r.sub(0.2).mul(0.5)));
+    const turf = mix(color(palette.grass), color(palette.dryGrass), dry.mul(0.75)).toVec3().toVar();
+    const marks = m.g.sub(m.r);
+    const field = smoothstep(0.03, 0.18, marks);
+    const mow = mix(
+      tanh(sin(p.y.mul(1.64).add(p.x.mul(0.12))).mul(3)).mul(0.035),
+      tanh(sin(p.x.mul(0.55)).mul(5)).mul(0.075),
+      field,
+    );
+    turf.mulAssign(mow.mul(float(1).sub(smoothstep(90, 260, away))).add(1));
+    turf.mulAssign(mix(1, dot(closeup, vec3(0.4, 1, 0.2)).mul(1.35).add(0.8), near.mul(0.55).add(0.12)));
+    turf.assign(mix(turf, vec3(0.78, 0.76, 0.62), smoothstep(0.19, 0.72, marks).mul(0.85)));
+    turf.mulAssign(smoothstep(0.04, 0.45, soft.r).mul(-0.2).add(1));
+    const slabs = textureNode(paving);
+    const stone = slabs.sample(p.div(5)).rgb;
+    // The smallest mip is the average color of the whole texture.
+    const plain = slabs.sample(p.div(5)).level(float(12)).rgb;
+    const value = soft.g.div(maxNode(soft.r, 0.01));
+    const grain = mix(vec3(1), stone.div(plain), near.mul(0.4).add(0.16)).mul(drift.mul(0.12).add(0.94));
+    const asphalt = mix(vec3(1), grain, 0.6).mul(color(palette.asphalt));
+    const walk = grain.mul(color(palette.path)).mul(clampNode(value.mul(1.36), 0.7, 1.08));
+    const path = mix(asphalt, walk, smoothstep(0.29, 0.49, value));
+    const wet = float(1).sub(smoothstep(0.025, 0.09, soft.g)).mul(paved);
+    const water = color(palette.water).mul(drift.mul(0.3).add(0.85));
+    return mix(mix(turf, path, paved), water, wet).mul(shaded(soft.b));
+  })();
+
 const cols = span / 3 + (width - span) / 9,
   rows = span / 3 + (depth - span) / 9;
 function vertex(i: number, n: number, origin: number, start: number) {
@@ -597,58 +694,7 @@ export function campusSurface(elevationAt: Elevation, mask: Texture, loader: Tex
   };
   const grass = tile("grass"),
     paving = tile("paving");
-  const material = new MeshStandardMaterial({ map: mask, roughness: 0.96 });
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.outerPaths = { value: outer };
-    shader.uniforms.grass = { value: grass };
-    shader.uniforms.paving = { value: paving };
-    shader.fragmentShader =
-      masks +
-      "uniform sampler2D grass, paving;\n" +
-      shader.fragmentShader.replace(
-        "#include <map_fragment>",
-        `
-      vec2 uv = vec2(vMapUv.x, 1.0-vMapUv.y);
-      vec2 p = uv * ${span}.0 + vec2(${left}.0,${top}.0);
-      vec3 m = coverage(p,map);
-      // 5-tap rotated Gaussian filter eliminates 25 cm / 50 cm bilinear diamond
-      // scallops on diagonal path edges while keeping field lines sharp.
-      vec2 d = vec2(.12, .29);
-      vec3 mAvg = m * .24 + (
-        coverage(p + d, map) +
-        coverage(p - d, map) +
-        coverage(p + vec2(-d.y, d.x), map) +
-        coverage(p + vec2(d.y, -d.x), map)
-      ) * .19;
-      float pathEdge = clamp(fwidth(mAvg.r) * 1.15, 0.075, 0.35);
-      float paved = smoothstep(.48 - pathEdge, .48 + pathEdge, mAvg.r);
-      vec3 closeup = texture2D(grass, p / 3.2).rgb;
-      vec3 broad = texture2D(grass, mat2(.8,-.6,.6,.8)*p / 22.).rgb;
-      // Flat color first. Broad patches of drier turf and soft mowing bands
-      // carry the lawn, and single blades only show around the feet.
-      float near = 1. - smoothstep(4., 30., length(vViewPosition));
-      float drift = lookNoise(vec3(p * .034, 1.)) * .65 + lookNoise(vec3(p * .13, 7.)) * .35;
-      float dry = smoothstep(.5, .92, drift + (broad.r - .2) * .5);
-      vec3 turf = mix(${glsl(palette.grass)}, ${glsl(palette.dryGrass)}, dry * .75);
-      float field = smoothstep(.03,.18,m.g-m.r);
-      float mow = mix(tanh(3.*sin(p.y*1.64+p.x*.12)) * .035, tanh(5.*sin(p.x*.55)) * .075, field);
-      turf *= 1. + mow * (1. - smoothstep(90., 260., length(vViewPosition)));
-      turf *= mix(1., .8 + 1.35 * dot(closeup, vec3(.4,1.,.2)), .55 * near + .12);
-      turf = mix(turf, vec3(.78,.76,.62), .85*smoothstep(.19,.72,m.g-m.r));
-      turf *= 1.-.2*smoothstep(.04,.45,mAvg.r);
-      vec3 stone = texture2D(paving, p/5.).rgb;
-      vec3 slab = textureLod(paving, p/5., 12.).rgb;
-      float value = mAvg.g/max(mAvg.r,.01);
-      vec3 grain = mix(vec3(1.), stone / slab, .16 + .4 * near) * (.94 + .12 * drift);
-      vec3 asphalt = ${glsl(palette.asphalt)} * mix(vec3(1.), grain, .6);
-      float concrete = smoothstep(.29,.49,value);
-      vec3 path = mix(asphalt, ${glsl(palette.path)} * grain * clamp(value * 1.36, .7, 1.08), concrete);
-      float wet = (1.-smoothstep(.025,.09,mAvg.g))*paved;
-      vec3 water=${glsl(palette.water)} * (.85 + .3 * drift);
-      diffuseColor.rgb *= mix(mix(turf,path,paved),water,wet)*mix(vec3(.5,.55,.72), vec3(1.), mAvg.b);
-    `,
-      );
-  };
+  const material = groundSurface({ map: mask }, groundColor(mask, outer, grass, paving));
   const surface = new Mesh(grid, material);
   surface.add(eastSkyline(elevationAt));
   surface.name = "core-ground";
@@ -706,79 +752,60 @@ export function lawnBlades(
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new Uint8BufferAttribute(colors, 3, true));
   geometry.setAttribute("center", new Float32BufferAttribute(centers, 2));
-  const blades = new MeshLambertMaterial({ side: DoubleSide, vertexColors: true });
-  blades.onBeforeCompile = (shader) => {
-    shader.uniforms.breezeTime = breezeTime;
-    shader.uniforms.heights = { value: elevation };
-    shader.uniforms.outerPaths = { value: outer };
-    shader.uniforms.paths = { value: surface.material.map };
-    shader.vertexShader =
-      masks +
-      breezeVertex +
-      quadLawn +
-      `
-      uniform sampler2D heights, paths;
-      attribute vec2 center;
-      varying float lawnBounce;
-      float ground(vec2 coords) {
-        vec2 q=coords*${span}.0;
-        vec2 cell=vec2(${(left - extent.left) / 9}.0,${(top - extent.top) / 9}.0)+q/9.+clamp(q,0.,${span}.0)*(2./9.);
-        ivec2 ij = ivec2(floor(cell));
-        vec2 f = fract(cell);
-        ivec2 side = f.x+f.y < 1. ? ivec2(0) : ivec2(1);
-        vec2 weights = side.x == 0 ? f : 1. - f.yx;
-        return texelFetch(heights,ij+side,0).r*(1.-weights.x-weights.y)
-          + texelFetch(heights,ij+ivec2(1,0),0).r*weights.x
-          + texelFetch(heights,ij+ivec2(0,1),0).r*weights.y;
-      }
-    ` +
-      shader.vertexShader
-        .replace("#include <beginnormal_vertex>", "vec3 objectNormal = vec3(0.,1.,0.);")
-        .replace(
-          "#include <begin_vertex>",
-          `
-        vec2 offset = mod(center-cameraPosition.xz+${reach}.0,${reach * 2}.0)-${reach}.0;
-        vec2 root = cameraPosition.xz+offset;
-        vec2 coords = (root-vec2(${left}.0,${top}.0))/${span}.0;
-        vec3 mask = coverage(root,paths);
-        float size = (1.-smoothstep(3.5,7.,length(offset)))*(1.-smoothstep(.22,.48,mask.r));
-        size *= 1.-.56*smoothstep(.03,.18,mask.g-mask.r);
-        // Bend neighboring tips toward the same side and spread the
-        // three blades of a tuft. Keep the maximum extent under 12 cm.
-        float quad = quadLawn(root);
-        vec3 blade = position;
-        blade.xz *= 1. + .4 * quad;
-        if (position.y > 0.) {
-          blade.y *= 1. + .32 * quad;
-          blade.xz += vec2(.38, .15) * position.y * quad;
-        }
-        vec3 transformed = vec3(root.x,ground(coords),root.y)+blade*size;
-        // Only the tip bends. The seam fade, paving mask and roots stay put.
-        if (position.y > 0. && size > 0. && breezeTime > 0.) {
-          vec2 gust = campusBreeze(root);
-          float flex = position.y * size;
-          transformed.xz += gust * flex * .27;
-          transformed.y -= dot(gust, gust) * flex * .04;
-        }
-        vec3 tip = ${glsl(palette.grass)} * 1.12;
-        vec3 base = ${glsl(palette.grass)} * .72;
-        vColor = mix(.5 * vColor, position.y > 0. ? tip : base, .82) * mix(vec3(.5,.55,.72), vec3(1.), mask.b);
-        lawnBounce = .04;
-      `,
-        );
-    // Match the indirect light on the underlying turf in canopy shade.
-    shader.fragmentShader =
-      "varying float lawnBounce;\n" +
-      shader.fragmentShader
-        .replace(
-          "#include <normal_fragment_begin>",
-          "#include <normal_fragment_begin>\nnormal *= faceDirection;",
-        )
-        .replace(
-          "#include <opaque_fragment>",
-          "outgoingLight += diffuseColor.rgb * lawnBounce;\n#include <opaque_fragment>",
-        );
+  const at = coverage(surface.material.map, outer, 0);
+  const tone = varyingProperty("vec3", "bladeTone");
+  /** Height of the terrain triangle under a root, `q` metres from the corner of the fine grid. */
+  const footing = (q: Point) => {
+    const cell = vec2((left - extent.left) / 9, (top - extent.top) / 9)
+      .add(q.div(9))
+      .add(clampNode(q, 0, span).mul(2 / 9))
+      .toVar();
+    const corner = ivec2(floor(cell)).toVar();
+    const f = fract(cell).toVar();
+    const lower = f.x.add(f.y).lessThan(1);
+    const base = corner.add(select(lower, ivec2(0, 0), ivec2(1, 1)));
+    const weights = select(lower, f, vec2(1).sub(f.yx)).toVar();
+    const height = (ij: Node<"ivec2">) => textureLoad(elevation, ij).r;
+    return height(base)
+      .mul(weights.x.oneMinus().sub(weights.y))
+      .add(height(corner.add(ivec2(1, 0))).mul(weights.x))
+      .add(height(corner.add(ivec2(0, 1))).mul(weights.y));
   };
+  // The blades keep the light of the turf below, also in canopy shade.
+  const blades = leaves({ side: DoubleSide }, tone, 0.04);
+  withNodes(blades, {
+    normalNode: transformNormalToView(vec3(0, 1, 0)),
+    positionNode: Fn(() => {
+      const position = positionGeometry;
+      const offset = mod(attribute<"vec2">("center", "vec2").sub(cameraPosition.xz).add(reach), reach * 2)
+        .sub(reach)
+        .toVar();
+      const root = cameraPosition.xz.add(offset).toVar();
+      const mask = at(root).toVar();
+      const field = smoothstep(0.03, 0.18, mask.g.sub(mask.r));
+      const size = float(1)
+        .sub(smoothstep(3.5, 7, length(offset)))
+        .mul(float(1).sub(smoothstep(0.22, 0.48, mask.r)))
+        .mul(field.mul(-0.56).add(1))
+        .toVar();
+      // Bend neighboring tips toward the same side and spread the
+      // three blades of a tuft. Keep the maximum extent under 12 cm.
+      const quad = quadLawn(root).toVar();
+      const tip = step(0.0001, position.y).toVar();
+      const rise = position.y.mul(tip);
+      const spread = position.xz.mul(quad.mul(0.4).add(1)).add(vec2(0.38, 0.15).mul(rise).mul(quad));
+      const y = position.y.mul(quad.mul(tip).mul(0.32).add(1));
+      // Only the tip bends. The seam fade, paving mask and roots stay put.
+      const gust = campusBreeze(root).toVar();
+      const flex = y.mul(tip).mul(size);
+      const flat = root.add(spread.mul(size)).add(gust.mul(flex).mul(0.27));
+      const lift = footing(root.sub(vec2(left, top))).add(y.mul(size)).sub(dot(gust, gust).mul(flex).mul(0.04));
+      const own = attribute<"vec3">("color", "vec3").mul(0.5);
+      const turf = color(palette.grass).mul(mix(0.72, 1.12, tip));
+      tone.assign(mix(own, turf, 0.82).mul(shaded(mask.b)));
+      return vec3(flat.x, lift, flat.y);
+    })(),
+  });
   const mesh = new Mesh(geometry, blades);
   mesh.name = "cut-grass";
   mesh.frustumCulled = false;

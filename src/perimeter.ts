@@ -13,7 +13,33 @@ import {
   ShapeUtils,
   Vector2,
 } from "three";
-import { glsl, palette } from "./look.ts";
+import { palette } from "./look.ts";
+import {
+  Fn,
+  abs,
+  attribute,
+  color,
+  cross,
+  dFdx,
+  dFdy,
+  diffuseColor,
+  dot,
+  float,
+  floor,
+  fract,
+  length,
+  max,
+  mix,
+  positionGeometry,
+  positionView,
+  select,
+  sin,
+  smoothstep,
+  step,
+  vec2,
+  vec3,
+} from "three/tsl";
+import { withNodes } from "./surfaces.ts";
 import type { TreeInstance } from "./worlds/boulder/main-campus/landscape/types.ts";
 import neighbors from "../data/processed/boulder/main-campus/core/neighbors.json" with { type: "json" };
 import perimeter from "../data/processed/boulder/main-campus/core/perimeter.json" with { type: "json" };
@@ -1029,7 +1055,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
   geometry.setIndex(indices);
   geometry.userData.buildingEnds = ends;
   vertexNormals(geometry);
-  const mesh = new Mesh(geometry, new MeshLambertMaterial({ side: DoubleSide, vertexColors: true }));
+  const mesh = new Mesh(geometry, new MeshLambertMaterial({ side: DoubleSide }));
   districtStone(mesh.material);
   mesh.name = "Campus districts";
   mesh.castShadow = mesh.receiveShadow = true;
@@ -1038,50 +1064,33 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
 
 // Kept outside eastSkyline. A callback made in there would hold its build arrays, 59 MB, for good.
 function districtStone(material: MeshLambertMaterial) {
-  material.onBeforeCompile = (shader) => {
-    const vary = "varying vec2 sash; varying vec3 localPoint;\n";
-    shader.vertexShader =
-      vary +
-      "attribute vec2 pane;\n" +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        `
-       #include <begin_vertex>
-       sash=pane; localPoint=position;
-    `,
-      );
-    shader.fragmentShader =
-      vary +
-      shader.fragmentShader
-        .replace(
-          "#include <color_fragment>",
-          `
-       #include <color_fragment>
-       // Vary courses at metre scale and fade joints in the distance.
-       vec3 normalAxis=abs(normalize(cross(dFdx(localPoint),dFdy(localPoint))));
-       float h=localPoint.y*3.7;
-       float u=(normalAxis.x>normalAxis.z?localPoint.z:localPoint.x)*1.48;
-       vec2 stone=vec2(u+floor(h)*.41,h);
-       vec2 edge=abs(fract(stone)-.5);
-       float nearby=1.-smoothstep(42.,135.,length(vViewPosition));
-       float seed=fract(sin(dot(floor(stone),vec2(12.9898,78.233)))*4375.54);
-       float joint=smoothstep(.446,.5,max(edge.x,edge.y));
-       if (sash.x+sash.y>0.) {
-          vec2 frame=abs(sash-.5);
-          float bars=max(smoothstep(.445,.49,max(frame.x,frame.y)),1.-smoothstep(.006,.023,abs(sash.y-.71)));
-          vec3 sky=vec3(.11,.17,.25)*(.6+.7*sash.y);
-          diffuseColor.rgb=mix(diffuseColor.rgb*.3+sky,${glsl(palette.ink)},bars);
-       } else if(normalAxis.y<.18 && diffuseColor.r>diffuseColor.g*1.25){
-          diffuseColor.rgb*=1.+nearby*(.4*(seed-.5)-.34*joint);
-       }
-    `,
-        )
-        .replace(
-          "#include <opaque_fragment>",
-          `
-       if(sash.x+sash.y>0.)outgoingLight+=diffuseColor.rgb*.31;
-       #include <opaque_fragment>
-    `,
-        );
-  };
+  const sash = attribute<"vec2">("pane", "vec2");
+  const window = step(0.0001, sash.x.add(sash.y));
+  const colorNode = Fn(() => {
+    const at = positionGeometry;
+    const base = attribute<"vec3">("color", "vec3").toVar();
+    // Vary courses at metre scale and fade joints in the distance.
+    const facing = abs(cross(dFdx(at), dFdy(at)).normalize()).toVar();
+    const h = at.y.mul(3.7);
+    const u = select(facing.x.greaterThan(facing.z), at.z, at.x).mul(1.48);
+    const stone = vec2(u.add(floor(h).mul(0.41)), h).toVar();
+    const edge = abs(fract(stone).sub(0.5));
+    const nearby = float(1).sub(smoothstep(42, 135, length(positionView)));
+    const seed = fract(sin(dot(floor(stone), vec2(12.9898, 78.233))).mul(4375.54));
+    const joint = smoothstep(0.446, 0.5, max(edge.x, edge.y));
+    const coursed = facing.y.lessThan(0.18).and(base.r.greaterThan(base.g.mul(1.25)));
+    const wall = base.mul(
+      select(coursed, nearby.mul(seed.sub(0.5).mul(0.4).sub(joint.mul(0.34))).add(1), float(1)),
+    );
+    const frame = abs(sash.sub(0.5));
+    const bars = max(
+      smoothstep(0.445, 0.49, max(frame.x, frame.y)),
+      float(1).sub(smoothstep(0.006, 0.023, abs(sash.y.sub(0.71)))),
+    );
+    const sky = vec3(0.11, 0.17, 0.25).mul(sash.y.mul(0.7).add(0.6));
+    return mix(wall, mix(base.mul(0.3).add(sky), color(palette.ink), bars), window);
+  })();
+  withNodes(material, { colorNode, emissiveNode: diffuseColor.rgb.mul(window).mul(0.31) });
+  // The shader reads the vertex colors itself, and `applyLook` still settles them.
+  material.userData.painted = true;
 }

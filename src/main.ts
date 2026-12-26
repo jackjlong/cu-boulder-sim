@@ -5,7 +5,8 @@ import { addSwifts } from "./air.ts";
 import { createPeople } from "./people.ts";
 import { linkPrograms } from "./programs.ts";
 import { quadView } from "./reflections.ts";
-import { Clock, type FogExp2, LoadingManager, PerspectiveCamera, WebGLRenderer } from "three";
+import { type FogExp2, LoadingManager, PerspectiveCamera } from "three";
+import { WebGPURenderer } from "three/webgpu";
 import { createCampus } from "./campus.ts";
 import { createWalker } from "./walk.ts";
 import { createStudent } from "./student.ts";
@@ -17,9 +18,10 @@ const FOV = 52;
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
 const startup = startupScreen(canvas);
-const shot = new URLSearchParams(location.search).get("shot");
+const query = new URLSearchParams(location.search);
+const shot = query.get("shot");
 
-function start() {
+async function start() {
   // A failed stylesheet can still have an empty CSSStyleSheet in WebKit.
   // Check the layout the simulator actually needs, including in the inline build.
   if (getComputedStyle(canvas).position !== "fixed") {
@@ -27,12 +29,21 @@ function start() {
     return;
   }
 
-  const context = canvas.getContext("webgl2", { antialias: true, powerPreference: "high-performance" });
-  if (!context) {
+  // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that.
+  const renderer = new WebGPURenderer({
+    canvas,
+    antialias: true,
+    powerPreference: "high-performance",
+    forceWebGL: query.has("webgl"),
+  });
+  renderer.onDeviceLost = () => startup.fail("context");
+  try {
+    await renderer.init();
+  } catch (cause) {
     startup.fail("webgl");
+    console.warn(cause);
     return;
   }
-  const renderer = new WebGLRenderer({ canvas, context });
   const manager = new LoadingManager();
   manager.onError = () => startup.fail("asset");
   manager.onProgress = (_, loaded, total) => startup.progress(loaded, total);
@@ -49,7 +60,6 @@ function start() {
   world.scene.add(student.group);
   const people = createPeople(world);
   const view = quadView(renderer, world);
-  let linked: (() => boolean) | undefined;
 
   function resize() {
     if (startup.failed) return;
@@ -61,7 +71,9 @@ function start() {
   window.addEventListener("resize", resize);
   resize();
 
-  const clock = new Clock();
+  let lastFrame: number | undefined;
+  /** Totals of the last frame, shadows included. The renderer clears its own before the next one. */
+  let drawn = { triangles: 0, draws: 0 };
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const flight = addSwifts(world.scene);
   let strideZoom = 0;
@@ -78,7 +90,7 @@ function start() {
   let pinned: Lens | undefined;
   let shifted = 0;
   let haze = 0;
-  if (new URLSearchParams(location.search).has("inspect")) {
+  if (query.has("inspect")) {
     Object.assign(window, {
       campusVisit: walker.teleport,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
@@ -97,8 +109,8 @@ function start() {
         distance: walker.distance,
         airborne: walker.airborne,
         jumpHeight: walker.jumpHeight,
-        triangles: renderer.info.render.triangles,
-        draws: renderer.info.render.calls,
+        ...drawn,
+        backend: "isWebGPUBackend" in renderer.backend ? "WebGPU" : "WebGL 2",
       }),
     });
   }
@@ -158,50 +170,45 @@ function start() {
       fog.density = 0;
     } else fog.density ||= haze;
     if (!startup.ready) {
+      // Uploads the trees and people that the library windows look at.
+      people.cull(world.cull(view.probe));
       view.capture();
     }
     people.cull(world.cull(camera, pinned?.clear));
     renderer.render(scene, camera);
-    if (!startup.ready) {
-      // The library reflection's shadow pass uploaded the unculled instance
-      // buffers. Draw once more with the player's visible subset before
-      // revealing the scene, including views that never animate (?shot).
-      renderer.render(scene, camera);
-      startup.reveal();
-    }
+    drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
+    if (!startup.ready) startup.reveal();
     navigation.afterRender();
   }
 
   function frame() {
     if (startup.failed) return;
     try {
-      if (!linked) {
-        world.daylight.prepareSky();
-        linked = linkPrograms(renderer, scene, camera, view);
-      }
-      // Hold the first draw until every program is built. The clock starts
-      // after the wait, so stills and the opening frame begin at zero.
-      if (!startup.ready && !linked()) {
-        requestAnimationFrame(frame);
-        return;
-      }
-      const dt = Math.min(clock.getDelta(), 0.1);
+      const now = performance.now();
+      const dt = Math.min((now - (lastFrame ?? now)) / 1000, 0.1);
+      lastFrame = now;
       if (!navigation.panel.open) render(dt);
     } catch (cause) {
-      startup.fail("scene");
-      console.error(cause);
+      broken(cause);
       return;
     }
     if (!shot) requestAnimationFrame(frame);
   }
+  // Hold the first draw until every shader is built. The clock starts after
+  // the wait, so stills and the opening frame begin at zero.
+  async function open() {
+    world.daylight.prepareSky();
+    await linkPrograms(renderer, scene, camera, view);
+    requestAnimationFrame(frame);
+  }
   manager.onLoad = () => {
-    if (!startup.failed) requestAnimationFrame(frame);
+    if (!startup.failed) open().catch(broken);
   };
 }
 
-try {
-  start();
-} catch (cause) {
+function broken(cause: unknown) {
   startup.fail("scene");
   console.error(cause);
 }
+
+start().catch(broken);

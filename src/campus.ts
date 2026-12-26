@@ -1,34 +1,27 @@
 import {
-  BackSide,
-  BufferGeometry,
   Color,
-  CustomToneMapping,
   DirectionalLight,
   InstancedMesh,
   Matrix4,
   Mesh,
-  PCFSoftShadowMap,
-  PMREMGenerator,
+  PCFShadowMap,
   Scene,
-  ShaderMaterial,
-  SphereGeometry,
-  SRGBColorSpace,
   TextureLoader,
   Vector3,
-  WebGLRenderer,
   type Camera,
   type Frustum,
   type Group,
   type LoadingManager,
 } from "three";
+import type { WebGPURenderer } from "three/webgpu";
 import greensRaw from "../data/processed/boulder/main-campus/grounds/greens.geojson?raw";
 import plazasRaw from "../data/processed/boulder/main-campus/grounds/plazas.geojson?raw";
 import roadsRaw from "../data/processed/boulder/main-campus/grounds/roads.geojson?raw";
-import { campusDaylight } from "./daylight.ts";
+import { campusDaylight, outdoorEnvironment } from "./daylight.ts";
 import { surfaces } from "./districts.ts";
 import { addFoothills } from "./foothills.ts";
 import { mergeStatic } from "./landmarkMesh.ts";
-import { applyLook, installLook, massingReach } from "./look.ts";
+import { applyLook, massingReach } from "./look.ts";
 import { plantCampus } from "./planting.ts";
 import type { Model } from "./site.ts";
 import { buildProps, campusSites, collisionRings, gradedGround, walkingSurface } from "./sites.ts";
@@ -95,16 +88,10 @@ export interface CampusWorld {
   walks: number[][][];
 }
 
-export function createCampus(renderer: WebGLRenderer, manager: LoadingManager): CampusWorld {
-  renderer.outputColorSpace = SRGBColorSpace;
-  // The curve in look.ts keeps each surface on its palette hue. Filmic
-  // curves mute the reds and crush the shade.
-  renderer.toneMapping = CustomToneMapping;
+export function createCampus(renderer: WebGPURenderer, manager: LoadingManager): CampusWorld {
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = PCFSoftShadowMap;
+  renderer.shadowMap.type = PCFShadowMap;
 
-  // Before any material compiles, because the ground shader uses its noise.
-  installLook();
   const scene = new Scene();
   const hillsInView = addFoothills(scene, manager, (x, z) => elevationAt(x, z));
   const loader = new TextureLoader(manager);
@@ -287,8 +274,6 @@ export function createCampus(renderer: WebGLRenderer, manager: LoadingManager): 
     }
   };
 
-  separateBindings(scene);
-
   return {
     scene,
     sun,
@@ -309,50 +294,6 @@ export function createCampus(renderer: WebGLRenderer, manager: LoadingManager): 
     ],
     animate: () => animated.forEach((step) => step()),
   };
-}
-
-/** three keeps attribute bindings per geometry, so instanced meshes sharing one
- * rebind everything at each draw. Give each its own object over the same buffers. */
-function separateBindings(scene: Scene) {
-  const taken = new Set<BufferGeometry>();
-  scene.traverse((child) => {
-    if (!(child instanceof InstancedMesh)) return;
-    const shared = child.geometry as BufferGeometry;
-    if (!taken.has(shared)) {
-      taken.add(shared);
-      return;
-    }
-    const own = new BufferGeometry();
-    own.setIndex(shared.index);
-    for (const [name, attribute] of Object.entries(shared.attributes)) own.setAttribute(name, attribute);
-    own.groups = shared.groups;
-    own.boundingBox = shared.boundingBox;
-    own.boundingSphere = shared.boundingSphere;
-    child.geometry = own;
-  });
-}
-
-function outdoorEnvironment(renderer: WebGLRenderer) {
-  const sky = new Scene();
-  const material = new ShaderMaterial({
-    side: BackSide,
-    depthWrite: false,
-    uniforms: {
-      top: { value: new Color(0x8fb4d4) },
-      horizon: { value: new Color(0xf2d2ae) },
-      ground: { value: new Color(0x6e7a62) },
-    },
-    vertexShader:
-      "varying vec3 vW; void main(){ vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-    fragmentShader:
-      "varying vec3 vW; uniform vec3 top; uniform vec3 horizon; uniform vec3 ground; void main(){ float h = normalize(vW).y; vec3 c = mix(horizon, top, smoothstep(0.0, 0.45, h)); c = mix(ground, c, smoothstep(-0.4, 0.08, h)); gl_FragColor = vec4(c, 1.0); }",
-  });
-  sky.add(new Mesh(new SphereGeometry(40, 20, 14), material));
-  const pmrem = new PMREMGenerator(renderer);
-  const texture = pmrem.fromScene(sky, 0.04).texture;
-  pmrem.dispose();
-  material.dispose();
-  return texture;
 }
 
 function buildElevation(): (x: number, z: number) => number {

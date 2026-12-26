@@ -1,6 +1,8 @@
 import { terrainVisibility, type Volumes } from "./visibility.ts";
 import { extent } from "./districts.ts";
-import { glsl } from "./look.ts";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import { attribute, color, float, mix, positionWorld, smoothstep, vec3 } from "three/tsl";
+import { inHaze, lumps } from "./atmosphere.ts";
 import {
   BufferGeometry,
   Color,
@@ -10,10 +12,8 @@ import {
   ImageLoader,
   type LoadingManager,
   Mesh,
-  MeshBasicMaterial,
   PlaneGeometry,
   type Scene,
-  ShaderChunk,
   ShapeUtils,
   Vector2,
   Vector3,
@@ -104,37 +104,26 @@ const peaks = [
  * mountains stay crisp and dark behind the town.
  */
 function countryMaterial(rock = false) {
-  const material = new MeshBasicMaterial({ vertexColors: true, side: rock ? DoubleSide : FrontSide });
-  material.onBeforeCompile = (shader) => {
-    shader.vertexShader =
-      (rock ? "" : "attribute vec2 land; varying vec2 vLand;\n") +
-      shader.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>" + (rock ? "" : "\nvLand = land;"));
-    shader.fragmentShader =
-      (rock ? "" : "varying vec2 vLand;\n") +
-      shader.fragmentShader
-        .replace(
-          "#include <color_fragment>",
-          rock
-            ? `#include <color_fragment>
-          vec3 at = vFogRay + cameraPosition;
-          // Cracks and water stains run down the dip.
-          float along = at.x * .64 + at.y * -.77;
-          float stain = lookNoise(vec3(at.z * .075, along * .009, 3.)) * .6 + lookNoise(vec3(at.z * .21, along * .03, 8.)) * .4;
-          diffuseColor.rgb *= .8 + .4 * stain;`
-            : `vec3 at = vFogRay + cameraPosition;
-          float clump = lookNoise(vec3(at.xz * .011, 2.)) * .55 + lookNoise(vec3(at.xz * .045, 5.)) * .45;
-          float crown = lookNoise(vec3(at.xz * .09, at.y * .05));
-          float wooded = smoothstep(-.07, .07, vLand.x + (clump - .5) * .9 - .5);
-          vec3 trees = mix(${glsl(pine.getHex())}, ${glsl(town.getHex())}, vLand.y) * (.66 + .68 * crown);
-          vec3 grass = ${glsl(meadow.getHex())} * (.86 + .28 * clump);
-          diffuseColor.rgb = mix(grass, trees, wooded) * vColor;`,
-        )
-        .replace(
-          "#include <fog_fragment>",
-          ShaderChunk.fog_fragment.replace("float haze =", "float haze = mix(1., .5, smoothstep(60., 260., vFogRay.y + cameraPosition.y)) *"),
-        );
-  };
-  material.customProgramCacheKey = () => "country-" + rock;
+  const material = new MeshBasicNodeMaterial({ side: rock ? DoubleSide : FrontSide, fog: false });
+  const at = positionWorld;
+  const shape = attribute<"vec3">("color", "vec3");
+  if (rock) {
+    // Cracks and water stains run down the dip.
+    const along = at.x.mul(0.64).sub(at.y.mul(0.77));
+    const stain = lumps(vec3(at.z.mul(0.075), along.mul(0.009), 3))
+      .mul(0.6)
+      .add(lumps(vec3(at.z.mul(0.21), along.mul(0.03), 8)).mul(0.4));
+    material.colorNode = shape.mul(stain.mul(0.4).add(0.8));
+  } else {
+    const land = attribute<"vec2">("land", "vec2");
+    const clump = lumps(vec3(at.xz.mul(0.011), 2)).mul(0.55).add(lumps(vec3(at.xz.mul(0.045), 5)).mul(0.45));
+    const crown = lumps(vec3(at.xz.mul(0.09), at.y.mul(0.05)));
+    const wooded = smoothstep(-0.07, 0.07, land.x.add(clump.sub(0.5).mul(0.9)).sub(0.5));
+    const trees = mix(color(pine), color(town), land.y).mul(crown.mul(0.68).add(0.66));
+    const grass = color(meadow).mul(clump.mul(0.28).add(0.86));
+    material.colorNode = mix(grass, trees, wooded).mul(shape);
+  }
+  material.outputNode = inHaze(mix(float(1), 0.5, smoothstep(60, 260, at.y)));
   return material;
 }
 

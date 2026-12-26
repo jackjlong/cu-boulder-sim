@@ -2,6 +2,8 @@ import { surfaces } from "./districts.ts";
 import { Color, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { roads, SPAWN, type CampusWorld } from "./campus.ts";
+import { bool } from "three/tsl";
+import { withNodes } from "./surfaces.ts";
 import { clearView } from "./worlds/boulder/main-campus/landscape/createLandscape.ts";
 import { dynamicVisibility } from "./visibility.ts";
 import { cameraReach } from "./motion.ts";
@@ -157,7 +159,7 @@ export function createPeople(world: CampusWorld) {
     new MeshStandardMaterial({ roughness: 0.85 }),
     people.length * 28 + groups.length * 68,
   );
-  figures.material.onBeforeCompile = clearView;
+  withNodes(figures.material, { maskNode: clearView, maskShadowNode: bool(true) });
   // Tints choose the shader, so they exist before anyone is placed.
   figures.instanceColor = new InstancedBufferAttribute(new Float32Array(figures.count * 3), 3);
   figures.name = "campus-pedestrians";

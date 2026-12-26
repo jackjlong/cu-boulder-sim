@@ -3,19 +3,39 @@ import {
   BoxGeometry,
   CanvasTexture,
   DirectionalLight,
-  FogExp2,
   HemisphereLight,
   LinearFilter,
   Mesh,
   RepeatWrapping,
   SRGBColorSpace,
-  ShaderMaterial,
-  type Scene,
-  type WebGLRenderer,
+  Scene,
+  SphereGeometry,
 } from "three";
-import { air, light, sky, skyGlsl, sunOffset } from "./look.ts";
+import { MeshBasicNodeMaterial, PMREMGenerator, type Node, type WebGPURenderer } from "three/webgpu";
+import {
+  Fn,
+  asin,
+  atan,
+  cameraProjectionMatrix,
+  cameraViewMatrix,
+  clamp,
+  color,
+  lightTargetDirection,
+  max,
+  min,
+  mix,
+  normalView,
+  positionGeometry,
+  smoothstep,
+  texture,
+  varying,
+  vec2,
+  vec4,
+} from "three/tsl";
+import { addHaze, paintedSky, setTone } from "./atmosphere.ts";
+import { light, sky, sunOffset } from "./palette.ts";
 
-export { sunOffset } from "./look.ts";
+export { sunOffset } from "./palette.ts";
 
 // The cloud painting covers the full compass and the lowest part of the sky.
 const cloudTop = 1.12;
@@ -110,35 +130,21 @@ function paintClouds() {
 
 // Draw at the far plane after opaque geometry, shading only exposed sky.
 function addSky(scene: Scene) {
-  const material = new ShaderMaterial({
-    side: BackSide,
-    depthWrite: false,
-    toneMapped: false,
-    uniforms: { clouds: { value: paintClouds() } },
-    vertexShader: /* glsl */ `
-      varying vec3 direction;
-      void main() {
-        direction = position;
-        vec3 ray = mat3(viewMatrix) * direction;
-        gl_Position = (projectionMatrix * vec4(ray, 1.)).xyww;
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform sampler2D clouds;
-      varying vec3 direction;
-      ${skyGlsl}
-      void main() {
-        vec3 ray = normalize(direction);
-        vec3 tone = paintedSky(ray);
-        float up = asin(clamp(ray.y, 0., 1.)) / ${cloudTop};
-        vec4 cloud = texture2D(clouds, vec2(atan(ray.z, ray.x) / 6.2831853, min(up, .998)));
-        // The lowest banks sink into the same haze as the mountains.
-        tone = mix(tone, cloud.rgb, cloud.a * smoothstep(.02, .2, up) * .94);
-        gl_FragColor = vec4(tone, 1.);
-        #include <colorspace_fragment>
-      }
-    `,
-  });
+  const material = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
+  const clouds = texture(paintClouds());
+  // The box turns with the camera but never moves away from it.
+  material.vertexNode = Fn(() => {
+    const ray = cameraViewMatrix.mul(vec4(positionGeometry, 0));
+    return cameraProjectionMatrix.mul(vec4(ray.xyz, 1)).xyww;
+  })();
+  material.colorNode = Fn(() => {
+    const ray = varying(positionGeometry).normalize().toVar();
+    const up = asin(clamp(ray.y, 0, 1)).div(cloudTop);
+    // Row zero of the painting is the top, and the texture is flipped on upload.
+    const cloud = clouds.sample(vec2(atan(ray.z, ray.x).div(2 * Math.PI), min(up, 0.998)));
+    // The lowest banks sink into the same haze as the mountains.
+    return mix(paintedSky(ray), cloud.rgb, cloud.a.mul(smoothstep(0.02, 0.2, up)).mul(0.94));
+  })();
   const box = new BoxGeometry();
   box.deleteAttribute("normal");
   box.deleteAttribute("uv");
@@ -149,14 +155,41 @@ function addSky(scene: Scene) {
   scene.add(mesh);
 }
 
+/**
+ * Wrap grazing sunlight, so walls the sun only skims still read as lit. This
+ * scales the sun's own color, because the materials multiply it by the angle.
+ */
+function softSun(sun: DirectionalLight) {
+  const facing = max(normalView.dot(lightTargetDirection(sun)), 0.001);
+  return color(light.sun).mul(light.sunIntensity).mul(smoothstep(-0.02, 0.24, facing).mul(0.44).div(facing).add(0.56));
+}
+
 /** The same warm sun and cool shade everywhere on campus. */
-export function campusDaylight(scene: Scene, renderer: WebGLRenderer, sun: DirectionalLight) {
-  scene.fog = new FogExp2(sky.horizon, air.density);
+export function campusDaylight(scene: Scene, renderer: WebGPURenderer, sun: DirectionalLight) {
+  addHaze(scene);
   sun.color.setHex(light.sun);
   sun.intensity = light.sunIntensity;
+  (sun as DirectionalLight & { colorNode: Node }).colorNode = softSun(sun);
   sun.position.copy(sunOffset);
   scene.add(new HemisphereLight(light.skyFill, light.groundFill, light.fillIntensity));
   scene.environmentIntensity = light.environment;
-  renderer.toneMappingExposure = light.exposure;
+  setTone(renderer);
   return { prepareSky: () => addSky(scene) };
+}
+
+/** Soft sky and ground colors for reflections in metal and polished stone. */
+export function outdoorEnvironment(renderer: WebGPURenderer) {
+  const surroundings = new Scene();
+  const material = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
+  const height = positionGeometry.normalize().y;
+  const above = mix(color(0xf2d2ae), color(0x8fb4d4), smoothstep(0, 0.45, height));
+  material.colorNode = mix(color(0x6e7a62), above, smoothstep(-0.4, 0.08, height));
+  const dome = new SphereGeometry(40, 20, 14);
+  surroundings.add(new Mesh(dome, material));
+  const pmrem = new PMREMGenerator(renderer);
+  const { texture: environment } = pmrem.fromScene(surroundings, 0.04);
+  pmrem.dispose();
+  material.dispose();
+  dome.dispose();
+  return environment;
 }
