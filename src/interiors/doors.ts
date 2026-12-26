@@ -17,6 +17,8 @@ export interface DoorSpec {
   swing?: "up" | "down" | "both";
   /** Leads outside. The map can send the walker here. */
   name?: string;
+  /** The place on the map that this door belongs to, when it differs from the building's name. */
+  place?: string;
 }
 
 const REACH = 2.7;

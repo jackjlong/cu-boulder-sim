@@ -1,12 +1,14 @@
-import { MathUtils, Mesh, Vector3, type Camera, type Object3D } from "three";
+import { MathUtils, Mesh, Vector3, type Camera, type Object3D, type Scene } from "three";
 import { bool, positionWorld } from "three/tsl";
 import type { Node } from "three/webgpu";
+import { createExtras } from "../people/extras.ts";
 import type { CampusWorld } from "../campus.ts";
 import type { Indoors } from "../motion.ts";
 import { Collider } from "./collider.ts";
 import { hollow } from "./hollow.ts";
 import type { Interior, Plan, Rooms } from "./interior.ts";
 import { adapt } from "./light.ts";
+import { lightRooms } from "./surface.ts";
 
 type Point = { x: number; z: number };
 
@@ -44,7 +46,7 @@ function createPlace(interior: Interior, campus: Pick<CampusWorld, "scene" | "ri
   let shown = false;
 
   function* build(): Generator<void, void> {
-    const built = yield* interior.build();
+    const built = yield* interior.build({ createExtras });
     yield;
     const walls = new Collider(built.shapes);
     yield;
@@ -110,6 +112,7 @@ export function createIndoors(
   interiors: readonly Interior[],
 ) {
   const places = interiors.map((interior) => createPlace(interior, campus));
+  if (places.length) lightRooms(campus.scene as Scene);
   dig(campus.scene.getObjectByName("core-ground"), interiors.flatMap(({ dug }) => dug ?? []));
   const owned = new Set(places.flatMap((place) => [...place.owned]));
   const placeAt = (x: number, z: number) => places.find((place) => place.within(x, z));
@@ -130,6 +133,8 @@ export function createIndoors(
     within: (x: number, z: number) => !locked && !!placeAt(x, z),
     owns: (ring: Point[]) => owned.has(ring),
     floorAt: (x: number, y: number, z: number) => placeAt(x, z)?.collider!.floorAt(x, y, z),
+    /** The drawn step under a sole on the walker's own level, or null away from stairs. */
+    treadAt: (x: number, y: number, z: number) => placeAt(x, z)?.collider!.treadAt(x, y, z),
     push: (p: Point, low: number, high: number, radius: number) =>
       placeAt(p.x, p.z)?.collider!.push(p, low, high, radius) ?? false,
     /** The building at a point, once its rooms are built. */
@@ -150,7 +155,16 @@ export function createIndoors(
     /** Choose what to draw for this camera, and let the eye adjust to the light. */
     see(camera: Camera, dt: number) {
       seen.copy(camera.position);
-      for (const place of places) place.show(place.distance(seen.x, seen.z) < place.far);
+      let closest: Place | undefined;
+      let least = Infinity;
+      for (const place of places) {
+        const away = place.distance(seen.x, seen.z);
+        place.show(away < place.far);
+        if (!place.shown) continue;
+        place.rooms!.show?.(seen.x, seen.y, seen.z);
+        if (away < least) [closest, least] = [place, away];
+      }
+      closest?.rooms!.light?.();
       const inside = placeAt(seen.x, seen.z);
       const covered = inside ? inside.collider!.headroom(seen.x, seen.y, seen.z, 30) < 30 : false;
       bright = dt ? MathUtils.damp(bright, covered ? 1 : 0, covered ? 1.5 : 2.2, dt) : covered ? 1 : 0;

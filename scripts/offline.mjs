@@ -9,7 +9,7 @@ const output = "CU Boulder Sim.html";
 const kinds = { ".jpg": "image/jpeg", ".webp": "image/webp", ".png": "image/png", ".gz": "application/gzip" };
 const kind = (file) => kinds[extname(file)] ?? assert.fail("No media type for " + file);
 /** Folders whose files the code imports by name. */
-const IMPORTED = ["src/surfaces/tex"];
+const IMPORTED = ["src/surfaces/tex", "src/leeds/interior/tex"];
 // Files the game loads by a fixed address.
 const media = ["./terrain/front-range.png"];
 
@@ -31,7 +31,7 @@ const [style, cssPath] = entry(
 const js = read(jsPath);
 const css = read(cssPath);
 assert.doesNotMatch(css, /@import\b|url\s*\(/i, "Handle CSS dependencies before packaging");
-for (const file of ["THIRD_PARTY.md", "node_modules/three/LICENSE"]) {
+for (const file of ["THIRD_PARTY.md", "node_modules/three/LICENSE", "node_modules/three-mesh-bvh/LICENSE"]) {
   assert(js.includes(readFileSync(file, "utf8").trim()), "Missing bundle notice from " + file);
 }
 

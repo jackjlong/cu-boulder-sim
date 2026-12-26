@@ -63,7 +63,7 @@ async function start() {
   const world = createCampus(renderer, manager, camera);
   const walker = createWalker(canvas, world);
   const navigation = setupNavigation(canvas, walker, shot, world);
-  const student = createStudent(world.elevationAt);
+  const student = createStudent(world.elevationAt, walker.treads);
   world.scene.add(student.group);
   const people = createPeople(world);
   const rides = createRides(world, walker, student, canvas, people);

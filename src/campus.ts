@@ -23,7 +23,8 @@ import { createForest, createLight, loadSurfaces, sunDirection } from "./surface
 import { plantCampus } from "./planting.ts";
 import { clearOfBuses } from "./rides/route.ts";
 import type { Model } from "./site.ts";
-import { buildProps, campusSites, collisionRings, gradedGround, walkingSurface } from "./sites.ts";
+import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
+import { underRoof } from "./interiors/list.ts";
 import { interpolateCells, continuousHeight, campusSurface, groundsMap, lawnBlades, leedsSurface } from "./terrain.ts";
 import { umcScreen } from "./umc.ts";
 import {
@@ -70,6 +71,8 @@ export interface CampusWorld {
   /** Buildings and ground, which take light from the sky. Trees are left out. */
   solids: Object3D[];
   elevationAt: (x: number, z: number) => number;
+  /** The drawn step under a sole, or null away from stairs. */
+  treadAt: (x: number, z: number) => number | null;
   rings: { x: number; z: number }[][];
   cameraRings: { x: number; z: number }[][];
   cull: (camera: PerspectiveCamera, clear?: boolean) => Volumes;
@@ -106,7 +109,8 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   scene.add(forest.group);
   const field = campusSurface(elevationAt, ground.finish(trees, collision.shade), ground.outer);
   const leeds = leedsSurface(elevationAt, ground.patch);
-  const grass = lawnBlades(field, leeds, ground.turf);
+  // No blades inside buildings that can be entered.
+  const grass = lawnBlades(field, leeds, (x, z) => (underRoof(x, z) ? 0 : ground.turf(x, z)));
   scene.add(field, leeds, grass.group);
 
   const buildings = createCoreBuildings(elevationAt);
@@ -192,6 +196,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     light,
     solids: [field, leeds, buildings, ...groups],
     elevationAt: walkingSurface(elevationAt, outdoors),
+    treadAt: drawnTreads(elevationAt, outdoors),
     cameraRings: collision.camera,
     rings: collision.walker,
     compact,

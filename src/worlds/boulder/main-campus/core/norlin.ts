@@ -58,6 +58,12 @@ export function norlinWalkway(ground: Elevation) {
   };
 }
 
+/** The eight drawn steps under that slope. */
+export const norlinTreads = (ground: Elevation) => {
+  const base = ground(foot, axis);
+  return (x: number, z: number) => (x < foot || x > landing || Math.abs(z - axis) > 13 ? null : base + (rise * Math.min(8, Math.floor(((x - foot) / (landing - foot)) * 8) + 1)) / 8);
+};
+
 function randomSequence() {
   let state = 1927;
   return () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296;
@@ -583,6 +589,7 @@ export const norlinSite: Site = {
   rings: norlinWalkway(() => 0).rings,
   shade: [],
   walk: (ground) => norlinWalkway(ground).elevationAt,
+  treads: norlinTreads,
   clear: [[-36.6, -26.8, -46, 46]],
   // The open lawn.
   clearPlanted: [

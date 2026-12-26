@@ -16,7 +16,7 @@ export const supplyFinishes = (make: (finish: Finish) => Trio) => {
 };
 
 /** Shadow cameras draw this layer as well, and the eye does not. The same number as in src/surfaces/trees/forest.ts. */
-const SHADE_LAYER = 1;
+const SHADE_LAYER = 4;
 /** Metres from the hall's walls where the change to the far version starts and ends. */
 export const handover = { from: 95, to: 125, build: 170, drop: 420 };
 

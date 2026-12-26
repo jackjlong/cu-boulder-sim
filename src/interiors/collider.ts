@@ -16,6 +16,13 @@ const up = new Vector3(0, 1, 0);
 /** Gathers plain triangles for collision. They are never drawn, so keep them few and simple. */
 export class Shapes {
   readonly points: Record<Stop, number[]> = { floor: [], wall: [], block: [], lid: [] };
+  /** Level tops of drawn steps. They stop nothing: the student's soles rest on them while the walker follows the ramp. */
+  readonly treads: number[] = [];
+
+  /** The drawn top of one step, with its corners in order. */
+  tread(corners: readonly P3[]) {
+    for (let i = 2; i < corners.length; i++) this.treads.push(...corners[0], ...corners[i - 1], ...corners[i]);
+  }
 
   /** A flat convex outline with its corners in order. */
   face(stop: Stop, corners: readonly P3[]) {
@@ -64,6 +71,7 @@ export class Collider {
   private readonly floor?: MeshBVH;
   private readonly body?: MeshBVH;
   private readonly view?: MeshBVH;
+  private readonly steps?: MeshBVH;
   private readonly ray = new Ray();
   private readonly spine = new Line3();
   private readonly reach = new Box3();
@@ -72,7 +80,8 @@ export class Collider {
   private readonly spot = new Vector3();
   private readonly nearest = { point: new Vector3(), distance: 0, faceIndex: 0 };
 
-  constructor({ points }: Shapes) {
+  constructor({ points, treads }: Shapes) {
+    this.steps = tree(treads);
     this.floor = tree(points.floor);
     this.body = tree(points.wall, points.block);
     this.view = tree(points.floor, points.wall, points.lid);
@@ -88,6 +97,16 @@ export class Collider {
   floorAt(x: number, y: number, z: number, rise = 0.55, drop = 12) {
     const far = this.cast(this.floor, x, y + rise, z, down, rise + drop);
     return far === undefined ? undefined : y + rise - far;
+  }
+
+  /** The drawn step under a sole, or null where there is no stair. `y` is the floor the walker is on, which picks the level. */
+  treadAt(x: number, y: number, z: number) {
+    if (!this.steps) return null;
+    // The ramp here first: a sole can be a few steps ahead of the walker.
+    const ramp = this.floorAt(x, y, z, 0.6, 1.2);
+    if (ramp === undefined) return null;
+    const far = this.cast(this.steps, x, ramp + 0.3, z, down, 0.6);
+    return far === undefined ? null : ramp + 0.3 - far;
   }
 
   /** Free height above `y`, up to `most`. */

@@ -59,7 +59,13 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   const outdoorHeight = world.elevationAt;
   // From here on, whoever asks for the height under a point gets the floor the walker is on.
   world.elevationAt = (x, z) => indoors.floorAt(x, feet.y, z) ?? outdoorHeight(x, z);
+  /** The drawn step under a sole on the level the walker is on, or null away from stairs. For `createStudent`. */
+  const treads = (x: number, z: number) => {
+    const inside = indoors.treadAt(x, feet.y, z);
+    return inside === undefined ? world.treadAt(x, z) : inside;
+  };
   const ground = { ...world, indoors };
+  let placedCamera: Vector3 | undefined;
   const velocity = { x: 0, z: 0 };
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let yaw = 0;
@@ -248,6 +254,14 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     }
     const dt = step;
     step = 0;
+    // An inspection view moves the camera after this. Then show the rooms that it sees, not those of the walker.
+    const held = !!placedCamera && placedCamera.distanceToSquared(camera.position) > 1e-6;
+    if (held) indoors.see(camera, dt);
+    placeWalkCamera(camera, dt, held);
+    placedCamera = (placedCamera ?? new Vector3()).copy(camera.position);
+  }
+
+  function placeWalkCamera(camera: PerspectiveCamera, dt: number, held: boolean) {
     // The arm uses the rooms' own walls while either end of it is in one.
     const arm = MathUtils.lerp(distance, Math.min(distance, ROOM_CHASE), roomy);
     const reach = Math.cos(0.2) * arm;
@@ -260,7 +274,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
       const { x, z } = camera.position;
       if (!indoors.placeAt(x, z)) camera.position.y = Math.max(camera.position.y, outdoorHeight(x, z) + 0.45);
       camera.rotation.set(pitch, viewYaw, 0, "YXZ");
-      indoors.see(camera, dt);
+      if (!held) indoors.see(camera, dt);
       return;
     }
     roomCamera.reset();
@@ -271,7 +285,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     const correction = Math.atan2(pose.up, pose.back) - Math.atan2(up, pose.back);
     camera.position.set(x, groundY + up + jumpFollow(pose.back, jump.height), z);
     camera.rotation.set(pose.pitch + correction, viewYaw, 0, "YXZ");
-    indoors.see(camera, dt);
+    if (!held) indoors.see(camera, dt);
   }
 
   return {
@@ -316,6 +330,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     },
     indoors,
     position,
+    treads,
     reset,
     teleport,
     toggleView,

@@ -39,6 +39,8 @@ type Batch = { meshes: InstancedMesh[]; season: InstancedBufferAttribute; count:
 /** Layers that only shadow cameras draw. Trees throw their shadows from lighter models, sorted by distance, so each
  * shadow map draws only the trees that can reach it. */
 export const SHADE = { near: 1, middle: 2, far: 3 };
+/** Every shadow map draws this layer and the eye does not. For buildings whose shadow has a simpler shape of its own. */
+export const SHADE_LAYER = 4;
 /** Trees nearer than this can shade the first 16 m, even with the sun low. */
 const NEAR_SHADE = 40;
 
