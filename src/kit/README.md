@@ -29,7 +29,8 @@ fullest example.
 - Small masses, for `masses`: `chimney` (dovecote or plain), `cupola`, `dormer`.
 - Parts, for `parts`: `steps`, `ramp`, `railing`, `columns`, `pier`, `balcony`, `lamp`, `plant`, `vents`, `wall`. A part is a
   function, so you can write your own with `block`, `Frame` and `facing`.
-- Finishes: names in `finish.ts`, or your own with `blocks({ ... })`.
+- Finishes: names in `finish.ts`, or your own with `blocks({ ... })`. `sandstone` is the wall of the older halls,
+  `sandstoneThin` the long thin slabs of halls from about 2000 on.
 
 ## Look at it
 `npm run dev`, then `lab.html?hall=<file name>`. Add `&sides` to see side numbers, `&trees`, `&paved`, `&near`, `&far`,
@@ -39,7 +40,7 @@ the end of a wall are listed on the page, and `halls.test.ts` fails on them.
 
 ## Do not
 - Do not copy one mass per roof plane. One mass takes all planes of one hip or gable.
-- Do not leave two walls of different masses in the same plane by accident. Overlap them, or set one back 5 cm or more.
+- Do not leave two walls of different masses in the same plane by accident. Overlap them, or set one back 10 cm or more.
 - Do not stop a wing at the face of its neighbour. Run it well inside, or a gap shows under the roof.
 - Do not put a wide opening across the top of a `base` unless it has a surround.
 - Do not import pictures, `finishes.ts`, `campus.ts`, `terrain.ts` or `sites.ts` in a hall file. Tests read it without a renderer.
