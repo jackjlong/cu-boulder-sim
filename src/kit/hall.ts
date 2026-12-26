@@ -274,6 +274,11 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
       drawWall(sink, face, regions, holes, zones);
       for (const { o, u, v } of [...put, ...laid]) {
         // An opening belongs to the course its middle is in, and stands out with it.
+      if (mass.soffit && mass.foot !== undefined && !far) {
+        // A course that stands out at the foot of a hanging mass needs an underside of its own.
+        const { out } = [...zones].reverse().find((z) => z.from < low + 0.01)!;
+        if (out > 0) for (const [u0, u1] of solidAt(regions, holes, low)) sink.face(mass.soffit, [onFace(face, u0, low, 0), onFace(face, u1, low, 0), onFace(face, u1, low, out), onFace(face, u0, low, out)], [0, -1, 0]);
+      }
         const own = [...zones].reverse().find((z) => z.from < v + o.h * 0.5)!;
         drawOpening({ sink, face: far ? face : { ...face, frame: face.frame.shift(0, 0, own.out) }, wall: own.finish, ground }, o, u, v);
         if (!far && !o.relief) closeEnds(sink, face, holesOf(o, u, v, far), zones, own.out);

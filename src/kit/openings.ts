@@ -614,7 +614,8 @@ function drawRoom({ sink, face, wall, ground }: Draw, o: Opening, room: Room, u:
   const inner = room.walls ?? wall;
   const [a, b] = [u, u + width];
   const at = (uu: number, vv: number, w: number) => f.at(uu, v + vv, w);
-  if (v > sill) sink.face(room.floor ?? "concrete", [at(a, 0, 0), at(b, 0, 0), at(b, sill - v - 0.3, 0), at(a, sill - v - 0.3, 0)], f.out);
+  // The raised floor's edge ends where the wall under the opening starts, or the two would flicker in one plane.
+  if (v > sill) sink.face(room.floor ?? "concrete", [at(a, 0, 0), at(b, 0, 0), at(b, sill - v, 0), at(a, sill - v, 0)], f.out);
   sink.face(room.floor ?? "concrete", [at(a, 0, 0), at(b, 0, 0), at(b, 0, -deep), at(a, 0, -deep)], [0, 1, 0]);
   sink.face(room.ceiling ?? "boarding", [at(a, high, -thick), at(b, high, -thick), at(b, high, -deep), at(a, high, -deep)], [0, -1, 0]);
   sink.face(inner, [at(a, 0, -thick), at(a, 0, -deep), at(a, high, -deep), at(a, high, -thick)], f.right);

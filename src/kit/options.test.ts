@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { drawHall, type HallPlan } from "./hall.ts";
 import { Sink, turnedShaft } from "./mesh.ts";
-import { punched, tall } from "./kinds.ts";
+import { loggia, middle, punched, tall } from "./kinds.ts";
 import { steps } from "./parts.ts";
 import { box, sidesOf } from "./plan.ts";
 import { flat, hip, shellOf } from "./roof.ts";
@@ -73,4 +73,18 @@ test("kit stairs give the soles the steps as drawn", () => {
   const { sink } = drawHall(site.plan, new Sink(), ground);
   const drawnLevels = new Set(trianglesOf(sink, "concrete").filter((t) => t.every(([, y]) => Math.abs(y - t[0][1]) < 1e-5)).map((t) => t[0][1].toFixed(3)));
   for (const y of levels) assert.ok(drawnLevels.has(y), `no step is drawn at ${y}`);
+});
+
+test("a course that stands out at the foot of a hanging mass is closed from below", () => {
+  const under = (out: number) => trianglesOf(drawn({ foot: 3, soffit: "concrete", bases: [{ to: 4, finish: "buff", out }] }).sink, "concrete").filter((t) => t.every(([, y]) => Math.abs(y - 3) < 1e-5));
+  const size = (list: number[][][]) => list.reduce((sum, [a, b, c]) => sum + Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])) / 2, 0);
+  assert.ok(Math.abs(size(under(0)) - 200) < 0.01);
+  assert.ok(Math.abs(size(under(0.1)) - 20.2 * 10.2) < 0.01);
+});
+
+test("a raised loggia floor ends where the wall under it starts", () => {
+  const put = loggia({ w: 2.4, h: 3, bays: 2, room: { floor: "panels" } });
+  const { sink } = drawHall({ name: "Test", floor: 0, masses: [{ outline: box(0, 20, 0, 10), roof: flat({ y: 6 }), faces: [{ on: "s", rows: [{ at: middle(), sill: 0, put }] }] }] }, new Sink(), () => 0.2);
+  const lows = trianglesOf(sink, "panels").flat().map(([, y]) => y);
+  assert.ok(lows.length && Math.min(...lows) > -1e-4, `reaches down to ${Math.min(...lows)}`);
 });
