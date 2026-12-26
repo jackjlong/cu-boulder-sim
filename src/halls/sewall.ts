@@ -1,5 +1,5 @@
 import {
-  arched, beside, block, blocks, box, columns, even, facing, flat, from, gable, glassDoors, lamp, loggia, middle, punched, row, scanned, steps, vent,
+  arched, beside, block, blocks, box, columns, even, facing, flat, from, gable, glassDoors, lamp, loggia, middle, open, punched, row, scanned, steps, vent,
   type Band, type Edges, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane,
 } from "../kit/index.ts";
 import { openHall } from "./parts/housing.ts";
@@ -176,7 +176,7 @@ const curved: Mass[] = drive.slice(1).map((south, i): Mass => {
 const porchBack: Mass[] = [2, 4].map((i): Mass => {
   const inward = (p: Pt, q: Pt): Pt => { const long = Math.hypot(q[0] - p[0], q[1] - p[1]); return [p[0] + ((q[0] - p[0]) * porchDeep) / long, p[1] + ((q[1] - p[1]) * porchDeep) / long]; };
   return {
-    name: "porch wall", outline: [inward(drive[i], yard[i]), yard[i], yard[i + 1], inward(drive[i + 1], yard[i + 1])], roof: flat({ y: 0 }),
+    name: "porch wall", outline: [inward(drive[i], yard[i]), yard[i], yard[i + 1], inward(drive[i + 1], yard[i + 1])], roof: open(0),
     faces: [none, { on: 3, rows: [{ ...row(up(-3.1), middle(), punched({ w: 1.2, h: 1.9, deep: 0.15, surround: frame, sash: { lights: [3, 4] } })), far: false }] }, { on: 1, rows: [row(lowBar.lower, middle(-1.4, 1.4), room)] }],
   };
 });
