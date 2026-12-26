@@ -5,6 +5,7 @@ export type Level = {
   normal: Float32Array;
   /** Open sky seen by the point in the rest pose, 0 to 1. */
   shade: Uint8Array;
+  /** Three bones a point. In the `fan` piece the third is the zone instead. */
   bones: Uint8Array;
   weights: Uint8Array;
   index: Uint16Array;

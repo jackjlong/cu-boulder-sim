@@ -1,7 +1,10 @@
+import * as three from "three/webgpu";
 import { BoxGeometry, Mesh, PerspectiveCamera, PlaneGeometry, Scene, WebGPURenderer } from "three/webgpu";
 import { createLight, createPipeline, exposure, lawn, surfacesReady, walk } from "../surfaces/index.ts";
 import { createStudent } from "../student.ts";
+import { createExtras } from "./extras.ts";
 import * as postures from "./postures.ts";
+import { createStand } from "./stand.ts";
 
 // A small yard for looking at people under the campus light. Time only moves when `lab.step` is called, so pictures repeat.
 const query = new URLSearchParams(location.search);
@@ -57,7 +60,7 @@ async function start() {
   const draw = (times = 1) => { for (let i = 0; i < times; i++) { light.update(); picture.render(); } };
   Object.assign(window, {
     lab: {
-      renderer, scene, camera, light, student, postures, each, aim, draw, grade,
+      three, renderer, scene, camera, light, student, postures, createStand, createExtras, each, aim, draw, grade,
       /** Walk the player for `seconds` at `speed` toward `yaw`, `hz` times a second. */
       walk(seconds: number, speed: number, yaw = 0, { hz = 60, jump = 0, turn = 0 } = {}) {
         const n = Math.round(seconds * hz), dt = 1 / hz;

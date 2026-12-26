@@ -1,4 +1,4 @@
-import { Color, Group, Mesh, type Node } from "three/webgpu";
+import { Color, Group, Mesh, type InstancedBufferGeometry, type Node } from "three/webgpu";
 import { COLUMNS, column, figureGeometry, figureMaterial, numbers, poseTexture } from "./figure.ts";
 import type { Look } from "./look.ts";
 import { BONES, matrices, newPlaced, place, type Pose } from "./skeleton.ts";
@@ -93,6 +93,13 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
       cells[o + 2] = f - Math.floor(f);
       if (first) cells.copyWithin(old, o, o + 3);
     },
+    /** Between a moment of one clip and a moment of another, for starting and stopping. `t` 0 is all `a`. */
+    cross(person: number, a: string, partA: number, b: string, partB: number, t: number) {
+      const row = (name: string, part: number) => { const [from, frames] = clips!.start[name]; return from + (Math.round((part - Math.floor(part)) * frames) % frames); };
+      const o = at(person, column.pose), old = at(person, column.oldPose);
+      cells.copyWithin(old, o, o + 3);
+      cells[o] = row(a, partA); cells[o + 1] = row(b, partB); cells[o + 2] = t;
+    },
     /** Give one person a pose of their own. Only for a cast made without clips. */
     pose(person: number, pose: Pose, sudden = false) {
       const now = person * 2 + (latest[person] ^= 1), before = person * 2 + (latest[person] ^ 1);
@@ -103,15 +110,22 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
       cells[old + 3] = 1;
       poses.needsUpdate = true;
     },
-    /** Who is drawn, by build and detail, both as places in the lists given at the start. */
-    show(lists: number[][][]) {
+    /**
+     * Who is drawn, by build and detail, both as places in the lists given at the start. `unseen` are people outside the view
+     * whose shadow falls into it.
+     */
+    show(lists: number[][][], unseen?: number[][][]) {
       for (const [b, row] of meshes.entries())
         for (const [d, mesh] of row.entries()) {
-          const list = lists[b]?.[d] ?? [], person = mesh.geometry.getAttribute("person");
-          for (let i = 0; i < list.length; i++) person.array[i] = list[i];
-          person.needsUpdate = list.length > 0;
-          (mesh.geometry as unknown as { instanceCount: number }).instanceCount = list.length;
-          mesh.visible = list.length > 0;
+          const list = lists[b]?.[d] ?? [], more = unseen?.[b]?.[d] ?? [], person = mesh.geometry.getAttribute("person"), geometry = mesh.geometry as InstancedBufferGeometry;
+          person.array.set(list);
+          person.array.set(more, list.length);
+          const all = list.length + more.length;
+          person.needsUpdate = all > 0;
+          geometry.instanceCount = list.length;
+          mesh.visible = all > 0;
+          mesh.onBeforeShadow = () => { geometry.instanceCount = all; };
+          mesh.onAfterShadow = () => { geometry.instanceCount = list.length; };
         }
       table.needsUpdate = true;
     },

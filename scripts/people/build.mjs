@@ -76,11 +76,11 @@ export function pieces() {
     add("socks", "sole", "leg", body.socks(k), [[-0.18, 0.03, -0.1], [0.18, 0.18, 0.11]], 4, [160, 60, 0]);
     for (const style of k === "m" ? ["short", "neat", "buzz", "curls", "afro"] : ["long", "bob", "bun", "tail", "curls"]) {
       const long = style === "long" || style === "bob" || style === "tail";
-      add("hair-" + style, "hair", long ? "hang" : "head", S.hair(k, style), long ? [[-0.16, 1.3, -0.17], [0.16, 1.83, 0.21]] : [[-0.16, 1.5, -0.17], [0.16, 1.84, 0.18]], 3.4, [620, 170, 44]);
+      add("hair-" + style, "hair", long ? "hang" : "head", S.hair(k, style), long ? [[-0.16, 1.3, -0.17], [0.16, 1.83, 0.21]] : [[-0.16, 1.5, -0.17], [0.16, 1.84, 0.18]], 3.4, [620, 190, 60]);
     }
     add("beanie", "trim", "head", S.beanie(k), HEAD, 3, [380, 120, 34]);
     add("cap", "trim", "head", S.cap(k), [[-0.12, 1.6, -0.22], [0.12, 1.82, 0.15]], 2.6, [420, 130, 34]);
-    for (const t of ["tee", "sweater", "hoodie", "jacket"]) add(t, "top", "top", body.top(k, t), BODY, 5, [1500, 400, 110]);
+    for (const t of ["tee", "sweater", "hoodie", "jacket"]) add(t, "top", "top", body.top(k, t), BODY, 5, [1500, 420, 150]);
     add("hood", "top", "hood", body.hood(k), [[-0.19, 1.27, -0.12], [0.19, 1.56, 0.22]], 4.5, [420, 130, 32]);
     add("collar", "top", "hood", body.collar(k), [[-0.11, 1.42, -0.1], [0.11, 1.52, 0.11]], 3, [200, 70, 0]);
     add("jeans", "bottom", "leg", body.jeans(k, k === "m" ? {} : { ease: 0.006, fit: 0.84 }), LEGS, 4.6, [1300, 360, 96]);
@@ -110,11 +110,53 @@ export function pieces() {
   one("straps", "strap", "strap", body.pack("strap"), PACK, 2.4, [1500]);
   one("pulls", "metal", "bag", body.pack("metal"), [[-0.1, 1.12, 0.21], [0.16, 1.4, 0.36]], 1.7, [240]);
   one("bottle", "bottle", "bag", body.pack("bottle"), [[-0.21, 0.98, 0.16], [-0.12, 1.26, 0.26]], 2.6, [360]);
+  list.fan = [];
   return list;
+}
+/** Few triangles cut the corners of a round shape, so it shrinks into what it covers. Move its corners out until the faces lie on the shape again on average. */
+function swell(f, { P, T }, N) {
+  const n = P.length / 3, start = Float64Array.from(P), sum = new Float64Array(n), many = new Float64Array(n), out = new Float64Array(n);
+  for (let round = 0; round < 3; round++) {
+    sum.fill(0); many.fill(0);
+    for (let t = 0; t < T.length; t += 3) {
+      const d = f(...[0, 1, 2].map((k) => (P[T[t] * 3 + k] + P[T[t + 1] * 3 + k] + P[T[t + 2] * 3 + k]) / 3));
+      for (let k = 0; k < 3; k++) { sum[T[t + k]] -= d; many[T[t + k]]++; }
+    }
+    for (let i = 0; i < n; i++) {
+      out[i] = clamp(out[i] + (sum[i] / many[i]) * 0.8, 0, 0.014);
+      for (let k = 0; k < 3; k++) P[i * 3 + k] = start[i * 3 + k] + N[i * 3 + k] * out[i];
+    }
+  }
 }
 /** The hoodie under the player's jacket shows as a ribbed hem below it. */
 const lower = body.shapes.trunk("m", (y) => 0.021 + 0 * y, 2.3);
 const under = Object.assign((x, y, z) => { const d = Math.max(lower(x, y, z) + 0.0008 * Math.cos(Math.atan2(x, z) * 90), 0.887 - y, y - 0.985); under.body = d; under.sleeve = 1; under.s = -1; return d; }, { body: 0, sleeve: 1, s: -1 });
+
+/** One closed shape for people far away in a stand. Every corner takes the colour of the piece it lies on. */
+const fanParts = () => [["face", "head", body.shapes.skull("m")], ["hair", "head", body.shapes.hair("m", "neat")], ["skin", "neck", body.shapes.neckShape("m")], ["skin", "hand", body.shapes.hand("m")], ["top", "top", body.top("m", "hoodie")], ["bottom", "leg", body.jeans("m")], ["shoe", "shoe", body.shapes.shoe("upper")]];
+function carveFan() {
+  const parts = fanParts(), all = (x, y, z) => { let d = 9; for (const [, , f] of parts) d = Math.min(d, f(x, y, z)); return d; };
+  const base = mesh(all, [-0.66, -0.01, -0.24], [0.66, 1.82, 0.26], 0.011);
+  const levels = [260, 120].map((target) => {
+    const m = lighten(base, target, (x, y) => (y > 1.47 ? 9 : Math.abs(x) > 0.44 ? 0.12 : y < 0.14 ? 0.4 : 1)), n = m.P.length / 3, N = new Float32Array(n * 3), A = new Float32Array(n), W = [], Z = [];
+    for (let t = 0; t < m.T.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => [0, 1, 2].map((j) => m.P[m.T[t + k] * 3 + j]));
+      const u = b.map((v, k) => v - a[k]), v = c.map((q, k) => q - a[k]), q = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) N[m.T[t + k] * 3 + j] += q[j];
+    }
+    for (let i = 0; i < n; i++) {
+      const p = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]], l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1;
+      for (let j = 0; j < 3; j++) N[i * 3 + j] /= l;
+      const d = parts.map(([zone, , f]) => f(...p) - (zone === "hair" ? 0.004 : 0)), k = d.indexOf(Math.min(...d)), [zone, hold, f] = parts[k];
+      const w = holds[hold](...p, f).filter((e) => e[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 2), sum = w.reduce((q, e) => q + e[1], 0);
+      W.push(w.map(([b, q]) => [b, q / sum]));
+      Z.push(body.zones.indexOf(zone));
+      A[i] = 0.55 + 0.45 * smooth(0.5, 1.5, p[1]);
+    }
+    return { P: m.P, T: m.T, N, A, W, Z };
+  });
+  return { zone: "top", levels };
+}
 
 const dressed = {
   m: ["m-head", "m-neck", "m-hands", "m-hair-short", "m-hoodie", "m-hood", "m-jeans", "shoes", "soles"],
@@ -123,6 +165,7 @@ const dressed = {
 };
 
 function carve(name) {
+  if (name === "fan") return carveFan();
   const all = pieces(), [zone, hold, f, [lo, hi], mm, counts, care] = all[name];
   const cell = (mm / 1000) * coarse;
   const base = mesh(f, lo, hi, cell);
@@ -132,7 +175,7 @@ function carve(name) {
   const swap = { top: /tee|sweater|hoodie|jacket/, bottom: /jeans|slim|shorts/, hair: /hair/ }[zone];
   const near = dressed[who].filter((n) => n !== name && !(swap && swap.test(n))).map((n) => all[n][2]);
   near.push(f);
-  const levels = counts.map((target) => {
+  const levels = counts.map((target, level) => {
     if (!target) return null;
     const m = lighten(base, target, care);
     settle(f, m.P, cell * 1.2, 3);
@@ -153,6 +196,7 @@ function carve(name) {
       const sum = w.reduce((k, e) => k + e[1], 0);
       W.push(w.map(([b, k]) => [b, k / sum]));
     }
+    if (level && zone !== "skin" && zone !== "face") swell(f, m, N);
     return { P: m.P, T: m.T, N, A, W };
   });
   return { zone, levels };
@@ -176,7 +220,7 @@ if (!isMainThread) {
     w.on("message", ({ name, piece, error, time }) => {
       if (error) { bad++; console.error(name, error); }
       else {
-        const levels = piece.levels.map((l) => l && { P: Array.from(l.P, (v) => +v.toFixed(5)), T: Array.from(l.T), N: Array.from(l.N, (v) => +v.toFixed(3)), A: Array.from(l.A, (v) => +v.toFixed(3)), W: l.W });
+        const levels = piece.levels.map((l) => l && { P: Array.from(l.P, (v) => +v.toFixed(5)), T: Array.from(l.T), N: Array.from(l.N, (v) => +v.toFixed(3)), A: Array.from(l.A, (v) => +v.toFixed(3)), W: l.W, Z: l.Z });
         writeFileSync(file(name), JSON.stringify({ zone: piece.zone, levels }));
         if (time > 9000 || want.length) console.log(name, (time / 1000).toFixed(1) + " s", levels.map((l) => (l ? l.T.length / 3 : 0)).join("/"));
       }
@@ -205,7 +249,7 @@ function pack(names, file) {
         let u = x / s, v = y / s;
         if (z < 0) [u, v] = [(1 - Math.abs(v)) * (u < 0 ? -1 : 1), (1 - Math.abs(u)) * (v < 0 ? -1 : 1)];
         const w = [0, 1, 2].map((k) => l.W[i][k] ?? [l.W[i][0][0], 0]);
-        small.set([Math.round((u * 0.5 + 0.5) * 255), Math.round((v * 0.5 + 0.5) * 255), Math.round(l.A[i] * 255), w[0][0], w[1][0], w[2][0], Math.round(w[1][1] * 255), Math.round(w[2][1] * 255)], i * 8);
+        small.set([Math.round((u * 0.5 + 0.5) * 255), Math.round((v * 0.5 + 0.5) * 255), Math.round(l.A[i] * 255), w[0][0], w[1][0], l.Z ? l.Z[i] : w[2][0], Math.round(w[1][1] * 255), Math.round(w[2][1] * 255)], i * 8);
       }
       entry.levels.push([at, n, l.T.length]);
       for (const a of [place_, index, small]) { const b = Buffer.from(a.buffer); parts.push(b); at += b.length; }

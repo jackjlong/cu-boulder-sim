@@ -1,3 +1,4 @@
+import { dice } from "./dice.ts";
 import { wearing, type Wearable } from "./figure.ts";
 
 /** What one person looks like. Colours are plain hex numbers. */
@@ -22,17 +23,6 @@ export type Look = {
   shoe: number;
   bag: number;
 };
-
-/** Steady random numbers from a whole number. */
-export function dice(seed: number) {
-  let s = (Math.imul(seed + 1, 0x9e3779b1) ^ 0x5bd1e995) >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 const skins = [0xe8bf9f, 0xdcab88, 0xd29c78, 0xc68c66, 0xb0764f, 0x945d3c, 0x74462d, 0x553222];
 const hairs = [0x1b1512, 0x241a14, 0x35241a, 0x4a3122, 0x684730, 0x8d683f, 0xb08c58, 0x7a3a20];
@@ -74,7 +64,7 @@ export function someone(seed: number, { bag = true, fan = false } = {}): Look {
     full: -0.006 + Math.pow(d(), 2) * 0.026,
     wears: wearing(...wears),
     skin, hair, brow: dark || hair < 0x4a3122 ? 1 : 0.55,
-    top: gold ? pick([0x1f2023, 0x26272a, 0xc49a3a, 0xc9a24a, 0xd0ab58, 0x8f9194, 0xe0ddd4]) : pick(tops),
+    top: gold ? pick([0x1b1c1f, 0x222326, 0x2b2c2f, 0xc79c3e, 0xc9ab62, 0xcdb57a, 0x8f9194, 0xdedbd2, 0xdedbd2]) : pick(tops),
     pattern: upper === "tee" || upper === "sweater" ? (m < 0.09 ? 1 : m < 0.17 ? 3 : 0) : upper === "jacket" && m < 0.2 ? 2 : 0,
     trim: pick(tops),
     bottom: denim ? pick(jeans) : pick(cloths),

@@ -239,7 +239,15 @@ export function lighten({ P, T }, target, care = () => 1) {
     push([Math.max(0, e) + size * size * even * 1e3 + size * 1e-12, a, b, stamp[a], stamp[b], best]);
   };
   for (let t = 0; t < T.length; t += 3) for (let k = 0; k < 3; k++) { const a = T[t + k], b = T[t + ((k + 1) % 3)]; if (a < b) plan(a, b); }
-  while (live > target && heap.length) {
+  // Thin and curly shapes run out of tidy joins. A second go then takes untidy ones, which far views do not show.
+  let loose = false;
+  while (live > target) {
+    if (!heap.length) {
+      if (loose) break;
+      loose = true;
+      for (let t = 0; t < T.length; t += 3) if (!gone[t / 3]) for (let k = 0; k < 3; k++) { const a = T[t + k], b = T[t + ((k + 1) % 3)]; if (a < b) plan(a, b); }
+      if (!heap.length) break;
+    }
     const [, a, b, sa, sb, X] = pop();
     if (dead[a] || dead[b] || stamp[a] !== sa || stamp[b] !== sb) continue;
     // Refuse a join that folds a face over or pinches the surface.
@@ -247,7 +255,7 @@ export function lighten({ P, T }, target, care = () => 1) {
     const ra = ring(a), rb = ring(b);
     let common = 0;
     for (const v of ra) if (rb.has(v)) common++;
-    if (common !== 2) continue;
+    if (loose ? common > 6 : common !== 2) continue;
     let bad = false;
     const keep = [P[a * 3], P[a * 3 + 1], P[a * 3 + 2], P[b * 3], P[b * 3 + 1], P[b * 3 + 2]];
     const faces = [...own[a], ...own[b]].filter((t) => !gone[t / 3] && !((T[t] === a || T[t + 1] === a || T[t + 2] === a) && (T[t] === b || T[t + 1] === b || T[t + 2] === b)));
@@ -255,7 +263,7 @@ export function lighten({ P, T }, target, care = () => 1) {
     P.set(X, a * 3); P.set(X, b * 3);
     for (let i = 0; i < faces.length && !bad; i++) {
       const n = cross(T[faces[i]], T[faces[i] + 1], T[faces[i] + 2]), m = before[i], l = Math.hypot(...n), k = Math.hypot(...m);
-      if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0.25 * l * k || l < 1e-12) bad = true;
+      if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < (loose ? -0.3 : 0.25) * l * k || l < 1e-12) bad = true;
     }
     if (bad) { P.set(keep.slice(0, 3), a * 3); P.set(keep.slice(3), b * 3); continue; }
     for (let k = 0; k < 10; k++) Q[a * 10 + k] += Q[b * 10 + k];

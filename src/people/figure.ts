@@ -1,5 +1,5 @@
 import {
-  attribute, cos, cross, dFdx, dFdy, dot, exp, float, floor, Fn, fract, If, int, ivec2, mix, mod, mx_noise_float, normalLocal, normalViewGeometry, positionPrevious, positionView, select, sin, smoothstep,
+  attribute, bitAnd, cos, cross, dFdx, dFdy, dot, exp, float, floor, Fn, fract, If, int, ivec2, mix, mx_noise_float, normalLocal, normalViewGeometry, positionPrevious, positionView, select, shiftRight, sin, smoothstep,
   textureLoad, varyingProperty, vec2, vec3, vec4,
 } from "three/tsl";
 import {
@@ -22,6 +22,9 @@ type Text = DataTexture;
 const bytes = Uint8Array.from(atob(url.slice(url.indexOf(",") + 1)), (c) => c.charCodeAt(0));
 const { zones, pieces } = readPieces(bytes);
 const zone = (name: string) => zones.indexOf(name);
+export const zoneNames = zones;
+/** The one-piece figure for people far away in a stand. */
+export const fanPiece = pieces.get("fan")!;
 
 /** Things a person can wear, one bit each. Pieces without a bit are always there. */
 export const wearables = ["short", "neat", "buzz", "curls", "afro", "long", "bob", "bun", "tail", "beanie", "cap", "pack", "tote", "hood", "collar", "tee", "sweater", "hoodie", "jacket", "jeans", "slim", "shorts"] as const;
@@ -38,7 +41,8 @@ type Part = { level: Level; zone: number; option: number };
 function gather(kind: "m" | "f" | "you", detail: number): Part[] {
   const parts: Part[] = [];
   for (const [name, piece] of pieces) {
-    const own = name.startsWith(kind + "-"), shared = kind !== "you" && !/^(m|f|you|fan)-/.test(name);
+    if (name === "fan") continue;
+    const own = name.startsWith(kind + "-"), shared = kind !== "you" && !/^(m|f|you)-/.test(name);
     if (!own && !shared) continue;
     const level = piece.levels[Math.min(detail, piece.levels.length - 1)];
     if (!level) continue;
@@ -138,7 +142,7 @@ const posed = (people: Text, poses: Text, still: boolean) =>
     };
     const m = rows(pose);
     const worn = kind.z.mul(255).add(0.5).floor().toVar();
-    const hidden = worn.greaterThan(0.5).and(mod(floor(build.w.div(exp(worn.sub(1).mul(Math.LN2)).add(0.01))), 2).lessThan(0.5));
+    const hidden = worn.greaterThan(0.5).and(bitAnd(shiftRight(int(build.w.add(0.5)), int(worn.sub(0.5))), 1).equal(0));
     const now = stand(m, place).toVar();
     const nx = dot(m[0].xyz, facing), ny = dot(m[1].xyz, facing), nz = dot(m[2].xyz, facing), c = cos(place.w), s = sin(place.w);
     normalLocal.assign(vec3(nx.mul(c).add(nz.mul(s)), ny, nz.mul(c).sub(nx.mul(s))));

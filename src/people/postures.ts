@@ -284,16 +284,17 @@ export function cheer(t = 0, { doing = "arms" as "arms" | "clap" | "fist" | "jum
     grip(pose, "left", [-gap, 1.24, -0.31], [-0.7, -1, 0.1], handTurn("left", [0.35, 0.6, -0.8], [1, 0, 0]), 0.15);
     return grip(pose, "right", [gap, 1.24, -0.31], [0.7, -1, 0.1], handTurn("right", [-0.35, 0.6, -0.8], [-1, 0, 0]), 0.15);
   }
-  const y = 1.84 + hop + 0.06 * beat;
-  if (doing !== "fist") grip(pose, "left", [-0.36 - 0.05 * beat, y, -0.1], [-1, -0.2, -0.2], handTurn("left", [-0.15, 1, -0.05], [0, 0.1, -1]), 0.2);
-  return grip(pose, "right", [0.34 + 0.05 * beat, y + (doing === "fist" ? 0.04 : 0), -0.12], [1, -0.2, -0.2], handTurn("right", [0.12, 1, -0.05], [0, 0.1, -1]), doing === "fist" ? 1.5 : 0.2);
+  const y = 1.87 + hop + 0.06 * beat;
+  if (doing !== "fist") grip(pose, "left", [-0.27 - 0.04 * beat, y, -0.1], [-1, -0.2, -0.2], handTurn("left", [-0.15, 1, -0.05], [0, 0.1, -1]), 0.2);
+  return grip(pose, "right", [0.25 + 0.05 * beat, y + (doing === "fist" ? 0.04 : 0), -0.12], [1, -0.2, -0.2], handTurn("right", [0.12, 1, -0.05], [0, 0.1, -1]), doing === "fist" ? 1.5 : 0.2);
 }
 
+/** A bicycle that fits `cycle`, in metres. `pedals`, `rear` and `front` are where the crank and the wheels' axles are along z. */
+export const bicycleSize = { wheel: 0.34, crank: 0.17, axle: 0.28, pedals: 0.1, rear: 0.55, front: -0.56, saddle: { y: 0.93, z: 0.2 }, grips: { y: 1.02, z: -0.5, half: 0.25 } };
 /** Riding a bicycle toward -z. Origin: the ground under the pedals. `phase` 0 to 1 is one turn of the pedals. Matches `bicycleSize`. */
-export const bicycleSize = { wheel: 0.34, base: 1.04, crank: 0.17, axle: 0.28, saddle: { y: 0.93, z: 0.2 }, grips: { y: 1.02, z: -0.5, half: 0.25 } };
 export function cycle(phase = 0, { steer = 0 } = {}): Pose {
-  const { crank, axle, saddle, grips } = bicycleSize, a = phase * Math.PI * 2;
-  const pedal = (k: number): Foot => { const w = a + (k > 0 ? Math.PI : 0); return { x: k * 0.105, z: -Math.sin(w) * crank + 0.1, y: axle + Math.cos(w) * crank + 0.01, pitch: -0.18 - 0.14 * Math.sin(w), out: 0.03 }; };
+  const { crank, axle, pedals, saddle, grips } = bicycleSize, a = phase * Math.PI * 2;
+  const pedal = (k: number): Foot => { const w = a + (k > 0 ? Math.PI : 0); return { x: k * 0.105, z: -Math.sin(w) * crank + pedals, y: axle + Math.cos(w) * crank + 0.01, pitch: -0.18 - 0.14 * Math.sin(w), out: 0.03 }; };
   const pose = shape({
     hips: [0.008 * Math.sin(a), saddle.y + 0.085, saddle.z - 0.01], pelvis: [0.3, 0, 0.03 * Math.sin(a)], trunk: [0.3, 0, -0.02 * Math.sin(a)], head: [-0.42, -steer * 0.3, 0],
     feet: [pedal(-1), pedal(1)], knees: [[-0.04, 0.3, -1], [0.04, 0.3, -1]], hands: [{ swing: 0.6 }, { swing: 0.6 }],
