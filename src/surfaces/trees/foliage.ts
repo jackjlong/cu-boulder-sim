@@ -1,0 +1,82 @@
+import { attribute, cameraViewMatrix, cross, float, fract, interleavedGradientNoise, screenCoordinate, mix, normalize, normalWorldGeometry, smoothstep, texture, uv, varying, vec3, vec4 } from "three/tsl";
+import { DoubleSide } from "three/webgpu";
+import ashBarkUrl from "../tex/bark-ash.jpg";
+import pineBarkUrl from "../tex/bark-pine.jpg";
+import leavesUrl from "../tex/leaves.webp";
+import type { F, V3 } from "../frame.ts";
+import { SurfaceMaterial, shared } from "../material.ts";
+import { frameTick } from "../softShadow.ts";
+import { cutoutMap, surfaceMap } from "../textures.ts";
+import type { Species } from "./grow.ts";
+import { windy } from "./wind.ts";
+
+type Tone = [number, number, number];
+type Leaf = { summer: Tone; autumn: Tone; through: number; gloss: number };
+
+// Linear reflectance of single leaves. Summer greens fitted to the June 2025 photo, golds to the October 2015 one.
+const leaves: Record<Species, Leaf> = {
+  ash: { summer: [0.085, 0.150, 0.030], autumn: [0.66, 0.36, 0.030], through: 1.0, gloss: 0.8 },
+  maple: { summer: [0.075, 0.135, 0.030], autumn: [0.52, 0.115, 0.022], through: 0.8, gloss: 0.8 },
+  locust: { summer: [0.120, 0.185, 0.035], autumn: [0.74, 0.47, 0.045], through: 1.1, gloss: 0.8 },
+  lilac: { summer: [0.075, 0.140, 0.030], autumn: [0.24, 0.22, 0.05], through: 0.8, gloss: 0.7 },
+  pine: { summer: [0.056, 0.100, 0.030], autumn: [0.22, 0.15, 0.05], through: 0.35, gloss: 0.85 },
+  spruce: { summer: [0.105, 0.155, 0.150], autumn: [0.15, 0.2, 0.18], through: 0.25, gloss: 0.7 },
+};
+
+const inView = (world: V3) => normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz);
+
+/** Leaves. Reads the per-tree attribute `season`: how far turned, warmth, brightness. */
+export const foliageMaterial = (species: Species) =>
+  new SurfaceMaterial("leaves", { name: "foliage-" + species, side: DoubleSide, alphaTest: 0.42 }, shared("leaves", species, () => foliageNodes(species)));
+
+function foliageNodes(species: Species) {
+  const look = leaves[species];
+  const map = cutoutMap(leavesUrl, 4);
+  const leaf = attribute<"vec4">("leaf", "vec4");
+  const season = varying(attribute<"vec3">("season", "vec3"));
+  const texel = texture(map, uv()).bias(float(-0.9)).toVar();
+  const open = leaf.x;
+  // Leaves in full sun and at the ends of branches turn first.
+  const order = leaf.y.mul(0.65).add(open.oneMinus().mul(0.35));
+  const turned = smoothstep(order.sub(0.16), order.add(0.16), season.x.mul(1.35).sub(0.17));
+  const fresh = vec3(...look.summer).mul(mix(vec3(1), vec3(1.35, 1.12, 0.85), leaf.y.mul(0.55).add(season.y)));
+  const tone = mix(fresh, vec3(...look.autumn).mul(leaf.y.mul(0.35).add(0.8)), turned);
+  const lit = texel.r.mul(1.45).add(0.12).mul(season.z).mul(leaf.y.mul(0.24).add(0.88));
+  const colour = tone.mul(lit).toVar();
+
+  const colorNode = vec4(colour, texel.a);
+  // Thin sprays are partly clear from afar. A threshold that changes every frame settles into the true cover.
+  const noise = fract(interleavedGradientNoise(screenCoordinate.xy).add(frameTick.mul(0.61803)));
+  const alphaTestNode = noise.mul(0.7).add(0.13);
+  const roughnessNode = float(look.gloss);
+  // Light that comes through a leaf is yellower than light off its face.
+  const throughNode = colour.mul(vec3(1.05, 1.25, 0.55)).mul(look.through) as V3;
+  const n = normalWorldGeometry;
+  const across = varying(attribute<"vec3">("across", "vec3"));
+  const upward = cross(n, across);
+  const normalNode = inView(n.add(across.mul(texel.g.sub(0.5).mul(1.5))).add(upward.mul(texel.b.sub(0.5).mul(1.5))) as V3);
+  // The inside of a crown sees little sky.
+  const aoNode = mix(0.28, 1, open.mul(open));
+  const positionNode = windy(leaf.z as F, leaf.w.mul(leaf.z) as F);
+  return { colorNode, alphaTestNode, roughnessNode, throughNode, normalNode, aoNode, positionNode };
+}
+
+export const barkMaterial = (species: Species) => new SurfaceMaterial("bark", { name: "bark-" + species }, shared("bark", species, () => barkNodes(species)));
+
+function barkNodes(species: Species) {
+  const pine = species === "pine";
+  const map = surfaceMap(pine ? pineBarkUrl : ashBarkUrl);
+  const tone: Tone = pine ? [0.215, 0.135, 0.105] : species === "spruce" ? [0.19, 0.15, 0.125] : [0.235, 0.205, 0.17];
+  const texel = texture(map, uv()).toVar();
+  const n = normalWorldGeometry;
+  const t = normalize(vec3(n.z, 0, n.x.negate().add(1e-4)));
+  const b = cross(n, t);
+  const colorNode = vec3(...tone).mul(texel.b.mul(2));
+  const roughnessNode = float(0.95);
+  const tilt = texel.xy.mul(2).sub(1).mul(1.1);
+  const normalNode = inView(n.add(t.mul(tilt.x)).add(b.mul(tilt.y)) as V3);
+  const sway = attribute<"float">("sway", "float");
+  const aoNode = mix(1, 0.45, sway);
+  const positionNode = windy(sway as F, float(0) as unknown as F);
+  return { colorNode, roughnessNode, normalNode, aoNode, positionNode };
+}
