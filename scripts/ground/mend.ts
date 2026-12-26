@@ -1,5 +1,5 @@
 // Places where the scan is not the ground of today, or shows the land under a bridge.
-import { lengthOf, nearLine, sample, type Scan, type Way } from "./land.ts";
+import { inRing, lengthOf, nearLine, sample, type Line, type Scan, type Way } from "./land.ts";
 
 const ease = (t: number) => t * t * (3 - 2 * t);
 
@@ -10,6 +10,13 @@ const decks: { id: number; before?: number; after?: number }[] = [
   { id: 1528590405 }, // path at the east edge
   { id: 194217256 }, { id: 194217257 }, // footbridges at Kittredge
   { id: 718736822, before: 3, after: 4 }, // Folsom Street sidewalk over the creek path
+];
+
+/** Level places the scan did not see. Their walls are in src/ground/walls.ts. */
+const levels: { ring: Line; y: number }[] = [
+  // West yard of the East District Energy Plant. The scan has a hole here with the yard's edge at -15.3 on its north
+  // side. The aerial of 2019 shows one level yard as far as the walls.
+  { ring: [[915.9, 350.5], [935, 350.5], [935, 383.1], [919.2, 383.1], [915.9, 379.4]], y: -15.3 },
 ];
 
 export function mend(scan: Scan, ways: Way[]) {
@@ -35,5 +42,10 @@ export function mend(scan: Scan, ways: Way[]) {
       const hold = 1 - ease(Math.min(1, Math.max(0, (away - half) / 2.5)));
       heights[k] = Math.max(heights[k], heights[k] + (deck - heights[k]) * hold);
     });
+  }
+  for (const { ring, y } of levels) {
+    const [xs, zs] = [ring.map((p) => p[0]), ring.map((p) => p[1])];
+    for (let z = Math.ceil(Math.min(...zs)); z <= Math.max(...zs); z++)
+      for (let x = Math.ceil(Math.min(...xs)); x <= Math.max(...xs); x++) if (inRing(ring, x, z)) heights[(z - z0) * columns + x - x0] = y;
   }
 }
