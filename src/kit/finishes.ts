@@ -1,7 +1,7 @@
 import { Fn, interleavedGradientNoise, float, floor, fract, max, mix, screenCoordinate, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
 import { BufferAttribute, BufferGeometry, Group, Mesh, type MeshStandardMaterial, type Node } from "three/webgpu";
 import { SHARP, cellHash, near, slope, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
-import { concrete, glass, koelbelMix, limestone, metal, sandstone, stonePanels, tile } from "../surfaces/index.ts";
+import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, sandstone, stonePanels, tile } from "../surfaces/index.ts";
 import { SurfaceMaterial, shared, tint, type Look, type Nodes } from "../surfaces/material.ts";
 import { frameTick } from "../surfaces/softShadow.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
@@ -166,7 +166,8 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   redAshlar: () => laid(redAshlar),
   buffAshlar: () => laid(buffAshlar),
   tile: () => tile(),
-  clay: () => plain("clay", [0.47, 0.138, 0.072], 0.74),
+  tileMixed: () => tile({ blend: mixedBlend }),
+  clay: () => plain("clay", [0.45, 0.13, 0.048], 0.8),
   clayDark: () => plain("clay-dark", [0.055, 0.026, 0.02], 0.9),
   slate: () => laid(slate),
   shingle: () => laid(shingle),

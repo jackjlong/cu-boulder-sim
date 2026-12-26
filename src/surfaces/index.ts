@@ -4,7 +4,7 @@
 
 export { sandstone, stonePanels, campusMix, koelbelMix, type StoneMix } from "./stone.ts";
 export { limestone, concrete } from "./limestone.ts";
-export { tile } from "./roof.ts";
+export { mixedBlend, tile, type TileBlend } from "./roof.ts";
 export { metal } from "./metal.ts";
 export { glass, glass as glassMaterial } from "./glass.ts";
 export { walk, asphalt, lawn, mulch } from "./ground.ts";
