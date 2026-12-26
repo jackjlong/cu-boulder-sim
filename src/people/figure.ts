@@ -117,7 +117,9 @@ const posed = (people: Text, poses: Text, still: boolean) =>
     // Clothes over a fuller or slighter body.
     const cloth = zoneOf.greaterThan(1.5).and(zoneOf.lessThan(4.5)).or(zoneOf.equal(zone("under")));
     const limb = zoneOf.lessThan(0.5).and(rest.y.greaterThan(0.12)).and(rest.y.lessThan(1.4)).and(rest.x.abs().lessThan(0.48));
-    rest.addAssign(facing.mul(select(cloth.or(limb), build.z, 0)));
+    // Not at the neck, where cloth lies just under the skin of an open collar.
+    const collar = smoothstep(1.33, 1.4, rest.y).mul(smoothstep(0.13, 0.095, vec2(rest.x, rest.z).length()));
+    rest.addAssign(facing.mul(select(cloth.or(limb), build.z.mul(collar.oneMinus()), 0)));
     const b = [whole(bones.x), whole(bones.y), whole(bones.z)].map((i) => i.mul(3).toVar());
     const w = [weights.x, weights.y, weights.z];
     const rows = (at: V4) => {
