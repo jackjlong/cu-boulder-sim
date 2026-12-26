@@ -96,8 +96,12 @@ export function places(at: At, side: { a: Pt; b: Pt; length: number }): number[]
 
 /** Walls closer together than this count as one, so that no window ends up buried a finger deep. */
 const JUST = 0.06;
+/** Walls this close are in one plane. */
+const PLANE = 0.003;
 /** Where to look for other masses, in metres out from a wall: right in front of it, and a finger away. */
-const PROBES = [0.003, JUST];
+const PROBES = [PLANE, JUST];
+/** A wall this far in front of another one, or behind it if below 0, leaves the drawing to it. */
+const within = (front: number) => front > -0.02 && front < PLANE - 1e-6;
 
 /** A stretch of an upright that lies inside other masses. */
 type Hidden = { from: number; to: number };
@@ -142,9 +146,10 @@ function buried(all: readonly Built[], me: number, a: Vec, b: Vec, nx: number, n
       const [x, z] = at(u);
       const list: Hidden[] = [];
       for (const { shell, mass } of near) {
-        // Just outside the wall. A wall flush with another mass's wall belongs to the mass listed first.
+        // Just outside the wall. A wall flush with another mass's wall belongs to the mass listed first. One that stands
+        // in front of it, if only by a finger, hides the other wall and so has to be drawn itself.
         const covered = PROBES.some((out) => inside(shell.inner, x + nx * out, z + nz * out));
-        const flush = !covered && nx + nz !== 0 && all.indexOf(all.find((o) => o.shell === shell)!) < me && inside(shell.inner, x - nx * JUST, z - nz * JUST) && shell.sides.some((s) => s.nx * nx + s.nz * nz > 0.999 && Math.abs((x - s.a[0]) * s.nx + (z - s.a[1]) * s.nz) < 0.02);
+        const flush = !covered && nx + nz !== 0 && all.indexOf(all.find((o) => o.shell === shell)!) < me && inside(shell.inner, x - nx * JUST, z - nz * JUST) && shell.sides.some((s) => s.nx * nx + s.nz * nz > 0.999 && within((x - s.a[0]) * s.nx + (z - s.a[1]) * s.nz));
         if (covered || flush) list.push({ from: mass.foot ?? -Infinity, to: roofHeight(shell, x, z) });
       }
       list.sort((p, q) => p.from - q.from);
