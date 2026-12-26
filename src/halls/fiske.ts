@@ -1,4 +1,4 @@
-import { arc, flat, glassDoors, hallSite, plant, ribbon, row, serviceDoor, storefront, vents, type Mass, type Opening, type Pt } from "../kit/index.ts";
+import { arc, flat, glassDoors, hallSite, plant, ribbon, row, storefront, vents, type Mass, type Opening, type Pt } from "../kit/index.ts";
 import { batter, blinds, board, geodesic, redSlabs, rim, seat, warmConcrete } from "./kittredge-parts.ts";
 
 // Fiske Planetarium, 1975. A low concrete drum with a silver dome of folded panels, a high block with leaning walls of
@@ -32,7 +32,7 @@ const masses: Mass[] = [
     name: "drum", walls: concrete,
     outline: [
       [622.8, 547.19], [625.4, 546.08], [633.47, 541.31], [639.56, 552.46], [642.05, 553.91], [644.58, 556.56], [646.51, 559.88], [647.28, 563.79], [647.25, 567.08], [645.95, 570.94],
-      [649.72, 573.15], [658.29, 587.53], [650.23, 587.78], [649.01, 585.25], [638, 585.2], [634.8, 579.6], [629, 579.3], ...westArc, [625.9, 552.3],
+      [649.72, 573.15], [657.7, 586.5], [649.6, 586.5], [649.2, 585.8], [640, 585.8], [640, 585.2], [638, 585.2], [634.8, 579.6], [629, 579.3], ...westArc, [625.9, 552.3],
     ],
     roof: flat({ y: -0.45, ...plain }),
   },
@@ -58,10 +58,10 @@ const masses: Mass[] = [
       },
     ],
   },
+  { name: "south-east porch", outline: [[649.6, 586.4], [657.6, 586.4], [658.29, 587.53], [650.23, 587.78]], walls: concrete, roof: flat({ y: -3.7, ...plain }) },
   {
-    // Survey and scan: a porch on the south side, 3.6 below the drum's roof. What is under it is a guess.
+    // Survey and scan: a porch on the south side, 3.6 below the drum's roof. No picture shows it, so it stays plain.
     name: "south porch", outline: [[640, 585], [646, 585], [646, 587.66], [641.3, 587.6]], walls: concrete, roof: flat({ y: -3.6, ...plain }),
-    faces: [{ on: 2, rows: [row(up(-6.1), [2.4], serviceDoor({ w: 1.8, h: 2.2, doors: { leaves: 2 } }))] }],
   },
 ];
 

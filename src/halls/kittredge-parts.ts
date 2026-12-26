@@ -1,5 +1,5 @@
 import { IcosahedronGeometry, Vector3 } from "three";
-import { block, blocks, facing, Frame, type Finish, type Part, type Pt, type Vec } from "../kit/index.ts";
+import { block, blocks, facing, Frame, turnedShaft, type Edges, type Finish, type Part, type Pt, type Vec } from "../kit/index.ts";
 
 // Pieces that only the halls east and south of the Leeds School need: painted boards, leaning stone walls, partial
 // parapets and domes.
@@ -23,6 +23,24 @@ export const redSlabs = blocks({
   high: 0.075, long: 0.55, gap: 0.009, rough: 0.65, vary: 0.16, broken: true, joint: [0.13, 0.08, 0.06],
   mix: [{ color: [0.4, 0.2, 0.125], share: 5 }, { color: [0.29, 0.14, 0.095], share: 2.5 }, { color: [0.5, 0.31, 0.19], share: 1.6 }, { color: [0.64, 0.49, 0.35], share: 1 }],
 });
+/** Cooler rose slabs, as on the older halls by Regent Drive. */
+export const roseSlabs = blocks({
+  high: 0.085, long: 0.5, gap: 0.012, rough: 0.8, vary: 0.17, broken: true, joint: [0.15, 0.1, 0.08],
+  mix: [{ color: [0.41, 0.265, 0.2], share: 5 }, { color: [0.31, 0.19, 0.145], share: 2.6 }, { color: [0.48, 0.35, 0.265], share: 2 }, { color: [0.54, 0.44, 0.34], share: 0.8 }],
+});
+/** The buff and pink ashlar of the 1960s to 1980s halls around Kittredge pond. */
+export const kittredgeStone = blocks({
+  high: 0.17, long: 0.48, gap: 0.016, rough: 0.75, vary: 0.13, broken: true, joint: [0.3, 0.235, 0.17],
+  mix: [{ color: [0.53, 0.405, 0.28], share: 5 }, { color: [0.6, 0.49, 0.355], share: 3 }, { color: [0.44, 0.255, 0.18], share: 0.9 }, { color: [0.51, 0.345, 0.25], share: 1.6 }, { color: [0.55, 0.45, 0.275], share: 1 }],
+});
+/** Rose and tan ashlar in thinner courses, as on Kittredge Central (2013). */
+export const centralStone = blocks({
+  high: 0.13, long: 0.52, gap: 0.013, rough: 0.7, vary: 0.13, broken: true, joint: [0.27, 0.2, 0.155],
+  mix: [{ color: [0.47, 0.315, 0.23], share: 5 }, { color: [0.4, 0.235, 0.17], share: 3 }, { color: [0.54, 0.4, 0.295], share: 2.4 }, { color: [0.33, 0.175, 0.13], share: 1.1 }],
+});
+/** Tile roofs of the Kittredge halls: deep eaves with a white board and brown soffits. */
+export const whiteEaves = { over: 0.95, overRake: 1, thick: 0.34, edge: paint, soffit: "boarding", gutter: "copper", caps: "tiles" } as const satisfies Partial<Edges>;
+
 /** Pale blinds behind glass. */
 export const blinds = blocks({ high: 60, long: 0.09, gap: 0.012, rough: 0, vary: 0.05, joint: [0.2, 0.25, 0.23], mix: [{ color: [0.36, 0.43, 0.385], share: 1 }] });
 
@@ -127,6 +145,78 @@ export const geodesic = (o: { at: Pt; centre: number; valley: number; peak: numb
       const c = ([[1, 0], [0, 1], [-1, 0], [0, -1]] as const).map(([s, t]): Vec => [x + m.x + a.x * s + b.x * t, centre + m.y + a.y * s + b.y * t, z + m.z + a.z * s + b.z * t]);
       sink.tone = [0.75, 0.52, 0.22];
       sink.face(paint, c, [v.x, v.y, v.z]);
+    }
+    sink.quiet = false;
+  }
+  sink.tone = [1, 1, 1];
+};
+
+/** A round observatory dome: ribbed white panels on a ring, with a raised shutter over the slit and a ladder beside it. */
+export const slitDome = (o: { at: Pt; radius: number; foot: number; spring: number; slit: number; width?: number; past?: number; hatches?: readonly (readonly [bearing: number, up: number])[]; tone?: Tone }): Part => ({ sink }) => {
+  const { at: [x, z], radius: R, foot, spring, slit, width = 1.35, past = 25, tone = [1.16, 1.16, 1.15] } = o;
+  const rad = Math.PI / 180, around = sink.far ? 20 : 48, up = sink.far ? 5 : 12;
+  const dir = (b: number, e: number): Vec => [Math.sin(b * rad) * Math.cos(e * rad), Math.sin(e * rad), -Math.cos(b * rad) * Math.cos(e * rad)];
+  const on = (d: Vec, r: number): Vec => [x + d[0] * r, spring + d[1] * r, z + d[2] * r];
+  sink.tone = tone;
+  const lines: Vec[][] = [], normals: Vec[][] = [];
+  // Bearings run against the clock so that the faces look outward.
+  for (let j = 0; j <= up; j++) {
+    lines.push([]); normals.push([]);
+    for (let i = 0; i <= around; i++) {
+      const d = dir((-i * 360) / around, (j * 90) / up);
+      lines[j].push(on(d, R)); normals[j].push(d);
+    }
+  }
+  sink.skin(paint, lines, normals);
+  turnedShaft(sink, paint, [x, foot, z], [[0, R + 0.02], [spring - foot, R + 0.02]], around);
+  turnedShaft(sink, paint, [x, spring - 0.2, z], [[0, R + 0.1], [0.16, R + 0.1], [0.16, R]], around);
+  // The shutter runs from the ring over the top, `width` wide.
+  const s: Vec = dir(slit, 0), side: Vec = [-s[2], 0, s[0]], end = 90 + past, bits = sink.far ? 5 : 16;
+  const arch = (e: number, across: number, r: number): Vec => {
+    const h = Math.sqrt(Math.max(0, r * r - across * across)), c = Math.cos(e * rad) * h;
+    return [x + s[0] * c + side[0] * across, spring + Math.sin(e * rad) * h, z + s[2] * c + side[2] * across];
+  };
+  const out = (e: number): Vec => [s[0] * Math.cos(e * rad), Math.sin(e * rad), s[2] * Math.cos(e * rad)];
+  const strip = (a: number, b: number, r: number, from: number, to: number, finish: Finish = paint) => {
+    for (let i = 0; i < bits; i++) {
+      const [e0, e1] = [from + ((to - from) * i) / bits, from + ((to - from) * (i + 1)) / bits];
+      sink.face(finish, [arch(e0, a, r), arch(e0, b, r), arch(e1, b, r), arch(e1, a, r)], out((e0 + e1) / 2));
+      if (!sink.far) for (const w of [a, b]) sink.face(finish, [arch(e0, w, r), arch(e1, w, r), arch(e1, w, R - 0.06), arch(e0, w, R - 0.06)], [side[0] * (w - (a + b) / 2), 0, side[2] * (w - (a + b) / 2)]);
+    }
+  };
+  const h = width / 2;
+  strip(-h, h, R + 0.13, 2, end);
+  sink.face(paint, [arch(end, -h, R + 0.13), arch(end, h, R + 0.13), arch(end, h, R - 0.1), arch(end, -h, R - 0.1)], out(end + 90));
+  if (!sink.far) {
+    // Tracks on both sides run on down the back.
+    for (const w of [-h - 0.06, h + 0.06]) strip(w - 0.05, w + 0.05, R + 0.2, 1, end + 30);
+    // Dark gap where the shutter has slid back a little.
+    sink.quiet = true;
+    for (let i = 0; i < 24; i++) {
+      const b = (i * 15 + slit + 7.5) % 360;
+      if (Math.min(Math.abs(b - slit), 360 - Math.abs(b - slit)) < 14) continue;
+      for (let j = 0; j < 8; j++) {
+        const [e0, e1] = [j * 10, (j + 1) * 10], t = 0.03 / R / rad;
+        const l = (e: number, k: number, r: number) => on(dir(b + (k * t) / Math.max(0.15, Math.cos(e * rad)), e), r);
+        const mid = dir(b, e0 + 5);
+        sink.tone = [0.93, 0.92, 0.88];
+        sink.face(paint, [l(e0, -1, R + 0.025), l(e0, 1, R + 0.025), l(e1, 1, R + 0.025), l(e1, -1, R + 0.025)], mid);
+      }
+    }
+    // Rungs of the ladder beside the shutter.
+    sink.tone = [0.8, 0.8, 0.78];
+    for (let e = 5; e < 86; e += 4) {
+      const p = arch(e, h + 0.16, R + 0.16), q = arch(e, h + 0.56, R + 0.16), n = out(e), up1 = out(e + 90);
+      const m = (v: Vec, k: number): Vec => [v[0] + up1[0] * k, v[1] + up1[1] * k, v[2] + up1[2] * k];
+      sink.face(paint, [m(p, -0.018), m(q, -0.018), m(q, 0.018), m(p, 0.018)], n);
+    }
+    strip(h + 0.55, h + 0.6, R + 0.17, 3, 88);
+    for (const [b, e] of o.hatches ?? []) {
+      const c = on(dir(b, e), R + 0.03), n = dir(b, e), r: Vec = [Math.cos(b * rad), 0, Math.sin(b * rad)], v: Vec = [r[1] * n[2] - r[2] * n[1], r[2] * n[0] - r[0] * n[2], r[0] * n[1] - r[1] * n[0]];
+      for (const [size, lift, shade] of [[0.42, 0, 0.8], [0.36, 0.03, 1.12]] as const) {
+        sink.tone = [shade, shade, shade];
+        sink.face(paint, ([[-1, -1.3], [1, -1.3], [1, 1.3], [-1, 1.3]] as const).map(([a, t]): Vec => [c[0] + n[0] * lift + (r[0] * a + v[0] * t) * size, c[1] + n[1] * lift + (r[1] * a + v[1] * t) * size, c[2] + n[2] * lift + (r[2] * a + v[2] * t) * size]), n);
+      }
     }
     sink.quiet = false;
   }
