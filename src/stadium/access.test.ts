@@ -156,3 +156,15 @@ test("a bench stops a step across the rows, and the way along a row stays open",
     walk(stand(), [[beside.x + ahead[0] * 0.42, beside.z + ahead[1] * 0.42]]);
   }
 });
+
+test("up from the west ramp onto Dal Ward's stand, by its terraces and by the chairs, to the walk along the building", () => {
+  const p: Feet = { x: 308, y: bowl.floorAt(308, -19, -151.6)!, z: -151.6 };
+  walk(p, [[312.1, -151.4], [312.15, -148.2], [314, -147.9]]);
+  near(p.y!, -19.1, 0.05, "lowest terrace");
+  const chairs: Feet = { ...p };
+  walk(p, [[322.6, -147.9], [322.6, -154.4], [322.6, -161.9], [322.6, -166]]);
+  near(p.y!, -13.98, 0.1, "top terrace");
+  walk(chairs, [[324.4, -148], [324.4, -165], [336, -167], [358, -166]]);
+  near(chairs.y!, -13.98, 0.05, "walk along the building");
+  assert.throws(() => walk({ ...chairs }, [[358, -172]]), /stuck/, "the building holds");
+});

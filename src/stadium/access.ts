@@ -4,7 +4,7 @@ import { rampMesh, ramps, turfMesh } from "./field.ts";
 import { GATE, wallGates } from "./gates.ts";
 import type { Kit } from "./kit.ts";
 import {
-  aisleWidth, centre, chords, clear, club, concourse, corner, cornerEnd, crossWalk, dalStand, eastEnd, fan, fanSpot, fanY, fieldWall, flightPlan,
+  aisleWidth, centre, chords, clear, club, concourse, corner, cornerEnd, bankY, crossWalk, dalStand, dalSteps, eastEnd, fan, fanSpot, fanY, fieldWall, flightPlan,
   flights, link, lower, lowerAisles, lowerLimits, lowerR, lowerY, portal, portals, radiusAt, reach, seats, shift, shoulder, southWalk, spotAt, suites, terrace,
   turfAt, upper, upperNorth, upperR, upperRows, upperWest, upperY, upWest, wallTop, westBack, westEnd, westPaving, type Along, type P2, type Seat,
 } from "./plan.ts";
@@ -311,9 +311,45 @@ export function stadiumShapes() {
     s.fence("wall", [[404.75, -21, z0], [414.2, -21, z0]], 14.4);
     // Champions, which stands west of its survey outline.
     s.fence("wall", ([[383.7, -200.7], [383.7, -192.2], [378.5, -183.9], [377.28, -178.11], [392.48, -170.44], [403.15, -161.15], [406.81, -146.44], [406.9, -143], [433, -143]] as P2[]).map(([x, z]): P3 => [x, -21, z]), 30);
-    // Dal Ward's stand is reached from inside that building, so its outside is a wall here.
-    const d = dalStand;
-    s.fence("wall", ([[d.west, d.north], [d.west, d.south], [d.east, d.south], [d.east, d.north]] as P2[]).map(([x, z]): P3 => [x, -21, z]), 9);
+    dalRows();
+  }
+
+  /** Dal Ward's stand: terraces on both sides, chairs between them, and the walk along the building. */
+  function dalRows() {
+    const { west, east, south, walk, bank, terraces } = dalStand, back = -170.65;
+    const level = (x0: number, x1: number, z0: number, z1: number, y: number) => flat("floor", [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y);
+    const line = (x0: number, z0: number, x1: number, z1: number, y: number, high: number, stop: Stop = "block") => s.fence(stop, [[x0, y, z0], [x1, y, z1]], high);
+    for (const [x0, x1] of terraces.blocks) {
+      const left = x0 < 330, on = left ? x1 - 0.6 : x0 + 0.6, [c0, c1] = left ? [x0, x1 - 1.25] : [x0 + 1.25, x1];
+      for (const [i, { z0, z1, y }] of terraces.steps.entries()) {
+        level(x0 - 0.3, x1 + 0.3, z0, z1, y);
+        const above = terraces.steps[i - 1];
+        if (above) {
+          line(c0, z1, c1, z1, y, above.y - y + 0.8);
+          s.face("floor", [[on - 0.65, y, z1 + 1.96], [on + 0.65, y, z1 + 1.96], [on + 0.65, above.y, z1], [on - 0.65, above.y, z1]]);
+          // Side of the terraces by the chairs. The lowest one meets the walk along the foot.
+          line(left ? x1 : x0, Math.min(z0, bank.z0), left ? x1 : x0, z1, y - 2, 3);
+        }
+        line(x0, z0 - 0.9, c0 === x0 ? c1 : x1, z0 - 0.9, y, 0.85);
+      }
+    }
+    const bankLine = [[south, -19.07], [bank.z0, -19.07], [bank.z1, bank.y1], [bank.z1 - 0.3, walk], [back, walk]] as const;
+    for (let i = 1; i < bankLine.length; i++) { const [[z0, y0], [z1, y1]] = [bankLine[i - 1], bankLine[i]]; s.face("floor", [[323.2, y0, z0], [349.6, y0, z0], [349.6, y1, z1], [323.2, y1, z1]]); }
+    const deep = (bank.z0 - bank.z1) / bank.rows;
+    for (const [x0, x1] of bank.blocks) {
+      for (let i = 0; i < bank.rows; i++) line(x0, bank.z0 - (i + 0.7) * deep, x1, bank.z0 - (i + 0.7) * deep, bankY(i), 0.8);
+      line(x0, bank.z1 - 0.15, x1, bank.z1 - 0.15, walk, 1);
+    }
+    for (const [x0, x1] of terraces.blocks) level(x0, x1, terraces.steps[0].z1, back, walk);
+    line(west, back, east, back, walk - 1, 9, "wall");
+    line(west, south + 0.1, east, south + 0.1, -21, 3.05);
+    const { x0, x1, landing, foot, top, low } = dalSteps;
+    line(east, south, east, back, -21, 8.2);
+    line(west, landing[1], west, back, -21, 8.2);
+    level(x0, west + 0.4, landing[0], landing[1], top);
+    s.face("floor", [[x0, top, landing[1]], [x1, top, landing[1]], [x1, low, foot], [x0, low, foot]]);
+    for (const [z0, z1] of [[landing[0], landing[1]], [landing[1], foot]]) line(x0, z0, x0, z1, -21, 3);
+    line(x0, landing[0], west, landing[0], -21, 3);
   }
 
   function outside() {

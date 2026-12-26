@@ -1,6 +1,6 @@
 import { Kit } from "./kit.ts";
 import {
-  aisleWidth, bankY, centre, chairs, chords, clear, club, clubAisles, concourse, corner, cornerEnd, crossWalk, dalStand, eastEnd, fan, fanSpot, fanY,
+  aisleWidth, bankY, centre, chairs, chords, clear, club, clubAisles, concourse, corner, cornerEnd, crossWalk, dalStand, dalSteps, eastEnd, fan, fanSpot, fanY,
   fieldWall, firstRow, flightPlan, flights, highWest, lower, lowerAisles, lowerLimits, lowerR, lowerSections, lowerY, metresPer,
   overSuites, portal, portals, radiusAt, reach, shift, shoulder, southWalk, spotAt, suites, terrace, link, turfAt, upper, upperAisles, upperNorth,
   upperR, upperRows, upperSections, upperWest, upperY, wallTop, westEnd, westPaving, upWest, type Along, type P2, type P3,
@@ -425,8 +425,10 @@ export function northStand(kit: Kit) {
     for (const [i, { z0, z1, y }] of terraces.steps.entries()) {
       block("concrete", x0, x1, z0, z1, y);
       // A pale counter on a black front before every terrace.
-      kit.box("black", (x0 + x1) / 2, z0 - 0.06, y, y + 0.72, x1 - x0, 0.08, 0, "b");
-      kit.box("white", (x0 + x1) / 2, z0 - 0.22, y + 0.72, y + 0.78, x1 - x0, 0.46);
+      // It stops short of the steps that come up from the terrace below.
+      const gap = i + 1 < terraces.steps.length ? 1.25 : 0, [c0, c1] = x0 < 330 ? [x0, x1 - gap] : [x0 + gap, x1];
+      kit.box("black", (c0 + c1) / 2, z0 - 0.06, y, y + 0.72, c1 - c0, 0.08, 0, "b");
+      kit.box("white", (c0 + c1) / 2, z0 - 0.22, y + 0.72, y + 0.78, c1 - c0, 0.46);
       if (i) kit.rail("black", [[x0 + 0.05, y, z0 - 0.4], [x0 + 0.05, y, z1 + 0.1]], { high: 1 });
       // Steps between the terraces, on the side by the chairs.
       const up = terraces.steps[i - 1];
@@ -438,7 +440,15 @@ export function northStand(kit: Kit) {
   }
   kit.box("wallpaint", (west + east) / 2, south + 0.1, base, -18.95, east - west, 0.2, 0, "b");
   for (const x of [west + 0.1, east - 0.1])
-    for (const { z0, z1, y } of terraces.steps) kit.box("precast", x, (z0 + z1) / 2, base, y + 0.35, 0.2, z0 - z1, 0, "b");
+    for (const [i, { z0, z1, y }] of terraces.steps.entries()) {
+      // The west side of the lowest terrace is open at the steps from the ramp.
+      const from = x < 330 && i === 4 ? dalSteps.landing[1] : z0;
+      kit.box("precast", x, (from + z1) / 2, base, y + 0.35, 0.2, from - z1, 0, "b");
+    }
+  const { x0: s0, x1: s1, landing, foot, top, low, count } = dalSteps, tread = (landing[1] - foot) / count;
+  kit.box("concrete", (s0 + s1) / 2, (landing[0] + landing[1]) / 2, base, top, s1 - s0, landing[0] - landing[1], 0, "bn");
+  for (let k = 0; k < count; k++) kit.box("step", (s0 + s1) / 2, foot + (k + 0.5) * tread, base, low + ((top - low) * (k + 1)) / (count + 1), s1 - s0, tread, 0, "bn");
+  kit.rail("black", [[s1 - 0.02, top, landing[0] - 0.03], [s0 + 0.05, top, landing[0] - 0.03], [s0 + 0.05, top, landing[1]], [s0 + 0.05, low + 0.1, foot]], { high: 1 });
   kit.rail("black", [[west + 0.1, walk, north + 0.2], [west + 0.1, walk, -162]], { high: 1.07, mids: 3 });
   kit.rail("black", [[east - 0.1, walk, -162], [east - 0.1, walk, north + 0.2]], { high: 1.07, mids: 3 });
   kit.rail("black", [[325.2, walk, bank.z1 - 0.15], [335.3, walk, bank.z1 - 0.15]], { high: 1 });

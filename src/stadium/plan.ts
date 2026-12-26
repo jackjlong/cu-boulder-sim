@@ -270,6 +270,9 @@ export const dalStand = {
   },
 };
 
+/** Six steps from the west ramp up to the lowest terrace of Dal Ward's stand. A guess: no photograph shows how fans get there. */
+export const dalSteps = { x0: 311.5, x1: 312.8, landing: [-147.3, -148.9], foot: -150.7, top: -19.1, low: -20.1, count: 5 } as const;
+
 /** Fan of rows below Champions Center, between a low arc by the field and a high one by the building. */
 export const fan = {
   low: [[369.6, -148.4], [372.6, -145.9], [375.2, -143.4], [377.1, -140.4]] as P2[],
