@@ -36,8 +36,8 @@ Live downloads can change. The committed JSON fixes the version used for play.
   path widths and landscaping are approximations. The ground uses a single surface
   for crossings, including tunnels and grade-separated paths.
 - The 24 m grid holds decimetres relative to 1646.9 m at the Norlin origin. Its upper
-  left sample is (−576, −1176). Main Campus retains its local grades and 3 m mesh.
-  At the seams the mesh spacing switches independently in each axis to 9 m.
+  left sample is (−576, −1176). Main Campus uses the laser scan instead, and
+  `scripts/ground/heights.ts` bends this grid to meet it over 170 m.
 
 ## What is represented on December 22, 2026
 

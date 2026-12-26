@@ -252,7 +252,7 @@ function shoreline() {
   reeds.computeVertexNormals();
   const grass = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.7 });
   // Bend from the root, which stays under the water.
-  const bend = campusBreeze(positionLocal.xz).mul(max(0, positionLocal.y.add(1.55))).mul(0.1);
+  const bend = campusBreeze(positionLocal.xz).mul(max(0, positionLocal.y.sub(waterLevel))).mul(0.1);
   withNodes(grass, { positionNode: positionLocal.add(vec3(bend.x, 0, bend.y)) });
   const bed = new Mesh(mergeGeometries(rocks), new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   const sedges = new Mesh(reeds, grass);

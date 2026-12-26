@@ -47,7 +47,7 @@ type Broadleaf = {
 };
 
 const broadleaf: Record<"ash" | "maple" | "locust" | "lilac", Broadleaf> = {
-  ash: { height: 12, radius: 4.6, base: 0.2, trunk: 0.2, points: 1100, cards: 9000, size: 0.74, cells: [0, 1, 2, 3], belly: 0.85, lumps: 0.3, droop: 0.1 },
+  ash: { height: 12, radius: 4.6, base: 0.25, trunk: 0.2, points: 1100, cards: 9000, size: 0.74, cells: [0, 1, 2, 3], belly: 0.85, lumps: 0.3, droop: 0.1 },
   maple: { height: 10.5, radius: 3.5, base: 0.17, trunk: 0.16, points: 900, cards: 7200, size: 0.64, cells: [4, 5], belly: 0.75, lumps: 0.2, droop: 0 },
   locust: { height: 10, radius: 4.6, base: 0.27, trunk: 0.15, points: 800, cards: 7600, size: 0.74, cells: [6, 7], belly: 1.15, lumps: 0.4, droop: 0.25 },
   lilac: { height: 3.6, radius: 1.75, base: 0.04, trunk: 0.05, points: 420, cards: 3300, size: 0.42, cells: [12, 13], belly: 0.95, lumps: 0.28, stems: 6, droop: 0.05 },
@@ -230,7 +230,7 @@ function trunkOf(nodes: Node[], height: number, r: number, random: Random, bend:
   };
 }
 
-/** Ponderosa pine as planted on campus: a broad oval of long-needled tufts on upswept branches, bare low trunk. */
+/** Ponderosa pine as planted on campus: a broad cone of long-needled tufts on upswept branches, widest near the ground. */
 function growPine(random: Random) {
   const height = 9.6;
   const radius = 3.7;
@@ -246,9 +246,9 @@ function growPine(random: Random) {
     // Two cards crossed on one stem read as a round brush from every side.
     for (const face of [a, b]) cards.push({ at: at.clone().addScaledVector(along, -0.25 * size), along, face, size, cell: 8, open, out });
   };
-  for (let y = height * 0.13; y < height * 0.97; y += 0.24 + random() * 0.2) {
-    const t = (y / height - 0.13) / 0.87;
-    const wide = radius * Math.min(1, 0.72 + t * 1.6) * Math.max(0, 1 - t) ** 0.62;
+  for (let y = height * 0.075; y < height * 0.97; y += 0.24 + random() * 0.2) {
+    const t = (y / height - 0.075) / 0.925;
+    const wide = radius * Math.min(1, 0.8 + t * 1.5) * Math.max(0, 1 - t) ** 0.8;
     const count = 3 + Math.floor(random() * 3);
     const turn = random() * 6.28;
     for (let k = 0; k < count; k++) {
@@ -256,7 +256,7 @@ function growPine(random: Random) {
       let lobe = 0.86;
       for (const l of lobes) lobe += 0.2 * Math.max(0, Math.cos(angle - l.a)) * Math.max(0, 1 - Math.abs(t - l.y) * 3) * l.s;
       const length = Math.max(0.25, wide * lobe * (0.72 + random() * 0.38));
-      const rise = 0.02 + t * 0.95 + (random() - 0.5) * 0.25;
+      const rise = -0.04 + t * 1.0 + (random() - 0.5) * 0.25;
       const direction = new Vector3(Math.cos(angle), rise, Math.sin(angle));
       const { p, node } = trunk(y);
       const main = limb(nodes, node, p, direction, length, 0.018 + length * 0.011, 0.42, random, 7);
@@ -273,15 +273,15 @@ function growPine(random: Random) {
             for (let q = 0; q < 3; q++) {
               const at = nodes[twig[q]].p;
               const ahead = tip(q, twig).normalize();
-              tuft(at, ahead.clone(), 0.40 + random() * 0.14, open * (0.8 + q * 0.1));
+              tuft(at, ahead.clone(), 0.32 + random() * 0.09, open * (0.8 + q * 0.1));
               // Short spurs carry brushes to the sides and above.
-              for (let s = 0; s < 2; s++) {
-                const off = spread(random, 0.2).setY((random() - 0.25) * 0.3);
-                tuft(at.clone().add(off), ahead.clone().addScaledVector(off.normalize(), 0.9), 0.36 + random() * 0.14, open * (0.72 + q * 0.12));
+              for (let s = 0; s < 4; s++) {
+                const off = spread(random, 0.24).setY((random() - 0.25) * 0.3);
+                tuft(at.clone().add(off), ahead.clone().addScaledVector(off.normalize(), 0.9), 0.29 + random() * 0.09, open * (0.72 + q * 0.12));
               }
             }
           }
-        if (i > 3) for (let s = 0; s < 3; s++) tuft(nodes[main[i]].p.clone().add(spread(random, 0.12 * s)), tip(i, main), 0.42 + random() * 0.14, open);
+        if (i > 3) for (let s = 0; s < 5; s++) tuft(nodes[main[i]].p.clone().add(spread(random, 0.09 * s)), tip(i, main), 0.34 + random() * 0.09, open);
       }
     }
   }
@@ -500,13 +500,13 @@ export function growTree(species: Species, seed: number): TreeModel {
   const trunk = nodes[0].r;
   const mass = species === "lilac" ? 0.6 : conifer ? 0.95 : 1.15;
   const count = species === "lilac" ? 110 : species === "spruce" ? 380 : conifer ? 420 : 560;
-  const keep = species === "pine" ? 0.17 : species === "spruce" ? 0.45 : 0.4;
+  const keep = species === "pine" ? 0.11 : species === "spruce" ? 0.45 : 0.4;
   return {
     height,
     radius,
     levels: [
       { wood: woodOf(nodes, conifer ? 0.006 : 0.0085, true, trunk), leaves: leavesOf(cards, random, false, height) },
-      { wood: woodOf(nodes, 0.022, false, trunk), leaves: leavesOf(thinned(cards, keep, species === "pine" ? 2.1 : 1.45, species === "pine" ? 9 : undefined), random, false, height) },
+      { wood: woodOf(nodes, 0.022, false, trunk), leaves: leavesOf(thinned(cards, keep, species === "pine" ? 3 : 1.45, species === "pine" ? 9 : undefined), random, false, height) },
       { wood: woodOf(nodes, 0.06, false, trunk), leaves: leavesOf(massed(cards, count, mass, conifer ? 15 : 14, random), random, false, height) },
     ],
   };

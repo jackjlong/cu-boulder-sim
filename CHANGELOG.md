@@ -1,5 +1,15 @@
 # CU Boulder Sim history
 
+## December 26, 2026 · Realistic light and a new Leeds
+
+The painted look is gone. The whole campus now has measured surfaces under one physical sun and sky, and Leeds is the first part rebuilt to match its photographs up close.
+
+- **Light.** One sun and sky for every surface, soft shadows, shade under eaves and porches, haze and film tone, in `src/surfaces/`.
+- **Surfaces.** Lyons sandstone, clay tile, limestone, concrete, glass, metal, asphalt, walks and lawn share one set of materials across the campus, including the outer districts.
+- **Trees and grass.** Modeled trees and mown grass stand everywhere. Far trees are flat pictures of the same models. The pine and hardwood bark are two CC0 textures from Poly Haven.
+- **Leeds.** Koelbel, the 1970 wing and Rustandy are new models from the 2020 laser scan and thirteen photographs. Both porches and the passage under the bridge can be walked. The ground, drive, service yard, courts, lawn walks and trees around them follow the scan and the 2025 aerial.
+- **Chemistry and Applied Mathematics.** Its work fence moved east, clear of the Leeds service yard and the sidewalk.
+
 ## December 24, 2026 · Landmarks rebuilt from photographs
 
 The campus now has one painted look, and its main landmarks were rebuilt by finding where each photographer stood and measuring from there. The work is merged into `main`. The [reference brief](docs/MAIN_CAMPUS_REFERENCES.md) lists what is measured, what is a guess and what still looks wrong. The [style guide](docs/STYLE.md) explains the shared look.

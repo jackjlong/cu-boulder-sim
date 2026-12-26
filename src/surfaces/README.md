@@ -23,28 +23,20 @@ Import everything from `src/surfaces/index.ts`. See it at `lab.html` with `npm r
 | `glass({ room, through, mirror })` | Windows with a dim room behind. A `map` is kept as a painted sash. |
 | `metal({ color, roughness, metalness })` | Frames, rails, gutters, posts. |
 | `walk({ joints, angle })`, `asphalt()`, `lawn()`, `mulch()` | Ground. To blend by a mask, mix their `colorNode`. |
-| `createForest(plantings)` | Ash, maple, locust, pine, spruce, lilac. Call `prepare(renderer)` once, then `update(camera, seconds)`. |
+| `plain({ color })` | Paint, plaster and roofing with light wear. `applyLook` gives this to bare materials. |
+| `createForest(plantings)` | Ash, maple, locust, pine, spruce, lilac. Full models to 22 m, lighter ones to 56 m, then flat pictures drawn from the models at startup. Call `prepare(renderer)` once, then `update(camera, seconds)`. |
 | `createGrass({ height, cover })` | Blades near the eye over `lawn()`. Call `update(camera)`. |
-| `createLight(scene, camera, renderer)` | Sun, shadows, sky, clouds, fill and haze. Call `update()` each frame, `reshape()` after a resize, and `survey(solids, centre, span)` once the buildings are in the scene. |
+| `createLight(scene, camera, renderer)` | Sun, shadows, sky, clouds, fill and haze. Call `update()` each frame and `survey(solids, centre, span)` once the buildings are in the scene. |
 | `createPipeline(renderer, scene, camera)` | Contact shade, smoothing, tone, sharpening. Call `render()` in place of `renderer.render`. |
 
-## What replaces what in the WebGPU game
+## Rules learned the hard way
 
-| Game | Here |
-| --- | --- |
-| `surfaces.ts` `sandstone`, `limestone`, `tile`, `concrete`, `metal`, `glass`, `glassMaterial`, `isGlass` | Same names |
-| `surfaces.ts` `ground(look, colorNode)` | `lawn`, `walk`, `asphalt`, `mulch`, blended in `terrain.ts` |
-| `surfaces.ts` `bark(look)`, `leaves(...)` | `bark(species)`, `leaves(species)`, normally through `createForest` and `createGrass` |
-| `surfaces.ts` `paintFinish` and the textures in `masonry.ts` | Nothing. Sandstone and tile ignore `map`. |
-| `atmosphere.ts` `paintedSky(ray)` | `fullSky(ray)`, or `clearSky(ray).mul(skyGain)` without clouds |
-| `atmosphere.ts` `addHaze`, `inHaze` | `haze()`, set up by `createLight` |
-| `atmosphere.ts` `toneCurve`, `setTone` | `filmCurve` and `exposure`, set up by `createPipeline` |
-| `daylight.ts` `campusDaylight`, `prepareSky`, `outdoorEnvironment` | `createLight` |
-| `palette.ts` `sunOffset` | `sunDirection.value`, from `sunAt(campusTime)` |
-| `palette.ts` `light`, `sky`, `air` | `fillStrength`, `zenith`, `skyGain`, `cloudiness`, `hazeRange` |
-
-`atmosphere.ts` `sightline`, `spotHash` and `lumps` can stay for the builders that use them.
+- `MeshLambertMaterial` takes no sky light, so its shaded side is black. Use `plain()` or a standard material.
+- WebGPU allows 16 vertex attributes. An instanced mesh already uses 8, because motion needs last frame's matrix.
+- A shader that moves its vertices must also set `positionPrevious`, or the smoothing pass smears or flashes. Trees change places in their batch, so they build it from where they stand.
+- `applyLook` treats building instances as standing still. Set `userData.moves = true` on an instanced mesh whose own matrices change, such as a ride, and give it its own material.
+- A side picture, such as the lake mirror, must not draw a surface that samples that same picture.
 
 ## Textures
 
-`python3 scripts/surfaces/build.py` draws every texture from random numbers and measured sizes. No photo is read.
+`python3 scripts/surfaces/build.py` draws every texture from random numbers and measured sizes. No photo is read. The two barks are the exception: `scripts/surfaces/bark.py` packs two public domain scans, credited in `THIRD_PARTY.md`.

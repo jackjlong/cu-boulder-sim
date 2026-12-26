@@ -1,434 +1,279 @@
-import {
-  BufferGeometry,
-  Color,
-  CylinderGeometry,
-  Float32BufferAttribute,
-  Group,
-  LatheGeometry,
-  MathUtils,
-  MeshBasicMaterial,
-  RingGeometry,
-  TorusGeometry,
-  Vector2,
-  Mesh,
-  MeshStandardMaterial,
-  SphereGeometry,
-} from "three";
-import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { RUN, WALK, stepLength } from "./motion.ts";
+import { Group } from "three";
+import { createCast } from "./people/cast.ts";
+import { footAt, footGap, footTurn, looseHands, roll, standOn, stanceAt, strideAt, trunkAt } from "./people/gait.ts";
+import { player } from "./people/look.ts";
+import { shape, stand } from "./people/postures.ts";
+import { ANKLE, blend, bone, copyPose, mul, newPlaced, newPose, rest, turn, type Pose, type Quat, type Vec } from "./people/skeleton.ts";
 
-const gold = 0xf5b429,
-  rib = 0xc58823,
-  seam = 0xffce58;
-const denim = 0x30445a,
-  navy = 0x1b293a,
-  cream = 0xf5edda;
-const skin = 0xb87355,
-  dark = 0x281c1a,
-  trim = 0x101925;
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const ease = (t: number) => { const c = clamp(t, 0, 1); return c * c * (3 - 2 * c); };
+const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+const HIP = rest[bone.footL * 3 + 2];
 
-/** All the details on each rigid body part share one draw call. Local -Z is forward. */
-export function createStudent(grade: (x: number, z: number) => number) {
+type Foot = {
+  side: -1 | 1;
+  /** Where the flat sole stands in the world, and the way it points. */
+  x: number; z: number; y: number; yaw: number;
+  mode: "down" | "swing" | "step";
+  /** For a small step on the spot: where it began and how far along it is. */
+  from: { x: number; z: number; y: number; yaw: number };
+  time: number;
+  /** What the swing still has to make up from where the foot really left the ground. */
+  slack: { x: number; z: number; y: number };
+  /** Metres ahead of the even stride the next landing moves, so the sole lies on one tread. */
+  shift: number;
+};
+
+/**
+ * The player. `grade` is the height of the ground. Move and turn `group`, then call `animate` each frame. A foot that carries
+ * weight is fixed to its spot in the world, so it neither slides nor sinks on turns and banks.
+ *
+ * On stairs `grade` is usually a smooth slope while the drawn treads are level. Give `treads`, the height of the drawn tread at a
+ * place (or null where there is no stair), and each foot lands flat on one. Without it feet follow the slope and can sit up to
+ * a riser too high or low.
+ */
+export function createStudent(grade: (x: number, z: number) => number, treads: (x: number, z: number) => number | null = () => null) {
   const group = new Group();
   group.name = "student";
-  const fabric = new MeshStandardMaterial({ vertexColors: true, roughness: 0.84 });
-  const parts = new Map<Group, BufferGeometry[]>();
+  const cast = createCast({ capacity: 1, builds: ["you"], details: [0] });
+  cast.dress(0, player);
+  cast.show([[[0]]]);
+  group.add(cast.group);
 
-  function joint(parent: Group, x: number, y: number, z: number) {
-    const pivot = new Group();
-    pivot.position.set(x, y, z);
-    parent.add(pivot);
-    parts.set(pivot, []);
-    return pivot;
-  }
-  function shape(
-    parent: Group,
-    geometry: BufferGeometry,
-    tint: number,
-    x: number,
-    y: number,
-    z: number,
-    tilt = 0,
-  ) {
-    const g = geometry.index ? geometry.toNonIndexed() : geometry;
-    const color = new Color(tint);
-    const colors = new Float32Array(g.attributes.position.count * 3);
-    for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i);
-    g.setAttribute("color", new Float32BufferAttribute(colors, 3));
-    g.rotateX(tilt).translate(x, y, z);
-    parts.get(parent)!.push(g);
-  }
-  function soft(
-    parent: Group,
-    tint: number,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    radius = 0.025,
-    tilt = 0,
-  ) {
-    shape(parent, new RoundedBoxGeometry(w, h, d, 2, radius), tint, x, y, z, tilt);
-  }
-  function oval(
-    parent: Group,
-    tint: number,
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-  ) {
-    shape(parent, new SphereGeometry(1, 14, 10).scale(w, h, d), tint, x, y, z);
-  }
-  function tube(parent: Group, tint: number, y: number, top: number, bottom: number, height: number) {
-    shape(parent, new CylinderGeometry(top, bottom, height, 14), tint, 0, y, 0);
-  }
-
-  function folded(parent: Group, tint: number, profile: [number, number][], depth = 1) {
-    const points = profile.map(([radius, y]) => new Vector2(radius, y));
-    shape(parent, new LatheGeometry(points, 16).scale(1, 1, depth), tint, 0, 0, 0);
-  }
-
-  // A very soft patch of ambient occlusion grounds both sneakers. The sun
-  // provides the directional shadow separately, including away from the feet.
-  const imprint = new RingGeometry(0, 0.42, 28, 8);
-  const fade = [];
-  for (let i = 0; i < imprint.attributes.position.count; i++) {
-    const { position } = imprint.attributes;
-    const radius = Math.hypot(position.getX(i), position.getY(i)) / 0.42;
-    fade.push(0.025, 0.023, 0.02, 0.48 * (1 - radius ** 1.6) ** 3);
-  }
-  imprint.setAttribute("color", new Float32BufferAttribute(fade, 4));
-  const contact = new Mesh(
-    imprint,
-    new MeshBasicMaterial({
-      vertexColors: true,
-      transparent: true,
-      depthWrite: false,
-      polygonOffset: true,
-      polygonOffsetFactor: -2,
-    }),
-  );
-  contact.rotation.x = -Math.PI / 2;
-  contact.position.y = 0.021;
-  contact.scale.set(1.2, 0.89, 1);
-  group.add(contact);
-
-  const hips = joint(group, 0, 0.9, 0);
-  soft(hips, denim, 0, 0.015, 0, 0.359, 0.183, 0.237, 0.078);
-  const torso = joint(hips, 0, 0.03, 0);
-  folded(
-    torso,
-    gold,
-    [
-      [0.159, 0.045],
-      [0.197, 0.069],
-      [0.196, 0.086],
-      [0.203, 0.094],
-      [0.21, 0.118],
-      [0.194, 0.188],
-      [0.193, 0.254],
-      [0.214, 0.398],
-      [0.218, 0.443],
-      [0.19, 0.491],
-      [0.124, 0.529],
-      [0.066, 0.541],
-    ],
-    0.71,
-  );
-  soft(torso, rib, 0, 0.05, 0, 0.363, 0.064, 0.249);
-  soft(torso, gold, 0, 0.17, -0.127, 0.262, 0.139, 0.04);
-  oval(torso, rib, 0, 0.493, 0.094, 0.183, 0.089, 0.119);
-  oval(torso, gold, 0, 0.538, 0.083, 0.176, 0.059, 0.128);
-  shape(torso, new TorusGeometry(0.113, 0.034, 8, 24).scale(1.21, 1, 1), seam, 0, 0.545, 0.003, 1.37);
-  tube(torso, skin, 0.572, 0.069, 0.086, 0.12);
-
-  // Mountain daypack with a leather base, webbing, bottle and sunrise patch.
-  const leather = 0xa3613a;
-  const brass = 0xe2ac58;
-  soft(torso, trim, 0, 0.276, 0.184, 0.335, 0.436, 0.17, 0.071);
-  soft(torso, 0x26445c, 0, 0.271, 0.214, 0.332, 0.434, 0.157, 0.063);
-  soft(torso, leather, 0, 0.089, 0.22, 0.332, 0.088, 0.164, 0.028);
-  soft(torso, 0x385774, 0, 0.389, 0.261, 0.308, 0.151, 0.09, 0.038);
-  soft(torso, leather, 0, 0.322, 0.299, 0.271, 0.013, 0.016, 0.006);
-  for (const sign of [-1, 1]) {
-    soft(torso, navy, sign * 0.101, 0.37, 0.311, 0.03, 0.151, 0.021, 0.005);
-    soft(torso, brass, sign * 0.101, 0.324, 0.321, 0.043, 0.041, 0.013, 0.005);
-    soft(torso, leather, sign * 0.101, 0.303, 0.326, 0.026, 0.059, 0.01, 0.003);
-  }
-  shape(torso, new CylinderGeometry(0.038, 0.04, 0.217, 12), 0x1e8389, 0.165, 0.232, 0.231);
-  shape(torso, new CylinderGeometry(0.033, 0.036, 0.029, 12), cream, 0.165, 0.354, 0.231);
-  soft(torso, navy, 0.162, 0.164, 0.231, 0.095, 0.152, 0.088);
-  soft(torso, 0x374f65, 0.162, 0.225, 0.231, 0.101, 0.023, 0.098, 0.008);
-  soft(torso, 0x334559, 0, 0.172, 0.29, 0.268, 0.176, 0.082, 0.038);
-  soft(torso, trim, 0, 0.219, 0.329, 0.243, 0.01, 0.006);
-  soft(torso, 0xb87940, -0.096, 0.197, 0.338, 0.015, 0.048, 0.008);
-  soft(torso, cream, 0, 0.394, 0.308, 0.11, 0.076, 0.008, 0.004);
-  soft(torso, 0xe37d42, 0, 0.394, 0.313, 0.099, 0.065, 0.005, 0.002);
-  oval(torso, seam, 0.016, 0.404, 0.318, 0.019, 0.019, 0.004);
-  for (const side of [-1, 1]) {
-    shape(
-      torso,
-      new CylinderGeometry(0, 0.036, 0.037, 4).rotateY(Math.PI / 4).scale(1, 1, 0.15),
-      side > 0 ? navy : cream,
-      side * 0.021,
-      0.382,
-      0.321,
-    );
-  }
-  const head = joint(torso, 0, 0.586, -0.022);
-  oval(head, skin, 0, 0.094, -0.012, 0.105, 0.134, 0.115);
-  oval(head, skin, 0, 0.079, -0.122, 0.017, 0.022, 0.019);
-  oval(head, dark, 0, 0.155, 0.018, 0.121, 0.112, 0.126);
-  for (let i = 0; i < 13; i++) {
-    const a = (i * Math.PI * 2) / 13;
-    oval(
-      head,
-      i % 3 ? dark : 0x362522,
-      Math.sin(a) * 0.081,
-      0.169 + 0.022 * Math.cos(a * 3),
-      Math.cos(a) * 0.087,
-      0.05,
-      0.062,
-      0.058,
-    );
-  }
-  // A few loose curls and padded, over-ear headphones.
-  for (let i = 0; i < 11; i++) {
-    const a = (i - 5) * 0.29;
-    oval(
-      head,
-      i % 2 ? 0x38231e : dark,
-      Math.sin(a) * 0.094,
-      0.112 + Math.sin(i * 5) * 0.015,
-      0.025 + Math.cos(a) * 0.092,
-      0.028,
-      0.035 + (i % 3) * 0.008,
-      0.032,
-    );
-  }
-  shape(head, new TorusGeometry(0.147, 0.017, 8, 28, Math.PI).scale(1, 1.18, 1.45), trim, 0, 0.103, 0.008);
-  soft(head, trim, 0, 0.106, -0.121, 0.043, 0.009, 0.014);
-  shape(head, new TorusGeometry(0.028, 0.0035, 6, 12, 1.83).rotateZ(3.8), 0x713223, 0, 0.057, -0.113);
-
-  const limbs = [-1, 1].map((side) => {
-    oval(head, skin, side * 0.103, 0.074, -0.002, 0.017, 0.035, 0.021);
-    oval(head, trim, side * 0.135, 0.089, 0.003, 0.047, 0.073, 0.065);
-    shape(
-      head,
-      new CylinderGeometry(0.057, 0.057, 0.022, 18).rotateZ(Math.PI / 2),
-      rib,
-      side * 0.169,
-      0.093,
-      0.003,
-    );
-    shape(
-      head,
-      new CylinderGeometry(0.05, 0.05, 0.024, 18).rotateZ(Math.PI / 2),
-      navy,
-      side * 0.171,
-      0.093,
-      0.003,
-    );
-    oval(head, trim, side * 0.052, 0.099, -0.113, 0.047, 0.036, 0.014);
-    oval(head, 0x2a4657, side * 0.052, 0.099, -0.12, 0.04, 0.03, 0.01);
-    oval(head, 0x628296, side * 0.052 - 0.01, 0.111, -0.128, 0.014, 0.004, 0.003);
-    soft(head, trim, side * 0.097, 0.107, -0.058, 0.012, 0.012, 0.113);
-    soft(torso, cream, side * 0.04, 0.429, -0.138, 0.008, 0.155, 0.009);
-    soft(torso, navy, side * 0.132, 0.416, -0.101, 0.058, 0.296, 0.045, 0.21);
-    soft(torso, navy, side * 0.132, 0.515, -0.009, 0.058, 0.055, 0.225);
-
-    const thigh = joint(hips, side * 0.091, 0, 0);
-    folded(
-      thigh,
-      denim,
-      [
-        [0.069, -0.425],
-        [0.073, -0.375],
-        [0.071, -0.359],
-        [0.077, -0.347],
-        [0.087, -0.216],
-        [0.092, -0.106],
-        [0.09, -0.023],
-        [0.082, 0.013],
-      ],
-      1.12,
-    );
-    soft(thigh, 0x263951, 0, -0.081, 0.096, 0.126, 0.13, 0.014, 0.005);
-    soft(thigh, 0x496079, 0, -0.028, 0.103, 0.126, 0.01, 0.007, 0.003);
-    const shin = joint(thigh, 0, -0.421, 0);
-    oval(shin, denim, 0, 0, 0, 0.07, 0.072, 0.071);
-    folded(
-      shin,
-      denim,
-      [
-        [0.052, -0.39],
-        [0.057, -0.338],
-        [0.061, -0.319],
-        [0.059, -0.304],
-        [0.067, -0.28],
-        [0.066, -0.251],
-        [0.074, -0.147],
-        [0.076, -0.096],
-        [0.067, -0.068],
-        [0.074, -0.062],
-        [0.071, -0.045],
-        [0.066, 0.013],
-      ],
-      1.055,
-    );
-    tube(shin, 0x51697d, -0.362, 0.059, 0.058, 0.045);
-    const shoe = joint(shin, 0, -0.409, 0);
-    soft(shoe, cream, 0, -0.072, -0.053, 0.131, 0.036, 0.261);
-    soft(shoe, cream, 0, -0.026, -0.053, 0.128, 0.082, 0.251, 0.04);
-    soft(shoe, navy, 0, -0.011, 0.014, 0.132, 0.084, 0.134, 0.03);
-    soft(shoe, seam, 0, -0.008, 0.079, 0.073, 0.032, 0.011);
-    soft(shoe, 0xb6824d, 0, -0.084, -0.053, 0.132, 0.015, 0.259, 0.007);
-    soft(shoe, cream, 0, 0.022, 0.084, 0.026, 0.061, 0.013, 0.005);
-    for (const z of [-0.063, -0.086, -0.109]) soft(shoe, navy, 0, 0.016, z, 0.082, 0.008, 0.009);
-
-    const arm = joint(torso, side * 0.211, 0.443, 0);
-    oval(arm, gold, 0, 0, 0, 0.082, 0.087, 0.086);
-    folded(arm, gold, [
-      [0.068, -0.285],
-      [0.08, -0.251],
-      [0.076, -0.235],
-      [0.081, -0.225],
-      [0.086, -0.088],
-      [0.081, 0],
-    ]);
-    tube(arm, navy, -0.112, 0.087, 0.086, 0.04);
-    tube(arm, cream, -0.153, 0.085, 0.085, 0.018);
-    const forearm = joint(arm, 0, -0.277, 0);
-    oval(forearm, gold, 0, 0, 0, 0.068, 0.066, 0.069);
-    folded(forearm, gold, [
-      [0.053, -0.229],
-      [0.066, -0.208],
-      [0.063, -0.192],
-      [0.074, -0.181],
-      [0.074, -0.163],
-      [0.07, -0.131],
-      [0.079, -0.096],
-      [0.08, -0.061],
-      [0.071, -0.033],
-      [0.066, 0],
-    ]);
-    tube(forearm, rib, -0.234, 0.055, 0.046, 0.057);
-    oval(forearm, skin, 0, -0.301, 0, 0.039, 0.056, 0.05);
-    oval(forearm, skin, -side * 0.025, -0.311, -0.037, 0.023, 0.037, 0.022);
-    for (let k = 0; k < 4; k++)
-      oval(forearm, skin, 0, -0.339 + k * 0.003, k * 0.018 - 0.026, 0.027, 0.03, 0.014);
-    return { side, thigh, shin, shoe, arm, forearm };
-  });
-
-  for (const [pivot, geometries] of parts) {
-    const mesh = new Mesh(mergeGeometries(geometries), fabric);
-    mesh.castShadow = mesh.receiveShadow = true;
-    pivot.add(mesh);
-  }
-  parts.clear();
-
-  let phase = 0;
-  let time = 0;
-  let facing = 0;
-  let pace = 0;
-  let airborne = false;
-  let sinceLanding = 1;
+  const feet: Foot[] = ([-1, 1] as const).map((side) => ({ side, x: 0, z: 0, y: 0, yaw: 0, mode: "down", from: { x: 0, z: 0, y: 0, yaw: 0 }, time: 0, slack: { x: 0, z: 0, y: 0 }, shift: 0 }));
+  const pose = newPose(), placed = newPlaced();
+  let phase = 0, time = 0, facing = 0, pace = 0, moving = false, landed = 9, launch = 0, high = 0, bank = 0, climb = 0, stairs = 0, dip = 0, look = 0;
+  // The pack hangs from the shoulders and lags behind the body.
+  const pack = { tip: 0, tipSpeed: 0, roll: 0, rollSpeed: 0, height: 0, rise: 0 };
+  let held: ((seconds: number) => Pose) | null = null, holding = 0, holdTime = 0, holdRate = 1 / 0.35, lastHeld: Pose | null = null;
   const last = group.position.clone();
 
-  function animate(dt: number, speed: number, jumpHeight = 0) {
-    const air = MathUtils.smoothstep(jumpHeight, 0, 0.68);
-    contact.position.y = 0.021 - jumpHeight;
-    contact.material.opacity = 1 - 0.66 * air;
-    const dx = group.position.x - last.x;
-    const dz = group.position.z - last.z;
-    last.copy(group.position);
-    const moved = Math.hypot(dx, dz);
-    // Flex both knees on contact, then extend into the next stride.
-    if (airborne && !jumpHeight && moved < 1) sinceLanding = 0;
-    if (moved > 1) sinceLanding = 1;
-    airborne = jumpHeight > 0;
-    sinceLanding += dt;
-    const compression = 0.085 * Math.sin(Math.PI * Math.min(1, sinceLanding / 0.205));
-    const heading = moved > 0.0001 && speed > 0.04 ? Math.atan2(-dx, -dz) : facing;
-    const delta = Math.atan2(Math.sin(heading - facing), Math.cos(heading - facing));
-    if (moved > 1 || time === 0) {
-      facing = group.rotation.y;
-      pace = 0;
-      phase = 0;
-    } else {
-      facing += delta * (1 - Math.exp(-dt * 14));
-    }
-    contact.rotation.z = hips.rotation.y = facing - group.rotation.y;
-    time += dt;
-    pace = MathUtils.damp(pace, speed, 16, dt);
-    const amount = Math.min(1, pace / WALK);
-    const run = MathUtils.clamp((pace - WALK) / (RUN - WALK), 0, 1);
-    const stride = stepLength(pace);
-    phase = (phase + (speed * dt) / (stride * 2)) % 1;
-    const swing = Math.cos(phase * Math.PI * 2) * amount;
-    const cycle = phase * Math.PI * 4;
-    const walkHeight = 0.847 - Math.cos(cycle) * 0.041;
-    const runHeight = 0.804 - Math.sin(cycle) * 0.044;
-    hips.position.y = MathUtils.lerp(0.91, MathUtils.lerp(walkHeight, runHeight, run), amount) - compression;
-    const idle = 1 - amount;
-    hips.position.x = idle * 0.009 * Math.sin(time * 1.39) + amount * 0.018 * Math.sin(phase * Math.PI * 2);
-    torso.rotation.z = -MathUtils.clamp(delta * 0.09, -0.125, 0.125) * amount;
-    torso.rotation.x = -0.03 - run * 0.24 - compression;
-    torso.rotation.y = swing * 0.12;
-    torso.position.y = 0.03 + Math.sin(time * 2.7) * 0.004;
-    head.rotation.x = 0.03 + run * 0.2;
-    head.rotation.y =
-      -torso.rotation.y * 0.8 +
-      idle * 0.095 * Math.sin(time * 0.87) +
-      MathUtils.clamp(delta * 0.22, -0.28, 0.28);
-    head.rotation.z = idle * 0.031 * Math.sin(time * 1.4);
-    for (const { side, thigh, shin, shoe, arm, forearm } of limbs) {
-      // Each foot travels backward at ground speed during stance. Solve the
-      // two leg angles from the desired ankle position on the return arc.
-      const p = (phase + (side > 0 ? 0.5 : 0)) % 1;
-      // Keep stance length bounded through the walk-to-run transition.
-      const stance = MathUtils.lerp(0.41, 0.39, run) / stride;
-      const t = Math.max(0, (p - stance) / (1 - stance));
-      const lift = Math.sin(Math.PI * t) * amount;
-      const forward =
-        side * idle * 0.072 +
-        stride * amount * (p < stance ? stance - 2 * p : -stance * Math.cos(Math.PI * t));
-      // Follow the grade of each planted foot independently on banks
-      // and stairs. Limit extension at curbs and while crossing a sill.
-      const x = group.position.x + side * 0.091 * Math.cos(facing) - forward * Math.sin(facing);
-      const z = group.position.z - side * 0.091 * Math.sin(facing) - forward * Math.cos(facing);
-      const slope = MathUtils.clamp(grade(x, z) - group.position.y + jumpHeight, -0.12, 0.15);
-      const height = hips.position.y - 0.09 - lift * (0.115 + run * 0.24) - slope * (1 - air);
-      const bend = Math.acos(Math.min(1, Math.hypot(height, forward) / 0.83));
-      thigh.rotation.z = side * (0.019 + idle * 0.038) - hips.position.x / 0.83;
-      thigh.rotation.x = Math.atan2(forward, height) + bend;
-      shin.rotation.x = -2 * bend;
-      shoe.rotation.x = -thigh.rotation.x - shin.rotation.x - lift * (0.26 + 0.55 * run);
-      shoe.rotation.y = -side * (0.055 + idle * 0.108);
-      shoe.rotation.z = -thigh.rotation.z;
-      arm.rotation.x =
-        idle * (0.026 * Math.sin(time * 2.1) + side * 0.105) -
-        0.21 -
-        0.42 * run +
-        side * swing * (0.42 + run * 0.25);
-      arm.rotation.z = side * 0.165;
-      forearm.rotation.z = -side * 0.131;
-      forearm.rotation.x = 0.39 + run * 0.9;
-      if (air > 0) {
-        thigh.rotation.x = MathUtils.lerp(thigh.rotation.x, 0.54 + side * 0.51, air);
-        shin.rotation.x = MathUtils.lerp(shin.rotation.x, -1.05 - side * 0.21, air);
-        shoe.rotation.x = MathUtils.lerp(shoe.rotation.x, 0.24, air);
-        arm.rotation.x = MathUtils.lerp(arm.rotation.x, -side * 0.88, air);
-        arm.rotation.z += air * side * 0.33;
-        forearm.rotation.x = MathUtils.lerp(forearm.rotation.x, 1.05, air);
-      }
-    }
+  function spot(foot: Foot, ahead: number, aside: number) {
+    const c = Math.cos(facing), s = Math.sin(facing);
+    return { x: group.position.x + aside * c - ahead * s, z: group.position.z - aside * s - ahead * c };
   }
-  return { group, animate };
+  const restSpot = (foot: Foot) => spot(foot, foot.side < 0 ? 0.045 : -0.02, foot.side * 0.112);
+  function plant(foot: Foot, at: { x: number; z: number }, yaw = facing) {
+    foot.x = at.x; foot.z = at.z; foot.yaw = yaw;
+    foot.y = under(at.x, at.z);
+    foot.mode = "down";
+  }
+  /** What the sole rests on. */
+  const under = (x: number, z: number) => treads(x, z) ?? grade(x, z) + 0.03 * stairs;
+  /** How far to move a landing along the way ahead, so heel and toe share a tread. */
+  function settle(at: { x: number; z: number }) {
+    const c = Math.cos(facing), s = Math.sin(facing);
+    const step = (d: number) => treads(at.x - s * d, at.z - c * d);
+    if (step(-0.07) === null && step(0.17) === null) return 0;
+    const level = (d: number) => step(d) ?? grade(at.x - s * d, at.z - c * d);
+    for (let i = 0; i <= 12; i++) {
+      const d = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.03, a = level(d - 0.07), b = level(d + 0.05), e = level(d + 0.17);
+      if (Math.abs(a - b) + Math.abs(b - e) < 0.03) return d;
+    }
+    return 0;
+  }
+  function reset() {
+    facing = group.rotation.y;
+    phase = pace = bank = climb = stairs = 0;
+    moving = false;
+    for (const foot of feet) plant(foot, restSpot(foot));
+  }
+
+  function animate(dt: number, speed: number, jumpHeight = 0) {
+    const dx = group.position.x - last.x, dz = group.position.z - last.z;
+    const moved = Math.hypot(dx, dz), sudden = moved > 1 || time === 0;
+    last.copy(group.position);
+    time += dt;
+    if (sudden) reset();
+    const floor = group.position.y - jumpHeight, air = jumpHeight > 0;
+    if (air && high === 0) launch = 0;
+    if (air) launch += dt;
+    if (!air && high > 0) { landed = 0; for (const foot of feet) plant(foot, spot(foot, foot.side * -0.06 * clamp(pace, 0, 2), foot.side * 0.1)); }
+    high = jumpHeight;
+    landed += dt;
+
+    // Heading follows the way the body really moves. Standing still, it stays.
+    const go = speed > 0.12 && moved > 1e-4 && !sudden;
+    const heading = go ? Math.atan2(-dx, -dz) : facing, off = wrap(heading - facing);
+    const turned = off * (1 - Math.exp(-dt * 11));
+    if (!sudden) facing = wrap(facing + turned);
+    bank += (clamp((dt > 0 ? turned / dt : 0) * Math.min(speed, 4) * 0.03, -0.2, 0.2) - bank) * (1 - Math.exp(-dt * 8));
+    pace += (speed - pace) * (1 - Math.exp(-dt * (speed > pace ? 9 : 12)));
+    const v = Math.max(pace, 0.5);
+    if (go && !moving) {
+      // Begin with the right foot, whichever way the feet stand.
+      phase = stanceAt(v) - 0.5 - 0.02;
+      moving = true;
+    } else if (!go && moving && speed < 0.12) {
+      moving = false;
+      for (const foot of feet) if (foot.mode === "swing") startStep(foot);
+    }
+    if (moving && !air) phase = (phase + moved / strideAt(v)) % 1;
+
+    const cos = Math.cos(facing), sin = Math.sin(facing);
+    const reachAhead = 0.42;
+    const rise = (grade(group.position.x - sin * reachAhead, group.position.z - cos * reachAhead) - grade(group.position.x + sin * reachAhead, group.position.z + cos * reachAhead)) / (2 * reachAhead);
+    climb += (clamp(rise, -0.8, 0.8) - climb) * (1 - Math.exp(-dt * 9));
+    // Anything steeper than a ramp is a stair, where the foot lands flat.
+    const ramp = Math.abs(climb) < 0.17 ? climb : 0;
+    stairs = clamp((Math.abs(climb) - 0.17) * 6, 0, 1);
+
+    // Trunk, head and arms
+    const still = stand(time, { look: 0 });
+    trunkAt(phase, v, pose);
+    looseHands(pose, lerp(0.42, 0.95, clamp((v - 2) / 1.5, 0, 1)));
+    const amount = ease(pace / 0.95);
+    blend(still, pose, amount, pose);
+    const glance = moving ? clamp(off * 0.5, -0.5, 0.5) : clamp(wrap(group.rotation.y - facing), -0.75, 0.75);
+    look += (glance - look) * (1 - Math.exp(-dt * 5));
+    pose.turns[bone.neck] = mul(turn(0, 1, 0, look * 0.45), pose.turns[bone.neck]);
+    pose.turns[bone.head] = mul(turn(0, 1, 0, look * 0.55), pose.turns[bone.head]);
+    pose.turns[bone.pelvis] = mul(turn(0, 0, 1, bank * 0.6), pose.turns[bone.pelvis]);
+    pose.turns[bone.spine] = mul(mul(turn(1, 0, 0, -clamp(climb, -0.35, 0.7) * 0.32 * amount), turn(0, 0, 1, bank * 0.4)), pose.turns[bone.spine]);
+    const squash = landed < 0.42 ? Math.sin(Math.PI * Math.pow(landed / 0.42, 0.6)) : 0;
+    pose.pelvis[1] -= squash * 0.115;
+    pose.turns[bone.spine] = mul(turn(1, 0, 0, -squash * 0.16), pose.turns[bone.spine]);
+
+    // Feet
+    const ankles: Vec[] = [], turns: Quat[] = [], toes: number[] = [];
+    let low = 0, above = 0;
+    for (const foot of feet) {
+      const f = footAt(phase + (foot.side > 0 ? 0.5 : 0), v);
+      let x: number, z: number, y: number, yaw: number, pitch = 0, up = ANKLE, toe = 0;
+      if (moving) {
+        if (f.down) {
+          if (foot.mode !== "down") {
+            plant(foot, spot(foot, f.flat + foot.shift, foot.side * footGap(v)));
+            foot.shift = 0;
+          }
+          // Sharp turns drag a planted foot too far away. Let it go early.
+          const far = Math.hypot(foot.x - group.position.x, foot.z - group.position.z);
+          if (far > 0.85) plant(foot, spot(foot, f.flat, foot.side * footGap(v)));
+          const [a, u] = roll(f.pitch);
+          foot.yaw += wrap(facing - foot.yaw) * (f.part > 0.65 ? 1 - Math.exp(-dt * 10) : 0);
+          x = foot.x - Math.sin(foot.yaw) * a; z = foot.z - Math.cos(foot.yaw) * a;
+          y = foot.y; yaw = foot.yaw; pitch = f.pitch; up = u; toe = f.toes;
+        } else {
+          const at = spot(foot, f.ahead, foot.side * footGap(v));
+          const lift = 0.13 * stairs * Math.sin(Math.PI * Math.min(1, f.part * 1.15));
+          if (foot.mode !== "swing") {
+            const [a] = roll(f.pitch);
+            foot.slack = { x: foot.x - Math.sin(foot.yaw) * a - at.x, z: foot.z - Math.cos(foot.yaw) * a - at.z, y: foot.y };
+            foot.mode = "swing";
+          }
+          // Where it will land, if the body keeps on as it goes.
+          const next = spot(foot, footAt(0, v).flat + (1 - f.part) * (1 - stanceAt(v)) * strideAt(v), foot.side * footGap(v));
+          if (f.part < 0.6) foot.shift = settle(next);
+          const push = foot.shift * ease(f.part);
+          const left = 1 - ease(f.part * 1.05);
+          x = at.x + foot.slack.x * left - sin * push; z = at.z + foot.slack.z * left - cos * push;
+          foot.x = x; foot.z = z; foot.yaw += wrap(facing - foot.yaw) * (1 - Math.exp(-dt * 14));
+          // Up early and down late, so the sole clears the edges between.
+          const goal = under(next.x - sin * foot.shift, next.z - cos * foot.shift), way = stairs > 0.5 ? goal - foot.slack.y : 0;
+          const line = lerp(foot.slack.y, goal, ease(way < 0 ? (f.part - 0.25) / 0.75 : f.part * (1 + 0.35 * stairs)));
+          y = Math.max(line, grade(x, z) - 0.02 * stairs) + lift;
+          foot.y = y; yaw = foot.yaw; pitch = f.pitch * (1 - 0.6 * stairs); up = f.up; toe = f.toes;
+        }
+      } else {
+        const want = restSpot(foot), other = feet[foot.side < 0 ? 1 : 0];
+        if (foot.mode === "swing") startStep(foot);
+        if (foot.mode === "down" && other.mode === "down" && !air) {
+          const away = Math.hypot(want.x - foot.x, want.z - foot.z), twist = Math.abs(wrap(facing - foot.yaw));
+          const worse = away + twist * 0.2 >= Math.hypot(restSpot(other).x - other.x, restSpot(other).z - other.z) + Math.abs(wrap(facing - other.yaw)) * 0.2 - 1e-6;
+          if ((away > 0.055 || twist > 0.45) && worse) startStep(foot);
+        }
+        if (foot.mode === "step") {
+          foot.time += dt / 0.3;
+          const t = ease(foot.time), raised = Math.sin(Math.PI * clamp(foot.time, 0, 1));
+          x = lerp(foot.from.x, want.x, t); z = lerp(foot.from.z, want.z, t);
+          y = lerp(foot.from.y, under(want.x, want.z), t) + 0.055 * raised;
+          yaw = foot.from.yaw + wrap(facing - foot.from.yaw) * t;
+          pitch = -0.3 * raised * (1 - t);
+          foot.x = x; foot.z = z; foot.y = y; foot.yaw = yaw;
+          if (foot.time >= 1) plant(foot, want);
+        } else { foot.y += (under(foot.x, foot.z) - foot.y) * (1 - Math.exp(-dt * 12)); x = foot.x; z = foot.z; y = foot.y; yaw = foot.yaw; }
+        up = pitch ? roll(pitch)[1] : ANKLE;
+      }
+      // Into the figure's own frame: it stands at the group's place and faces `facing`.
+      const wx = x - group.position.x, wz = z - group.position.z, ground = y - floor;
+      ankles.push([wx * cos - wz * sin, ground + up, wx * sin + wz * cos + HIP]);
+      const lean = foot.mode === "down" ? ramp : ramp * 0.5;
+      turns.push(footTurn(wrap(yaw - facing) - foot.side * (moving ? 0.1 : 0.15), pitch + Math.atan(lean)));
+      toes.push(toe);
+      low = Math.min(low, ground);
+      if (foot.mode === "down") above = Math.max(above, foot.y - grade(foot.x, foot.z));
+    }
+    // On stairs the hips settle toward the lower foot.
+    dip += (low * 0.35 + clamp(above, 0, 0.18) * 0.6 * stairs - dip) * (1 - Math.exp(-dt * 10));
+    pose.pelvis[1] += dip;
+    if (air) leap(pose, jumpHeight);
+    if (!air) standOn(pose, placed, ankles as [Vec, Vec], turns as [Quat, Quat], toes as [number, number], [[-0.13, 0, -1], [0.13, 0, -1]]);
+    swingPack(dt, amount, sudden);
+
+    let shown = pose;
+    if (held || holding > 0) {
+      holding = clamp(holding + (held ? dt : -dt) * holdRate, 0, 1);
+      if (held) { holdTime += dt; lastHeld = held(holdTime); }
+      if (lastHeld && holding > 0) shown = blend(pose, lastHeld, ease(holding));
+      shown.turns[bone.bag] = pose.turns[bone.bag];
+    }
+    cast.stand(0, 0, 0, 0, held ? 0 : wrap(facing - group.rotation.y) * (1 - ease(holding)));
+    cast.pose(0, shown, sudden);
+    cast.touch();
+    last.copy(group.position);
+  }
+
+  function startStep(foot: Foot) {
+    foot.from = { x: foot.x, z: foot.z, y: foot.y, yaw: foot.yaw };
+    foot.time = 0;
+    foot.mode = "step";
+  }
+
+  /** In the air: push off, gather the knees, then reach for the ground. A running jump keeps one leg ahead of the other. */
+  function leap(into: Pose, height: number) {
+    const t = clamp(launch / 0.72, 0, 1), run = clamp(pace / 3, 0, 1), up = ease(t / 0.3) * (1 - ease((t - 0.62) / 0.38));
+    const near = Math.min(height, 0.1);
+    const jump = shape({
+      hips: [0, 0.9 - near * 0.2, 0], pelvis: [0.1 + 0.12 * run, 0, 0], trunk: [0.1 + 0.18 * up + 0.08 * run, 0.12 * run, 0], head: [-0.08, -0.08 * run, 0],
+      feet: [
+        { x: -0.1, z: 0.05 + 0.3 * run * (1 - up * 0.4), y: 0.2 * up + 0.22 * run * up - near * (1 - t) * 0.6, pitch: -0.75 * (1 - ease((t - 0.7) / 0.3)) },
+        { x: 0.1, z: -0.06 - 0.26 * run, y: 0.24 * up - near * (1 - t) * 0.5, pitch: lerp(-0.7, 0.05, ease((t - 0.25) / 0.5)) },
+      ],
+      hands: [{ swing: 0.35 + 0.35 * up + 0.3 * run, out: 0.35 + 0.25 * up, bend: 0.8 }, { swing: 0.25 * up - 0.35 * run, out: 0.35 + 0.25 * up, bend: 0.8 }],
+    });
+    blend(copyPose(into), jump, ease(launch / 0.09), into);
+  }
+
+  function swingPack(dt: number, amount: number, sudden: boolean) {
+    const height = pose.pelvis[1];
+    if (sudden || dt <= 0) { pack.height = height; pack.rise = pack.tipSpeed = pack.rollSpeed = 0; return; }
+    const rise = (height - pack.height) / dt, jolt = clamp((rise - pack.rise) / dt, -40, 40);
+    pack.height = height; pack.rise = rise;
+    const steps = Math.ceil(dt / 0.008), h = dt / steps;
+    for (let i = 0; i < steps; i++) {
+      pack.tipSpeed += (-190 * (pack.tip + 0.012) - 15 * pack.tipSpeed - jolt * 0.55 * amount) * h;
+      pack.tip = clamp(pack.tip + pack.tipSpeed * h, -0.13, 0.012);
+      pack.rollSpeed += (-150 * pack.roll - 12 * pack.rollSpeed + Math.sin(phase * Math.PI * 2) * 6 * amount) * h;
+      pack.roll = clamp(pack.roll + pack.rollSpeed * h, -0.07, 0.07);
+    }
+    pose.turns[bone.bag] = mul(turn(1, 0, 0, pack.tip), turn(0, 0, 1, pack.roll));
+  }
+
+  reset();
+  return {
+    group,
+    animate,
+    /**
+     * Take a held pose, such as `() => hoverboard({ steer })` from src/people/postures.ts, and keep asking for it each frame.
+     * The figure then faces the group's own -z. `null` lets go. The change takes `seconds`.
+     */
+    hold(next: ((seconds: number) => Pose) | null, seconds = 0.35) {
+      if (next && !held) holdTime = 0;
+      held = next;
+      holdRate = 1 / Math.max(0.01, seconds);
+    },
+    /** For checks: where each foot is and whether it carries weight. */
+    feet: () => feet.map(({ x, y, z, mode }) => ({ x, y, z, down: mode === "down" })),
+  };
 }

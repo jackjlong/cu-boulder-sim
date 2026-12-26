@@ -1,6 +1,6 @@
 # Main Campus laser scan
 
-Measured from the public USGS laser scan flown on May 29, 2020. Nothing in the game reads these files yet. Sources, licences and the frame are in `sources.json`. The scripts are in `scripts/scan/`.
+Measured from the public USGS laser scan flown on May 29, 2020. `scripts/leeds/bake.py` turns the part around Leeds into `../leeds/site.json`, which the game reads. Sources, licences and the frame are in `sources.json`. The scripts are in `scripts/scan/`.
 
 All positions are scene metres: x east, y up, z south, the same frame as the building footprints. y 0 is 1646.9 m above sea level (NAVD88).
 

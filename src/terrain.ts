@@ -1,4 +1,4 @@
-import { districtTrees, extent, width, depth, outerGrade, surfaces, works } from "./districts.ts";
+import { districtTrees, extent, width, depth, surfaces, works } from "./districts.ts";
 import { eastSkyline, paintPerimeter, paintCrossing, perimeterRoads } from "./perimeter.ts";
 import { paintBridgeAprons } from "./varsitySite.ts";
 import type { Node } from "three/webgpu";
@@ -19,147 +19,22 @@ import {
   vec3,
 } from "three/tsl";
 import { palette } from "./palette.ts";
-import { SurfaceMaterial, createGrass, type Nodes } from "./surfaces/index.ts";
-import { asphaltNodes, lawnNodes, walkNodes } from "./surfaces/ground.ts";
+import { SurfaceMaterial, concrete, type Nodes } from "./surfaces/index.ts";
+import { asphaltNodes, lawnNodes, mulchNodes, walkNodes } from "./surfaces/ground.ts";
+import { landGeometry, type Land } from "./ground/land.ts";
+import { kerbs, leedsPatch, paintLeeds } from "./leedsGround.ts";
 import { vertexNormals } from "./normals.ts";
-import { BufferAttribute, CanvasTexture, Mesh, PlaneGeometry, type Texture } from "three";
+import { BufferAttribute, BufferGeometry, CanvasTexture, DoubleSide, Mesh, PlaneGeometry, type Texture } from "three";
 import type { GeoCollection, GreenProps, LineProps, PlazaProps } from "./worlds/boulder/main-campus/grounds/types.ts";
 import { surfaceColor } from "./worlds/boulder/main-campus/grounds/materials.ts";
 import type { TreeInstance } from "./worlds/boulder/main-campus/landscape/types.ts";
 
 type Elevation = (x: number, z: number) => number;
-const clamp = (v: number) => Math.max(0, Math.min(1, v));
-const ease = (t: number) => t * t * (3 - 2 * t);
 
-// Sample at the centres of the USGS cells. Ease onto one level terrace at
-// the library so the complete stair width meets the ground at the same Y.
-export function continuousHeight(cellHeight: Elevation, cell: number): Elevation {
-  function interpolate(x: number, z: number) {
-    const x0 = (Math.floor(x / cell - 0.5) + 0.5) * cell;
-    const z0 = (Math.floor(z / cell - 0.5) + 0.5) * cell;
-    const u = (x - x0) / cell,
-      v = (z - z0) / cell;
-    const row = (sz: number) => cellHeight(x0, sz) * (1 - u) + cellHeight(x0 + cell, sz) * u;
-    return row(z0) * (1 - v) + row(z0 + cell) * v;
-  }
-  const level = interpolate(-36.5, -1);
-  const macky = interpolate(-163.46, -119.56);
-  const grade: Elevation = (x, z) => {
-    // Franklin Field shares its north edge with the practice facility.
-    // Keep the pitch level, step down two parking stories under the hall
-    // and rejoin the sampled hillside toward Stadium Drive and Folsom.
-    if (x > 441 && z < 60) {
-      const blend = ease(clamp((x - 441) / 27)) * ease(clamp((60 - z) / 20)) * ease(clamp((z + 261) / 47));
-      const grade = -11 - 6.4 * ease(clamp((-87 - z) / 117));
-      return grade + (interpolate(x, z) - grade) * (1 - blend);
-    }
-    if (x > -124 && x < 46 && z > -319 && z < -231) {
-      // Hold the Hillside Road frontage above the drop toward Boulder Creek.
-      const bench = ease(clamp(Math.min((x + 124) / 27, (46 - x) / 33, (-231 - z) / 23, (z + 319) / 43)));
-      const y = interpolate(x, z);
-      return y + (-8.6 - 0.019 * x - y) * bench;
-    }
-    const amount = ease(clamp(Math.max((Math.abs(x + 34) - 9) / 12, (Math.abs(z + 1) - 15) / 12)));
-    const auditorium = ease(clamp(Math.max((Math.abs(x + 163) - 35) / 13, (Math.abs(z + 120) - 7) / 15)));
-    const y = level + (interpolate(x, z) - level) * amount;
-    // Ease down toward Baker’s recessed south court on the same grade used by the walker.
-    const court = ease(clamp(Math.min((13.5 - Math.abs(x - 258.5)) / 5, (232 - z) / 8, (z - 211) / 6)));
-    return macky + (y - macky) * auditorium - 1.05 * court;
-  };
-
-  // Interpolate the actual triangle underfoot on either side of the seam.
-  const sample = (x: number, z: number) => outerGrade(x, z, grade(x, z));
-  return (x, z) => {
-    const dx = x < left || x >= left + span ? 9 : 3,
-      dz = z < top || z >= top + span ? 9 : 3;
-    const a = Math.floor(x / dx) * dx,
-      b = Math.floor(z / dz) * dz;
-    const u = (x - a) / dx,
-      v = (z - b) / dz;
-    if (!u && !v) return sample(a, b);
-    const upper = u + v <= 1;
-    const y = upper ? sample(a, b) : sample(a + dx, b + dz);
-    return y + (sample(a + dx, b) - y) * (upper ? u : 1 - v) + (sample(a, b + dz) - y) * (upper ? v : 1 - u);
-  };
-}
-
-// Preserve 3 m vertex spacing and the existing USGS-aligned lattice.
+// The part of the map with the fine paint.
 const left = -432,
   top = -360,
   span = 1008;
-
-/**
- * Keep the local 3×3 average wherever the USGS-backed ground data reaches.
- * Beyond Broadway some blocks have no samples even 96 metres away. Extend
- * neighboring grades in simultaneous passes instead of dropping to y = 0.
- */
-export function interpolateCells(samples: Map<string, number>, cell: number): Elevation {
-  const x0 = Math.floor(left / cell) - 2;
-  const z0 = Math.floor(top / cell) - 2;
-  const size = Math.ceil(span / cell) + 5;
-  const heights = new Float64Array(size * size).fill(NaN);
-  let holes: number[] = [];
-  for (let i = 0; i < heights.length; i++) {
-    const ix = x0 + (i % size);
-    const iz = z0 + Math.floor(i / size);
-    let sum = 0,
-      count = 0;
-    for (let dx = -1; dx <= 1; dx++) {
-      for (let dz = -1; dz <= 1; dz++) {
-        const sample = samples.get(`${ix + dx},${iz + dz}`);
-        if (sample === undefined) continue;
-        sum += sample;
-        count++;
-      }
-    }
-    if (count) heights[i] = sum / count;
-    else holes.push(i);
-  }
-  const previous = new Float64Array(heights.length);
-  while (holes.length) {
-    previous.set(heights);
-    const remaining: number[] = [];
-    for (const i of holes) {
-      let sum = 0,
-        count = 0;
-      const x = i % size;
-      for (let dx = Math.max(-x, -1); dx <= Math.min(size - 1 - x, 1); dx++) {
-        for (let dz = -1; dz <= 1; dz++) {
-          const sample = previous[i + dx + dz * size];
-          if (!Number.isFinite(sample)) continue;
-          sum += sample;
-          count++;
-        }
-      }
-      if (count) heights[i] = sum / count;
-      else remaining.push(i);
-    }
-    if (remaining.length === holes.length) throw new Error("No elevation samples on campus");
-    holes = remaining;
-  }
-  // Sparse north-edge cells alternate between bridge and ravine levels.
-  // Taper into a five-cell weighted average beyond Sewall and the Rec.
-  // Keep the surveyed core and the entrances below the bluff untouched.
-  previous.set(heights);
-  for (let row = 0; row < size && (row + z0 + 0.5) * cell < -216; row++) {
-    const blend = ease(clamp((-216 - (row + z0 + 0.5) * cell) / 29));
-    for (let col = 0; col < size; col++) {
-      let sum = 0,
-        weight = 0;
-      for (let z = Math.max(0, row - 2); z <= Math.min(size - 1, row + 2); z++) {
-        for (let x = Math.max(0, col - 2); x <= Math.min(size - 1, col + 2); x++) {
-          const w = (3 - Math.abs(z - row)) * (3 - Math.abs(x - col));
-          sum += previous[z * size + x] * w;
-          weight += w;
-        }
-      }
-      const i = row * size + col;
-      heights[i] += blend * (sum / weight - heights[i]);
-    }
-  }
-  const index = (v: number, origin: number) => Math.max(0, Math.min(size - 1, Math.floor(v / cell) - origin));
-  return (x, z) => heights[index(x, x0) + size * index(z, z0)];
-}
 
 export function pathLength(line: number[][]) {
   let length = 0;
@@ -539,16 +414,46 @@ export function groundsMap(
   const outer = new CanvasTexture(wide);
   outer.flipY = false;
   const outerTurf = turfOf(clean.data, width, depth, 1);
+  // Leeds has ground of its own, drawn ten times finer.
+  const { x0, z0, x1, z1 } = leedsPatch;
+  const near = document.createElement("canvas");
+  near.width = (x1 - x0) * FINE;
+  near.height = (z1 - z0) * FINE;
+  const leeds = near.getContext("2d", { willReadFrequently: true })!;
+  leeds.fillStyle = "#0000ff";
+  leeds.fillRect(0, 0, near.width, near.height);
+  leeds.setTransform(FINE, 0, 0, FINE, -x0 * FINE, -z0 * FINE);
+  leeds.lineJoin = leeds.lineCap = "round";
+  paintCampusDistricts(leeds, owned, continuations, surveyWidth, surveyLines, plazaIds, greens);
+  paintSurveyedWalks(leeds, roads, plazas, owned, paint, false);
+  paintLeeds(leeds);
+  const leedsData = leeds.getImageData(0, 0, near.width, near.height).data;
+  const patch = new CanvasTexture(near);
+  patch.flipY = false;
+  patch.anisotropy = 8;
+  /** Green and blue tell lawn from mulch where nothing is paved. */
+  const leedsTurf = new Uint8Array((near.width * near.height) / 4);
+  for (let i = 0; i < leedsTurf.length; i++) {
+    const w = near.width / 2;
+    const k = 4 * (Math.floor(i / w) * 2 * near.width + (i % w) * 2);
+    leedsTurf[i] = leedsData[k] < 96 && leedsData[k + 2] > 128 ? 255 : 0;
+  }
+  const inLeeds = (x: number, z: number) => x > x0 && z > z0 && x < x1 && z < z1;
   /** 1 on lawn, less on short sports turf, 0 on paving. */
   const turf = (x: number, z: number) => {
+    if (inLeeds(x, z))
+      return leedsTurf[Math.floor(((z - z0) * FINE) / 2) * (near.width / 2) + Math.floor(((x - x0) * FINE) / 2)] / 255;
     if (x >= left && z >= top && x < left + span && z < top + span)
       return innerTurf[Math.floor(((z - top) * scale) / 2) * (size / 2) + Math.floor(((x - left) * scale) / 2)] / 255;
     const i = Math.floor(x - extent.left),
       j = Math.floor(z - extent.top);
     return i < 0 || j < 0 || i >= width || j >= depth ? 1 : outerTurf[j * width + i] / 255;
   };
-  return { onPaving, finish, outer, extraTrees, turf };
+  return { onPaving, finish, outer, extraTrees, turf, patch };
 }
+
+/** Pixels per metre of the Leeds paint. */
+const FINE = 10;
 
 type Point = Node<"vec2">;
 
@@ -569,12 +474,11 @@ function coverage(inner: Texture, outer: Texture) {
 }
 
 /** Lawn, walks, roads and painted water, blended by the masks. */
-function groundNodes(mask: Texture, outer: Texture): Nodes {
+function groundNodes(at: (p: Point) => Node<"vec3">, reach: number, beds: boolean): Nodes {
   const lawn = lawnNodes(),
     walk = walkNodes(1.5, 0),
     asphalt = asphaltNodes();
   const p = positionWorld.xz;
-  const at = coverage(mask, outer);
   const m = at(p).toVar();
   // Five turned taps smooth the pixel steps on diagonal path edges while keeping field lines sharp.
   const taps = [
@@ -582,7 +486,7 @@ function groundNodes(mask: Texture, outer: Texture): Nodes {
     [-0.12, -0.29],
     [-0.29, 0.12],
     [0.29, -0.12],
-  ].map(([x, z]) => at(p.add(vec2(x, z)) as Point));
+  ].map(([x, z]) => at(p.add(vec2(x * reach, z * reach)) as Point));
   const soft = m.mul(0.24).add(taps[0].add(taps[1]).add(taps[2]).add(taps[3]).mul(0.19)).toVar();
   const pathEdge = clampNode(fwidth(soft.r).mul(1.15), 0.075, 0.35);
   const paved = smoothstep(float(0.48).sub(pathEdge), float(0.48).add(pathEdge), soft.r).toVar();
@@ -593,7 +497,18 @@ function groundNodes(mask: Texture, outer: Texture): Nodes {
   // Painted lines on sports turf.
   const turf = mix(lawn.colorNode as Colour, vec3(0.62, 0.61, 0.55), smoothstep(0.19, 0.72, marks).mul(0.8));
   const tone = clampNode(value.mul(1.36), 0.7, 1.08);
-  const path = mix(asphalt.colorNode as Colour, (walk.colorNode as Colour).mul(tone), pale);
+  // Sealed and newer asphalt is darker than the rest.
+  const worn = (asphalt.colorNode as Colour).mul(mix(0.62, 1, smoothstep(0.14, 0.21, value)));
+  const path = mix(worn, (walk.colorNode as Colour).mul(tone), pale);
+  if (beds) {
+    const mulch = mulchNodes();
+    const bed = smoothstep(0.42, 0.58, float(1).sub(soft.b)).toVar();
+    return {
+      colorNode: mix(mix(turf, path, paved), mulch.colorNode as Colour, bed),
+      normalNode: mix(mix(lawn.normalNode as Colour, mix(asphalt.normalNode as Colour, walk.normalNode as Colour, pale), paved), mulch.normalNode as Colour, bed).normalize(),
+      roughnessNode: float(0.92),
+    };
+  }
   // Sun shadows end 260 m out. Beyond that the painted ones carry on.
   const shade = mix(vec3(0.46, 0.5, 0.58), vec3(1), mix(1, soft.b, smoothstep(170, 250, length(positionView))));
   const colorNode = mix(mix(turf, path, paved), color(palette.water).mul(0.5), wet).mul(shade);
@@ -602,72 +517,68 @@ function groundNodes(mask: Texture, outer: Texture): Nodes {
 }
 type Colour = Node<"vec3">;
 
-const cols = span / 3 + (width - span) / 9,
-  rows = span / 3 + (depth - span) / 9;
-function vertex(i: number, n: number, origin: number, start: number) {
-  const k = i - (start - origin) / 9;
-  const apron = [0, 9, 18, 27, 36, 45, 165, 360, 900];
-  const edge = Math.min(i, n - i);
-  const distance = edge < 8 ? apron[8 - edge] - 9 * (8 - edge) : 0;
-  return (
-    start + k * 3 + Math.min(k, 0) * 6 + Math.max(k - span / 3, 0) * 6 + (i < n / 2 ? -distance : distance)
-  );
-}
-
-export function campusSurface(elevationAt: Elevation, mask: Texture, outer: Texture) {
-  // Fill the buffers of a plane this size directly. Its own values would all be replaced.
-  const grid = new PlaneGeometry(width, depth);
-  Object.assign(grid.parameters, { widthSegments: cols, heightSegments: rows });
-  const stride = cols + 1;
-  const points = new Float32Array(stride * (rows + 1) * 3),
-    uv = new Float32Array(stride * (rows + 1) * 2),
-    indices = new Uint32Array(cols * rows * 6);
-  for (let i = 0, k = 0; i < stride * (rows + 1); i++) {
-    const col = i % stride,
-      row = Math.floor(i / stride);
-    const x = vertex(col, cols, extent.left, left),
-      z = vertex(row, rows, extent.top, top);
-    points[3 * i] = x;
-    points[3 * i + 1] = elevationAt(x, z);
-    points[3 * i + 2] = z;
-    uv[2 * i] = (x - left) / span;
-    uv[2 * i + 1] = 1 - (z - top) / span;
-    if (col === cols || row === rows) continue;
-    for (const corner of [i, i + stride, i + 1, i + stride, i + stride + 1, i + 1]) indices[k++] = corner;
-  }
-  grid.setAttribute("position", new BufferAttribute(points, 3));
-  grid.setAttribute("uv", new BufferAttribute(uv, 2));
-  grid.setIndex(new BufferAttribute(indices, 1));
-  vertexNormals(grid);
-  const material = new SurfaceMaterial("ground", {}, groundNodes(mask, outer));
-  const surface = new Mesh(grid, material);
-  surface.add(eastSkyline(elevationAt));
+/** The land, painted from the masks. */
+export function campusSurface(land: Land, mask: Texture, outer: Texture) {
+  const surface = new Mesh(landGeometry(land), new SurfaceMaterial("ground", {}, groundNodes(coverage(mask, outer), 1, false)));
+  surface.add(eastSkyline(land.elevationAt));
   surface.name = "core-ground";
   surface.receiveShadow = true;
   return surface;
 }
 
-/** Blades of mown grass near the eye, standing on the drawn ground. */
-export function lawnBlades(surface: Mesh<PlaneGeometry>, turf: (x: number, z: number) => number) {
-  const points = surface.geometry.getAttribute("position");
-  const { widthSegments } = surface.geometry.parameters;
-  const heights = new Float32Array(points.count);
-  for (let i = 0; i < points.count; i++) heights[i] = points.getY(i);
-  const stride = widthSegments + 1;
-  const cell = (q: number, start: number, origin: number) =>
-    (q - origin) / 9 + (Math.min(span, Math.max(0, q - start)) * 2) / 9;
-  /** Height of the terrain triangle at a point inside the survey. */
-  const height = (x: number, z: number) => {
-    const u = Math.min(cols - 1.001, Math.max(0, cell(x, left, extent.left))),
-      v = Math.min(rows - 1.001, Math.max(0, cell(z, top, extent.top)));
-    const i = Math.floor(u),
-      j = Math.floor(v);
-    const a = u - i,
-      b = v - j;
-    const k = j * stride + i;
-    return a + b < 1
-      ? heights[k] * (1 - a - b) + heights[k + 1] * a + heights[k + stride] * b
-      : heights[k + stride + 1] * (a + b - 1) + heights[k + stride] * (1 - a) + heights[k + 1] * (1 - b);
-  };
-  return createGrass({ height, cover: turf });
+/** Measured ground around Leeds on a 1 m grid, with its kerbs. */
+export function leedsSurface(elevationAt: Elevation, mask: Texture) {
+  const { x0, z0, x1, z1, xs, zs } = leedsPatch;
+  const grid = new PlaneGeometry(x1 - x0, z1 - z0, xs.length - 1, zs.length - 1);
+  const points = grid.getAttribute("position") as BufferAttribute;
+  for (let i = 0; i < points.count; i++) {
+    const x = xs[i % xs.length],
+      z = zs[Math.floor(i / xs.length)];
+    points.setXYZ(i, x, elevationAt(x, z), z);
+  }
+  vertexNormals(grid);
+  const painted = textureNode(mask);
+  const at = (p: Point) => painted.sample(p.sub(vec2(x0, z0)).div(vec2(x1 - x0, z1 - z0))).rgb as Node<"vec3">;
+  const surface = new Mesh(grid, new SurfaceMaterial("ground", { name: "leeds-ground" }, groundNodes(at, 0.18, true)));
+  surface.name = "leeds-ground";
+  surface.receiveShadow = true;
+
+  // Kerb stones follow the ground every half metre.
+  const position: number[] = [],
+    index: number[] = [];
+  for (const line of kerbs) {
+    const spots: [number, number][] = [];
+    for (let i = 1; i < line.length; i++) {
+      const [ax, az] = line[i - 1],
+        [bx, bz] = line[i];
+      const parts = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.5));
+      for (let t = i === 1 ? 0 : 1; t <= parts; t++) spots.push([ax + ((bx - ax) * t) / parts, az + ((bz - az) * t) / parts]);
+    }
+    spots.forEach(([x, z], i) => {
+      const a = spots[Math.max(0, i - 1)],
+        b = spots[Math.min(spots.length - 1, i + 1)];
+      const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const nx = ((b[1] - a[1]) / long) * 0.08,
+        nz = (-(b[0] - a[0]) / long) * 0.08;
+      const y = elevationAt(x, z);
+      const row = position.length / 3;
+      // Foot, shoulder, shoulder, foot. The top corners are eased by a narrow chamfer.
+      for (const [side, h] of [[1.25, -0.2], [1, 0.11], [0.8, 0.13], [-0.8, 0.13], [-1, 0.11], [-1.25, -0.2]])
+        position.push(x + nx * side, y + h, z + nz * side);
+      if (i) for (let k = 0; k < 5; k++) index.push(row + k - 6, row + k - 5, row + k, row + k, row + k - 5, row + k + 1);
+      // Close both ends.
+      if (i === 0 || i === spots.length - 1) for (let k = 1; k < 5; k++) index.push(row, row + k, row + k + 1);
+    });
+  }
+  const stones = new BufferGeometry();
+  stones.setAttribute("position", new BufferAttribute(new Float32Array(position), 3));
+  stones.setIndex(index);
+  const flat = stones.toNonIndexed();
+  flat.computeVertexNormals();
+  const kerb = new Mesh(flat, concrete({ color: 0xaea08f, boards: false, side: DoubleSide }));
+  kerb.name = "leeds-kerbs";
+  kerb.castShadow = kerb.receiveShadow = true;
+  surface.add(kerb);
+  return surface;
 }
+

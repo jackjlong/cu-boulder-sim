@@ -1,5 +1,5 @@
 import type { Area, Ring, Site } from "../../../../site.ts";
-import { regentPlanters, regentWalk } from "./halls.ts";
+import { regentPlanters, regentTreads, regentWalk } from "./halls.ts";
 
 // The grounds of the halls in this folder, which are drawn into shared batches
 // and have no site of their own yet. When a hall moves to its own file, its
@@ -78,6 +78,7 @@ export const hallsSite: Site = {
   rings: bensonGlobes,
   low: regentPlanters,
   walk: regentWalk,
+  treads: regentTreads,
   clear: Object.values(clear).flat(),
   clearPlanted: Object.values(clearPlanted).flat(),
 };

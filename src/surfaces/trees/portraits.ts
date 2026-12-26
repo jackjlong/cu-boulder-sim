@@ -58,7 +58,7 @@ const ashBarkUrl = new URL("../tex/bark-ash.jpg", import.meta.url).href;
 // leaves' tone and the way they face, not their light. A flat card then takes sun, shade and season like the real model.
 
 const SIDES = 12;
-const CELL = 192;
+const CELL = 256;
 const SINK = 0.3;
 
 /** Where the walker's camera is. Shadow cameras draw the cards too, so `cameraPosition` will not do. */

@@ -21,18 +21,18 @@ export type StoneMix = {
 
 /** Koelbel's 2007 front: cool rose and mauve with deep joints. Fitted to the June 2025 photograph. */
 export const koelbelMix: StoneMix = {
-  rose: [0.54, 0.285, 0.238],
-  gold: [0.62, 0.40, 0.27],
-  grey: [0.60, 0.51, 0.50],
-  joint: [0.17, 0.115, 0.095],
+  rose: [0.555, 0.275, 0.218],
+  gold: [0.57, 0.355, 0.235],
+  grey: [0.50, 0.395, 0.37],
+  joint: [0.10, 0.066, 0.054],
   warmth: 0,
   pointing: 0,
 };
 
 /** The usual campus mix, as on the 1970 wing: more buff and gold, sandy joints near the face. */
 export const campusMix: StoneMix = {
-  rose: [0.42, 0.225, 0.165],
-  gold: [0.58, 0.415, 0.235],
+  rose: [0.50, 0.235, 0.146],
+  gold: [0.665, 0.425, 0.205],
   grey: [0.55, 0.45, 0.38],
   joint: [0.40, 0.32, 0.25],
   warmth: 0.2,
@@ -41,7 +41,7 @@ export const campusMix: StoneMix = {
 
 const WIDE = 8;
 const BANDS = 4;
-const DEPTH = 0.06;
+const DEPTH = 0.075;
 
 /** Lyons sandstone in random courses. Joints follow world height, so they line up around corners. */
 export function sandstone({ mix: mixture = campusMix, around, ...look }: Look & { mix?: StoneMix; around?: Around } = {}) {
@@ -80,12 +80,12 @@ function stoneNodes(mixture: StoneMix, around?: Around) {
   const jointed = smoothstep(0.25, 0.11, r.b);
   // Slow drift in tone over several metres, and a little dirt.
   const drift = texture(grain, f.uv.div(vec2(31, 17))).b.sub(0.5).mul(0.5).add(texture(grain, f.uv.div(vec2(9, 13))).b.sub(0.5).mul(0.35));
-  const value = c.g.div(0.54).pow(1.15);
+  const value = c.g.div(0.54).pow(1.35).min(1.3);
   const joint = rgb(mixture.joint).mul(1.05);
   const base = mix(stone.mul(value), joint.mul(mix(value, float(1), mixture.pointing)), jointed.mul(0.85));
 
   const depth = 1 - 0.55 * mixture.pointing;
-  const normalNode = tilted(f, slope(r, 1.25 * depth).add(slope(fine, close.mul(0.9))) as V2);
+  const normalNode = tilted(f, slope(r, 1.5 * depth).add(slope(fine, close.mul(0.9))) as V2);
   const bumpShadeNode = bumpShadow(f, (o) => read(relief, o).b as F, r.b as F, DEPTH * depth, 0.12, 0.66 + 0.22 * mixture.pointing, 0.11);
   const colorNode = base.mul(drift.add(1)).mul(mix(1, fine.b.mul(2), close.mul(0.8))).mul(tint());
   return { colorNode, roughnessNode: float(0.92), normalNode, bumpShadeNode };
