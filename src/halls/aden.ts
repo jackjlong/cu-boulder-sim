@@ -33,7 +33,7 @@ export const aden = hallSite(
               row(up(-5.7), beside([0, 225.25]), frontDoor()),
             ],
           },
-          { on: 9, rows: [...serviceRows((d) => [0, 227.0 - d]), ...serviceEntry([0, 227.0], up(-7.5))] }, // GUESS
+          { on: 9, rows: [...serviceRows((d) => [0, 227.0 - d]), ...serviceEntry([0, 227.0], up(-6.85))] }, // GUESS
           { on: 2, rows: [row(up(-7.75), middle(), serviceDoor({ w: 1.1, h: 2.2, surround: { wide: 0.16 } })), row(sills.lower, middle(-1.9, 1.9), bedroom)] }, // GUESS
           { on: [0, 4], rows: [row(sills.upper, middle(), narrow)] }, // GUESS
         ],
@@ -64,7 +64,7 @@ export const aden = hallSite(
       pipe([east, 204.7], "e", eave),
       vents({ at: [[471.1, 231.9]], y: low + 1.5, high: 0.35, radius: 0.13 }),
       ...flights({ at: [east, 225.25], faces: "e", wide: 1.9, top: -5.7, landing: 2.2 }),
-      steps({ at: [west, 227.0], faces: "w", wide: 1.6, top: -7.5, landing: 1.1, cheeks: null, rails: null }),
+      steps({ at: [west, 227.0], faces: "w", wide: 1.6, top: -6.85, landing: 1.1, cheeks: null, rails: null }),
       steps({ at: [465.5, 178.07], faces: "n", wide: 1.7, top: -7.75, landing: 1.1, cheeks: null, rails: null }),
     ],
   },

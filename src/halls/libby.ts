@@ -65,7 +65,7 @@ function side(out: "e" | "w"): Mass[] {
       roof: scanned([[0, 4.93, 180.4, 22.1, 0], [0, 4.83, 189.7, 22.5, 180], [x(43.2), 4.86, 0, 20.8, out90]], edges),
       faces: [
         { on: "all", rows: [] },
-        { on: "n", rows: [...rows(at(arms, 180.4)), row(levels[2], beside([x(41.4), 180.4]), room), row(levels[1], beside([x(41.4), 180.4]), room), row(up(-4.95), beside([x(41.2), 180.4]), door)] },
+        { on: "n", rows: [...rows(at(arms, 180.4)), row(levels[2], beside([x(41.4), 180.4]), room), row(levels[1], beside([x(41.4), 180.4]), room), row(up(out === "e" ? -3.87 : -4.95), beside([x(41.2), 180.4]), door)] },
         { on: out, rows: court(down([182.8, 187.2], 43.2)) },
       ],
     },
@@ -74,7 +74,7 @@ function side(out: "e" | "w"): Mass[] {
       roof: scanned([[0, 4.88, 216.4, 22.5, 0], [0, 4.86, 225.8, 22, 180], [x(43.2), 4.86, 0, 21, out90]], edges),
       faces: [
         { on: "all", rows: [] },
-        { on: "s", rows: [...rows(at(arms, 225.8)), row(levels[2], beside([x(41.4), 225.8]), room), row(up(-5.1), beside([x(41.2), 225.8]), door)] },
+        { on: "s", rows: [...rows(at(arms, 225.8)), row(levels[2], beside([x(41.4), 225.8]), room), row(up(out === "e" ? -5.29 : -4.0), beside([x(41.2), 225.8]), door)] },
         { on: out, rows: court(down([218.9, 223.3], 43.2)) },
       ],
     },
@@ -85,7 +85,7 @@ function side(out: "e" | "w"): Mass[] {
     })),
     {
       name: out + " court strip", outline: rect(20, 26.85, 190, 216), bases, bands: string, roof: flat({ y: 4.88, parapet: 0.12, coping: "limestone", wall: 0.25 }),
-      faces: [{ on: "all", rows: [] }, { on: out, rows: [...court(down([195.6, 199.2, 207, 210.4], 26.85)), row(up(-5.05), beside([x(26.85), 203.2]), glassDoors({ w: 2, h: 2.6 })), row(levels[1], beside([x(26.85), 203.2]), room)] }],
+      faces: [{ on: "all", rows: [] }, { on: out, rows: [...court(down([195.6, 199.2, 207, 210.4], 26.85)), row(up(out === "e" ? -5.2 : -4.84), beside([x(26.85), 203.2]), glassDoors({ w: 2, h: 2.5 })), row(levels[1], beside([x(26.85), 203.2]), room)] }],
     },
     {
       // Scan: a raised attic on the court side with two stacks, ridge 8.6.
@@ -167,7 +167,7 @@ export const libby = hallSite(
       columns({ at: [371.4, 374.6, 391.2, 394.4].map((x) => [x, 223.6] as Pt), square: true, radius: 0.24, foot: -5.2, top: 2.3 }),
       columns({ at: [377.9, 381.3, 384.6, 387.6].map((x) => [x, 225.1] as Pt), square: true, radius: 0.2, foot: -5.2, top: -0.9 }),
       plant({ at: [383.6, 202], y: 5.2, size: [6, 1.5, 9], kind: "unit" }),
-      ...([[424.1, 180.4, "n", -4.95], [341.7, 180.4, "n", -4.95], [424.1, 225.8, "s", -5.1], [341.7, 225.8, "s", -5.1]] as const).map(([x, z, faces, top]) => steps({ at: [x, z], faces, wide: 2.6, top, landing: 1.3, cheeks: null, rails: null })),
+      ...([[424.1, 180.4, "n", -3.87], [341.7, 180.4, "n", -4.95], [424.1, 225.8, "s", -5.29], [341.7, 225.8, "s", -4.0]] as const).map(([x, z, faces, top]) => steps({ at: [x, z], faces, wide: 2.6, top, landing: 1.3, cheeks: null, rails: null })),
       steps({ at: [380.3, 191.2], faces: "n", wide: 2.4, top: -4.1, landing: 1.2, cheeks: null, rails: null }),
     ],
   },
