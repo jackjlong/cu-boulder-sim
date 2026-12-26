@@ -1,7 +1,8 @@
 import type { Site } from "../../site.ts";
+import { hellems } from "../hellems.ts";
 import { macky } from "../macky.ts";
 import { norlin } from "../norlin.ts";
 import { oldMain } from "../oldMain.ts";
 
 /** The halls around the Norlin Quad. */
-export const quad: Site[] = [norlin, oldMain, macky];
+export const quad: Site[] = [norlin, oldMain, macky, hellems];
