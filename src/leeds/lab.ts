@@ -1,33 +1,15 @@
 import { BufferGeometry, Float32BufferAttribute, Mesh, PerspectiveCamera, Scene, WebGPURenderer } from "three/webgpu";
 import scanUrl from "../../data/processed/boulder/main-campus/scan/ground-leeds.bin.gz?url";
 import { decodeScan } from "./scan.ts";
-import { asphalt, campusMix, campusTime, concrete, createForest, createGrass, createLight, createPipeline, exposure, glass, koelbelMix, lawn, limestone, metal, mulch, sandstone, stonePanels, surfacesReady, tile, walk } from "../surfaces/index.ts";
+import { asphalt, campusTime, createForest, createGrass, createLight, createPipeline, exposure, lawn, surfacesReady } from "../surfaces/index.ts";
 import { gradeLeeds, walkLeeds } from "./grounds.ts";
 import { createLeeds, createLeedsGrounds } from "./index.ts";
-import { plainFinishes, type Finishes } from "./materials.ts";
-import { axis } from "./openings.ts";
+import { realFinishes } from "./realFinishes.ts";
 
 // Leeds alone with the realistic surfaces, on the ground of the laser scan. Open leeds.html with `npm run dev`.
 // Options in the address: ?at=2025-06-26T17:27:34Z sets the sun, ?ev= the exposure, ?bare leaves out trees and grass.
 
 const query = new URLSearchParams(location.search);
-
-export const realFinishes = (): Finishes => ({
-  ...plainFinishes((color, roughness, metalness) => metal({ color, roughness, metalness })),
-  // The colors that the look branch has settled on. It will bring them itself when the two meet.
-  front: sandstone({ mix: { ...koelbelMix, rose: [0.555, 0.275, 0.218], gold: [0.57, 0.355, 0.235], grey: [0.5, 0.395, 0.37], joint: [0.1, 0.066, 0.054] } }),
-  stone: sandstone({ mix: { ...campusMix, rose: [0.47, 0.235, 0.16], gold: [0.63, 0.425, 0.225] } }),
-  panels: stonePanels(),
-  lime: limestone(),
-  blush: limestone({ color: 0xccab9b }),
-  concrete: concrete(),
-  cast: concrete({ boards: false }),
-  paving: walk({ joints: 1.8 }),
-  mulch: mulch(),
-  tile: tile({ color: 0xf7e9cd }),
-  dome: tile({ color: 0xf7e9cd,  around: { x: axis, y: 13.85, z: 355.84, radius: 3.6 } }),
-  glass: glass({ room: { wide: 3.1, high: 4.05, deep: 5.5, floor: -8.05 } }),
-});
 
 const renderer = new WebGPURenderer({ antialias: false });
 renderer.setPixelRatio(1);
