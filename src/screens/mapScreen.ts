@@ -156,13 +156,16 @@ export function createMap(options: {
     const taken: number[][] = [];
     const free = (x: number, y: number, wide: number, high: number) => {
       const box = [x - wide / 2 - 3, y - high / 2 - 2, x + wide / 2 + 3, y + high / 2 + 2];
-      if (box[2] < 0 || box[0] > w || box[3] < 0 || box[1] > h) return false;
+      if (box[0] < 0 || box[2] > w || box[1] < 0 || box[3] > h) return false;
       if (taken.some((t) => box[0] < t[2] && box[2] > t[0] && box[1] < t[3] && box[3] > t[1])) return false;
       taken.push(box);
       return true;
     };
     const [px, py] = project(walker.position.x, walker.position.z);
     taken.push([px - 13, py - 13, px + 13, py + 13]);
+    // The buttons, the legend and the north mark lie over the corners.
+    taken.push([0, 0, 176, 50], [0, 50, 50, 94], [w - 34, 0, w, 36], [w - 206, h - 42, w, h]);
+    if (w > 480) taken.push([0, h - 42, 262, h]);
     // Bus stops, then the sights and what can be entered.
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -210,8 +213,12 @@ export function createMap(options: {
     };
     const said = new Set<string>();
     // The name of the picked place sits above its pin.
-    if (active) write(selected!.title, active.x, active.z - 24 / scale, `650 13px ${FONT}`, "#fff");
-    for (const [label, x, z] of LABELS) if (label !== selected?.title) write(label, x, z, `650 12.5px ${FONT}`, "#fff8e6");
+    if (active) {
+      const [ax, ay] = project(active.x, active.z);
+      write(selected!.title, active.x, active.z - 24 / scale, `650 13px ${FONT}`, "#fff");
+      taken.push([ax - 12, ay - 16, ax + 12, ay + 16]);
+    }
+    for (const [label, x, z] of LABELS) if (!active || !selected!.title.startsWith(label)) write(label, x, z, `650 12.5px ${FONT}`, "#fff8e6");
     if (scale > 0.8)
       for (const l of landmarks) {
         if (!l.code || said.has(l.code) || l === active) continue;

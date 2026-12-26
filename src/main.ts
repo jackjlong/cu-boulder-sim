@@ -14,6 +14,7 @@ import { createStudent } from "./student.ts";
 import { createRides } from "./rides/index.ts";
 import { startupScreen } from "./startup.ts";
 import { setupNavigation } from "./navigation.ts";
+import { hints } from "./screens/hintArea.ts";
 import { onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
 import { createGameDay } from "./gameday/index.ts";
 
@@ -113,6 +114,7 @@ async function start() {
       campusVisit: walker.teleport,
       campusRides: rides,
       campusGameDay: gameday,
+      campusHints: hints,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
       /** The sun and camera exposure of a reference photo, or the campus standard. */
       campusLight: (when?: string, gain = 1.35) => {
