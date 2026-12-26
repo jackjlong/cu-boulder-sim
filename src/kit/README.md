@@ -13,8 +13,10 @@ fullest example.
   order you wrote its corners: side 0 runs from the first corner to the second.
 - `at` counts metres from the **left end of a side as seen from outside**. Below 0 counts from the right end. Or use
   `even(5)`, `every(3.2)`, `middle(-2, 2)`, or `beside([x, z])` for a survey point such as an entrance.
-- Where walls of two masses lie in one plane, the mass **listed first** draws the wall and its windows. Walls within 6 cm of
-  each other count as one plane.
+- Where walls of two masses lie in one plane, the mass **listed first** draws the wall and its windows. Walls from 3 mm
+  to 6 cm apart also count as one, but there the wall in front is drawn. It hides the other's windows, and the page names them.
+- A compass letter in `on` names every side that faces within 45 degrees of it. On an outline with cut corners that can be
+  several sides, so use side numbers there.
 - In `faces`, the last entry that names a side wins, and it replaces the earlier rows for that side.
 
 ## What there is
@@ -22,21 +24,28 @@ fullest example.
   Doors: `glassDoors`, `woodDoors`, `serviceDoor`, `portal`, `loggia`. Each takes changes: `tall({ w: 1.2, sash: { lights: [2, 5] } })`.
 - Fields of an opening: `w`, `h`, `head` (flat, round, segment, point), `deep`, `cols`, `rows`, `stone` (bar width),
   `surround` (`wide`, `head`, `out`, `moulded`, `stones` for a laid arch), `sill`, `lintel`, `fill`, `bays`, `columns`,
-  `rail`, `relief` (laid on the wall, cuts nothing), `cross` (width of level stone bars between the rows).
-- A row with `far: false` is left out of the far version. Use it for windows that hardly show from 100 m.
+  `rail`, `relief` (laid on the wall, cuts nothing), `cross` (width of level stone bars between the rows), `barsBack` (how far the bars of `cols` and `rows`
+  stand behind the wall; without it they are nearly flush, which suits stone but not wood or metal).
+- `w` is the whole width of a `ribbon`, `curtain` or `storefront`, but one bay of a `loggia`.
+- A row with `far: false` is left out of the far version. Use it for windows that hardly show from 100 m. `far: punched({ ... })`
+  draws that opening there in place of `put`, and `near: false` draws the row in the far version only.
 - Roofs: `hip`, `gable`, `shed`, `flat`, `scanned([[x, y, z, slope, fall], ...])`, `open`. Edges: `cover`, `over`, `overRake`,
-  `gutter`, `tails` (spacing), `caps`, `raised` (stone gable ends), `pipes`, `spouts` (short water spouts, `[side, metres]`). Tile with dark gutters is the default.
+  `gutter`, `tails` (spacing), `caps`, `raised` (stone gable ends), `pipes`, `pipe` (their finish, where it is not the gutter's), `spouts` (short water spouts, `[side, metres]`),
+  `sideEaves` (sides with an overhang of their own, `[["s", 2.1], [1, 0.8]]`). Tile with dark gutters is the default.
 - Small masses, for `masses`: `chimney` (dovecote or plain), `cupola`, `dormer`.
-- Parts, for `parts`: `steps`, `ramp`, `railing`, `columns`, `pier`, `balcony`, `lamp`, `plant`, `vents`, `wall`. A part is a
-  function, so you can write your own with `block`, `Frame` and `facing`.
-- Finishes: names in `finish.ts`, or your own with `blocks({ ... })`. `sandstone` is the wall of the older halls,
+- Parts, for `parts`: `steps`, `ramp`, `railing`, `columns`, `pier`, `balcony`, `lamp`, `plant`, `vents`, `wall`. `steps` have
+  rails unless `rails: null`, and `at` is where the landing meets the wall, not the top step. A part is a function, so you can write your own with `block`, `Frame` and `facing`.
+- Finishes: names in `finish.ts`, or your own with `blocks({ ... })` of up to 8 colours. All `blocks` share the same shaders, so
+  they cost nothing at load. `boarding` is red-brown stained wood, `whitePaint` painted wood. A flat roof's deck is its `cover`, and
+  `scanned(planes, { flatCover: "gravel" })` gives level planes a finish of their own. `tileMixed` is the roof of many colours on Aden, Brackett and Crosman. `sandstone` is the wall of the older halls,
   `sandstoneThin` the long thin slabs of halls from about 2000 on.
 
 ## Look at it
 `npm run dev`, then `lab.html?hall=<file name>`. Add `&sides` to see side numbers, `&trees`, `&paved`, `&near`, `&far`,
 `&copies=110` for a speed test, or
 `&when=2025-06-21T01:20Z` for the sun of a photograph. W A S D to walk, Q and E for height. Mistakes such as an opening past
-the end of a wall are listed on the page, and `halls.test.ts` fails on them.
+the end of a wall are listed on the page, and `halls.test.ts` fails on them. The page also
+lists notes, such as an opening left out because both its ends lie behind other masses. The test lets those pass.
 
 ## Do not
 - Do not copy one mass per roof plane. One mass takes all planes of one hip or gable.

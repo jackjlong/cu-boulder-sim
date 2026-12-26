@@ -1,9 +1,11 @@
 import { type Finish } from "./finish.ts";
 import { Frame, type Sink, type Vec } from "./mesh.ts";
 import { drawOpening, holesOf, spanOf, farSill, thinFrame, type Opening } from "./openings.ts";
-import { along, apart, bearingOf, inside, sideBearing, type Profile, type Pt, type Side } from "./plan.ts";
+import { along, inside, matches, type On, type Profile, type Pt, type Side } from "./plan.ts";
 import { drawRoof, roofHeight, shellOf, trim, type Roof, type Shell } from "./roof.ts";
 import { drawWall, onFace, solidAt, type Face, type Hole, type Region, type Zone } from "./wall.ts";
+
+export { matches, type On };
 
 // A hall is a list of masses: simple outlines, each with one roof. Masses may run into each other. The kit leaves out
 // every wall, window and eave that ends up inside another mass.
@@ -17,16 +19,16 @@ export type Row = {
   /** Height of the bottom above the hall's `floor`, or several heights to repeat the row upward. */
   sill: number | readonly number[];
   put: Opening;
-  /** False leaves the row out of the far version. For small windows in dark corners. */
-  far?: boolean;
+  /** False leaves the row out of the far version, for small windows in dark corners. An opening takes the place of `put` there. */
+  far?: boolean | Opening;
+  /** False draws the row in the far version only. */
+  near?: boolean;
 };
 /** A level course that runs around the walls and stops at openings. `y` is above the hall's `floor`. */
 export type Band = { y: number; high?: number; out?: number; finish?: Finish };
 /** Part of a wall below a height above `floor`, with its own finish. */
 export type Base = { to: number; finish: Finish; out?: number };
 
-/** Which sides: a side number, a compass letter for all sides that face that way, "all", or a list. */
-export type On = number | string | readonly (number | string)[];
 export type FaceSpec = {
   on: On;
   rows?: readonly Row[];
@@ -65,8 +67,8 @@ export type Site = {
   wall: (ring: readonly Pt[]) => void;
   /** Stops only the walker. */
   low: (ring: readonly Pt[]) => void;
-  /** Lifts the walker: a surface over an outline. */
-  step: (ring: readonly Pt[], height: (x: number, z: number) => number) => void;
+  /** Lifts the walker: a surface over an outline. Where that is a slope over stairs, `tread` gives the steps as drawn, for the soles. */
+  step: (ring: readonly Pt[], height: (x: number, z: number) => number, tread?: (x: number, z: number) => number) => void;
 };
 /** Anything that is not a mass: steps, rails, lamps, roof plant. Write your own as a function. */
 export type Part = (site: Site) => void;
@@ -81,11 +83,8 @@ export type HallPlan = {
 };
 
 type Built = { mass: Mass; shell: Shell; box: readonly [number, number, number, number]; size: number };
-export type Drawn = { sink: Sink; problems: string[]; tops: Built[] };
-
-const listed = (spec: On) => (Array.isArray(spec) ? (spec as readonly (number | string)[]) : [spec as number | string]);
-export const matches = (on: On, side: Side) =>
-  listed(on).some((way) => (typeof way === "number" ? side.index === way : way === "all" || apart(bearingOf(way), sideBearing(side)) <= 45.001));
+/** `problems` are mistakes, and the test of all halls fails on them. `notes` are things to look at. */
+export type Drawn = { sink: Sink; problems: string[]; notes: string[]; tops: Built[] };
 
 export function places(at: At, side: { a: Pt; b: Pt; length: number }): number[] {
   const { a, b, length } = side;
@@ -96,8 +95,12 @@ export function places(at: At, side: { a: Pt; b: Pt; length: number }): number[]
 
 /** Walls closer together than this count as one, so that no window ends up buried a finger deep. */
 const JUST = 0.06;
+/** Walls this close are in one plane. */
+const PLANE = 0.003;
 /** Where to look for other masses, in metres out from a wall: right in front of it, and a finger away. */
-const PROBES = [0.003, JUST];
+const PROBES = [PLANE, JUST];
+/** A wall this far in front of another one, or behind it if below 0, leaves the drawing to it. */
+const within = (front: number) => front > -0.02 && front < PLANE - 1e-6;
 
 /** A stretch of an upright that lies inside other masses. */
 type Hidden = { from: number; to: number };
@@ -142,9 +145,10 @@ function buried(all: readonly Built[], me: number, a: Vec, b: Vec, nx: number, n
       const [x, z] = at(u);
       const list: Hidden[] = [];
       for (const { shell, mass } of near) {
-        // Just outside the wall. A wall flush with another mass's wall belongs to the mass listed first.
+        // Just outside the wall. A wall flush with another mass's wall belongs to the mass listed first. One that stands
+        // in front of it, if only by a finger, hides the other wall and so has to be drawn itself.
         const covered = PROBES.some((out) => inside(shell.inner, x + nx * out, z + nz * out));
-        const flush = !covered && nx + nz !== 0 && all.indexOf(all.find((o) => o.shell === shell)!) < me && inside(shell.inner, x - nx * JUST, z - nz * JUST) && shell.sides.some((s) => s.nx * nx + s.nz * nz > 0.999 && Math.abs((x - s.a[0]) * s.nx + (z - s.a[1]) * s.nz) < 0.02);
+        const flush = !covered && nx + nz !== 0 && all.indexOf(all.find((o) => o.shell === shell)!) < me && inside(shell.inner, x - nx * JUST, z - nz * JUST) && shell.sides.some((s) => s.nx * nx + s.nz * nz > 0.999 && within((x - s.a[0]) * s.nx + (z - s.a[1]) * s.nz));
         if (covered || flush) list.push({ from: mass.foot ?? -Infinity, to: roofHeight(shell, x, z) });
       }
       list.sort((p, q) => p.from - q.from);
@@ -161,8 +165,8 @@ function buried(all: readonly Built[], me: number, a: Vec, b: Vec, nx: number, n
 
 /** Draw a hall into a sink. The far version of the same plan comes from a sink made with `far`. */
 export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], collide: Partial<Pick<Site, "wall" | "low" | "step">> = {}): Drawn {
-  const problems: string[] = [];
-  const say = (mass: Mass, text: string) => problems.push(`${mass.name ?? "mass " + plan.masses.indexOf(mass)}: ${text}`);
+  const problems: string[] = [], notes: string[] = [];
+  const say = (mass: Mass, text: string, list = problems) => list.push(`${mass.name ?? "mass " + plan.masses.indexOf(mass)}: ${text}`);
   const all: Built[] = plan.masses.map((mass) => {
     const shell = shellOf(mass.outline, mass.roof);
     const xs = mass.outline.map(([x]) => x), zs = mass.outline.map(([, z]) => z);
@@ -233,17 +237,19 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
       const holes: Hole[] = [];
       const put: { o: Opening; u: number; v: number }[] = [], laid: typeof put = [];
       for (const row of spec?.rows ?? []) {
-        if (far && row.far === false) continue;
+        if (far ? row.far === false : row.near === false) continue;
+        const opening = far && typeof row.far === "object" ? row.far : row.put;
         for (const sill of Array.isArray(row.sill) ? row.sill : [row.sill as number])
           for (const mid of places(row.at, side)) {
-            const u = mid - spanOf(row.put) / 2, v = plan.floor + sill, end = u + spanOf(row.put);
-            const own = holesOf(row.put, u, v, far);
+            const u = mid - spanOf(opening) / 2, v = plan.floor + sill, end = u + spanOf(opening);
+            const own = holesOf(opening, u, v, far);
             // The hole must lie in wall that can be seen.
-            const half = v + row.put.h * 0.5;
+            const half = v + opening.h * 0.5;
             const hidden = (x: number) => cover(Math.min(side.length - e, Math.max(e, x))).some(({ from, to }) => from < half && to > half);
             if (hidden(u) && hidden(end)) {
               const thin = all.find((other) => other.mass !== mass && justBehind(other.shell, side, mid, half));
               if (thin) say(mass, `${thin.mass.name ?? "another mass"} has its wall less than 0.25 m in front of the opening at side ${side.index}, ${mid.toFixed(2)} m along. Line the walls up`);
+              else if (!hidden(mid)) say(mass, `both ends of the opening lie behind other masses at side ${side.index}, ${mid.toFixed(2)} m along, so it is not drawn. Make it narrower`, notes);
               continue;
             }
             const where = `side ${side.index}, ${mid.toFixed(2)} m along, sill ${sill}`;
@@ -255,19 +261,24 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
               say(mass, `opening is taller than the wall at ${where}`);
               continue;
             }
-            if (row.put.relief) {
-              laid.push({ o: row.put, u, v });
+            if (opening.relief) {
+              laid.push({ o: opening, u, v });
               continue;
             }
-            if (holes.some((h) => own.some((q) => h.lo[0].u < q.lo[1].u - 0.01 && q.lo[0].u < h.lo[h.lo.length - 1].u - 0.01 && h.lo[0].v < v + row.put.h - 0.01 && v < Math.max(...h.hi.map((p) => p.v)) - 0.01))) {
+            if (holes.some((h) => own.some((q) => h.lo[0].u < q.lo[1].u - 0.01 && q.lo[0].u < h.lo[h.lo.length - 1].u - 0.01 && h.lo[0].v < v + opening.h - 0.01 && v < Math.max(...h.hi.map((p) => p.v)) - 0.01))) {
               say(mass, `openings overlap at ${where}`);
               continue;
             }
-            holes.push(...(far ? own.map((h) => widened(h, row.put)) : own));
-            put.push({ o: row.put, u, v });
+            holes.push(...(far ? own.map((h) => widened(h, opening)) : own));
+            put.push({ o: opening, u, v });
           }
       }
       drawWall(sink, face, regions, holes, zones);
+      if (mass.soffit && mass.foot !== undefined && !far) {
+        // A course that stands out at the foot of a hanging mass needs an underside of its own.
+        const { out } = [...zones].reverse().find((z) => z.from < low + 0.01)!;
+        if (out > 0) for (const [u0, u1] of solidAt(regions, holes, low)) sink.face(mass.soffit, [onFace(face, u0, low, 0), onFace(face, u1, low, 0), onFace(face, u1, low, out), onFace(face, u0, low, out)], [0, -1, 0]);
+      }
       for (const { o, u, v } of [...put, ...laid]) {
         // An opening belongs to the course its middle is in, and stands out with it.
         const own = [...zones].reverse().find((z) => z.from < v + o.h * 0.5)!;
@@ -307,7 +318,7 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
     step: collide.step ?? (() => {}),
   };
   for (const part of plan.parts ?? []) part(site);
-  return { sink, problems, tops: all };
+  return { sink, problems, notes, tops: all };
 }
 
 /** Is this point of a wall buried under another mass's parallel wall, by less than a hand? */

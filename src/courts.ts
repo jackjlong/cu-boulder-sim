@@ -22,8 +22,7 @@ import type { Site } from "./site.ts";
 
 type Grade = (x: number, z: number) => number;
 
-// Projecting Imig stair glazing and Farrand balcony trim extend slightly
-// past the survey. Keep both the walker and camera off the facade.
+// Projecting Imig stair glazing extends slightly past the survey. Keep both the walker and camera off the facade.
 export const fieldThresholds = [
   [
     [197.2, 288.2],
@@ -36,12 +35,6 @@ export const fieldThresholds = [
     [175.87, 338.66],
     [175.87, 339.55],
     [152.93, 339.55],
-  ],
-  [
-    [426.04, 293.18],
-    [427.41, 293.18],
-    [427.41, 302.66],
-    [426.04, 302.66],
   ],
 ].map((ring) => ring.map(([x, z]) => ({ x, z })));
 
@@ -134,9 +127,7 @@ export function publicCourts(grade: Grade) {
     lettering(name, x + v * 0.076, y + 1, z + u * 0.076, 2.36, 0.64, a);
     block(x, z, Math.abs(u) * 2.45 + 0.12, Math.abs(v) * 2.45 + 0.12);
   }
-  lettering("CENTER FOR COMMUNITY", 501.86, grade(501.86, 448.75) + 5.2, 447.195, 7.63, 0.5, Math.PI);
   lettering("WARNER IMIG MUSIC", 159.72, grade(162, 338.84) + 3.91, 339.51, 5.55, 0.72);
-  lettering("FARRAND HALL", 426.18, grade(426.49, 298.08) + 3.53, 298.08, 4.4, 0.47, -Math.PI / 2);
   sign("Macky Auditorium", -154.75, -99.5);
   sign("Baker Hall", 265, 243);
   sign("Sewall Hall", 5.6, -171);

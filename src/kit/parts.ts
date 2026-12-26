@@ -84,7 +84,8 @@ export function dormer(o: { at: Pt; faces: number | string; wide: number; deep: 
 
 const deg = Math.PI / 180;
 
-/** Stairs down from a door. `at` is the middle of the top edge and `faces` the way they run down. */
+/** Stairs down from a door. `at` is the middle of the edge where the landing meets the wall, not the top step, and `faces` the way
+ * they run down. They have rails on both sides unless `rails` is null. */
 export function steps(o: {
   at: Pt; faces: number | string; wide: number; /** Scene height of the landing. */ top: number;
   /** Depth of the level part in front of the door. */ landing?: number;
@@ -128,6 +129,9 @@ export function steps(o: {
     step(outline(-half, half, -0.35, landing + run), (x, z) => {
       const w = (x - o.at[0]) * f.nx + (z - o.at[1]) * f.nz;
       return w <= landing ? o.top : Math.max(bottom, o.top - (rise * (w - landing)) / tread);
+    }, (x, z) => {
+      const w = (x - o.at[0]) * f.nx + (z - o.at[1]) * f.nz;
+      return w <= landing ? o.top : o.top - rise * Math.min(count - 1, Math.floor((w - landing) / tread) + 1);
     });
     if (o.cheeks !== null) {
       const { wide = 0.4, finish: own = "sandstone", cap = "limestone", high = 0.12, level = false } = o.cheeks ?? {};

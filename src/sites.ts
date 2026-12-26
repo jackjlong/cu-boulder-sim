@@ -5,10 +5,8 @@ import { dalWardSite } from "./dalWard.ts";
 import { banks, rails, ringOf, wallsWithout } from "./districts.ts";
 import { farrandFieldSite, franklinFieldSite } from "./fields.ts";
 import { halls } from "./halls.ts";
-import { fiskeSite } from "./fiske.ts";
 import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
-import { kittredgeSite } from "./kittredge.ts";
 import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
 import { oldMainSite } from "./oldMain.ts";
@@ -18,7 +16,6 @@ import { southSite } from "./south.ts";
 import { norlinPlazaSite } from "./terrace.ts";
 import { umcSite } from "./umc.ts";
 import { varsitySite } from "./varsity.ts";
-import { wolfLawSite } from "./wolfLaw.ts";
 import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
 import { hallsSite } from "./worlds/boulder/main-campus/core/hallsSite.ts";
 import { norlinSite } from "./worlds/boulder/main-campus/core/norlin.ts";
@@ -52,9 +49,6 @@ export const campusSites: readonly Site[] = [
   folsomSite,
   leedsSite,
   dalWardSite,
-  fiskeSite,
-  kittredgeSite,
-  wolfLawSite,
   umcSite,
   hallsSite,
   farrandFieldSite,

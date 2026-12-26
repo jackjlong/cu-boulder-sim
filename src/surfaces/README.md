@@ -18,8 +18,8 @@ Import everything from `src/surfaces/index.ts`. See it at `lab.html` with `npm r
 | `sandstone({ mix })` | Lyons sandstone. `campusMix` is the default, `koelbelMix` is the cooler 2007 front. |
 | `stonePanels({ wide, high })` | Dressed slabs with thin joints. |
 | `limestone({ joint, from })` | Trim, columns, balconies. A `map` is kept as carved lettering. |
-| `concrete({ boards })` | Board-formed, or smooth with `boards: false`. |
-| `tile({ burnt, around })` | Barrel tile. `burnt` is the share of dark tiles. |
+| `concrete({ boards })` | Cast against upright boards 15 cm wide, or smooth with `boards: false`. |
+| `tile({ burnt, blend, around })` | Barrel tile. `burnt` is the share of dark tiles. `blend: mixedBlend` is the mix of many colours on Aden, Brackett and Crosman. |
 | `glass({ room, through, mirror })` | Windows with a dim room behind. A `map` is kept as a painted sash. |
 | `metal({ color, roughness, metalness })` | Frames, rails, gutters, posts. |
 | `walk({ joints, angle })`, `asphalt()`, `lawn()`, `mulch()` | Ground. To blend by a mask, mix their `colorNode`. |
