@@ -1,8 +1,8 @@
 import { Box3, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Object3D, Sphere, Vector3, type Camera, type Material } from "three";
-import type { Elevation, Site as GameSite } from "../site.ts";
+import type { Elevation, Site as GameSite, Treads } from "../site.ts";
 import type { Finish } from "./finish.ts";
 import { drawHall, type HallPlan, type Ring } from "./hall.ts";
-import { Sink } from "./mesh.ts";
+import { Sink, type Vec } from "./mesh.ts";
 import { settle } from "./parts.ts";
 import { inside, type Pt } from "./plan.ts";
 
@@ -172,6 +172,42 @@ export function hallOutlines(plan: HallPlan, ground: Elevation) {
   return { rings, low, steps };
 }
 
+/** Takes the faces of a hall and keeps the level ones that look up. */
+class Levels extends Sink {
+  readonly flats: { ring: readonly Pt[]; y: number }[] = [];
+  override face(_: Finish, points: readonly Vec[], front?: Vec) {
+    const y = points[0][1];
+    if ((front && front[1] <= 0) || points.some((p) => Math.abs(p[1] - y) > 1e-4)) return;
+    this.flats.push({ ring: points.map(([x, , z]) => [x, z]), y });
+  }
+  override sheet() {}
+  override skin() {}
+}
+
+/** The level steps as they are drawn. Kit steps are walked as a slope through their edges, so each lies just under it. */
+function drawnSteps(plan: HallPlan, ground: Elevation) {
+  const sink = new Levels();
+  const flights: { height: Elevation; box: [number, number, number, number]; flats: Levels["flats"] }[] = [];
+  drawHall({ ...plan, masses: [] }, sink, ground, {
+    step: (ring, height) => {
+      const xs = ring.map(([x]) => x), zs = ring.map(([, z]) => z);
+      const box: [number, number, number, number] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
+      const flats = sink.flats.filter((flat) => flat.ring.every(([x, z]) => x > box[0] - 0.1 && x < box[1] + 0.1 && z > box[2] - 0.1 && z < box[3] + 0.1));
+      if (flats.length) flights.push({ height, box, flats });
+    },
+  });
+  return (x: number, z: number) => {
+    let found: number | null = null;
+    for (const { height, box: [w, e, n, s], flats } of flights) {
+      if (x < w || x > e || z < n || z > s) continue;
+      const slope = height(x, z);
+      // Rails stand higher and hidden undersides lie lower.
+      for (const { ring, y } of flats) if (y < slope + 0.03 && y > slope - 0.4 && y > (found ?? -Infinity) && inside(ring, x, z)) found = y;
+    }
+    return found;
+  };
+}
+
 /** A hall as the plan its file exports, with small masses' heights worked out. */
 export const hallPlan = (plan: HallPlan): HallPlan => ({ ...plan, masses: plan.masses.map((mass) => settle(mass, plan.floor)) });
 
@@ -182,6 +218,9 @@ export function hallSite(source: HallPlan, rest: Omit<GameSite, "name" | "build"
   const plan = hallPlan(source);
   // Outlines are plans and never depend on the ground.
   const still = hallOutlines(plan, () => plan.floor - 1);
+  const corners = plan.masses.flatMap(({ outline }) => outline);
+  const xs = corners.map(([x]) => x), zs = corners.map(([, z]) => z);
+  const near = [Math.min(...xs) - 25, Math.max(...xs) + 25, Math.min(...zs) - 25, Math.max(...zs) + 25];
   return {
     name: plan.name,
     plan,
@@ -196,6 +235,15 @@ export function hallSite(source: HallPlan, rest: Omit<GameSite, "name" | "build"
         let y = under(x, z);
         for (const { ring, height, box: [w, e, n, s] } of steps) if (x >= w && x <= e && z >= n && z <= s && inside(ring, x, z)) y = Math.max(y, height(x, z));
         return y;
+      };
+    },
+    treads: (base) => {
+      const own = rest.treads?.(base);
+      // Worked out at the first footstep near the hall.
+      let drawn: Treads | undefined;
+      return (x, z) => {
+        if (x < near[0] || x > near[1] || z < near[2] || z > near[3]) return null;
+        return own?.(x, z) ?? (drawn ??= drawnSteps(plan, base))(x, z);
       };
     },
     build: (ground) => {
