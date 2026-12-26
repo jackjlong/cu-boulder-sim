@@ -34,6 +34,8 @@ export interface Interior {
   /** Every room and every open doorway, right through the outer wall and about 0.6 m beyond it.
    * Here the building's own outline no longer stops the walker, so the outer walls must be in `shapes`. */
   plan: readonly Plan[];
+  /** Names for parts of the plan, first match first, where they differ from `name`. The place label shows them. */
+  parts?: readonly { name: string; plan: Plan }[];
   /** The floor a map jump lands on, in world height. */
   entry: number;
   doors: readonly DoorSpec[];

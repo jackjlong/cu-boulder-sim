@@ -61,7 +61,8 @@ export function createBuildingLabel(walker: Walker) {
       checked = now;
       ({ x, z } = position);
       yaw = walker.yaw;
-      const name = facing(places, position, yaw, shown ? label.textContent! : ahead);
+      // Indoors the place name says it all, and the halls beyond the walls cannot be seen.
+      const name = walker.inside ? "" : facing(places, position, yaw, shown ? label.textContent! : ahead);
       if (name !== ahead) {
         ahead = name;
         since = now;

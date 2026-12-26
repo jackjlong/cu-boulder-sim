@@ -33,8 +33,8 @@ const spots: Spot[] = [
   at("olson", 632.2, HALL, 272.3, 0.15, { height: low + 0.05, doing: "phone" }),
   at("olson", 635.7, HALL, 272.3, -0.2, { height: low + 0.05, legs: "crossed" }),
   at("olson", 627.7, HALL, 272.8, 0.2, { height: chair, doing: "read" }),
-  at("olson", 642.2, HALL, 269.6, 0.9, undefined, 12),
-  at("olson", 641.5, HALL, 268.95, 0.9 + Math.PI, undefined, 31),
+  at("olson", 641.9, HALL, 267.5, 0.9, undefined, 12),
+  at("olson", 641.2, HALL, 266.85, 0.9 + Math.PI, undefined, 31),
   // Caruso lounge.
   at("lounge", 616.6, L3, 272.8, 0.35, { height: 0.45, back: 0.2, doing: "phone" }),
   at("lounge", 617.8, L3, 268.9, 4, { height: low, back: 0.25, legs: "crossed" }),

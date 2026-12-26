@@ -16,7 +16,7 @@ import type { GeoCollection, GreenProps, PlazaProps } from "./worlds/boulder/mai
 import type { Place } from "./wayfinding/destination.ts";
 import type { createGuide } from "./wayfinding/guide.ts";
 import { doorsOf } from "./interiors/guide.ts";
-import { interiors } from "./interiors/list.ts";
+import { interiors, roomName } from "./interiors/list.ts";
 import type { Walker } from "./walk.ts";
 import { continuationTails, osmNumber, pathLength } from "./terrain.ts";
 import { WALK_LIMITS } from "./motion.ts";
@@ -160,6 +160,8 @@ const reaches = sites.map(({ ring }) => {
 });
 
 export function placeName(x: number, z: number) {
+  const room = roomName(x, z);
+  if (room) return room;
   // Give priority to a facade within a few strides. The title views
   // use broader areas to retain context when walking out across the lawns.
   let distance2 = 12 * 12;

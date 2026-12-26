@@ -258,7 +258,8 @@ export function roomMaterials(skins: readonly Skin[], light: RoomLight, sections
       .mul(0.65)
       .add(texture(grain, vec2(run.x.div(0.9), run.y.div(0.05).add(board))).b.mul(0.35))
       .sub(0.5)
-      .mul(weave.y.abs());
+      .mul(weave.y.abs())
+      .mul(2.2);
     const wear = read(vec2(0.37, 0.41) as V2).b.sub(0.5).mul(0.10);
     const tile = toss.sub(0.5).mul(weave.z).mul(2);
     const shade = pile.add(figure).add(wear).add(tile).add(1).mul(mix(float(1), weave.w, seam));

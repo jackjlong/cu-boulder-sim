@@ -125,23 +125,32 @@ function well(b: Builder) {
     const [x0, z0] = octagon[i];
     const [x1, z1] = octagon[(i + 1) % 8];
     const u: P3 = [(x1 - x0) / flat, 0, (z1 - z0) / flat];
-    // Two panes, one above the other, in the shell's single drum window (y 10.7 to 13).
-    const pane = (y0: number, y1: number): Flat[] => [[flat / 2 - 0.5, y0 - TOP], [flat / 2 + 0.5, y0 - TOP], [flat / 2 + 0.5, y1 - TOP], [flat / 2 - 0.5, y1 - TOP]];
-    b.panel(S.cream, [x0, TOP, z0], u, [0, 1, 0], [[0, -0.34], [flat, -0.34], [flat, high], [0, high]], [pane(10.7, 11.7), pane(12, 13)], { stop: "wall", density: 5 });
+    // The shell's drum window.
+    const pane = (y0: number, y1: number): Flat[] => [[flat / 2 - 0.46, y0 - TOP], [flat / 2 + 0.46, y0 - TOP], [flat / 2 + 0.46, y1 - TOP], [flat / 2 - 0.46, y1 - TOP]];
+    b.panel(S.cream, [x0, TOP, z0], u, [0, 1, 0], [[0, -0.34], [flat, -0.34], [flat, high], [0, high]], [pane(10.4, 12.42)], { stop: "wall", density: 5 });
     // Reveals of the drum windows.
     const n = [-u[2], u[0]] as const;
     const mid = [(x0 + x1) / 2, (z0 + z1) / 2] as const;
     // `n` must point outward, away from the middle.
     const sign = (mid[0] - AXIS) * n[0] + (mid[1] - DOME_Z) * n[1] > 0 ? 1 : -1;
     const at = (s: number, d: number, y: number): P3 => [mid[0] + u[0] * s + n[0] * sign * d, y, mid[1] + u[2] * s + n[1] * sign * d];
-    for (const [y0, y1] of [[10.7, 11.7], [12, 13]]) {
+    for (const [y0, y1] of [[10.4, 12.42]]) {
       const quad = (c: P3[]) => b.face(S.white, c);
-      quad([at(-0.5, 0, y0), at(0.5, 0, y0), at(0.5, 0.3, y0), at(-0.5, 0.3, y0)]);
-      quad([at(-0.5, 0.3, y1), at(0.5, 0.3, y1), at(0.5, 0, y1), at(-0.5, 0, y1)]);
-      quad([at(-0.5, 0.3, y0), at(-0.5, 0.3, y1), at(-0.5, 0, y1), at(-0.5, 0, y0)]);
-      quad([at(0.5, 0, y0), at(0.5, 0, y1), at(0.5, 0.3, y1), at(0.5, 0.3, y0)]);
-      b.face(S.glass, [at(-0.5, 0.25, y0), at(0.5, 0.25, y0), at(0.5, 0.25, y1), at(-0.5, 0.25, y1)], "glass");
+      quad([at(-0.46, 0, y0), at(0.46, 0, y0), at(0.46, 0.3, y0), at(-0.46, 0.3, y0)]);
+      quad([at(-0.46, 0.3, y1), at(0.46, 0.3, y1), at(0.46, 0, y1), at(-0.46, 0, y1)]);
+      quad([at(-0.46, 0.3, y0), at(-0.46, 0.3, y1), at(-0.46, 0, y1), at(-0.46, 0, y0)]);
+      quad([at(0.46, 0, y0), at(0.46, 0, y1), at(0.46, 0.3, y1), at(0.46, 0.3, y0)]);
+      b.face(S.glass, [at(-0.46, 0.25, y0), at(0.46, 0.25, y0), at(0.46, 0.25, y1), at(-0.46, 0.25, y1)], "glass");
     }
+    // Lower down, the photo shows two small windows on the north-west side and a tall grille on the north one. The other
+    // sides repeat them in turn, which is a guess. What lies behind these windows is not known, so they are plain panes.
+    const flush = (skin: typeof S.white, half: number, y0: number, y1: number, d: number) => b.face(skin, [at(-half, -d, y0), at(half, -d, y0), at(half, -d, y1), at(-half, -d, y1)]);
+    if (Math.abs(Math.abs(n[0]) - Math.abs(n[1])) < 0.2)
+      for (const [y0, y1] of [[4.4, 5.75], [6.6, 7.8]]) {
+        flush(S.frameBlack, 0.47, y0 - 0.04, y1 + 0.04, 0.008);
+        flush(S.drumPane, 0.42, y0, y1, 0.014);
+      }
+    else flush(S.grille, 0.48, 4.5, 7.5, 0.008);
     // Ribs from the columns to the corners of the octagon.
     const [cx, cz] = octagon[i];
     const dx = cx - AXIS;

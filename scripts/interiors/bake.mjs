@@ -73,10 +73,10 @@ const SUN = [1, 0.945, 0.865];
 const DAY = 2;
 /** Lamps shine this much stronger than their listed power, to sit well beside the daylight. */
 const LAMP = 5;
-const CEILING = 1.55;
+const CEILING = 1.75;
 /** A camera indoors sets its white by the lamps, and strong carpet colors spread less than plain bounces would. */
-const WHITE = [0.95, 1, 1.09];
-const PALE = 0.45;
+const WHITE = [1.06, 1.08, 1.13];
+const PALE = 0.55;
 function sky(x, y, z, out) {
   if (y < 0) {
     out[0] = 0.215;
@@ -424,12 +424,27 @@ async function main() {
     say("bounce, " + rays + " rays");
   }
   await run({ job: "mirror", count: sections.length * MIRROR * MIRROR, chunk: 512, rays: 3 });
+  // A waxed floor blurs what it mirrors.
+  for (let tile = 0; tile < sections.length; tile++) blurMirror(new Float32Array(shared.mirrors, tile * MIRROR * MIRROR * 12, MIRROR * MIRROR * 3));
   say("mirrors");
   for (const worker of crew) worker.terminate();
 
   smooth(new Float32Array(shared.lamp), draft ? 1 : 0.7);
   write();
   say("written");
+
+  /** A soft blur, along one side and then the other. */
+  function blurMirror(picture) {
+    const weights = [-3, -2, -1, 0, 1, 2, 3].map((d) => Math.exp((-d * d) / 4.5));
+    const sum = weights.reduce((a, b) => a + b);
+    for (const [dx, dy] of [[1, 0], [0, 1]]) {
+      const old = picture.slice();
+      const at = (v) => Math.max(0, Math.min(MIRROR - 1, v));
+      for (let y = 0; y < MIRROR; y++)
+        for (let x = 0; x < MIRROR; x++)
+          for (let c = 0; c < 3; c++) picture[(y * MIRROR + x) * 3 + c] = weights.reduce((s, w, i) => s + w * old[(at(y + dy * (i - 3)) * MIRROR + at(x + dx * (i - 3))) * 3 + c], 0) / sum;
+    }
+  }
 
   /** Blend each texel with its neighbours on the same surface. */
   function smooth(values, wide) {

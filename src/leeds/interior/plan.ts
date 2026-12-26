@@ -40,10 +40,10 @@ export const S = {
   plankTurned: { color: 0x74706c, joint: [0.61, 0.305, 0.005, 0.5], seam: 1.7, turned: true, vary: 0.1, fiber: 0.1, rough: 0.34, polish: 0.045 },
   step: { color: 0x6a6765, fiber: 0.2, rough: 0.4 },
   stepDark: { color: 0x36363a, fiber: 0.3, rough: 0.8 },
-  lounge: { color: 0x646364, fiber: 1, rough: 1 },
-  charcoal: { color: 0x47484b, fiber: 0.95, rough: 1 },
+  lounge: { color: 0x6b6765, fiber: 1.5, rough: 1 },
+  charcoal: { color: 0x4b4846, fiber: 0.95, rough: 1 },
   rust: { color: 0x7f3c2a, fiber: 0.6, rough: 1 },
-  path: { color: 0x5d6064, fiber: 0.6, rough: 1 },
+  path: { color: 0x5f5f60, fiber: 0.6, rough: 1 },
   stairCarpet: { color: 0x59534f, fiber: 0.8, rough: 1 },
   libraryCarpet: { color: 0x6a6c6f, fiber: 1.1, rough: 1 },
   mat: { color: 0x141416, fiber: 0.5, rough: 1 },
@@ -53,7 +53,7 @@ export const S = {
   oak: { color: 0xc3905a, wood: 0.8, rough: 0.5 },
   oakUp: { color: 0xbf8c54, wood: -0.8, rough: 0.5 },
   oakDeck: { color: 0xbb8650, wood: 0.75, joint: [1.8, 0.14, 0.003, 0.37], seam: 0.55, vary: 0.09, rough: 0.5 },
-  slat: { color: 0x8c6242, wood: 0.7, rough: 0.55 },
+  slat: { color: 0x8c6242, wood: 0.4, rough: 0.55 },
   walnut: { color: 0x74452a, wood: 0.4, rough: 0.5 },
   paleTop: { color: 0xe8ddc9, wood: 0.12, rough: 0.4 },
   // Metal, plastic and stone
@@ -66,11 +66,14 @@ export const S = {
   quartz: { color: 0xe9e8e5, fiber: 0.1, rough: 0.25 },
   tableTop: { color: 0xf1f0ec, rough: 0.35 },
   /** Dark glass that mirrors the room. */
-  mirrorGlass: { color: 0x141c1e, rough: 0.12, polish: 0.16 },
+  mirrorGlass: { color: 0x141c1e, rough: 0.12, polish: 0.11 },
   /** Glass of a door in front of a lit room. */
   brightPane: { color: 0x9da097, rough: 0.2 },
+  /** A window in the drum of the dome with sky behind it. */
+  drumPane: { color: 0x3d6fae, rough: 0.15, glow: 0.35 },
   screen: { color: 0x0c0d10, rough: 0.16 },
   cabinet: { color: 0xe4e4e2, rough: 0.45 },
+  grille: { color: 0xb9b2a6, joint: [9, 0.05, 0.018], seam: 0.45, rough: 0.7 },
   bin: { color: 0x3c4146, rough: 0.5 },
   // Cloth and leather
   blue: { color: 0x1f3f63, rough: 0.6 },

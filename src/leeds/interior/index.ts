@@ -125,6 +125,7 @@ function sees(x: number, y: number, z: number) {
 export const leeds: Interior = {
   name: "Leeds School of Business",
   plan,
+  parts: [{ name: "Rustandy Building", plan: [613.7, 646, 262.9, 277.2] }],
   entry: L2,
   doors: doors.map(({ spec }) => spec),
   shell: ["leeds-koelbel"],
