@@ -369,7 +369,7 @@ export class Kit {
   private surround(face: Face, o: Opening, { mat, side, head, crown, proud, sill, foot }: Trim) {
     const [a0, a1] = [o.a - o.w / 2, o.a + o.w / 2];
     // From the opening out: a small step, a flat band and a raised outer edge.
-    const shape = (wide: number): P2[] => [[0, -0.05], [0, proud * 0.55], [wide * 0.2, proud * 0.55], [wide * 0.24, proud * 0.8], [wide * 0.8, proud * 0.8], [wide * 0.86, proud], [wide, proud], [wide, 0]];
+    const shape = (wide: number): P2[] => [[0, -0.05], [0, proud * 0.55], [wide * 0.22, proud * 0.55], [wide * 0.26, proud], [wide, proud], [wide, 0]];
     if (o.round) {
       const arc = ringOf(o, 24);
       // Drop the sill edge: the ring starts at the foot of the right side after the first two points.
@@ -391,11 +391,11 @@ export class Kit {
       const base = o.y1 + side;
       const [l, r] = [a0 - side, a1 + side];
       const top = o.y1 + head;
-      const mid = crown ? top - 0.17 : top;
+      const mid = crown ? top - 0.12 : top;
       this.block(mat, face, l, r, base, mid, 0, proud, "bd");
       if (crown) {
-        // Bed, cove and drip of the crown.
-        const steps: [number, number, number][] = [[mid, mid + 0.05, 0.025], [mid + 0.05, mid + 0.1, 0.055], [mid + 0.1, top, 0.09]];
+        // A small bed and the square cap over it.
+        const steps: [number, number, number][] = [[mid, mid + 0.04, 0.02], [mid + 0.04, top, 0.055]];
         for (const [y0, y1, d] of steps) this.block(mat, face, l - d, r + d, y0, y1, 0, proud + d, "b");
       }
     }
@@ -505,6 +505,16 @@ export class Kit {
       }
     }
   }
+  /**
+   * The lowest courses of a tiled slope lie flatter than the rest: the scan shows them about a hand above the plane.
+   * Lays that strip and gives the height and pitch the eave needs.
+   */
+  kick(line: P2[], top: number, pitch: number, over: number, lift = 0.22, back = 0.75): [number, number] {
+    const [low, high] = [top - pitch * over + lift, top + pitch * back + 0.015];
+    this.run("tile", line, [[over, low], [-back, high]], { ends: false });
+    const flat = (high - low) / (over + back);
+    return [low + flat * over, flat];
+  }
   /** A sloping gable edge: the band under it, the metal drip and a row of verge tiles. Faces `out` from the wall. */
   rake(face: Face, a: P2, b: P2, over: number, band = 0.34) {
     const [l, h] = [Math.hypot(b[0] - a[0], b[1] - a[1]), 0.16];
@@ -518,10 +528,10 @@ export class Kit {
       this.quad(mat, at(b, s0, d0), at(b, s0, d1), at(b, s1, d1), at(b, s1, d0), along);
       this.quad(mat, at(a, s0, d0), at(a, s0, d1), at(a, s1, d1), at(a, s1, d0), [-along[0], -along[1], -along[2]]);
     };
-    strip("fascia", -band, -0.05, 0, over * 0.75);
+    strip("fascia", -band, -0.03, 0, over * 0.8);
     if (!this.fine) return;
-    strip("fascia", -h, -0.04, over * 0.75, over * 0.9);
-    strip("frame", -0.06, 0.03, 0, over + 0.02);
+    if (over > 0.15) strip("fascia", -h, -0.03, over * 0.8, over * 0.92);
+    strip("copper", -0.045, 0.025, 0, over + 0.02);
   }
 
   // ---- Rails -----------------------------------------------------------------
@@ -606,4 +616,3 @@ export function ringOf(o: Opening, steps = 16): P2[] {
   ];
 }
 export const rect = (a0: number, a1: number, y0: number, y1: number): P2[] => [[a0, y0], [a1, y0], [a1, y1], [a0, y1]];
-export const mirrorX = 1263.84;

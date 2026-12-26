@@ -5,6 +5,7 @@ import { asphalt, campusTime, concrete, createForest, createGrass, createLight, 
 import { gradeLeeds, walkLeeds } from "./grounds.ts";
 import { createLeeds, createLeedsGrounds } from "./index.ts";
 import { plainFinishes, type Finishes } from "./materials.ts";
+import { axis } from "./openings.ts";
 
 // Leeds alone with the realistic surfaces, on the ground of the laser scan. Open leeds.html with `npm run dev`.
 // Options in the address: ?at=2025-06-26T17:27:34Z sets the sun, ?ev= the exposure, ?bare leaves out trees and grass.
@@ -17,12 +18,13 @@ export const realFinishes = (): Finishes => ({
   stone: sandstone(),
   panels: stonePanels(),
   lime: limestone(),
+  blush: limestone({ color: 0xc79c8c }),
   concrete: concrete(),
   cast: concrete({ boards: false }),
   paving: walk({ joints: 1.8 }),
   mulch: mulch(),
   tile: tile(),
-  dome: tile({ around: { x: 631.92, y: 13.85, z: 355.7, radius: 3.72 } }),
+  dome: tile({ around: { x: axis, y: 13.85, z: 355.84, radius: 3.6 } }),
   glass: glass({ room: { wide: 3.1, high: 4.05, deep: 5.5, floor: -8.05 } }),
 });
 

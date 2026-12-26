@@ -1,4 +1,4 @@
-import { CylinderGeometry, Group, LOD, Mesh, PerspectiveCamera, PlaneGeometry, type Camera, type Material } from "three";
+import { CylinderGeometry, Group, LOD, Mesh, PerspectiveCamera, type Camera, type Material } from "three";
 import { lettering } from "../masonry.ts";
 import type { Elevation, Site } from "../site.ts";
 import { buildGrounds, gradeLeeds, walkLeeds } from "./grounds.ts";
@@ -6,7 +6,7 @@ import { Kit } from "./kit.ts";
 import { buildKoelbel } from "./koelbel.ts";
 import { gameFinishes, type Finishes } from "./materials.ts";
 import { axis } from "./openings.ts";
-import { buildRustandy, tower } from "./rustandy.ts";
+import { buildRustandy } from "./rustandy.ts";
 import { buildWing } from "./wing.ts";
 
 // Leeds School of Business: the Koelbel Building of 1970 and 2007, and the Rustandy Building of 2021.
@@ -61,22 +61,13 @@ export function createLeeds(finishes: Finishes = gameFinishes()) {
   return group;
 }
 
-/** The two carved and mounted names. */
+/** The name cut into the porch. */
 function names(group: Group) {
-  const carved = new Mesh(new CylinderGeometry(4.232, 4.232, 0.6, 32, 1, true, -0.42, 0.84).translate(axis, -0.52, 376.6), lettering("KOELBEL", "#6d6152", null, 768, 104));
+  const carved = new Mesh(new CylinderGeometry(4.18, 4.18, 0.62, 32, 1, true, -0.42, 0.84).translate(axis, -0.66, 376.6), lettering("KOELBEL", "#6d6152", null, 768, 104));
   group.add(carved);
-  const ink = lettering("RUSTANDY", "#1d1b1a", null, 1024, 118, 92);
-  for (const s of [-1, 1]) {
-    const sign = new Mesh(new PlaneGeometry(4.4, 0.55), ink);
-    sign.rotation.y = (s * Math.PI) / 2;
-    sign.position.set(s < 0 ? tower.x0 - 0.1 : tower.x1 + 0.1, -6.24, 270.8);
-    group.add(sign);
-  }
-  for (const mesh of group.children.slice(-3)) {
-    mesh.name = "leeds-name";
-    mesh.renderOrder = 1;
-    mesh.receiveShadow = true;
-  }
+  carved.name = "leeds-name";
+  carved.renderOrder = 1;
+  carved.receiveShadow = true;
 }
 
 export function createLeedsGrounds(ground: Elevation, finishes: Finishes = gameFinishes()) {

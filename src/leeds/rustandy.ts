@@ -5,8 +5,8 @@ import { floors, rustandy } from "./openings.ts";
 // The Rustandy Building of 2021: a stone tower with a tall limestone frame on each front, the bridge to Engineering
 // with its open passage, and the neck to the 1970 wing. The scan fixes the plan and the roofs, photographs the rest.
 
-export const tower = { x0: 612.6, x1: 645.4, z0: 263, z1: 278.45, roof: 8.55, top: 9.15 };
-export const bridge = { x0: 620.6, x1: 638.6, z0: 236.8, roof: 4.3, top: 4.97, glass: 617.45, soffit: -4.65, passage: 251.6 };
+export const tower = { x0: 614.4, x1: 645.4, z0: 263, z1: 278.45, roof: 8.55, top: 9.15 };
+export const bridge = { x0: 621.5, x1: 638.45, z0: 235.7, roof: 4.45, top: 4.97, glass: 617.35, soffit: -5, passage: 251.6 };
 const neck = { x0: 621.4, x1: 638, z1: 289.3, roof: 4.4, top: 5 };
 const foot = -13.4;
 
@@ -46,6 +46,7 @@ function front(k: Kit, wall: Face) {
   const face: Face = { at: (a, y, s) => wall.at(a, y, s + d), out: wall.out };
   const { a0, a1, top } = frameBox;
   k.wall("lime", face, rect(a0, a1, foot, top), [...rustandy.tall, ...rustandy.sides, rustandy.doors]);
+  mounted(k, face, "RUSTANDY", 270.8, -6.44, 0.38, 0.405);
   if (!k.fine) return;
   // Side returns of the slab, then the outer fillet.
   k.frame("lime", face, [[a1, foot], [a1, top], [a0, top], [a0, foot]], [[-0.34, 0], [-0.34, 0.09], [-0.03, 0.09], [0, 0.05], [0, -d]]);
@@ -78,6 +79,49 @@ function front(k: Kit, wall: Face) {
   }
 }
 
+/** Metal capitals as strokes in a box one unit high. Each stroke is a line of points, or a filled shape. */
+const curve = (cx: number, cy: number, rx: number, ry: number, from: number, to: number): P2[] =>
+  Array.from({ length: 11 }, (_, i) => {
+    const t = ((from + ((to - from) * i) / 10) * Math.PI) / 180;
+    return [cx + Math.cos(t) * rx, cy + Math.sin(t) * ry];
+  });
+const letters: Record<string, { strokes?: P2[][]; shapes?: P2[][]; wide: number }> = {
+  R: { wide: 0.62, strokes: [[[0.09, 0], [0.09, 1]], [[0.09, 0.915], [0.34, 0.915], ...curve(0.34, 0.7, 0.2, 0.215, 90, -90), [0.09, 0.485]]], shapes: [[[0.26, 0.5], [0.44, 0.5], [0.62, 0], [0.43, 0]]] },
+  U: { wide: 0.62, strokes: [[[0.09, 1], [0.09, 0.3], ...curve(0.31, 0.3, 0.22, 0.215, 180, 360), [0.53, 1]]] },
+  S: { wide: 0.6, strokes: [[...curve(0.3, 0.7, 0.205, 0.215, 12, 270), ...curve(0.3, 0.285, 0.215, 0.2, 90, -168)]] },
+  T: { wide: 0.58, strokes: [[[0.29, 0], [0.29, 0.9]], [[0, 0.915], [0.58, 0.915]]] },
+  A: { wide: 0.66, shapes: [[[0, 0], [0.24, 1], [0.42, 1], [0.66, 0], [0.48, 0], [0.33, 0.7], [0.18, 0]], [[0.16, 0.2], [0.5, 0.2], [0.47, 0.35], [0.19, 0.35]]] },
+  N: { wide: 0.64, strokes: [[[0.09, 0], [0.09, 1]], [[0.55, 0], [0.55, 1]]], shapes: [[[0, 1], [0.2, 1], [0.64, 0], [0.44, 0]]] },
+  D: { wide: 0.62, strokes: [[[0.09, 0], [0.09, 1]], [[0.09, 0.085], [0.26, 0.085], ...curve(0.26, 0.5, 0.27, 0.415, -90, 90), [0.09, 0.915]]] },
+  Y: { wide: 0.62, strokes: [[[0.31, 0], [0.31, 0.45]]], shapes: [[[0, 1], [0.19, 1], [0.4, 0.4], [0.22, 0.4]], [[0.62, 1], [0.43, 1], [0.22, 0.4], [0.4, 0.4]]] },
+};
+/** Plain bold letters standing off a wall, centred on `a`. */
+function mounted(k: Kit, face: Face, text: string, a: number, y: number, high: number, pitch: number) {
+  // On an east wall `a` runs from right to left.
+  const s = face.out[0] > 0 ? -1 : 1;
+  [...text].forEach((name, i) => {
+    const { strokes = [], shapes = [], wide } = letters[name];
+    const start = (i - (text.length - 1) / 2) * pitch;
+    const put = ([u, v]: P2): P2 => [a + s * (start + (u - wide / 2) * high), y + v * high];
+    const half = 0.085;
+    for (const line of strokes) {
+      const side = (sign: number) =>
+        line.map(([u, v], n): P2 => {
+          const [p, q] = [line[Math.max(0, n - 1)], line[Math.min(line.length - 1, n + 1)]];
+          const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+          return [u - (sign * half * (q[1] - p[1])) / l, v + (sign * half * (q[0] - p[0])) / l];
+        });
+      const outline = [...side(1), ...side(-1).reverse()].map(put);
+      if (k.fine) k.slab("iron", face, outline, 0.02, 0.05);
+      else k.sheet("iron", face, outline, [], 0.05);
+    }
+    for (const shape of shapes) {
+      if (k.fine) k.slab("iron", face, shape.map(put), 0.02, 0.05);
+      else k.sheet("iron", face, shape.map(put), [], 0.05);
+    }
+  });
+}
+
 /** A dark metal and glass storey: panel, glass in bays of three and a low bar. */
 function curtain(k: Kit, face: Face, a0: number, a1: number, posts: number[], glass: P2, top: number, foot: number) {
   const edges = [a0, ...posts, a1];
@@ -105,19 +149,19 @@ function crossing(k: Kit) {
   const { x0, x1, z0, roof, top, glass, soffit, passage } = bridge;
   const z1 = tower.z0;
   const lid = top - 0.12;
-  k.wall("stone", facing.W(x0), rect(z0, z1, 0.5, lid), rustandy.bridgeWestUpper);
+  k.wall("stone", facing.W(x0), rect(z0, z1, 0.4, lid), rustandy.bridgeWestUpper);
   k.wall("stone", facing.E(x1), rect(z0, z1, -4.25, lid), rustandy.bridgeEast);
   k.sheet("stone", facing.N(z0), rect(x0, x1, foot, lid));
   k.floor("membrane", rect(x0 + 0.35, x1 - 0.35, z0 + 0.35, z1), roof);
   k.run("flashing", [[x0, z1], [x0, z0], [x1, z0], [x1, z1]], [[0, lid - 0.02], [0.05, lid], [0.05, top], [-0.35, top + 0.03], [-0.35, roof]], { ends: false });
   // Dark metal storey on the west side, a step in front of the stone.
   const west = facing.W(glass);
-  const posts = [240, 243.2, 246.4, 249.5, 252.65, 255.85, 259.05];
-  curtain(k, west, z0, z1, posts, [-3.82, -0.54], 0.62, -3.95);
-  k.floor("membrane", rect(glass, x0, z0, z1), 0.6);
-  k.run("flashing", [[glass, z1], [glass, z0]], [[0, 0.55], [0.1, 0.57], [0.1, 0.72], [-0.3, 0.74]], { ends: false });
+  const posts = [238.8, 241.8, 244.85, 247.9, 250.9, 253.9, 256.95, 260];
+  curtain(k, west, z0, z1, posts, [-3.95, -0.72], 0.5, -4.05);
+  k.floor("membrane", rect(glass, x0, z0, z1), 0.46);
+  k.run("flashing", [[glass, z1], [glass, z0]], [[0, 0.43], [0.1, 0.45], [0.1, 0.6], [-0.3, 0.62]], { ends: false });
   // Smooth limestone band and a flat dark soffit.
-  k.run("lime", [[glass, z1], [glass, z0]], [[0, soffit], [0.1, soffit], [0.1, -3.97], [0, -3.93]], { ends: false });
+  k.run("lime", [[glass, z1], [glass, z0]], [[0, soffit], [0.1, soffit], [0.1, -4.08], [0, -4.04]], { ends: false });
   k.run("lime", [[x1, z0], [x1, z1]], [[0, soffit], [0.06, soffit], [0.06, -4.27], [0, -4.23]], { ends: false });
   k.floor("frame", rect(glass - 0.1, x1 + 0.06, passage, z1), soffit, [], true);
   if (k.fine) {
@@ -127,7 +171,7 @@ function crossing(k: Kit) {
   // North of the passage the ground floor is closed, with tall dark windows.
   const [l, r] = [glass + 0.7, x1 - 0.7];
   const low = facing.S(passage);
-  k.wall("stone", low, rect(l, r, foot, soffit), [{ a: 623, w: 4.6, y0: -9.2, y1: -5.3, set: 0.2, cols: 5, rows: [-6.2], trim: null }]);
+  k.wall("stone", low, rect(l, r, foot, soffit), [{ a: 623, w: 4.6, y0: -9.2, y1: -5.5, set: 0.2, cols: 5, rows: [-6.2], trim: null }]);
   k.wall("stone", facing.W(l), rect(z0, passage, foot, soffit), [{ a: 248, w: 5.6, y0: -9.3, y1: -5.2, set: 0.2, cols: 6, rows: [-7.8, -6.1], trim: null }, { a: 241, w: 4.6, y0: -9.3, y1: -5.2, set: 0.2, cols: 5, rows: [-7.8, -6.1], trim: null }]);
   k.sheet("stone", facing.E(r), rect(z0, passage, foot, soffit));
   k.floor("cast", rect(glass, x1, z0, passage), soffit, [], true);
@@ -146,7 +190,7 @@ function neckWalls(k: Kit) {
   const slope = (z: number) => 4.85 + 0.5006 * (z - 290.23) - 0.2;
   for (const face of [facing.W(x0), facing.E(x1)]) {
     const outline: P2[] = [[z0, -0.4], [281.2, -0.4], [z1, slope(z1)], [z1, lid], [z0, lid]];
-    k.wall("stone", face, outline, [{ a: 280, w: 1.25, y0: 0.7, y1: 2.45, set: 0.2, cols: 2, rows: 1, trim: { mat: "lime", side: 0.14, head: 0.18, proud: 0.04 } }]);
+    k.wall("stone", face, outline, [{ a: 279.98, w: 1.28, y0: 1.14, y1: 2.81, set: 0.2, cols: 2, rows: 1, trim: { mat: "lime", side: 0.16, head: 0.3, proud: 0.04, foot: 0 } }]);
     if (!k.fine) continue;
     // Flashing steps up the tiles in small stairs.
     for (let z = 281.4; z < z1; z += 0.36) k.block("copper", face, z, z + 0.4, slope(z) + 0.1, slope(z) + 0.52, 0, 0.012);
@@ -155,22 +199,22 @@ function neckWalls(k: Kit) {
   k.sheet("stone", facing.S(z1), rect(x0, x1, slope(z1), lid));
   k.run("flashing", [[x1, z0], [x1, z1], [x0, z1], [x0, z0]], [[0, lid - 0.02], [0.05, lid], [0.05, top], [-0.3, top + 0.03], [-0.3, roof]], { ends: false });
   // Glazed bays set back between the stone walls.
-  for (const [face, x, back] of [[facing.W(615.4), 615.4, x0], [facing.E(643), 643, x1]] as const) {
+  for (const [face, x, back] of [[facing.W(617.2), 617.2, x0], [facing.E(641.3), 641.3, x1]] as const) {
     const [a0, a1] = [z0, 282.1];
-    curtain(k, face, a0, a1, [], [-3.75, -1.2], 0, -3.9);
-    k.sheet("lime", face, rect(a0, a1, -4.85, -3.9), [], 0.06);
-    k.floor("lime", rect(Math.min(x, x + (x < 630 ? -0.06 : 0.06)), Math.max(x, x + (x < 630 ? -0.06 : 0.06)), a0, a1), -4.85, [], true);
-    k.wall("frame", face, rect(a0, a1, foot, -4.85), [{ a: 280.2, w: 2.9, y0: floors.rustandy, y1: -5.1, set: 0.1, cols: 3, rows: [-7.4], trim: null } as Opening]);
-    k.floor("membrane", rect(Math.min(x, back), Math.max(x, back), a0, 281.2), 0.02);
-    k.run("flashing", x < 630 ? [[x, a1], [x, a0]] : [[x, a0], [x, a1]], [[0, -0.05], [0.08, -0.03], [0.08, 0.1], [-0.2, 0.12]], { ends: false });
+    curtain(k, face, a0, a1, [], [-4, -1.05], 0.4, -4.05);
+    k.sheet("lime", face, rect(a0, a1, -5.14, -4.05), [], 0.06);
+    k.floor("lime", rect(Math.min(x, x + (x < 630 ? -0.06 : 0.06)), Math.max(x, x + (x < 630 ? -0.06 : 0.06)), a0, a1), -5.14, [], true);
+    k.wall("frame", face, rect(a0, a1, foot, -5.14), [{ a: 280.2, w: 2.9, y0: floors.rustandy, y1: -5.56, set: 0.1, cols: 3, rows: [-7.11], trim: null } as Opening]);
+    k.floor("membrane", rect(Math.min(x, back), Math.max(x, back), a0, 281.2), 0.42);
+    k.run("flashing", x < 630 ? [[x, a1], [x, a0]] : [[x, a0], [x, a1]], [[0, 0.35], [0.08, 0.37], [0.08, 0.5], [-0.2, 0.52]], { ends: false });
   }
 }
 
 /** Two small concrete sheds with tiled lean-to roofs beside the passage: stairs down to the service level. */
 function sheds(k: Kit) {
   for (const { x0, x1, z0, z1, high, low } of [
-    { x0: 610.2, x1: 614, z0: 246, z1: 252, high: -3.75, low: -6.05 },
-    { x0: 646.2, x1: 651, z0: 254.6, z1: 260, high: -3.85, low: -5.95 },
+    { x0: 610.1, x1: 614, z0: 246, z1: 251.4, high: -3.62, low: -6.32 },
+    { x0: 646.2, x1: 651, z0: 254.5, z1: 258.9, high: -4.02, low: -6.12 },
   ]) {
     const y = (z: number) => high + ((low - high) * (z - z0)) / (z1 - z0);
     const side: P2[] = [[z0, foot], [z1, foot], [z1, y(z1) - 0.1], [z0, y(z0) - 0.1]];

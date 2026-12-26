@@ -7,8 +7,8 @@ import type { Opening, Trim } from "./kit.ts";
 /** Floor levels. The scan fixes 2, 3 and 4 by the south landing, the side terraces and the balcony. */
 export const floors = { one: -12.35, two: -8.05, three: -4.05, four: 0, rustandy: -9.95 };
 
-/** The axis of the 2007 building. */
-export const axis = 631.92;
+/** The axis of the 2007 building, midway between the two halves of its roof in the scan. */
+export const axis = 631.77;
 export const flip = (x: number) => 2 * axis - x;
 
 const upperTrim: Trim = { mat: "lime", side: 0.27, head: 0.62, crown: true, proud: 0.12, foot: 0.1 };
@@ -71,7 +71,7 @@ export const wing = {
   ],
   /** Glass doors under the west canopy: two pairs with fixed lights between and beside them. */
   westDoors: [{ a: 297.7, w: 5.6, y0: floors.two, y1: -5.1, set: 0.12, cols: 6, rows: [-5.75], trim: null, lining: "frame", sash: 0.07 }] as Opening[],
-  northWest: [{ a: 347.15, w: 3.5, y0: floors.two, y1: -5.65, set: 0.12, cols: 4, rows: [-5.95], trim: { mat: "lime", side: 0.2, head: 0.3, proud: 0.1, foot: 0 }, sash: 0.07 }] as Opening[],
+  northWest: [[346.1, 2], [349.1, 1]].map(([a, w]): Opening => ({ a, w, y0: floors.two, y1: -5.65, set: 0.16, cols: w * 1, rows: [-6.05], trim: { mat: "lime", side: 0.24, head: 0.26, proud: 0.1, foot: 0 }, sash: 0.1 })),
   linkWest: [
     { a: 341.7, w: 2.7, y0: -3.35, y1: -1.5, cols: 4, rows: 3, trim: lowTrim },
     { a: 341.7, w: 2.7, y0: -7.4, y1: -5.7, cols: 4, rows: 3, trim: lowTrim },
@@ -91,9 +91,9 @@ export const rustandy = {
   sides: [266.2, 275.4].map((a): Opening => ({ a, w: 1.4, y0: -9.3, y1: -5.47, set: 0.3, cols: 2, rows: [-7.35], trim: null, lining: "lime" })),
   doors: { a: 270.8, w: 4.8, y0: floors.rustandy, y1: -7.13, set: 0.55, cols: 1, rows: [-7.75], trim: null, lining: "lime" } as Opening,
   north: [
-    { a: 628.25, w: 8.5, y0: -8.75, y1: -5.1, set: 0.25, cols: 8, rows: [-6.0], trim: { mat: "lime", side: 0.3, head: 0.35, proud: 0.05 } },
-    { a: 636, w: 4, y0: -8.75, y1: -5.1, set: 0.25, cols: 4, rows: [-6.0], trim: { mat: "lime", side: 0.3, head: 0.35, proud: 0.05 } },
+    { a: 628.25, w: 8.5, y0: -9.25, y1: -5.5, set: 0.25, cols: 8, rows: [-6.4, -8.5], trim: { mat: "lime", side: 0.3, head: 0.3, proud: 0.05 } },
+    { a: 636, w: 4, y0: -9.25, y1: -5.5, set: 0.25, cols: 4, rows: [-6.4, -8.5], trim: { mat: "lime", side: 0.3, head: 0.3, proud: 0.05 } },
   ] as Opening[],
   bridgeEast: [241.15, 244.1, 247.1, 250.1, 253.05, 256.05, 259.05].map((a): Opening => ({ a, w: 1.3, y0: -3.45, y1: 3.15, set: 0.25, cols: 2, rows: [2.4, 0.95, -0.95, -2.6], panels: [[-0.75, 0.75]], trim: null })),
-  bridgeWestUpper: [239.8, 243, 246.2, 249.4, 252.6, 255.8, 259.0, 261.9].map((a): Opening => ({ a, w: 1.35, y0: 0.95, y1: 3.1, set: 0.22, cols: 2, rows: [1.35], trim: { mat: "lime", side: 0.1, head: 0.12, proud: 0.04 } })),
+  bridgeWestUpper: [238.95, 241.9, 244.85, 247.8, 250.75, 253.7, 256.65, 259.6].map((a): Opening => ({ a, w: 1.28, y0: 1.02, y1: 2.95, set: 0.22, cols: 2, rows: 1, trim: { mat: "lime", side: 0.1, head: 0.12, proud: 0.04 } })),
 };
