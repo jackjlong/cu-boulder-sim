@@ -110,6 +110,8 @@ export function trunkAt(phase: number, speed: number, pose: Pose, arms = 1) {
     if (b === bone.pelvis) x = x * 0.7 - over * 0.05;
     if (b === bone.spine) x -= over * 0.06;
     pose.turns[b] = fromVector(x, y, z);
+    // The recorded shoulders sit forward too. Walking, the arms swing about as far behind the hips as ahead.
+    if (b === bone.armL || b === bone.armR) pose.turns[b] = mul(turn(1, 0, 0, -0.17 * (1 - Math.max(0, Math.min(1, (speed - 2) / 1.2)))), pose.turns[b]);
   }
   pose.pelvis[0] = lerp(wave(gaits[i].pelvis, phase, 0, size), wave(gaits[i + 1].pelvis, phase, 0, size), t) * 0.8;
   const lift = lerp(wave(gaits[i].pelvis, phase, 1, size) - gaits[i].pelvis[0][1], wave(gaits[i + 1].pelvis, phase, 1, size) - gaits[i + 1].pelvis[0][1], t);

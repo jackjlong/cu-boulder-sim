@@ -22,7 +22,7 @@ const holds = {
   hang: (x, y) => { const a = smooth(1.42, 1.58, y); return [[R("chest"), (1 - a) * 0.75], [R("neck"), (1 - a) * 0.25], [R("head"), a]]; },
   hood: (x, y) => { const a = smooth(1.44, 1.52, y) * 0.35; return [[R("chest"), 1 - a], [R("neck"), a]]; },
   bag: () => [[R("bag"), 1]],
-  strap: (x, y, z) => { const a = smooth(0.02, 0.15, z) * 0.85; const c = smooth(0.07, 0.15, Math.abs(x)) * smooth(1.3, 1.42, y) * 0.35; return [[R("bag"), a], [R("clav" + side(x)), (1 - a) * c], ...share(chain(y), (1 - a) * (1 - c))]; },
+  strap: (x, y, z) => { const a = smooth(0.02, 0.15, z) * 0.85; const c = smooth(0.06, 0.15, Math.abs(x)) * smooth(1.28, 1.41, y) * 0.75; return [[R("bag"), a], [R("clav" + side(x)), (1 - a) * c], ...share(chain(y), (1 - a) * (1 - c))]; },
   palm: () => [[R("handR"), 1]],
   hand: (x, y, z, f) => {
     const s = side(x), [w0, f0, t0] = ["handR", "fingersR", "thumbR"].map((n) => place(n));
@@ -65,12 +65,14 @@ const BODY = [[-0.62, 0.86, -0.3], [0.62, 1.56, 0.36]], HEAD = [[-0.12, 1.5, -0.
 const HANDS = [[-0.66, 0.74, -0.14], [0.66, 1.01, 0.1]], FEET = [[-0.19, -0.012, -0.235], [0.19, 0.16, 0.1]], PACK = [[-0.24, 0.93, -0.22], [0.24, 1.5, 0.36]];
 /** name: [zone, how it is held, shape, box, cell in mm, triangles for near, middle and far, and extra care]. */
 const face = (x, y, z) => (z < -0.05 && y < 1.67 ? 5 : 1);
+/** Hems and necklines are thin lines the eye follows, so they keep more corners. */
+const edges = (x, y, z) => (Math.abs(x) < 0.24 && (y < 0.95 || (y > 1.38 && Math.hypot(x, z) < 0.12)) ? 5 : 1);
 export function pieces() {
   const list = {};
   for (const k of ["m", "f"]) {
     const add = (name, ...rest_) => (list[k + "-" + name] = rest_);
     add("head", "face", "head", S.skull(k), HEAD, 2.6, [1500, 340, 70], face);
-    add("neck", "skin", "neck", S.neckShape(k), [[-0.17, 1.38, -0.09], [0.17, 1.62, 0.1]], 5, [160, 60, 16]);
+    add("neck", "skin", "neck", S.neckShape(k), [[-0.17, 1.37, -0.12], [0.17, 1.62, 0.13]], 5, [260, 90, 20]);
     add("hands", "skin", "hand", S.hand(k), HANDS, 2.4, [900, 200, 32]);
     add("arms", "skin", "arm", body.bareArms(k), [[-0.55, 0.92, -0.1], [0.55, 1.5, 0.12]], 5, [420, 150, 40]);
     add("legs", "skin", "leg", body.bareLegs(k), LEGS, 5, [560, 170, 44]);
@@ -81,14 +83,14 @@ export function pieces() {
     }
     add("beanie", "trim", "head", S.beanie(k), HEAD, 3, [380, 120, 34]);
     add("cap", "trim", "head", S.cap(k), [[-0.12, 1.6, -0.22], [0.12, 1.82, 0.15]], 2.6, [420, 130, 34]);
-    for (const t of ["tee", "sweater", "hoodie", "jacket"]) add(t, "top", "top", body.top(k, t), BODY, 5, [1500, 420, 150]);
+    for (const t of ["tee", "sweater", "hoodie", "jacket"]) add(t, "top", "top", body.top(k, t), BODY, 4.4, [2000, 480, 150], edges);
     add("hood", "top", "hood", body.hood(k), [[-0.19, 1.27, -0.12], [0.19, 1.56, 0.22]], 4.5, [420, 130, 32]);
     add("collar", "top", "hood", body.collar(k), [[-0.11, 1.42, -0.1], [0.11, 1.52, 0.11]], 3, [200, 70, 0]);
     add("jeans", "bottom", "leg", body.jeans(k, k === "m" ? {} : { ease: 0.006, fit: 0.84 }), LEGS, 4.6, [1300, 360, 96]);
     if (k === "f") add("slim", "bottom", "leg", body.jeans(k, { ease: 0.0035, fit: 0.72 }), LEGS, 4.6, [1100, 330, 90]);
     add("shorts", "bottom", "leg", body.shorts(k), LEGS, 5, [620, 190, 60]);
     add("pack", "bag", "bag", body.pack("bag", k), PACK, 4.5, [700, 200, 40]);
-    add("straps", "strap", "strap", body.pack("strap", k), PACK, 3.2, [420, 130, 0]);
+    add("straps", "strap", "strap", body.pack("strap", k, "hoodie"), PACK, 2.8, [620, 150, 0]);
   }
   list.tote = ["bag", "strap", body.tote(), [[0.15, 0.7, -0.2], [0.34, 1.45, 0.24]], 4, [300, 100, 24]];
   list.phone = ["strap", "palm", body.phone(), [[0.44, 0.76, -0.12], [0.62, 0.98, 0.1]], 2, [60, 12, 12]];
@@ -97,7 +99,7 @@ export function pieces() {
   // The player is seen close and from behind, so gets finer pieces of its own.
   const one = (name, ...rest_) => (list["you-" + name] = rest_);
   one("head", "face", "head", S.skull("m"), HEAD, 1.9, [4200], face);
-  one("neck", "skin", "neck", S.neckShape("m"), [[-0.17, 1.38, -0.09], [0.17, 1.62, 0.1]], 4, [420]);
+  one("neck", "skin", "neck", S.neckShape("m"), [[-0.17, 1.37, -0.12], [0.17, 1.62, 0.13]], 4, [420]);
   one("hands", "skin", "hand", S.hand("m"), HANDS, 1.8, [2600]);
   one("hair", "hair", "neck", S.hair("m", "short"), [[-0.11, 1.5, -0.16], [0.11, 1.82, 0.16]], 1.9, [4600]);
   one("jacket", "top", "top", body.top("m", "jacket"), BODY, 3.4, [6800]);
@@ -135,7 +137,8 @@ const lower = body.shapes.trunk("m", (y) => 0.021 + 0 * y, 2.3);
 const under = Object.assign((x, y, z) => { const d = Math.max(lower(x, y, z) + 0.0008 * Math.cos(Math.atan2(x, z) * 90), 0.887 - y, y - 0.985); under.body = d; under.sleeve = 1; under.s = -1; return d; }, { body: 0, sleeve: 1, s: -1 });
 
 /** One closed shape for people far away in a stand. Every corner takes the colour of the piece it lies on. */
-const fanParts = () => [["face", "head", body.shapes.skull("m")], ["hair", "head", body.shapes.hair("m", "neat")], ["skin", "neck", body.shapes.neckShape("m")], ["skin", "hand", body.shapes.hand("m")], ["top", "top", body.top("m", "hoodie")], ["bottom", "leg", body.jeans("m")], ["shoe", "shoe", body.shapes.shoe("upper")]];
+const crownOf = body.shapes.skull("m"), cropped = (x, y, z) => Math.max(crownOf(x, y, z) - 0.016 * smooth(-0.015, 0.02, y - 1.7 + 0.13 * smooth(-0.055, 0.06, z)), 1.565 - y);
+const fanParts = () => [["face", "head", body.shapes.skull("m")], ["hair", "head", cropped], ["skin", "neck", body.shapes.neckShape("m")], ["skin", "hand", body.shapes.hand("m")], ["top", "top", body.top("m", "hoodie")], ["bottom", "leg", body.jeans("m")], ["shoe", "shoe", body.shapes.shoe("upper")]];
 function carveFan() {
   const parts = fanParts(), all = (x, y, z) => { let d = 9; for (const [, , f] of parts) d = Math.min(d, f(x, y, z)); return d; };
   const base = mesh(all, [-0.66, -0.01, -0.24], [0.66, 1.82, 0.26], 0.011);
@@ -175,7 +178,9 @@ function carve(name) {
   const who = name.startsWith("you") ? "you" : name.startsWith("f-") ? "f" : "m";
   // Shade from the clothes and body around it. Pieces that replace one another do not shade each other.
   const swap = { top: /tee|sweater|hoodie|jacket/, bottom: /jeans|slim|shorts/, hair: /hair/ }[zone];
-  const near = dressed[who].filter((n) => n !== name && !(swap && swap.test(n))).map((n) => all[n][2]);
+  // Necks are most often seen above an open collar, so a hood does not darken them.
+  const bare = name.endsWith("-neck") && who !== "you";
+  const near = dressed[who].map((n) => (bare ? n.replace("-hoodie", "-tee") : n)).filter((n) => n !== name && !(bare && n.endsWith("-hood")) && !(swap && swap.test(n))).map((n) => all[n][2]);
   near.push(f);
   const levels = counts.map((target, level) => {
     if (!target) return null;
@@ -203,7 +208,7 @@ function carve(name) {
     if (level) for (let i = 0; i < n; i++) {
       const [x, y, z] = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]];
       const ear = level > 1 ? smooth(0.07, 0.078, Math.abs(x)) * 1.6 : 0;
-      const push = zone === "face" ? -0.009 * Math.max(ear, smooth(1.705, 1.735, y), smooth(0.02, 0.05, z) * smooth(1.6, 1.65, y)) : zone === "top" && Math.abs(x) < 0.3 ? 0.007 * smooth(1.02, 0.94, y) : 0;
+      const push = zone === "face" ? (level > 1 ? -0.017 : -0.009) * Math.max(ear, smooth(1.705, 1.735, y), smooth(0.02, 0.05, z) * smooth(1.6, 1.65, y)) : zone === "top" && Math.abs(x) < 0.3 ? 0.012 * smooth(1.03, 0.95, y) : 0;
       if (push) for (let k = 0; k < 3; k++) m.P[i * 3 + k] += N[i * 3 + k] * push;
     }
     return { P: m.P, T: m.T, N, A, W };

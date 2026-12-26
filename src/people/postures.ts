@@ -1,5 +1,5 @@
 import { footTurn, gaitPose } from "./gait.ts";
-import { ANKLE, bone, flip, LEG, mul, newPlaced, newPose, place, reach, rest, spin, turn, type Pose, type Quat, type Vec } from "./skeleton.ts";
+import { ANKLE, blend, bone, flip, LEG, mul, newPlaced, newPose, place, reach, rest, spin, turn, type Pose, type Quat, type Vec } from "./skeleton.ts";
 
 // Held poses: standing about, sitting, riding, holding on, kicking and cheering. Each call returns a fresh Pose, so poses can
 // be blended or changed. Everything is in metres and radians around an origin the notes name, with the figure facing -z.
@@ -139,10 +139,15 @@ export function stand(t = 0, { hip = 1, look = 0 } = {}): Pose {
 }
 /** Talking in a group. Origin: the ground between the feet. Loops every 8 s. */
 export function talk(t = 0, { hip = 1, lively = 1 } = {}): Pose {
-  const pose = stand(t, { hip });
-  const beat = Math.max(0, sin(t, 8)) * lively, small = sin(t, 1.6) * beat;
-  grip(pose, "right", [0.2 + 0.05 * beat, 1.02 + 0.13 * beat + 0.035 * small, -0.2 - 0.1 * beat], [0.5, -1, 0.35], handTurn("right", [-0.35, 0.25 + 0.3 * beat, -1], [-0.6, 0.7, 0]), 0.35);
-  if (lively > 0.6) grip(pose, "left", [-0.2 - 0.04 * beat, 1.0 + 0.09 * beat - 0.03 * small, -0.19 - 0.08 * beat], [-0.5, -1, 0.35], handTurn("left", [0.35, 0.2 + 0.3 * beat, -1], [0.6, 0.7, 0]), 0.35);
+  // One hand at a time comes up to make a point, palm half turned in, and sinks again. The other hangs.
+  const rest = stand(t, { hip }), ease = (v: number) => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
+  const right = ease(0.35 + sin(t, 8)) * Math.min(1, lively + 0.25), left = lively > 0.6 ? ease(-0.25 - sin(t, 8)) : 0;
+  const beat = Math.max(right, left), small = sin(t, 1.6) * beat;
+  const raised = stand(t, { hip });
+  grip(raised, "right", [0.19 + 0.02 * small, 1.1 + 0.03 * small, -0.27], [0.6, -1, 0.35], handTurn("right", [-0.45, 0.5, -0.9], [-0.95, 0.35, 0.1]), 0.5);
+  grip(raised, "left", [-0.2, 1.05 - 0.03 * small, -0.24], [-0.6, -1, 0.35], handTurn("left", [0.45, 0.4, -0.95], [0.95, 0.35, 0.1]), 0.5);
+  const pose = blend(rest, raised, right), other = blend(rest, raised, left);
+  for (const b of [bone.clavL, bone.armL, bone.foreL, bone.handL, bone.fingersL, bone.thumbL]) pose.turns[b] = other.turns[b];
   pose.turns[bone.head] = mul(pose.turns[bone.head], lean([0.06 * small, 0.12 * sin(t, 8, 0.3), 0.05 * beat]));
   return pose;
 }

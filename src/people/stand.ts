@@ -1,6 +1,6 @@
 import {
   attribute, bitAnd, clamp, cos, float, floor, Fn, fract, int, ivec2, max, mix, mod, mul, normalLocal, positionPrevious, select, shiftRight, sin, smoothstep, sub, add, step, textureLoad, uniform,
-  varyingProperty, vec3, vertexIndex,
+  varyingProperty, vec3, vec4, vertexIndex,
 } from "three/tsl";
 import {
   BufferAttribute, Color, DoubleSide, Frustum, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, MeshStandardMaterial, Sphere, Vector3, type Camera, type DataTexture, type Node,
@@ -100,6 +100,27 @@ function carved(level: number): Shape {
 
 const colourOf = varyingProperty("vec3", "vFanColour");
 const shadeOf = varyingProperty("float", "vFanShade");
+const restOf = varyingProperty("vec3", "vFanRest");
+const hairOf = varyingProperty("vec4", "vFanHair");
+const topOf = varyingProperty("vec3", "vFanTop");
+const bottomOf = varyingProperty("vec3", "vFanBottom");
+const skinOf = varyingProperty("vec3", "vFanSkin");
+
+/** Colour by place on the resting body, so hairline, waist and cuffs stay clean lines however few corners there are. */
+const drawnOn = Fn(() => {
+  const p = restOf.toVar(), ax = p.x.abs().toVar(), blur = float(0.004);
+  const over = (edge: Node<"float"> | number, v: Node<"float">) => smoothstep(sub(edge as F, blur), add(edge as F, blur), v) as unknown as F;
+  const out = mix(vec3(0.3), bottomOf, over(0.1, p.y as F)).toVar();
+  out.assign(mix(out, topOf, over(0.93, p.y.add(over(0.24, ax as F)) as unknown as F)));
+  out.assign(mix(out, skinOf, over(0.515, ax as F).max(over(1.462, p.y.sub(p.z.mul(0.35)) as unknown as F).mul(over(0.1, ax as F).oneMinus()))));
+  // Hair to the brow in front and the nape behind. Some wear it long.
+  const line = mix(1.7, hairOf.w, smoothstep(-0.055, 0.05, p.z)) as unknown as F;
+  out.assign(mix(out, hairOf.xyz, over(line, p.y as F).mul(over(0.1, ax as F).oneMinus())));
+  const dab = (x: number, y: number, wide: number, tall: number) => ax.sub(x).div(wide).pow2().add(p.y.sub(y).div(tall).pow2()).negate().exp();
+  const front = smoothstep(-0.05, -0.075, p.z);
+  out.mulAssign(float(1).sub(dab(0.032, 1.637, 0.015, 0.009).mul(0.62).add(dab(0.0, 1.5705, 0.022, 0.0045).mul(0.4)).mul(front)));
+  return out;
+});
 
 /**
  * People for a list of seats: 40,000 and more in a few draws.
@@ -191,6 +212,11 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
     const zone = floor(about.x.add(0.5)), is = (name: string) => zone.equal(zoneNames.indexOf(name));
     colourOf.assign(select(is("hair"), paint(b.y as F), select(is("top"), paint(b.x as F), select(is("bottom"), paint(b.w as F), select(is("shoe"), vec3(0.25), paint(b.z as F))))));
     shadeOf.assign(about.y);
+    restOf.assign(attribute<"vec3">("position", "vec3"));
+    hairOf.assign(vec4(paint(b.y as F), select(c.y.greaterThan(0.62), 1.47, 1.585)));
+    topOf.assign(paint(b.x as F));
+    bottomOf.assign(paint(b.w as F));
+    skinOf.assign(paint(b.z as F));
     const world = vec3(local.x.mul(cy).add(local.z.mul(sy)), local.y, local.z.mul(cy).sub(local.x.mul(sy))).add(a.xyz).toVar();
     positionPrevious.assign(world);
     return world;
@@ -211,7 +237,7 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
     geometry.setIndex(s.index);
     geometry.instanceCount = 0;
     const material = Object.assign(new MeshStandardMaterial({ roughness: 0.9, side: level === 2 ? DoubleSide : 0 }), {
-      positionNode: seated, colorNode: colourOf.mul(shadeOf.mul(0.5).add(0.5)), aoNode: shadeOf,
+      positionNode: seated, colorNode: (level === 2 ? colourOf : drawnOn()).mul(shadeOf.mul(0.5).add(0.5)), aoNode: shadeOf,
     });
     const mesh = new Mesh(geometry, material);
     mesh.name = `fans-${level}`;
