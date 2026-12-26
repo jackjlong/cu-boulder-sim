@@ -1,4 +1,4 @@
-import { block, facing, turnedShaft, type Finish, type Frame, type Mass, type Part, type Pt, type Row, type Sink, type Vec } from "../../kit/index.ts";
+import { block, blocks, facing, turnedShaft, type Finish, type Frame, type Mass, type Part, type Pt, type Row, type Sink, type Vec } from "../../kit/index.ts";
 import { matches, places } from "../../kit/hall.ts";
 import { bearingOf, inside, sidesOf } from "../../kit/plan.ts";
 
@@ -216,6 +216,9 @@ export const quatrefoil = (x: number, y: number, r: number): [number, number][][
   ring(x, y, r, 14),
   ...[45, 135, 225, 315].map((a): [number, number][] => { const c = Math.sin((a * Math.PI) / 180), d = Math.cos((a * Math.PI) / 180); return [[x + c * r, y + d * r], [x + c * r * 0.55, y + d * r * 0.55]]; }),
 ];
+
+/** Smooth white paint. The kit's own finishes have none. */
+export const whitePaint = blocks({ high: 60, long: 90, gap: 0, rough: 0, vary: 0, joint: [0.72, 0.71, 0.67], mix: [{ color: [0.72, 0.71, 0.67], share: 1 }] });
 
 /** For the last argument of hallSite: our rings are all of the walls, so the mapped outline stops nobody (Site.ownWalls). */
 export const ownWalls = { ownWalls: true };

@@ -2,7 +2,7 @@ import {
   beside, block, blocks, box, facing, glassDoors, hallSite, louvred, middle, open, plant, punched, row, scanned, steps, wall,
   woodDoors, type Band, type Base, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { battlement, buttress, cutShaft, distant, hoods, lantern, own, ownWalls, standing, thin, withHood } from "./parts/quad.ts";
+import { battlement, buttress, cutShaft, distant, hoods, lantern, own, ownWalls, standing, thin, whitePaint, withHood } from "./parts/quad.ts";
 import { flag } from "./parts/flag.ts";
 
 // Old Main, 1876. Red brick over a rough buff stone storey, an open belfry on the south and a taller tower with a slate cap on the north.
@@ -15,7 +15,7 @@ import { flag } from "./parts/flag.ts";
 
 const floor = 5.4; // scan: landings of the south and north steps
 const up = (y: number) => y - floor;
-const brick = "brick", stone = "limestone", rough = "buffRock", white = "boarding";
+const brick = "brick", stone = "limestone", rough = "buffRock", white = whitePaint;
 /** Olive paint of the renovation, on frames and doors. */
 const olive = blocks({ high: 40, long: 40, gap: 0, rough: 0.05, vary: 0, joint: [0.2, 0.19, 0.12], mix: [{ color: [0.2, 0.185, 0.115], share: 1 }] });
 
@@ -174,6 +174,13 @@ const piers: Part[] = [
     .flatMap(([way, at]) => pier(at, way, 0.72, [[11.4, 0.5], [15.7, 0.38], [19.9, 0.26]])),
 ];
 
+// The tall cap has dark cedar shingles over a weathered brown eave. Photographs: December 2025.
+const cedar = blocks({
+  high: 0.13, long: 0.17, gap: 0.012, rough: 0, vary: 0.22, joint: [0.04, 0.034, 0.03],
+  mix: [{ color: [0.115, 0.095, 0.082], share: 5 }, { color: [0.15, 0.115, 0.092], share: 3 }, { color: [0.085, 0.078, 0.075], share: 2 }],
+});
+const weathered = blocks({ high: 60, long: 90, gap: 0, rough: 0, vary: 0, joint: [0.12, 0.098, 0.08], mix: [{ color: [0.12, 0.098, 0.08], share: 1 }] });
+
 /** Shafts, slopes and caps of both towers, above the walls the masses draw. */
 const tops: Part = ({ sink }) => {
   const [b, t] = [belfry, tower];
@@ -185,7 +192,7 @@ const tops: Part = ({ sink }) => {
   cutShaft(sink, t, [[21.2, 2.45, 2.44], [22.9, 2.45, 2.3], [23.6, 2.45, 1.92], [23.95, 2.45, 1.62], [25.68, 2.45, 1.6], [26.0, 2.45, 1.35]], [[brick], [brick, stone], [brick, stone], [brick], [brick, stone]], undefined, 1.35);
   cutShaft(sink, t, [[21.5, 3.0, 3.0], [22.25, 2.45, 2.45]], [[stone]]);
   cutShaft(sink, t, [[28.02, 2.47, 1.36], [28.02, 2.6, 1.44], [28.3, 2.62, 1.45], [28.3, 2.78, 1.54], [28.62, 2.92, 1.62], [28.7, 2.96, 1.64], [29.1, 2.56, 1.42], [29.7, 2.32, 1.28], [31.75, 1.86, 1.03], [31.75, 1.94, 1.07], [32.2, 2.08, 1.15], [32.35, 2.12, 1.17]],
-    [[white], [white], ["wood"], ["wood"], ["wood"], ["shingle"], ["shingle"], ["shingle"], [white], [white], ["metal"]], "gravel");
+    [[white], [white], [weathered], [weathered], [weathered], [cedar], [cedar], [cedar], [white], [white], ["metal"]], "gravel");
   // Metal strips on the hips.
   if (sink.far) return;
   for (const [at, rows] of [[b, [[26.86, 2.87, 1.16], [27.15, 2.56, 1.04], [27.72, 2.25, 0.91]]], [t, [[28.71, 2.97, 1.65], [29.1, 2.57, 1.43], [29.7, 2.33, 1.29], [31.75, 1.87, 1.04]]]] as [Pt, [number, number, number][]][])

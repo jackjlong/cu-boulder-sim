@@ -1,10 +1,10 @@
 import {
-  arched, beside, block, box, even, flat, glassDoors, hallSite, middle, paired, punched, row, scanned, serviceDoor, steps, turnedShaft, vents,
+  arched, beside, block, blocks, box, even, flat, glassDoors, hallSite, middle, paired, punched, row, scanned, serviceDoor, steps, turnedShaft, vents,
   type Band, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { battlement, buttress, drum, own, pointed, quatrefoil, ribs, ring, lantern, ownWalls, standing, thin, distant } from "./parts/quad.ts";
+import { battlement, buttress, drum, own, pointed, quatrefoil, ribs, ring, lantern, ownWalls, standing, thin, distant, whitePaint } from "./parts/quad.ts";
 
-// Macky Auditorium, 1909 to 1922. Coursed red sandstone with pale stone trim, two square towers with an eight-sided turret each.
+// Macky Auditorium, 1909 to 1922. Coursed rose sandstone with pale stone trim and white painted windows and doors, two square towers with an eight-sided turret each.
 // Positions and heights: laser scan, 2020, half a metre between points. The survey outline sits about 0.8 m north-west of it.
 // South front: a Commons photograph of 2020 (mk60), camera solved, good to 0.2 m. East wing: MCKY-macky-front, good to 0.5 m.
 // West side: MCKY-macky-west, good to 0.5 m.
@@ -12,7 +12,12 @@ import { battlement, buttress, drum, own, pointed, quatrefoil, ribs, ring, lante
 
 const floor = 2.55; // scan: ground at the front doors 2.4 to 2.5
 const up = (y: number) => y - floor;
-const stone = "redAshlar", trim = "limestone", white = "boarding";
+// Rock-faced courses. Colour: two photographs in the sun, where green is 0.66 and blue 0.52 of red.
+const stone = blocks({
+  high: 0.17, long: 0.62, broken: true, gap: 0.01, rough: 1.25, vary: 0.12, joint: [0.33, 0.215, 0.165],
+  mix: [{ color: [0.475, 0.3, 0.225], share: 5 }, { color: [0.52, 0.335, 0.25], share: 3 }, { color: [0.415, 0.25, 0.19], share: 2 }, { color: [0.55, 0.39, 0.29], share: 1 }],
+});
+const trim = "limestone", white = whitePaint;
 const mid = -161.9; // between the towers
 
 const quoined = { finish: trim, wide: 0.34, out: 0.03 } as const;
@@ -341,14 +346,14 @@ export const macky = hallSite(
         rakeCourse([x, -113.0], "s", 14.65, 0.44, 6.2),
       ]),
       sideTop(hallW, "w"), sideTop(hallE, "e"), wingTop(-1), wingTop(1), porchTop(),
-      buttress({ at: piers.map((z): Pt => [hallW, z]), faces: "w", wide: 1.3, stages: [[3.3, 1.2], [7.9, 1.0], [13.6, 0.85], [16.6, 0.4]] }),
-      buttress({ at: piers.map((z): Pt => [hallE, z]), faces: "e", wide: 1.3, stages: [[3.3, 1.2], [7.9, 1.0], [13.6, 0.85], [16.6, 0.4]] }),
-      ...([[-197.05, "w"], [-127.0, "e"]] as const).map(([x, way]) => buttress({ at: [-114.0, -118.95, -124.05, -129.1, -134.15].map((z): Pt => [x, z]), faces: way, wide: 0.95, stages: [[2.6, 0.85], [7.6, 0.7], [11.3, 0.35]] })),
+      buttress({ at: piers.map((z): Pt => [hallW, z]), faces: "w", wide: 1.3, finish: stone, stages: [[3.3, 1.2], [7.9, 1.0], [13.6, 0.85], [16.6, 0.4]] }),
+      buttress({ at: piers.map((z): Pt => [hallE, z]), faces: "e", wide: 1.3, finish: stone, stages: [[3.3, 1.2], [7.9, 1.0], [13.6, 0.85], [16.6, 0.4]] }),
+      ...([[-197.05, "w"], [-127.0, "e"]] as const).map(([x, way]) => buttress({ at: [-114.0, -118.95, -124.05, -129.1, -134.15].map((z): Pt => [x, z]), faces: way, wide: 0.95, finish: stone, stages: [[2.6, 0.85], [7.6, 0.7], [11.3, 0.35]] })),
       ...([-182.75, -141.05]).flatMap((x, i) => [
-        buttress({ at: [[x, towerS]], faces: "s", wide: 1.3, stages: [[3.1, 1.2], [9.0, 1.0], [18.9, 0.55]] }),
-        buttress({ at: [[i ? -140.4 : -183.4, -119.1], [i ? -140.4 : -183.4, -128.35]], faces: i ? "e" : "w", wide: 1.3, foot: 11, stages: [[18.9, 0.55]], solid: false }),
+        buttress({ at: [[x, towerS]], faces: "s", wide: 1.3, finish: stone, stages: [[3.1, 1.2], [9.0, 1.0], [18.9, 0.55]] }),
+        buttress({ at: [[i ? -140.4 : -183.4, -119.1], [i ? -140.4 : -183.4, -128.35]], faces: i ? "e" : "w", wide: 1.3, foot: 11, finish: stone, stages: [[18.9, 0.55]], solid: false }),
       ]),
-      buttress({ at: [[-196.4, -113.0], [-127.6, -113.0]], faces: "s", wide: 0.95, stages: [[2.9, 0.9], [7.6, 0.75], [11.3, 0.35]] }),
+      buttress({ at: [[-196.4, -113.0], [-127.6, -113.0]], faces: "s", wide: 0.95, finish: stone, stages: [[2.9, 0.9], [7.6, 0.75], [11.3, 0.35]] }),
       ...tracery,
       lantern({ at: [[mid, towerS], [mid - 13.2, towerS], [mid + 13.2, towerS]], faces: "s", y: 7.2, high: 0.75, radius: 0.22, out: 0.55 }),
       ({ sink }) => turnedShaft(sink, "steel", [-161.6, 21, -150.9], [[0, 2.2], [6.5, 2.2], [6.5, 2.35], [6.8, 2.3], [6.8, 0.01]], sink.far ? 8 : 20),
