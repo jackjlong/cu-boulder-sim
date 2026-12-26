@@ -2,7 +2,7 @@ import type { Ring } from "../site.ts";
 import { steps } from "./koelbel.ts";
 import { axis, flip } from "./openings.ts";
 import { bridge, tower } from "./rustandy.ts";
-import { arch, lowEast, lowNorth, lowSouth, lowWest } from "./wing.ts";
+import { arch, baseEast, lowNorth, lowSouth, lowWest } from "./wing.ts";
 
 // What stops the walker: the walls at ground level as they are drawn, with the porches and the passage left open.
 
@@ -16,7 +16,7 @@ const front: P[] = [[602, 369.8], [608.15, 370], [617.52, 370], [617.52, 376], [
 const walls = ring([
   ...front,
   ...front.slice(1).reverse().map(([x, z]): P => [flip(x), z]),
-  [661.8, 369.8], [661.8, 350.5], [648.3, 350.5], [648.3, lowSouth], [lowEast + 0.62, lowSouth], [lowEast + 0.62, lowNorth], [641.3, lowNorth],
+  [661.8, 369.8], [661.8, 350.5], [648.3, 350.5], [648.3, lowSouth], [baseEast, lowSouth], [baseEast, lowNorth], [641.3, lowNorth],
   [641.3, tower.z1], [tower.x1, tower.z1], [tower.x1, tower.z0], [tower.x0, tower.z0], [tower.x0, tower.z1],
   [617.2, tower.z1], [617.2, lowNorth], [lowWest, lowNorth], [lowWest, lowSouth], [615.45, lowSouth], [615.45, arch.north], [611.28, arch.north], [611.28, arch.north + 0.5], [arch.back, arch.north + 0.5], [arch.back, arch.south], [arch.x, arch.south], [602, 350.5],
 ]);

@@ -2,7 +2,7 @@ import type { Elevation, Ring } from "../site.ts";
 import { facing, unit, type Kit, type P2, type P3 } from "./kit.ts";
 import { steps } from "./koelbel.ts";
 import { axis, floors } from "./openings.ts";
-import { lowWest } from "./wing.ts";
+import { baseEast, lowWest } from "./wing.ts";
 
 // Paving, steps, low walls and furniture. Levels come from the door sills, the 2020 scan and the 2021 to 2026
 // photographs. The layout of the west court is fitted by eye.
@@ -37,6 +37,9 @@ const along = (list: P2[]) => (v: number) => {
 const eastFall = along([[640, -10.05], [652, -10.35], [660, -10.92], [670, -11.65], [682, -12], [712, -12.2]]);
 const landingFall = (x: number) => between(-8.48, two - 0.02, (x - 594.4) / 4.6);
 
+/** The sunken plant court east of the wing. Floor and rim from the scan. */
+const sunken = { x0: baseEast - 0.05, x1: 664, z0: 320.6, z1: 336, floor: -12.12, rim: -9.5 };
+
 /** Everything one can stand on, lowest first where two meet. */
 const paved: Paved[] = [
   { outline: box(598, 614.5, 262.2, 276.4), y: court, ease: 1.6 },
@@ -60,7 +63,11 @@ const paved: Paved[] = [
   // The level way up to the porch from the west.
   { outline: [[627.4, 377.2], [627.6, 380.4], [623, 381.6], [619, 382.2], [615.6, 382], [611.8, 382.6], [608, 384], [603.6, 386.8], [601.4, 384.9], [606.4, 381.2], [609.9, 379.4], [613.5, 378.2], [617, 377.9], [622, 378]], y: along([[602, -8.76], [612, -8.55], [627, two - 0.01]]), bends: [612, 627], ease: 1.8 },
   { outline: box(661.7, 664.4, 358.4, 361.6), y: -12.37, ease: 0.8 },
-  { outline: box(648.3, 652.6, 340.2, 350), y: -12.38, ease: 1.5 },
+  // The concrete apron of the service yard.
+  { outline: [[648.3, 339.6], [baseEast, 339.6], [baseEast, 336.3], [657.4, 336.3], [657.6, 346.4], [661.8, 346.4], [661.8, 350.5], [648.3, 350.5]], y: (x) => between(-12.4, -12.85, (x - 648.3) / 4), bends: [652.3], ease: 1.2 },
+  { outline: box(sunken.x0, sunken.x1, sunken.z0, sunken.z1), y: sunken.floor, ease: 0.05, mat: "cast" },
+  // Planted strip between the east ramp and the passage.
+  { outline: [[645.6, 263.1], [655.5, 263.6], [659.5, 264.1], [645.6, 265.7]], y: (x) => eastFall(x) + 0.05, bends: [652], ease: 0.2, mat: "mulch" },
 ];
 
 interface Flight {
@@ -123,8 +130,10 @@ const near = (x: number, z: number) => x > 580 && x < 716 && z > 246 && z < 392;
 
 /** Levels the ground just under the paving, and eases it back to the lawn round about. */
 export const gradeLeeds = (base: Elevation): Elevation => (x, z) => {
-  const own = base(x, z);
+  let own = base(x, z);
   if (!near(x, z)) return own;
+  // The scan's ground runs on under the bank round the plant court. The surface scan shows the bank up to the wall.
+  if (x > sunken.x1 && x < 670.5 && z > sunken.z0 - 0.4 && z < sunken.z1 + 0.2) own = Math.max(own, between(sunken.rim - 0.12, -9.85, (x - sunken.x1) / 6.5));
   let y = own;
   let covered: number | undefined;
   // The ground is a coarse net, so close to an edge it stays under the lower side as well.
@@ -325,9 +334,7 @@ function eastCourt(k: Kit, low: Ring[]) {
   k.handrail([[656.7, court, 268.75], [657, court, 268.75], [659.7, -10.92, 268.75], [660, -10.92, 268.75]]);
   // The edge of the court above the slope to the field.
   wallLine(k, low, [[657, 268.9], [657.2, 268.9], [657.2, 278.4], [646, 278.4]].reverse() as P2[], court + 0.45, -11.6, 0.3);
-  // Planted strip between the ramp and the passage.
-  const bed: P2[] = [[645.6, 263.1], [655.5, 263.6], [659.5, 264.1], [645.6, 265.7]];
-  k.floor("mulch", bed, (x) => eastFall(x) + 0.05);
+  // Shrubs between the ramp and the passage.
   const random = dice(21);
   for (let i = 0; i < 9; i++) {
     const x = 646.4 + i * 1.15;
@@ -430,7 +437,7 @@ function clumps(k: Kit, x0: number, x1: number, z0: number, z1: number, y: numbe
     for (let j = 0; j < cz; j++) {
       const corners = (list: P3[][]): [P3, P3, P3, P3] => [list[i][j], list[i + 1][j], list[i + 1][j + 1], list[i][j + 1]];
       const deep = k.fine && net[i][j][1] + net[i + 1][j + 1][1] < 2 * y + height(net[i][j][2]) * 0.55;
-      k.soft(k.fine ? (deep ? "umber" : "thatch") : (i * 7 + j * 3) % 5 ? "straw" : "husk", corners(net), corners(normals));
+      k.soft(k.fine ? (deep ? "hollow" : "thatch") : (i * 7 + j * 3) % 5 ? "straw" : "husk", corners(net), corners(normals));
     }
   if (!k.fine) return;
   // Thickest along the west side, where people sit and walk.
@@ -440,12 +447,12 @@ function clumps(k: Kit, x0: number, x1: number, z0: number, z1: number, y: numbe
     const z = z0 + 0.04 + (z1 - z0 - 0.08) * random();
     const { h, own } = top(x, z);
     const n = lean(x, z);
-    const long = Math.min(0.3, height(z) * (0.4 + random() * 0.3));
+    const long = Math.min(0.34, height(z) * (0.46 + random() * 0.32));
     const t = random() * Math.PI * 2;
     // Outward and down the cushion, a little with the wind, a little anyhow.
     const way = unit([n[0] * 1.5 + 0.25 + Math.sin(t) * 0.5, 0.62 + random() * 0.4, n[2] * 1.5 - 0.15 + Math.cos(t) * 0.5]);
     const side = unit([way[2], 0, -way[0]]);
-    const w = 0.0065 + random() * 0.0055;
+    const w = 0.0055 + random() * 0.0045;
     const foot: P3 = [x, y + h - 0.05, z];
     // Blades stay behind the coping.
     const tip = way.map((v, c) => foot[c] + v * long) as P3;
@@ -512,33 +519,56 @@ function landing(k: Kit, low: Ring[]) {
 }
 
 /** The fenced service yard east of the link. */
-function yard(k: Kit, low: Ring[], _ring: RingOf, ground: Elevation) {
+function yard(k: Kit, low: Ring[], ring: RingOf, ground: Elevation) {
+  // The board fence along the field and its short return, traced from the aerial. The boards face the field.
   const fence = (ax: number, az: number, bx: number, bz: number) => {
     const long = Math.hypot(bx - ax, bz - az);
     const [ux, uz] = [(bx - ax) / long, (bz - az) / long];
     const y = (x: number, z: number) => ground(x, z);
-    if (!k.fine) {
-      const [ya, yb] = [y(ax, az), y(bx, bz)];
-      k.bar("timber", [ax, ya + 1.1, az], [bx, yb + 1.1, bz], 0.06, 2);
-    } else {
+    if (!k.fine) k.bar("cedar", [ax, y(ax, az) + 0.9, az], [bx, y(bx, bz) + 0.9, bz], 0.06, 1.8);
+    else {
       for (let s = 0; s < long; s += 0.15) {
         const [x, z] = [ax + ux * s, az + uz * s];
         const h = y(x, z);
-        k.bar("timber", [x, h + 0.08, z], [x, h + 2.12, z], 0.03 + Math.abs(ux) * 0.1, 0.03 + Math.abs(uz) * 0.1);
+        k.bar("cedar", [x, h + 0.04, z], [x, h + 1.82, z], 0.025 + Math.abs(ux) * 0.12, 0.025 + Math.abs(uz) * 0.12);
       }
       for (let s = 0; s <= long + 0.01; s += long / Math.round(long / 2.4)) {
-        const [x, z] = [ax + ux * s, az + uz * s];
-        k.box("steel", x - 0.04, x + 0.04, y(x, z) - 0.2, y(x, z) + 2.1, z - 0.04, z + 0.04, "d");
+        const [x, z] = [ax + ux * s + uz * 0.07, az + uz * s - ux * 0.07];
+        k.box("cedar", x - 0.05, x + 0.05, y(x, z) - 0.2, y(x, z) + 1.86, z - 0.05, z + 0.05, "d");
       }
-      for (const h of [0.5, 1.7]) k.bar("steel", [ax, y(ax, az) + h, az], [bx, y(bx, bz) + h, bz], 0.05, 0.04);
     }
     low.push([{ x: ax, z: az }, { x: bx, z: bz }, { x: bx + uz * 0.12, z: bz + ux * 0.12 }, { x: ax + uz * 0.12, z: az + ux * 0.12 }]);
   };
-  fence(653.6, 339.7, 662, 339.7);
-  fence(662, 339.7, 662, 344.4);
+  fence(681.7, 335.3, 681.4, 352.2);
+  fence(681.4, 352.2, 674.3, 351.7);
+  plantCourt(k, low, ring);
   // Rail along the base of the east terrace.
   const at = (x: number, z: number): P3 => [x, ground(x, z), z];
   if (k.fine) k.handrail([at(664.6, 362), at(664.6, 366), at(664.6, 370)], { mid: true });
+}
+
+/** The sunken court for the cooling plant, open to the sky beside the base of the wing. */
+function plantCourt(k: Kit, low: Ring[], ring: RingOf) {
+  const { x0, x1, z0, z1, floor, rim } = sunken;
+  const t = 0.3;
+  lowWall(k, x0, x1 + t, z0 - t, z0, rim, floor - 0.6);
+  lowWall(k, x1, x1 + t, z0, z1, rim, floor - 0.6);
+  lowWall(k, x0, x1 + t, z1, z1 + t, rim, -13.6);
+  // The bank beside the yard is held by a wall that falls with it.
+  slantWall(k, low, [681.4, z1 + t], [x1 + t, z1 + t], -11.1, rim, -13.4, t);
+  k.handrail([[x0 + 0.1, rim, z0 - 0.15], [x1 + 0.15, rim, z0 - 0.15], [x1 + 0.15, rim, z1 + 0.15], [x0 + 0.1, rim, z1 + 0.15]], { high: 1.05, mid: true });
+  low.push(ring(x0, x1 + t, z0 - t, z1 + t));
+  // Two cooling units and a transformer, sized by the scan.
+  for (const [a, b, c, d, h] of [[660.9, 663.3, 328.7, 331.2, 2.1], [660.9, 663.3, 331.9, 335.1, 2.1], [654, 657.8, 332.2, 335, 2.3]] as const) {
+    k.box("plant", a, b, floor + 0.12, floor + h, c, d, "d");
+    k.box("cast", a - 0.1, b + 0.1, floor, floor + 0.12, c - 0.1, d + 0.1, "d");
+    if (!k.fine) continue;
+    for (let y = floor + 0.5; y < floor + h - 0.35; y += 0.11) {
+      k.box("louvre", a - 0.012, b + 0.012, y, y + 0.06, c + 0.15, d - 0.15, "ud");
+      k.box("louvre", a + 0.15, b - 0.15, y, y + 0.06, c - 0.012, d + 0.012, "ud");
+    }
+    for (const z of [c + (d - c) * 0.28, c + (d - c) * 0.72]) k.turn("louvre", (a + b) / 2, z, [[0.55, floor + h], [0.55, floor + h + 0.12], [0.5, floor + h + 0.12], [0.48, floor + h + 0.03], [0, floor + h + 0.03]], 18);
+  }
 }
 
 function furniture(k: Kit, low: Ring[], high: Ring[], ring: RingOf, surface: Elevation) {

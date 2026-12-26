@@ -7,7 +7,9 @@ import { floors, wing } from "./openings.ts";
 
 const [west, east, north, south] = [610.65, 653.45, 281, 339.93];
 /** The lower storey stands back under the upper one, most of all on the west side. */
-export const [lowWest, lowEast, lowNorth, lowSouth] = [612.6, 652.4, 281.9, 339.6];
+export const [lowWest, lowEast, lowNorth, lowSouth] = [612.6, 651.5, 281.9, 339.6];
+/** Face of the concrete base under the lower east wall. */
+export const baseEast = 652;
 const over = 0.5;
 const band = { top: -4.18, foot: -4.57 };
 const soffit = -5.3;
@@ -192,6 +194,28 @@ function splayed(k: Kit, face: Face, outline: P2[], list: Opening[], flare: numb
   });
 }
 
+const plinth = { top: -7.95, foot: -8.5 };
+
+/** Windows sunk in the concrete base. Narrow ones are splayed on the north side only, wide ones on both. */
+function sunk(k: Kit, face: Face, outline: P2[], list: Opening[]) {
+  if (!k.fine) return k.wall("cast", face, outline, list);
+  const deep = 0.45;
+  const holes = list.map((o): P2[] => {
+    const wide = o.w > 1;
+    return rect(o.a - o.w / 2 - (wide ? 0.75 : 0.34), o.a + o.w / 2 + (wide ? 0.75 : 0.02), o.y0, o.y1);
+  });
+  k.sheet("cast", face, outline, holes);
+  const p = face.at;
+  list.forEach((o, i) => {
+    const [[l], [r]] = holes[i];
+    const [g0, g1] = [o.a - o.w / 2, o.a + o.w / 2];
+    k.quad("cast", p(l, o.y0, 0), p(l, o.y1, 0), p(g0, o.y1, -deep), p(g0, o.y0, -deep), [face.out[0], 0, 1]);
+    k.quad("cast", p(r, o.y0, 0), p(r, o.y1, 0), p(g1, o.y1, -deep), p(g1, o.y0, -deep), [face.out[0], 0, -1]);
+    for (const [y, up] of [[o.y0, 1], [o.y1, -1]] as const) k.quad("cast", p(l, y, 0), p(r, y, 0), p(g1, y, -deep), p(g0, y, -deep), [0, up, 0]);
+    k.window("cast", { ...face, at: (a, y, d) => p(a, y, d - deep + 0.1) }, { ...o, set: 0.1, lining: "frame" });
+  });
+}
+
 function walls(k: Kit) {
   // Up to the underside of the tiles.
   const top = 0.3;
@@ -223,24 +247,21 @@ function walls(k: Kit) {
   k.wall("stone", facing.N(lowNorth), rect(lowWest, lowEast, foot, soffit));
   k.wall("stone", facing.S(lowSouth), rect(lowWest, link.west, foot, soffit));
   k.wall("stone", facing.E(lowEast), rect(lowNorth, lowSouth, -7.95, soffit), wing.eastLower);
-  k.wall("stone", facing.S(lowSouth), rect(link.east, lowEast, -13.6, soffit));
+  k.wall("stone", facing.S(lowSouth), rect(link.east, lowEast, plinth.top, soffit));
   k.wall("concrete", facing.N(lowNorth), rect(lowWest, lowEast, -13.6, foot));
-  // On the east side the lower storey stands on a plain concrete base with a long sloping top.
-  k.run("cast", [[lowEast, lowNorth], [lowEast, lowSouth]], [[0.62, -13.6], [0.62, -9.05], [0.04, -7.98], [0, -7.95]]);
+  // On the east side the lower storey stands on a concrete base with a long sloping top and windows sunk in it.
+  const side: P2[] = [[lowEast, -13.6], [baseEast, -13.6], [baseEast, plinth.foot], [lowEast, plinth.top]];
+  k.sheet("cast", facing.N(lowNorth), [[lowEast, -13.6], ...side.slice(1, 4)]);
+  k.sheet("cast", facing.S(lowSouth), [[link.east, -13.6], ...side.slice(1, 4), [link.east, plinth.top]]);
+  k.quad("cast", [lowEast, plinth.top, lowNorth], [lowEast, plinth.top, lowSouth], [baseEast, plinth.foot, lowSouth], [baseEast, plinth.foot, lowNorth], [1, 1, 0]);
+  sunk(k, facing.E(baseEast), rect(lowNorth, lowSouth, -13.6, plinth.foot), wing.eastBase);
   // Low slot sills.
   if (k.fine) for (const { a, w, y0 } of wing.westLower) k.block("cast", facing.W(lowWest), a - w / 2, a + w / 2, y0 - 0.08, y0, -0.28, 0.03, "b");
 
-  // Copper downpipes: from the gutter, across the band and down to the ground.
   if (!k.fine) return;
-  const pipe = (s: 1, z: number, ground: number) => {
-    const [x, l] = [east, lowEast];
-    k.rod("copper", [[x + s * 0.5, -0.05, z], [x + s * 0.42, -0.2, z], [x + s * 0.11, -0.5, z], [x + s * 0.11, band.foot, z], [l + s * 0.1, soffit - 0.05, z], [l + s * 0.1, -7.95, z], [l + s * 0.72, -9.05, z], [l + s * 0.72, ground, z]], 0.05, 8);
-    for (let y = -1; y > band.foot; y -= 1.4) k.box("copper", x + s * 0.09 - 0.07, x + s * 0.09 + 0.07, y, y + 0.04, z - 0.07, z + 0.07);
-    for (let y = soffit - 0.6; y > -7.9; y -= 1.4) k.box("copper", l + s * 0.08 - 0.07, l + s * 0.08 + 0.07, y, y + 0.04, z - 0.07, z + 0.07);
-  };
-  // The west gutters end in short drains. Only the canopy has a pipe.
+  // The gutters end in short drains. Only the canopy has a pipe.
   for (const z of [283.1, 288.4]) k.rod("copper", [[west - 0.5, -0.05, z], [west - 0.42, -0.25, z], [west - 0.1, -0.42, z], [west - 0.1, -0.62, z]], 0.035, 6);
-  for (const z of [287.9, 297.6, 313.5, 326.6, 336.3]) pipe(1, z, -12.2);
+  for (const z of [287.9, 313.7, 335.9]) k.rod("copper", [[east + 0.5, -0.05, z], [east + 0.42, -0.25, z], [east + 0.1, -0.42, z], [east + 0.1, -0.62, z]], 0.035, 6);
 }
 
 /** The west canopy: the tiled slope runs on over a deep concrete frame on two piers. */
