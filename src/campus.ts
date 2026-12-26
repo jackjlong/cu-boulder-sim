@@ -21,6 +21,7 @@ import { breezeTime } from "./breeze.ts";
 import { finishSamples, installFinishes } from "./kit/finishes.ts";
 import { createForest, createLight, loadSurfaces, sunDirection } from "./surfaces/index.ts";
 import { plantCampus } from "./planting.ts";
+import { clearOfBuses } from "./rides/route.ts";
 import type { Model } from "./site.ts";
 import { buildProps, campusSites, collisionRings, gradedGround, walkingSurface } from "./sites.ts";
 import { interpolateCells, continuousHeight, campusSurface, groundsMap, lawnBlades, leedsSurface } from "./terrain.ts";
@@ -80,6 +81,8 @@ export interface CampusWorld {
   animate: () => void;
   nearTrunks: NearTrunk[];
   trunks: NearTrunk[];
+  /** Tree sizes, for flying round the leaves. */
+  trees: { x: number; z: number; height: number; crown: number }[];
   walks: number[][][];
 }
 
@@ -98,7 +101,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const collision = collisionRings(outdoors);
   const fields = campusSites.flatMap((site) => (site.field ? [site.field] : []));
   const ground = groundsMap(roads, JSON.parse(plazasRaw) as GeoCollection<PlazaProps>, greens, fields);
-  const { trees } = plantCampus(campusSites, collision.planting, ground);
+  const trees = plantCampus(campusSites, collision.planting, ground).trees.filter(clearOfBuses);
   const forest = createForest(trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z))), { mask: clearView as never });
   scene.add(forest.group);
   const field = campusSurface(elevationAt, ground.finish(trees, collision.shade), ground.outer);
@@ -195,6 +198,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     paintTrees: forest.prepare,
     cull,
     nearTrunks,
+    trees,
     trunks: trees
       .map(({ x, z, trunk }) => ({ x, z, r: Math.max(0.18, trunk) })),
     walks: [
