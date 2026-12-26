@@ -1,7 +1,7 @@
 import {
-  beside, block, box, facing, flat, Frame, louvred, panel, punched, ribbon, row, scanned,
+  beside, block, box, facing, flat, Frame, louvred, open, panel, punched, ribbon, row, scanned, turnedShaft,
   type FaceSpec, type Finish, type Mass, type Opening, type Part, type Pt, type Roof, type Row, type Vec,
-} from "../kit/index.ts";
+} from "../../kit/index.ts";
 
 // What the wings of the Engineering Center share, 1965. Board-marked concrete, sandstone panels between the floors, and one
 // kind of window: a narrow light in a deep cast hood. Sizes: photographs west2013 and tower2025, cameras solved to 0.2 m.
@@ -15,16 +15,22 @@ export const spot = (way: Way, at: number, along: number): Pt => (way === "n" ||
 /** Tile falls one way, with a dark metal edge and hardly any overhang. */
 export const tiles = (...planes: Parameters<typeof scanned>[0]): Roof =>
   scanned(planes, { over: 0.2, overRake: 0.12, thick: 0.22, edge: "metal", soffit: "metal", gutter: null, caps: null });
-/** Gravel behind a low curb with a dark cap, or a bare concrete one. */
-export const deck = (y: number, coping: Finish = "metal", parapet = 0.18): Roof => flat({ y, parapet, wall: 0.3, coping, copingHigh: 0.1, copingOut: coping === "metal" ? 0.04 : 0 });
+/** Gravel behind a low curb with a dark cap, or a bare concrete one. Newer roofs have a pale skin, drawn as `concrete`. */
+export const deck = (y: number, coping: Finish = "metal", cover: Finish = "gravel"): Roof => flat({ y, parapet: 0.18, cover, wall: 0.3, coping, copingHigh: 0.1, copingOut: coping === "metal" ? 0.04 : 0 });
 type Box = readonly [west: number, east: number, north: number, south: number];
-/** A block whose tile roof has a square court cut into it, down to `y`. Windows have to end below `y`, but for those in `upper`, on the south strip. */
-export function withCourt(mass: Omit<Mass, "roof" | "outline">, [w, e, n, s]: Box, plane: Parameters<typeof scanned>[0][number], [cw, ce, cn, cs]: Box, y: number, upper: readonly FaceSpec[] = []): Mass[] {
-  const strip = (name: string, outline: readonly Pt[], faces?: readonly FaceSpec[]): Mass => ({ name: `${mass.name}, ${name}`, outline, foot: y - 0.4, roof: tiles(plane), faces });
+/**
+ * A block whose tile roof has a square court cut into it. The block itself stops at `low`, and four strips around the court
+ * carry the roof. Windows above `low` go in `upper`, on the strip they are in.
+ */
+export function withCourt(
+  mass: Omit<Mass, "roof" | "outline">, [w, e, n, s]: Box, plane: Parameters<typeof scanned>[0][number], [cw, ce, cn, cs]: Box,
+  { low, court, upper = {} }: { low: number; court: number; upper?: { [strip in Way]?: readonly FaceSpec[] } },
+): Mass[] {
+  const strip = (way: Way, outline: readonly Pt[]): Mass => ({ name: `${mass.name}, strip ${way}`, outline, foot: low - 0.3, roof: tiles(plane), faces: upper[way] });
   return [
-    { ...mass, outline: box(w, e, n, s), roof: { ...tiles(plane), flatAt: y, flatCover: "gravel" } as Roof },
-    strip("north of the court", box(w, e, n, cn)), strip("south of the court", box(w, e, cs, s), upper),
-    strip("west of the court", box(w, cw, cn - 0.5, cs + 0.5)), strip("east of the court", box(ce, e, cn - 0.5, cs + 0.5)),
+    { ...mass, outline: box(w, e, n, s), roof: open(low) },
+    strip("n", box(w, e, n, cn)), strip("s", box(w, e, cs, s)), strip("w", box(w, cw, cn - 0.5, cs + 0.5)), strip("e", box(ce, e, cn - 0.5, cs + 0.5)),
+    { name: `${mass.name}, court`, outline: box(cw - 0.3, ce + 0.3, cn - 0.3, cs + 0.3), foot: low - 0.3, roof: flat({ y: court, parapet: 0 }), faces: [{ on: "all", none: true }] },
   ];
 }
 
@@ -33,8 +39,33 @@ const WIDE = 1.0, CHEEK = 0.13, OUT = 0.44;
 export const PITCH = 1.52;
 type Hood = { way: Way; at: number; along: number; top: number; glass: number; foot: number };
 
+/** From afar neighbours are drawn as one: a shared top, the two outer sides and the light front edges of the cheeks. */
+function farHoods(list: readonly Hood[], sink: Parameters<Part>[0]["sink"]) {
+  const left = [...list].sort((p, q) => p.along - q.along);
+  while (left.length) {
+    const group = [left.shift()!], { way, at, top, foot } = group[0];
+    for (let i = 0; i < left.length; i++) {
+      const h = left[i];
+      if (h.way !== way || h.at !== at || h.top !== top || h.foot !== foot || h.along - group[group.length - 1].along > 1.65) continue;
+      group.push(h);
+      left.splice(i--, 1);
+    }
+    const from = group[0].along, to = group[group.length - 1].along, [x, z] = spot(way, at, (from + to) / 2);
+    const f = facing(x, top, z, bearing[way]), a = WIDE / 2, half = (to - from) / 2, b = half + a + CHEEK;
+    const p = (u: number, v: number, w: number): Vec => f.at(u, v, w), right: Vec = f.right;
+    sink.face("boards", [p(-b, 0.3, 0), p(b, 0.3, 0), p(b, 0.04, OUT), p(-b, 0.04, OUT)], [0, 1, 0]);
+    for (const s of [-1, 1]) sink.face("boards", [p(b * s, -foot, 0), p(b * s, 0.3, 0), p(b * s, 0.04, OUT), p(b * s, 0.1 - foot, OUT)], [right[0] * s, 0, right[2] * s]);
+    const mids = group.map((h) => h.along - (from + to) / 2);
+    const edges = [-b, ...mids.slice(0, -1).flatMap((m, i) => [m + a, mids[i + 1] - a]), b];
+    edges.splice(1, 0, mids[0] - a);
+    edges.splice(-1, 0, mids[mids.length - 1] + a);
+    for (let i = 0; i < edges.length; i += 2) sink.face("boards", [p(edges[i], 0.1 - foot, OUT), p(edges[i + 1], 0.1 - foot, OUT), p(edges[i + 1], 0.04, OUT), p(edges[i], 0.04, OUT)], f.out);
+  }
+}
+
 /** The cast hoods: two cheeks, a sloping top and a panel under the glass. */
 const hoods = (list: readonly Hood[]): Part => ({ sink }) => {
+  if (sink.far) return farHoods(list, sink);
   for (const { way, at, along, top, glass, foot } of list) {
     const [x, z] = spot(way, at, along);
     const f = facing(x, top, z, bearing[way]);
@@ -45,11 +76,6 @@ const hoods = (list: readonly Hood[]): Part => ({ sink }) => {
     sink.face(finish, [p(-b, 0.3, 0), p(b, 0.3, 0), p(b, 0.04, OUT), p(-b, 0.04, OUT)], [0, 1, 0]);
     sink.face(finish, [p(-b, -foot, 0), p(-b, 0.3, 0), p(-b, 0.04, OUT), p(-b, 0.1 - foot, OUT)], left);
     sink.face(finish, [p(b, -foot, 0), p(b, 0.3, 0), p(b, 0.04, OUT), p(b, 0.1 - foot, OUT)], right);
-    if (sink.far) {
-      // From afar: only the light edges of the cheeks.
-      for (const s of [-1, 1]) sink.face(finish, [p(a * s, 0.1 - foot, OUT), p(b * s, 0.1 - foot, OUT), p(b * s, 0.04, OUT), p(a * s, 0.04, OUT)], f.out);
-      continue;
-    }
     // The front edge of the top, and its underside.
     sink.face(finish, [p(-b, -0.06, OUT), p(b, -0.06, OUT), p(b, 0.04, OUT), p(-b, 0.04, OUT)]);
     sink.face(finish, [p(-a, 0, 0), p(a, 0, 0), p(a, -0.06, OUT), p(-a, -0.06, OUT)], [0, -1, 0]);
@@ -162,3 +188,37 @@ export const duct = (x0: number, x1: number, z0: number, z1: number, y0: number,
   block(sink, finish, facing((x0 + x1) / 2, 0, z1, 180), [(x0 - x1) / 2, (x1 - x0) / 2], [y0, y1], [z0 - z1, 0], { back: true, bottom: false });
 /** Several parts as one. */
 export const parts = (...list: readonly Part[]): Part => (site) => list.forEach((part) => part(site));
+/** Translucent glazing over a workshop: a ridge along x, or one slope when `flat` is set. */
+export const skylight = (x0: number, x1: number, z0: number, z1: number, eave: number, ridge: number, bays: number, flat = false): Part => ({ sink }) => {
+  const mid = flat ? z0 : (z0 + z1) / 2, tone: Vec = [0.82, 0.9, 0.84];
+  const planes: (readonly [number, number, number, number])[] = flat ? [[z0, ridge, z1, eave]] : [[mid, ridge, z1, eave], [mid, ridge, z0, eave]];
+  for (const [za, ya, zb, yb] of planes) {
+    const up: Vec = [0, Math.abs(zb - za), (ya - yb) * Math.sign(zb - za)];
+    sink.tone = tone;
+    sink.face("limestone", [[x0, yb, zb], [x1, yb, zb], [x1, ya, za], [x0, ya, za]], up);
+    sink.tone = [1, 1, 1];
+    if (sink.far) continue;
+    sink.quiet = true;
+    for (let i = 0; i <= bays; i++) {
+      const x = x0 + ((x1 - x0) * i) / bays;
+      sink.face("metal", [[x - 0.03, yb + 0.03, zb], [x + 0.03, yb + 0.03, zb], [x + 0.03, ya + 0.03, za], [x - 0.03, ya + 0.03, za]], up);
+    }
+    sink.quiet = false;
+  }
+  for (const [x, d] of [[x0, -1], [x1, 1]] as const) sink.face("boards", flat ? [[x, eave - 0.4, z0], [x, eave - 0.4, z1], [x, eave, z1], [x, ridge, z0]] : [[x, eave - 0.4, z0], [x, eave - 0.4, z1], [x, eave, z1], [x, ridge, mid], [x, eave, z0]], [d, 0, 0]);
+  for (const [z, d] of [[z0, -1], [z1, 1]] as const) sink.face("boards", [[x0, eave - 0.4, z], [x1, eave - 0.4, z], [x1, flat && d < 0 ? ridge : eave, z], [x0, flat && d < 0 ? ridge : eave, z]], [0, 0, d]);
+};
+/** An upright exhaust stack on a roof. */
+export const stack = (x: number, z: number, foot: number, top: number, radius: number, finish: Finish = "limestone"): Part => ({ sink }) => turnedShaft(sink, finish, [x, foot, z], [[0, radius], [top - foot, radius]], sink.far ? 6 : 14, true);
+/** `count` windows side by side, the first centred at `from`. */
+export const run = (from: number, count: number, pitch = PITCH) => Array.from({ length: count }, (_, i) => from + pitch * i);
+/** A deep concrete grid in front of a wall. `at` is its front face, `deep` how far back it runs, `posts` along the wall, `levels` the tops of its slabs. */
+export const frame = ([way, at, from, to]: Stretch, deep: number, count: number, foot: number, levels: readonly number[], thick = 0.34): Part => ({ sink }) => {
+  const f = facing(...((([x, z]) => [x, 0, z]) (spot(way, at, (from + to) / 2)) as [number, number, number]), bearing[way]), half = (to - from) / 2, top = Math.max(...levels);
+  for (let i = 0; i < count; i++) {
+    const u = -half + thick / 2 + ((2 * half - thick) * i) / (count - 1);
+    block(sink, "boards", f, [u - thick / 2, u + thick / 2], [foot, top], [-deep, 0], { back: !sink.far, bottom: false });
+  }
+  // The slabs stand a little behind the posts, so that no two faces share a plane.
+  for (const y of levels) block(sink, "boards", f, [-half + 0.03, half - 0.03], [y - 0.32, y - 0.01], [-deep + 0.03, -0.03], { back: !sink.far });
+};

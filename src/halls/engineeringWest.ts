@@ -2,7 +2,7 @@ import {
   beside, block, box, facing, glassDoors, hallSite, louvred, open, railing, ribbon, row, steps, wall,
   type Mass, type Part, type Pt,
 } from "../kit/index.ts";
-import { deck, dish, dresser, duct, grille, joints, pane, PITCH, posts, stone, tiles } from "./engineering-parts.ts";
+import { deck, dish, dresser, duct, grille, joints, pane, posts, run, stone, tiles } from "./parts/engineering.ts";
 
 // Engineering Center, the side toward the plaza: the lecture hall over the west doors, the Classroom Wing, Computer
 // Science, and the sunken court. Outlines: survey ways 205668774 and 205668775. Roofs: laser scan, 2020. Fronts:
@@ -13,8 +13,6 @@ const up = (y: number) => y - floor;
 const roof = -2.6, classroom = -3.77, lower = -7.54; // photo: the podium's roof, and the heads of its two rows of glass
 const own = dresser(floor);
 const { dress } = own;
-/** Windows side by side, the first centred at `from`. */
-const run = (from: number, count: number) => Array.from({ length: count }, (_, i) => from + PITCH * i);
 const tall = { glass: 2.0, foot: 2.71, stone: null }, short = { glass: 1.62, foot: 2.11, stone: null };
 
 // The sunken court. The top of its wall is measured, and so are the gap and the slope of the first flight. Trees hide the
@@ -91,7 +89,7 @@ const masses: Mass[] = [
     roof: deck(roof, "boards"),
     faces: [
       { on: 0, rows: [...dress(["n", 178, 619.75, 638.05], [classroom, lower], [623, 624.52, 628.3, 629.82, 634, 635.52], { ...short, stone: [0.29, 1.85] })] },
-      { on: 1, rows: dress(["e", 638.05, 178, 208], [classroom, lower], [181, 182.52, 187.4, 188.92, 194, 195.52, 201, 202.52], { ...short, stone: [0.29, 1.85] }) },
+      { on: 1, rows: dress(["e", 638.05, 178, 208], [classroom, lower], [181, 182.52, 187.4, 188.92, 194, 195.52, 201, 202.52], { ...short, stone: [0.29, 1.85] }).concat(pane(floor, ["e", 638.05, 218.2, 222.4], -5.4, -3.4, 4)) },
       { on: 5, rows: [...dress(["w", 610.4, 196.73, 217.9], [classroom], run(197.42, 13), tall), ...dress(["w", 610.4, 196.73, 217.9], [lower], run(197.42, 13), short)] },
       { on: 6, rows: [grille(floor, ["s", 196.73, 603.4, 604.4], -7.65, -7.12), grille(floor, ["s", 196.73, 606.8, 607.8], -7.65, -7.12)], bands: joints(floor, -3.7, -6.9, -7.2) },
       { on: 7, rows: [pane(floor, ["w", 597.9, 190.5, 196.1], -6.46, -3.5, 5), stone(floor, ["w", 597.9, 190.75, 196.3], -11.2, -7.05)], bands: joints(floor, -7.0) },
