@@ -213,3 +213,20 @@ export const post = (o: { at: readonly Pt[]; size: number; from: number; to: num
 /** Places the same distance either side of the middle of a wall `long` metres long. */
 export const both = (long: number, ...from: number[]) => from.flatMap((u) => (Math.abs(u - long / 2) < 1e-6 ? [u] : [u, long - u])).sort((a, b) => a - b);
 export type { At };
+
+/** An oval stone shield on a wall, as over the doors of Carlson and Clare Small. `at` is its middle. */
+export const shield = (o: { at: Vec; faces: number; w: number; h: number; finish?: Finish }): Part => ({ sink }) => {
+  const a = (o.faces * Math.PI) / 180, f = new Frame([o.at[0], o.at[1], o.at[2]], Math.sin(a), -Math.cos(a)), n = sink.far ? 6 : 16, finish = o.finish ?? "limestone";
+  const ring = (k: number, out: number): Vec[] => Array.from({ length: n }, (_, i) => {
+    const t = (i / n) * Math.PI * 2, v = Math.sin(t);
+    // Broad at the top and drawn in towards the foot.
+    return f.at((Math.cos(t) * o.w * k * (v < 0 ? 1 - v * v * 0.18 : 1)) / 2, (v * o.h * k) / 2, out);
+  });
+  const rings = sink.far ? [ring(1, 0.04)] : [ring(1, 0), ring(0.96, 0.09), ring(0.8, 0.1), ring(0.74, 0.05), ring(0.4, 0.13)];
+  for (let r = 1; r < rings.length; r++)
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      sink.face(finish, [rings[r - 1][i], rings[r - 1][j], rings[r][j], rings[r][i]]);
+    }
+  sink.face(finish, rings[rings.length - 1]);
+};
