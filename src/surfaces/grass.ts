@@ -145,6 +145,8 @@ export function createGrass({ height, cover }: GrassOptions) {
 
   return {
     group,
+    /** Height and cover near the eye, a pair for each cell, with the world place of its first corner. */
+    ground: { map, corner: corner.value, unit: SPAN / CELLS, cells: CELLS },
     /** Call each frame. Height and cover refresh a few rows at a time. */
     update(camera: PerspectiveCamera) {
       const { x, z } = camera.position;
@@ -158,7 +160,7 @@ export function createGrass({ height, cover }: GrassOptions) {
         row = 0;
       }
       if (row >= CELLS) return;
-      const end = far > 40 ? CELLS : Math.min(CELLS, row + 32);
+      const end = far > 40 ? CELLS : Math.min(CELLS, row + 8);
       for (; row < end; row++)
         for (let i = 0; i < CELLS; i++) {
           const px = want.x + (i + 0.5) * unit;

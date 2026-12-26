@@ -9,7 +9,7 @@ import {
   SphereGeometry,
   Vector3,
   type Object3D,
-  type PerspectiveCamera,
+  PerspectiveCamera,
   type WebGPURenderer,
 } from "three/webgpu";
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
@@ -44,6 +44,18 @@ export const fillStrength = uniform(0.85);
 /** Late September, 2:40 in the afternoon: the campus standard. */
 export const campusTime = new Date("2025-09-26T20:40:00Z");
 
+/** Cascades fitted to a lens of our own. The game widens its view a little at a run, and refitting the shadow maps
+ * for that would make every edge crawl. */
+class SteadyCascades extends CSMShadowNode {
+  lens = new PerspectiveCamera(60, 16 / 9, 0.1, 14500);
+  _init(builder: { renderer: unknown }) {
+    // @ts-expect-error three keeps this method out of its types
+    super._init({ camera: this.lens, renderer: builder.renderer });
+  }
+}
+/** Fields of view, in degrees, that the shadow maps are fitted to. */
+const LENSES = [24, 40, 60, 90, 120];
+
 export type LightOptions = {
   when?: Date;
   /** Sun shadows reach this far from the eye, in metres. */
@@ -67,7 +79,7 @@ export function createLight(
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 700;
   sun.shadow.camera.layers.enable(SHADE_LAYER);
-  const cascades = new CSMShadowNode(sun, {
+  const cascades = new SteadyCascades(sun, {
     cascades: 3,
     maxFar: shadowRange,
     mode: "custom",
@@ -120,15 +132,33 @@ export function createLight(
     cascades,
     setTime,
     /** Record what covers the ground, so porches and courts lose sky light. `solids` are children of the scene. */
-    survey: (solids: Object3D[], centre: { x: number; z: number }, span?: number) => surveySky(renderer, scene, solids, centre, span),
+    survey: (solids: Object3D[], centre: { x: number; z: number }, span?: number, size?: number) => surveySky(renderer, scene, solids, centre, span, size),
     /** Call each frame before drawing. */
     update() {
+      const { lens } = cascades;
+      const fov = LENSES.find((wide) => wide >= camera.fov + 0.01) ?? 150;
+      const aspect = Math.max(camera.aspect, 1.2);
+      if (lens.fov !== fov || Math.abs(lens.aspect - aspect) > 0.01) {
+        lens.fov = fov;
+        lens.aspect = aspect;
+        lens.updateProjectionMatrix();
+        cascades.updateFrustums();
+      }
+      lens.position.copy(camera.position);
+      lens.quaternion.copy(camera.quaternion);
+      lens.updateMatrixWorld();
       frameTick.value = (frameTick.value + 1) % 64;
       dome.position.copy(camera.position);
       dome.scale.setScalar(camera.far * 0.9);
       dome.updateMatrixWorld();
     },
-    /** Call after the camera's field of view or shape changes. */
-    reshape: () => cascades.updateFrustums(),
+    /** Draw something else, such as a reflection, with the shadow maps left as they are. */
+    hold(draw: () => void) {
+      const maps = cascades.lights.map((light) => light.shadow!);
+      const before = maps.map((map) => [map.autoUpdate, map.needsUpdate]);
+      for (const map of maps) map.autoUpdate = map.needsUpdate = false;
+      draw();
+      maps.forEach((map, i) => ([map.autoUpdate, map.needsUpdate] = before[i]));
+    },
   };
 }

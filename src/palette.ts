@@ -1,12 +1,9 @@
-import { Vector3 } from "three";
-
 /**
- * One look for the whole campus: painterly Boulder, late afternoon.
+ * The campus palette. Builders may still mix their own tints, but `applyLook`
+ * pulls each one toward its palette family before the first frame.
  *
- * Every shared color, light and distance lives here. Builders may still mix
- * their own tints, but `applyLook` pulls each one toward its palette family
- * before the first frame. This file has no shader code. src/atmosphere.ts turns
- * these numbers into sky, haze and tone, and src/surfaces.ts into materials.
+ * Sun, sky, haze, tone and the measured colors of stone, tile, glass and
+ * ground are in src/surfaces/.
  */
 export const palette = {
   sandstone: 0xb28d75,
@@ -27,37 +24,6 @@ export const palette = {
   ink: 0x2e3138,
   glass: 0x43566c,
   water: 0x3f8a94,
-} as const;
-
-export const sky = {
-  zenith: 0x3b7ec4,
-  middle: 0x7fb4e3,
-  /** Shared by the lowest sky and by the haze, so distance ends in the sky. */
-  horizon: 0xcbdaec,
-  glow: 0xffe2b8,
-  cloud: 0xfff5e6,
-  cloudShade: 0xb3bfdc,
-} as const;
-
-export const light = {
-  sun: 0xffeed3,
-  sunIntensity: 3,
-  /** Open shade is skylight: blue-violet above, warm bounce from below. */
-  skyFill: 0xb7c8e6,
-  groundFill: 0xcdb89c,
-  fillIntensity: 1.3,
-  exposure: 1,
-  environment: 0.16,
-} as const;
-
-/** Low in the west-southwest, the same for the light, the sky and the water. */
-export const sunOffset = new Vector3(-120, 70, 53);
-
-export const air = {
-  /** Haze per metre. */
-  density: 1 / 4200,
-  /** Haze separates layers and never erases them. */
-  most: 0.86,
 } as const;
 
 /** How far each kind of thing is drawn, in metres. Mountains have no limit. */

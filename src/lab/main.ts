@@ -1,8 +1,8 @@
-import { PerspectiveCamera, Scene, WebGPURenderer } from "three/webgpu";
+import { LoadingManager, PerspectiveCamera, Scene, WebGPURenderer } from "three/webgpu";
 import { campusTime, createLight } from "../surfaces/light.ts";
 import { createPipeline, exposure } from "../surfaces/pipeline.ts";
 import { target } from "../surfaces/shelter.ts";
-import { surfacesReady } from "../surfaces/textures.ts";
+import { loadSurfaces, surfacesReady } from "../surfaces/textures.ts";
 import { koelbelFront } from "./koelbelFront.ts";
 import { planting } from "./planting.ts";
 import { createGrass } from "../surfaces/grass.ts";
@@ -51,13 +51,14 @@ async function start() {
   scene.add(forest.group);
   if (!query.has("nograss")) scene.add(grass.group);
   const picture = createPipeline(renderer, scene, camera, { contact: !query.has("noao"), smooth: !query.has("notraa") });
+  loadSurfaces(new LoadingManager());
   await surfacesReady();
+  forest.prepare(renderer);
   if (!query.has("noshelter")) light.survey(solids, { x: 625, z: 365 });
 
   addEventListener("resize", () => {
     renderer.setSize(innerWidth, innerHeight);
     place(view);
-    light.reshape();
   });
   let frames = 0;
   const times: number[] = [];
@@ -84,7 +85,6 @@ async function start() {
       frames: () => frames,
       place(next: View) {
         place(next);
-        light.reshape();
       },
     },
     labReady: true,

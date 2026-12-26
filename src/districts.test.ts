@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Texture, TextureLoader } from "three";
+import { Texture } from "three";
 import { banks, districtWalls, rails, ringOf, sites, surfaces } from "./districts.ts";
 import { advance, landingPoint, RUN } from "./motion.ts";
 import { campusSurface, continuousHeight } from "./terrain.ts";
@@ -8,8 +8,7 @@ import { destination } from "./wayfinding/destination.ts";
 
 test("turf and outer grade stay on the same finite triangle mesh through all seams", () => {
   const height = continuousHeight((x, z) => 0.002 * x + 0.004 * z, 12);
-  const loader = Object.assign(new TextureLoader(), { load: () => new Texture() });
-  const ground = campusSurface(height, new Texture(), loader, new Texture());
+  const ground = campusSurface(height, new Texture(), new Texture());
   const { geometry } = ground;
   const points = geometry.getAttribute("position");
   const { widthSegments: w, heightSegments: h } = geometry.parameters;

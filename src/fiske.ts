@@ -1,15 +1,13 @@
+import { concrete as boardFormed } from "./surfaces/index.ts";
 import {
   BackSide,
   BufferGeometry,
-  CanvasTexture,
   CylinderGeometry,
   DoubleSide,
   Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
   MeshStandardMaterial,
-  RepeatWrapping,
-  SRGBColorSpace,
   Vector3,
 } from "three";
 import sites from "../data/processed/boulder/districts/sites.json" with { type: "json" };
@@ -39,47 +37,6 @@ const local = (x: number, z: number): P2 => {
   return [a * COS - b * SIN, a * SIN + b * COS];
 };
 const world = (x: number, z: number): P2 => [DRUM.x + x * COS + z * SIN, DRUM.z - x * SIN + z * COS];
-
-/** Pale warm grey board-formed concrete, close to the Engineering Center's. */
-export function boardFormed() {
-  const size = 512;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  let seed = 1975;
-  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-  const boards = 18;
-  const board = size / boards;
-  for (let i = 0; i < boards; i++) {
-    const tone = Math.round((rand() - 0.5) * 6);
-    ctx.fillStyle = `rgb(${177 + tone},${173 + tone},${167 + tone})`;
-    ctx.fillRect(i * board, 0, board + 1, size);
-    ctx.fillStyle = `rgba(74,70,64,${0.04 + rand() * 0.08})`;
-    ctx.fillRect(i * board, 0, 1.4, size);
-  }
-  // Soft rain streaks.
-  for (let i = 0; i < 70; i++) {
-    const [x, y, length] = [rand() * size, rand() * size, 40 + rand() * 170];
-    const streak = ctx.createLinearGradient(0, y, 0, y + length);
-    const ink = rand() < 0.65 ? "72,66,58" : "226,221,211";
-    streak.addColorStop(0, `rgba(${ink},${0.05 + rand() * 0.09})`);
-    streak.addColorStop(1, `rgba(${ink},0)`);
-    ctx.fillStyle = streak;
-    ctx.fillRect(x, y, 3 + rand() * 9, length);
-  }
-  ctx.fillStyle = "rgba(92,86,78,0.75)";
-  for (let row = 0; row < 3; row++)
-    for (let col = 0; col < 4; col++) {
-      ctx.beginPath();
-      ctx.arc(64 + col * 128, 60 + row * 170, 1.9, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  map.wrapS = map.wrapT = RepeatWrapping;
-  map.anisotropy = 8;
-  return new MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.045, roughness: 0.88, metalness: 0.02 });
-}
 
 export function projectConcrete(geometry: BufferGeometry) {
   const scale = 3.6;
@@ -123,7 +80,7 @@ export function createFiske(ground: Elevation, buildings: Group) {
   const stone = campusMaterial(buildings, "sandstone-walls");
   const limestone = campusMaterial(buildings, "limestone-trim");
   const doorMat = campusMaterial(buildings, "doors");
-  const concrete = boardFormed();
+  const concrete: MeshStandardMaterial = boardFormed();
   const silver = finish(0xd3d8de, 0.36, 0.35);
   silver.side = DoubleSide;
   const frost = finish(0x9fb7b2, 0.35, 0.1);
