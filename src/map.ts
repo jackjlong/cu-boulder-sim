@@ -15,6 +15,8 @@ import greensRaw from "../data/processed/boulder/main-campus/grounds/greens.geoj
 import type { GeoCollection, GreenProps, PlazaProps } from "./worlds/boulder/main-campus/grounds/types.ts";
 import type { Place } from "./wayfinding/destination.ts";
 import type { createGuide } from "./wayfinding/guide.ts";
+import { doorsOf } from "./interiors/guide.ts";
+import { interiors } from "./interiors/list.ts";
 import type { Walker } from "./walk.ts";
 import { continuationTails, osmNumber, pathLength } from "./terrain.ts";
 import { WALK_LIMITS } from "./motion.ts";
@@ -138,6 +140,11 @@ const sites: Landmark[] = [
   { name: "Sewall Field", ring: sewallField },
   farrand,
 ];
+// A building that can be entered is reached by its real doors.
+for (const site of sites) {
+  const doors = doorsOf(interiors, site.name);
+  if (doors.length) site.entrances = doors;
+}
 
 // Only an outline within 12 m can name a place, so most are ruled out by a box
 // a little wider than that.

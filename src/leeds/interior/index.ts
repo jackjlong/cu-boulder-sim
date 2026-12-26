@@ -19,11 +19,11 @@ export const grid: GridBox = { min: [607, -12.9, 262.2], cells: [58, 19, 134], s
 const black = glassLeaf(S.frameBlack, S.steel);
 const wood = glassLeaf(S.mapleUp, S.steel, 2.15);
 const doors: { spec: DoorSpec; leaf: ReturnType<typeof glassLeaf> }[] = [
-  { spec: { x: AXIS, y: L2, z: SOUTH_DOOR.z, width: 2 * SOUTH_DOOR.half - 0.04, way: "z", leaves: 2, name: "Koelbel Building, south doors" }, leaf: glassLeaf(S.frameBlack, S.steel, SOUTH_DOOR.high - 0.02) },
+  { spec: { x: AXIS, y: L2, z: SOUTH_DOOR.z, width: 2 * SOUTH_DOOR.half - 0.04, way: "z", leaves: 2, name: "Koelbel Building, south doors", place: "Koelbel Building/Leeds School of Business" }, leaf: glassLeaf(S.frameBlack, S.steel, SOUTH_DOOR.high - 0.02) },
   { spec: { x: LIBRARY_DOOR.x, y: L1, z: LIBRARY_DOOR.z, width: 1, way: "z", hinge: "high" }, leaf: wood },
   ...[OLSON.x0 - 0.2, OLSON.x1 + 0.2].flatMap((x, side) =>
     DOOR.leaves.map((z, i) => ({
-      spec: { x, y: HALL, z, width: DOOR.wide, way: "x" as const, hinge: i ? ("high" as const) : ("low" as const), name: i ? undefined : side ? "Rustandy Building, east doors" : "Rustandy Building, west doors" },
+      spec: { x, y: HALL, z, width: DOOR.wide, way: "x" as const, hinge: i ? ("high" as const) : ("low" as const), name: i ? undefined : side ? "Rustandy Building, east doors" : "Rustandy Building, west doors", place: "Rustandy Building" },
       leaf: black,
     })),
   ),
@@ -139,10 +139,10 @@ export const leeds: Interior = {
     [NECK.x0, NECK.x1, 276, 294],
   ],
   paths,
-  *build() {
+  *build({ createExtras }) {
     const builder = new Builder();
     yield* collect(builder);
-    const people = createSitters(sees);
+    const people = createSitters(createExtras, sees);
     yield;
     return yield* assemble({
       builder,

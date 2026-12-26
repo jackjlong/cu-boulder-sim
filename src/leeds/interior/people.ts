@@ -1,4 +1,5 @@
-import { createExtras, type Extra } from "../../people/extras.ts";
+import type { Tools } from "../../interiors/interior.ts";
+import type { Extra } from "../../people/extras.ts";
 import { sit, talk, type Seat } from "../../people/postures.ts";
 import { AXIS, HALL, L1, L2, L3 } from "./plan.ts";
 
@@ -41,7 +42,7 @@ const spots: Spot[] = [
 ];
 
 /** The people. Only those whose room is drawn are drawn. */
-export function createSitters(sees: (x: number, y: number, z: number) => ReadonlySet<string> | undefined) {
+export function createSitters(createExtras: Tools["createExtras"], sees: (x: number, y: number, z: number) => ReadonlySet<string> | undefined) {
   const cast = createExtras(spots.map(({ seat, ...spot }) => ({ ...spot, pose: seat ? (t: number) => sit(t, seat) : (t: number) => talk(t) })), { shadows: false });
   let last: ReadonlySet<string> | undefined | null = null;
   return {

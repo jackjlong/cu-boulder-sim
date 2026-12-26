@@ -1,6 +1,7 @@
 import { MathUtils, Mesh, Vector3, type Camera, type Object3D, type Scene } from "three";
 import { bool, positionWorld } from "three/tsl";
 import type { Node } from "three/webgpu";
+import { createExtras } from "../people/extras.ts";
 import type { CampusWorld } from "../campus.ts";
 import type { Indoors } from "../motion.ts";
 import { Collider } from "./collider.ts";
@@ -45,7 +46,7 @@ function createPlace(interior: Interior, campus: Pick<CampusWorld, "scene" | "ri
   let shown = false;
 
   function* build(): Generator<void, void> {
-    const built = yield* interior.build();
+    const built = yield* interior.build({ createExtras });
     yield;
     const walls = new Collider(built.shapes);
     yield;

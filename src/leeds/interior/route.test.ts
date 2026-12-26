@@ -5,6 +5,9 @@ import { Builder } from "../../interiors/build.ts";
 import { createRoomCamera } from "../../interiors/camera.ts";
 import { Collider } from "../../interiors/collider.ts";
 import { advance, RUN, WALK, type Feet, type Indoors } from "../../motion.ts";
+import { throughRooms, wayOut } from "../../interiors/guide.ts";
+import { campusWorld } from "../../testWorld.ts";
+import { followRoute, walkingGrid } from "../../wayfinding/routes.ts";
 import { collect, leeds } from "./index.ts";
 
 // Walks the public route of Leeds without drawing it: every line of the guide, both ways, over every stair.
@@ -95,4 +98,28 @@ test("nobody falls or gets out except by a door, wherever they wander", () => {
       if (Math.hypot(p.x - was.x, p.z - was.z) < 0.02) yaw += 1.3;
     }
   }
+});
+
+test("the guide leads out of the building by the door that suits the place, and in to any door from the quad", () => {
+  const [south, west, east] = leeds.doors.filter(({ name }) => name);
+  const grid = walkingGrid(campusWorld);
+  for (const door of [south, west, east]) assert(grid.route({ x: -100.75, z: -1.12 }, door), door.name);
+  const starts = leeds.paths!.flat().filter((_, i) => i % 5 === 0);
+  for (const [goal, door] of [[{ x: 632, z: 420 }, south], [{ x: 560, z: 265 }, west], [{ x: 700, z: 268 }, east]] as const)
+    for (const [x, y, z] of starts) {
+      assert(wayOut(leeds, { x, y, z }, () => 0), `no way out from ${[x, y, z]}`);
+      // Follow the cues with the walker's own steps, all the way outside.
+      const p: Feet = { x, y, z };
+      const v = { x: 0, z: 0 };
+      const guide = throughRooms(followRoute(grid, goal), goal, () => (within(p.x, p.z) ? leeds : undefined));
+      for (let i = 0; within(p.x, p.z); i++) {
+        assert(i < 6000, `stuck at ${[p.x, p.y, p.z]}`);
+        const { next } = guide.update(p as Feet & { y: number });
+        const far = Math.hypot(next.x - p.x, next.z - p.z) || 1;
+        advance(p, v, { x: ((next.x - p.x) / far) * WALK, z: ((next.z - p.z) / far) * WALK }, 1 / 20, world);
+      }
+      const used = leeds.doors.find((d) => d.name && Math.hypot(p.x - d.x, p.z - d.z) < 2.5);
+      assert(used, `left at ${[p.x, p.z]}`);
+      if (Math.hypot(x - door.x, z - door.z) < 20) assert.equal(used, door);
+    }
 });

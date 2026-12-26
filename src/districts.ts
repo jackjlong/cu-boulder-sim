@@ -30,8 +30,10 @@ export const ringOf = (ring: number[][]) => ring.map(([x, z]) => ({ x, z }));
 // The level-one connector between ITLL and the Discovery Learning
 // Center spans Regent's west walkway. OSM way 242655942 continues below.
 export const engineeringBridge = 706728928;
+// Leeds brings the exact walls it draws. Its mapped outlines close the porches and the passage.
+const ownWalls = [136249436, 1000962570];
 export const districtWalls = [
-  ...sites.filter((b) => b.id !== engineeringBridge).map((b) => b.ring),
+  ...sites.filter((b) => b.id !== engineeringBridge && !ownWalls.includes(b.id)).map((b) => b.ring),
   ...works,
 ].map(ringOf);
 // Short independent rail sections leave the bridge heads open.

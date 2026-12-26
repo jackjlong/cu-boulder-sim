@@ -1,5 +1,6 @@
 import type { Group } from "three";
 import type { P3, Shapes } from "./collider.ts";
+import type { createExtras } from "../people/extras.ts";
 import type { DoorSpec } from "./doors.ts";
 
 /** An area seen from above: west, east, north and south edges, in metres. */
@@ -17,6 +18,11 @@ export interface Rooms {
   show?: (x: number, y: number, z: number) => void;
   /** Runs before each frame while the rooms are drawn. */
   animate?: (seconds: number, dt: number, feet: { x: number; y: number; z: number }, locked: boolean) => void;
+}
+
+/** Parts of the game that rooms may use. They come from the game, so that a building's plan can be read without a page. */
+export interface Tools {
+  createExtras: typeof createExtras;
 }
 
 /** One building that can be entered. `src/interiors/list.ts` lists them. See docs/DEVELOPMENT.md. */
@@ -37,8 +43,8 @@ export interface Interior {
   hollow: readonly Space[];
   /** Ground that must not be drawn, because rooms are below it. Keep it inside the outer walls. */
   dug?: readonly Plan[];
-  /** Lines to walk along, floor by floor, for the guide. Lines that share a point are joined there. */
+  /** Lines to walk along, floor by floor, for the guide. They join wherever a corner of one touches another. */
   paths?: readonly (readonly P3[])[];
   /** Builds the rooms. It may `yield` between parts, and the walk goes on meanwhile. */
-  build(): Generator<void, Rooms>;
+  build(tools: Tools): Generator<void, Rooms>;
 }
