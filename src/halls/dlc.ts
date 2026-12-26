@@ -99,33 +99,52 @@ const dome: Part = ({ sink }) => {
 };
 
 type Stroke = { finish: Finish; wide: number; path: readonly Pt[]; out?: number };
-const arc = (x: number, y: number, r: number, from: number, to: number, n: number): Pt[] =>
-  Array.from({ length: n + 1 }, (_, i) => { const a = ((from + ((to - from) * i) / n) * Math.PI) / 180; return [x + r * Math.sin(a), y + r * Math.cos(a)]; });
-/** Loose shapes that read as A, R and T. Metres east of the middle pillar and above the pillar tops, by eye from the photograph. */
-const letters: readonly Stroke[] = [
-  { finish: "limestone", wide: 0.34, path: arc(-3.05, 0.35, 1.0, -95, -235, 7) }, { finish: "limestone", wide: 0.5, path: [[-4, 2], [-2.55, 0.15]] },
-  { finish: "black", wide: 0.2, path: [[-4.1, 2.3], [-3, 1.1]], out: 0.1 }, { finish: "panels", wide: 0.34, path: [[-2.15, 1.05], [-1.95, -0.05]], out: 0.1 },
-  { finish: "limestone", wide: 0.42, path: [[-1.35, -0.4], [-1.3, 0.8], ...arc(-0.25, 0.75, 0.95, -60, 120, 9)] }, { finish: "limestone", wide: 0.3, path: arc(0.1, 0.1, 0.95, 60, 150, 5) },
-  { finish: "black", wide: 0.6, path: [[-0.6, 0.7], [0.4, 0.55]], out: 0.12 },
-  { finish: "black", wide: 0.13, path: arc(2.35, 1.15, 0.95, 15, -170, 9) }, { finish: "limestone", wide: 0.3, path: arc(2.7, 0.4, 0.75, -120, -270, 7) },
-  { finish: "steel", wide: 0.3, path: [[2.1, 1.3], [3.2, 0.7]], out: 0.1 }, { finish: "panels", wide: 0.42, path: [[3.35, 1.95], [3.65, -0.2]], out: 0.12 },
+/**
+ * Three pillars that carry loose painted shapes, read as A, R and T. The shapes are by eye from the photograph: metres to the
+ * right of the pillar and above its top, seen from the street. `faces` is the side they show, from their plan in the scan.
+ */
+const letters: readonly { x: number; top: number; faces: number; strokes: readonly Stroke[] }[] = [
+  { x: 790.55, top: -10.9, faces: 112, strokes: [
+    { finish: "black", wide: 0.24, path: [[-0.7, 1.66], [0.12, 0.5]] }, { finish: "limestone", wide: 0.36, path: [[-0.58, 1.3], [0.28, 0.12]], out: 0.12 },
+    { finish: "limestone", wide: 0.2, path: [[-0.7, 0.56], [-0.92, 0.36], [-0.9, 0.05], [-0.72, -0.22], [-0.42, -0.42]], out: 0.05 }, { finish: "limestone", wide: 0.13, path: [[-0.85, 0.28], [0.25, 0.08]], out: 0.2 },
+    { finish: "panels", wide: 0.26, path: [[0.38, 0.56], [0.52, 0.2], [0.55, -0.3]], out: 0.05 },
+  ] },
+  { x: 793.45, top: -11.45, faces: 112, strokes: [
+    { finish: "limestone", wide: 0.33, path: [[-0.57, -0.3], [-0.57, 0.66], [-0.3, 0.92], [0.2, 0.95], [0.58, 0.68], [0.75, 0.25], [0.68, -0.2], [0.42, -0.5]] },
+    { finish: "black", wide: 0.5, path: [[-0.25, 0.58], [0.37, 0.3]], out: 0.12 }, { finish: "panels", wide: 0.1, path: [[-0.27, 0.1], [0.18, 0.13]], out: 0.16 },
+  ] },
+  { x: 796.3, top: -12.1, faces: 140, strokes: [
+    { finish: "black", wide: 0.12, path: [[-0.72, 1.7], [-1, 1.46], [-1.2, 1.05], [-1.02, 0.7], [-0.68, 0.53], [-0.2, 0.52]], out: 0.1 },
+    { finish: "limestone", wide: 0.3, path: [[-0.5, 0.52], [-0.46, 0.14], [-0.08, 0.02], [0.4, 0.18], [0.34, 0.6]] },
+    { finish: "steel", wide: 0.2, path: [[-0.7, 1.12], [0.14, 0.62]], out: 0.16 }, { finish: "panels", wide: 0.32, path: [[0.3, 1.66], [0.64, -0.07]], out: 0.14 },
+  ] },
 ];
-/** Three lit pillars with painted shapes in front of the bridge. Scan: places, tops and the stone base. */
+/** Scan: places and the stone base. Photograph: each pillar is lower than the one before. */
 const pillars: Part = ({ sink, low }) => {
-  const z = 159.65, x = [790.55, 793.45, 796.3], top = -11.2, f = facing(x[1], 0, z, 180), east = f.right[0];
+  const z = 159.65, x = letters.map((l) => l.x), f = facing(x[1], 0, z, 180);
   const base = [-4.15, 4.15] as const;
   block(sink, "sandstone", f, base, [-17, -15.6], [-0.48, 0.48], { back: true, bottom: false, top: false });
   block(sink, "concrete", f, [base[0] - 0.05, base[1] + 0.05], [-15.6, -15.48], [-0.53, 0.53], { back: true });
   low([[x[1] + base[0], z - 0.5], [x[1] + base[1], z - 0.5], [x[1] + base[1], z + 0.5], [x[1] + base[0], z + 0.5]]);
-  for (const at of x) block(sink, "boards", facing(at, 0, z, 180), [-0.3, 0.3], [-15.49, top], [-0.3, 0.3], { back: true, bottom: false });
-  for (const { finish, wide, path, out = 0 } of letters) {
-    const line = sink.far ? path.filter((_, i) => i % 3 === 0 || i === path.length - 1) : path, front = 0.38 + out, h = wide / 2;
-    const sides = line.map((p, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(-(b[1] - a[1]) / l) * h, ((b[0] - a[0]) / l) * h] as const; });
-    const at = (i: number, s: number, w: number) => f.at((line[i][0] + sides[i][0] * s) * east, top + line[i][1] + sides[i][1] * s, w);
-    for (let i = 0; i + 1 < line.length; i++) {
-      sink.face(finish, [at(i, -1, front), at(i + 1, -1, front), at(i + 1, 1, front), at(i, 1, front)], f.out);
-      sink.face(finish, [at(i, -1, front - 0.1), at(i + 1, -1, front - 0.1), at(i + 1, 1, front - 0.1), at(i, 1, front - 0.1)], [-f.out[0], 0, -f.out[2]]);
-      if (!sink.far) for (const s of [-1, 1]) sink.face(finish, [at(i, s, front - 0.1), at(i + 1, s, front - 0.1), at(i + 1, s, front), at(i, s, front)], [sides[i][0] * s * east, sides[i][1] * s, 0]);
+  for (const { x: at, top, faces, strokes } of letters) {
+    const pillar = facing(at, 0, z, 180), g = facing(at, 0, z, faces), right = f.right[0];
+    block(sink, "boards", pillar, [-0.3, 0.3], [-15.49, top], [-0.3, 0.3], { back: true, bottom: false });
+    if (!sink.far) for (const y of [-14, -12.93]) block(sink, "metal", pillar, [-0.31, 0.31], [y - 0.012, y + 0.012], [-0.31, 0.31], { back: true, bottom: false });
+    for (const { finish, wide, path, out = 0 } of strokes) {
+      const line = sink.far ? path.filter((_, i) => i % 2 === 0 || i === path.length - 1) : path, front = 0.36 + out, h = wide / 2;
+      const sides = line.map((_, i) => { const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(-(b[1] - a[1]) / l) * h, ((b[0] - a[0]) / l) * h] as const; });
+      const spotAt = (i: number, s: number, w: number) => g.at((line[i][0] + sides[i][0] * s) * right, top + line[i][1] + sides[i][1] * s, w);
+      const back: Vec = [-g.out[0], 0, -g.out[2]];
+      for (let i = 0; i + 1 < line.length; i++) {
+        sink.face(finish, [spotAt(i, -1, front), spotAt(i + 1, -1, front), spotAt(i + 1, 1, front), spotAt(i, 1, front)], g.out);
+        sink.face(finish, [spotAt(i, -1, front - 0.1), spotAt(i + 1, -1, front - 0.1), spotAt(i + 1, 1, front - 0.1), spotAt(i, 1, front - 0.1)], back);
+        if (sink.far) continue;
+        for (const s of [-1, 1]) sink.face(finish, [spotAt(i, s, front - 0.1), spotAt(i + 1, s, front - 0.1), spotAt(i + 1, s, front), spotAt(i, s, front)], [sides[i][0] * s * right * g.right[0], sides[i][1] * s, sides[i][0] * s * right * g.right[2]]);
+      }
+      if (!sink.far) for (const [i, k] of [[0, -1], [line.length - 1, 1]] as const) {
+        const [c, d] = sides[i]; // The ends of the stroke.
+        sink.face(finish, [spotAt(i, -1, front - 0.1), spotAt(i, 1, front - 0.1), spotAt(i, 1, front), spotAt(i, -1, front)], [d * k * right * g.right[0], -c * k, d * k * right * g.right[2]]);
+      }
     }
   }
 };

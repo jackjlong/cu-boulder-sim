@@ -91,7 +91,7 @@ const masses: Mass[] = [
       { on: 0, rows: [...dress(["n", 178, 619.75, 638.05], [classroom, lower], [623, 624.52, 628.3, 629.82, 634, 635.52], { ...short, stone: [0.29, 1.85] })] },
       { on: 1, rows: dress(["e", 638.05, 178, 208], [classroom, lower], [181, 182.52, 187.4, 188.92, 194, 195.52, 201, 202.52], { ...short, stone: [0.29, 1.85] }).concat(pane(floor, ["e", 638.05, 218.2, 222.4], -5.4, -3.4, 4)) },
       { on: 5, rows: [...dress(["w", 610.4, 196.73, 217.9], [classroom], run(197.42, 13), tall), ...dress(["w", 610.4, 196.73, 217.9], [lower], run(197.42, 13), short)] },
-      { on: 6, rows: [grille(floor, ["s", 196.73, 603.4, 604.4], -7.65, -7.12), grille(floor, ["s", 196.73, 606.8, 607.8], -7.65, -7.12)], bands: joints(floor, -3.7, -6.9, -7.2) },
+      { on: 6, rows: [grille(floor, ["s", 196.73, 603.4, 604.4], -7.65, -7.12, 1, 1, "concrete", "concrete"), grille(floor, ["s", 196.73, 606.8, 607.8], -7.65, -7.12, 1, 1, "concrete", "concrete")], bands: joints(floor, -3.7, -6.9, -7.2) },
       { on: 7, rows: [pane(floor, ["w", 597.9, 190.5, 196.1], -6.46, -3.5, 5), stone(floor, ["w", 597.9, 190.75, 196.3], -11.2, -7.05)], bands: joints(floor, -7.0) },
     ],
   },
