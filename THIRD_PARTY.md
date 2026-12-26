@@ -37,6 +37,14 @@ The two WebP textures are compressed versions of [Poly Haven CC0 assets](https:/
 - [Leafy Grass](https://polyhaven.com/a/leafy_grass) covers lawns.
 - [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) covers walks.
 
+## People
+
+The walking and running curves in `src/people/data/gaits.json` are averages of recordings in the
+[CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/). The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. It is free for
+all uses. `scripts/people/motion.py` lists the recordings and turns them into six waves per joint. The original
+files are not in this repository. The figures, clothes and other poses are made by the scripts in `scripts/people/`.
+
 ## Rendering
 
 [Three.js](https://github.com/mrdoob/three.js) powers the renderer.

@@ -122,15 +122,14 @@ function hair(kind, style) {
     let d = h - lerp(-0.006, pulled ? base(x, y, z, up) * 0.62 : base(x, y, z, up), grow);
     if (style === "long" || style === "bob") {
       const end = style === "long" ? 1.35 : 1.5;
-      const ax = Math.abs(x);
-      const drop = smooth(1.66, 1.44, y);
-      // A curtain behind the ears and over the shoulders.
-      let fall = oval(x, 0, z - 0.03 - 0.028 * drop, 0.099 + 0.018 * drop, 1, 0.088 + 0.004 * drop);
+      // A curtain behind the ears: it follows the head, draws in at the neck and spreads over the shoulders.
+      const drop = smooth(1.56, 1.42, y), near = smooth(1.735, 1.655, y);
+      const wide = 0.07 + 0.0245 * near - 0.008 * smooth(1.62, 1.53, y) + 0.026 * drop, deep = 0.07 + 0.026 * near - 0.014 * smooth(1.62, 1.52, y) + 0.014 * drop;
+      let fall = oval(x, 0, z - 0.026 - 0.032 * drop, wide, 1, deep);
       fall = meet(fall, end - y + 0.012 * noise(x * 40, 3, z * 40), 0.03);
-      fall = meet(fall, y - 1.7, 0.04);
+      fall = meet(fall, y - 1.735, 0.03);
       fall = cut(fall, oval(x, (y - 1.56) * 0.35, z + 0.055, 0.072, 1, 0.092), 0.02);
       fall = fall - 0.0055 * noise(Math.atan2(x, z) * 8, y * 3.2, 1) - 0.003 * noise(Math.atan2(x, z) * 19, y * 4, 5);
-      void ax;
       d = join(d, fall, 0.022);
     }
     if (style === "bun") {

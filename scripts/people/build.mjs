@@ -76,7 +76,7 @@ export function pieces() {
     add("socks", "sole", "leg", body.socks(k), [[-0.18, 0.03, -0.1], [0.18, 0.18, 0.11]], 4, [160, 60, 0]);
     for (const style of k === "m" ? ["short", "neat", "buzz", "curls", "afro"] : ["long", "bob", "bun", "tail", "curls"]) {
       const long = style === "long" || style === "bob" || style === "tail";
-      add("hair-" + style, "hair", long ? "hang" : "head", S.hair(k, style), long ? [[-0.16, 1.3, -0.17], [0.16, 1.83, 0.21]] : [[-0.16, 1.5, -0.17], [0.16, 1.84, 0.18]], 3.4, [620, 190, 60]);
+      add("hair-" + style, "hair", long ? "hang" : "neck", S.hair(k, style), long ? [[-0.16, 1.3, -0.17], [0.16, 1.83, 0.21]] : [[-0.16, 1.5, -0.17], [0.16, 1.84, 0.18]], 3.2, [1200, 320, 70]);
     }
     add("beanie", "trim", "head", S.beanie(k), HEAD, 3, [380, 120, 34]);
     add("cap", "trim", "head", S.cap(k), [[-0.12, 1.6, -0.22], [0.12, 1.82, 0.15]], 2.6, [420, 130, 34]);
@@ -97,7 +97,7 @@ export function pieces() {
   one("head", "face", "head", S.skull("m"), HEAD, 1.9, [4200], face);
   one("neck", "skin", "neck", S.neckShape("m"), [[-0.17, 1.38, -0.09], [0.17, 1.62, 0.1]], 4, [420]);
   one("hands", "skin", "hand", S.hand("m"), HANDS, 1.8, [2600]);
-  one("hair", "hair", "head", S.hair("m", "short"), [[-0.11, 1.5, -0.16], [0.11, 1.82, 0.16]], 1.9, [4600]);
+  one("hair", "hair", "neck", S.hair("m", "short"), [[-0.11, 1.5, -0.16], [0.11, 1.82, 0.16]], 1.9, [4600]);
   one("jacket", "top", "top", body.top("m", "jacket"), BODY, 3.4, [6800]);
   one("collar", "top", "hood", body.collar("m"), [[-0.11, 1.42, -0.1], [0.11, 1.52, 0.11]], 2.2, [500]);
   one("hood", "under", "hood", body.hood("m", 0.012), [[-0.19, 1.27, -0.12], [0.19, 1.57, 0.22]], 2.8, [2200]);
@@ -114,7 +114,7 @@ export function pieces() {
   return list;
 }
 /** Few triangles cut the corners of a round shape, so it shrinks into what it covers. Move its corners out until the faces lie on the shape again on average. */
-function swell(f, { P, T }, N) {
+function swell(f, { P, T }, N, share = () => 1) {
   const n = P.length / 3, start = Float64Array.from(P), sum = new Float64Array(n), many = new Float64Array(n), out = new Float64Array(n);
   for (let round = 0; round < 3; round++) {
     sum.fill(0); many.fill(0);
@@ -123,7 +123,7 @@ function swell(f, { P, T }, N) {
       for (let k = 0; k < 3; k++) { sum[T[t + k]] -= d; many[T[t + k]]++; }
     }
     for (let i = 0; i < n; i++) {
-      out[i] = clamp(out[i] + (sum[i] / many[i]) * 0.8, 0, 0.014);
+      out[i] = clamp(out[i] + (sum[i] / many[i]) * 0.8, 0, 0.014) * share(start[i * 3], start[i * 3 + 1], start[i * 3 + 2]);
       for (let k = 0; k < 3; k++) P[i * 3 + k] = start[i * 3 + k] + N[i * 3 + k] * out[i];
     }
   }
@@ -196,7 +196,14 @@ function carve(name) {
       const sum = w.reduce((k, e) => k + e[1], 0);
       W.push(w.map(([b, k]) => [b, k / sum]));
     }
-    if (level && zone !== "skin" && zone !== "face") swell(f, m, N);
+    if (level && zone !== "skin" && zone !== "face") swell(f, m, N, zone === "hair" ? (x, y, z) => 1 - smooth(-0.015, -0.045, z) * smooth(1.715, 1.695, y) : undefined);
+    // Coarse shapes must not poke through each other: the scalp sinks under the hair, and hems stand off the trousers.
+    if (level) for (let i = 0; i < n; i++) {
+      const [x, y, z] = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]];
+      const ear = level > 1 ? smooth(0.07, 0.078, Math.abs(x)) * 1.6 : 0;
+      const push = zone === "face" ? -0.009 * Math.max(ear, smooth(1.705, 1.735, y), smooth(0.02, 0.05, z) * smooth(1.6, 1.65, y)) : zone === "top" && Math.abs(x) < 0.3 ? 0.007 * smooth(1.02, 0.94, y) : 0;
+      if (push) for (let k = 0; k < 3; k++) m.P[i * 3 + k] += N[i * 3 + k] * push;
+    }
     return { P: m.P, T: m.T, N, A, W };
   });
   return { zone, levels };

@@ -53,7 +53,6 @@ async function start() {
     camera.fov = (2 * Math.atan(Math.tan((next.hfov * Math.PI) / 360) / camera.aspect) * 180) / Math.PI;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
-    light.reshape();
   }
   aim(view);
   const each: ((dt: number) => void)[] = [];
