@@ -328,3 +328,18 @@ export function hoop(sink: Sink, finish: Finish, f: Frame, [u, y]: readonly [num
     }
   });
 }
+
+/** An oval "limestone" shield with a raised rim. */
+export function shield(sink: Sink, f: Frame, u: number, y: number, rx: number, ry: number, scroll: boolean) {
+  const n = sink.far ? 10 : 20, p = (i: number, k: number, w: number) => { const a = (i * 2 * Math.PI) / n; return f.at(u + Math.sin(a) * rx * k, y + Math.cos(a) * ry * k * (Math.cos(a) < 0 ? 1.06 : 0.96), w); };
+  for (let i = 0; i < n; i++) {
+    const a = ((i + 0.5) * 2 * Math.PI) / n, side = [f.right[0] * Math.sin(a), Math.cos(a), f.right[2] * Math.sin(a)] as const;
+    sink.face("limestone", [p(i, 1, 0), p(i + 1, 1, 0), p(i + 1, 1, 0.13), p(i, 1, 0.13)], side);
+    sink.face("limestone", [p(i, 1, 0.13), p(i + 1, 1, 0.13), p(i + 1, 0.8, 0.1), p(i, 0.8, 0.1)], f.out);
+    if (!sink.far) sink.face("limestone", [p(i, 0.8, 0.1), p(i + 1, 0.8, 0.1), p(i + 1, 0.78, 0.05), p(i, 0.78, 0.05)], [-side[0], -side[1], -side[2]]);
+  }
+  sink.face("limestone", Array.from({ length: n }, (_, i) => p(i, 0.79, sink.far ? 0.1 : 0.05)), f.out);
+  if (!scroll || sink.far) return;
+  for (const s of [-1, 1]) for (const [du, dy, w, h] of [[0.72, 0.62, 0.11, 0.09], [0.98, 0.1, 0.07, 0.16], [0.8, -0.55, 0.08, 0.13], [0.3, 0.98, 0.14, 0.07]]) block(sink, "limestone", f, [u + s * du * rx - w, u + s * du * rx + w], [y + dy * ry - h, y + dy * ry + h], [0, 0.17]);
+  block(sink, "limestone", f, [u - 0.1, u + 0.1], [y - ry * 1.12, y - ry * 0.95], [0, 0.17]);
+}
