@@ -55,7 +55,7 @@ export const humanities = hallSite(
               row(up(9.95), xs(-75.8), punched({ w: 1.75, h: 2.35, surround: { wide: 0.32, out: 0.06 } })),
               // A tall stone portal with a round window over the doors and one column at its open corner.
               row(up(0.8), xs(-75.2), portal({
-                w: 3.0, h: 7.7, head: "flat", surround: { wide: 0.3, head: 0.35, out: 0.12 },
+                w: 3.0, h: 7.7, head: "flat", surround: { wide: 0.3, head: 0.35, out: 0.12, stones: undefined },
                 room: {
                   deep: 1.9, walls: "limestone", ceiling: "limestone",
                   back: [{ at: 1.5, put: glassDoors({ w: 2.0, h: 2.9, surround: { wide: 0.12 } }) }, { at: 1.5, sill: 4.9, put: punched({ w: 1.5, h: 1.5, head: "round", surround: { wide: 0.16 }, sill: null }) }],
