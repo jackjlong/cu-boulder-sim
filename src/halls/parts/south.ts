@@ -141,15 +141,15 @@ export const capped = (name: string, outline: readonly Pt[], edge: Pt, falls: nu
 };
 
 /** The campus chimney with square openings under a small tile gable. The gable runs along the longer side. */
-export type Stack = { at: Pt; size: readonly [wide: number, deep: number]; foot: number; top: number; openings: readonly [wide: number, deep: number]; hole?: number; walls?: Finish };
+export type Stack = { at: Pt; size: readonly [wide: number, deep: number]; foot: number; top: number; openings: readonly [wide: number, deep: number]; hole?: number; walls?: Finish; /** Round heads. */ round?: boolean; /** Degrees clockwise. */ turn?: number };
 const eaveOf = ({ size: [wide, deep], top }: Stack) => top - (Math.min(wide, deep) / 2 + 0.12) * 0.4 - 0.08;
 const holeWide = (n: number, long: number) => Math.min(0.62, (long / n) * 0.52);
 export const stack = (o: Stack): Mass => {
   const { size: [wide, deep], openings: [a, b] } = o, along = wide >= deep, eave = eaveOf(o);
-  const put = (n: number, long: number) => vent({ w: holeWide(n, long), h: o.hole ?? 0.85, deep: 0.35 });
+  const put = (n: number, long: number) => vent({ w: holeWide(n, long), h: o.hole ?? 0.85, deep: 0.35, ...(o.round ? { head: "round" as const, rise: holeWide(n, long) / 2 } : {}) });
   return from(eave - 1.12, {
-    name: "chimney", outline: rect(o.at[0], o.at[1], wide, deep), foot: o.foot, walls: o.walls,
-    roof: gable({ eave, pitch: 21.8, along: along ? 90 : 0, over: 0.12, overRake: 0.1, thick: 0.1, edge: "limestone", gutter: null }),
+    name: "chimney", outline: rect(o.at[0], o.at[1], wide, deep, o.turn), foot: o.foot, walls: o.walls,
+    roof: gable({ eave, pitch: 21.8, along: (along ? 90 : 0) + (o.turn ?? 0), over: 0.12, overRake: 0.1, thick: 0.1, edge: "limestone", gutter: null }),
     faces: [{ on: [0, 2], rows: a ? [{ ...row(0, even(a, 0.2, 0.2), put(a, wide - 0.4)), far: false }] : [] }, { on: [1, 3], rows: b ? [{ ...row(0, even(b, 0.2, 0.2), put(b, deep - 0.4)), far: false }] : [] }],
   });
 };
@@ -157,7 +157,7 @@ export const stack = (o: Stack): Mass => {
 export const stackHoles = (list: readonly Stack[]): Part => ({ sink }) => {
   if (!sink.far) return;
   for (const o of list) for (const [turn, n, long, off] of [[0, o.openings[0], o.size[0], o.size[1]], [90, o.openings[1], o.size[1], o.size[0]], [180, o.openings[0], o.size[0], o.size[1]], [270, o.openings[1], o.size[1], o.size[0]]] as const) {
-    const f = facing(o.at[0], eaveOf(o) - 1.12, o.at[1], turn).shift(0, 0, off / 2 + 0.03), h = holeWide(n, long - 0.4) / 2, y = o.hole ?? 0.85;
+    const f = facing(o.at[0], eaveOf(o) - 1.12, o.at[1], turn + (o.turn ?? 0)).shift(0, 0, off / 2 + 0.03), h = holeWide(n, long - 0.4) / 2, y = o.hole ?? 0.85;
     for (let i = 0; i < n; i++) {
       const u = -long / 2 + 0.2 + ((long - 0.4) * (i + 0.5)) / n;
       sink.face("dark", [f.at(u - h, 0, 0), f.at(u + h, 0, 0), f.at(u + h, y, 0), f.at(u - h, y, 0)], f.out);
