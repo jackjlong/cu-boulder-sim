@@ -5,14 +5,14 @@ import { GATE, wallGates } from "./gates.ts";
 import type { Kit } from "./kit.ts";
 import {
   aisleWidth, centre, chords, clear, club, concourse, corner, cornerEnd, crossWalk, dalStand, eastEnd, fan, fanSpot, fanY, fieldWall, flightPlan,
-  flights, link, lower, lowerAisles, lowerLimits, lowerR, lowerY, portal, portals, radiusAt, reach, shift, shoulder, southWalk, spotAt, suites, terrace,
-  turfAt, upper, upperNorth, upperR, upperRows, upperWest, upperY, upWest, wallTop, westBack, westEnd, westPaving, type Along, type P2,
+  flights, link, lower, lowerAisles, lowerLimits, lowerR, lowerY, portal, portals, radiusAt, reach, seats, shift, shoulder, southWalk, spotAt, suites, terrace,
+  turfAt, upper, upperNorth, upperR, upperRows, upperWest, upperY, upWest, wallTop, westBack, westEnd, westPaving, type Along, type P2, type Seat,
 } from "./plan.ts";
 import { plazaShapes } from "./plaza.ts";
 import { WALL, wallY } from "./rim.ts";
 
 // What carries and stops the walker in the stadium. Rows are smooth slopes through the middle of each tread, so an aisle climbs
-// evenly. Benches are left out, so that people can step between the rows.
+// evenly. A bench is one low sheet along its middle: it stops a step across the rows and leaves room to walk along them.
 
 const outline = data.outline as unknown as P2[];
 const at = (u: Along, s: number, y: number): P3 => {
@@ -65,6 +65,7 @@ export function stadiumShapes() {
   north();
   outside();
   plazaShapes(s);
+  benches();
   return s;
 
   function field() {
@@ -239,6 +240,31 @@ export function stadiumShapes() {
       if ([-26.5, 0, 26.5, -52.8, 52.8, -76.5].some((p) => Math.abs(p - v) < 1.6)) continue;
       for (const r of [68.2, 74.6]) post(at(v, r, y), 0.3);
     }
+  }
+
+  /** Low sheets where the seat list has benches, high enough to stop a step down from the row above. Eight places share one, or fewer where the row bends. The short front rows past the
+   * turn have none: the only way from the south walk to the stairs down to the field leads over them. */
+  function benches() {
+    let run: Seat[] = [];
+    const close = () => {
+      if (run.length > 1) {
+        const a = run[0], b = run.at(-1)!, l = Math.hypot(b.x - a.x, b.z - a.z), k = 0.12 / l;
+        s.fence("block", [[a.x - (b.x - a.x) * k, a.y, a.z - (b.z - a.z) * k], [b.x + (b.x - a.x) * k, b.y, b.z + (b.z - a.z) * k]], 0.85);
+      }
+      run = [];
+    };
+    for (const seat of seats()) {
+      if (seat.section < 200 && seat.row <= 1 - lower.first && seat.z > centre.z && Math.abs(seat.x - centre.x) > 3.6 * (seat.z - centre.z)) { close(); continue; }
+      const last = run.at(-1);
+      if (last && (seat.kind !== "bench" || seat.row !== last.row || seat.section !== last.section || Math.hypot(seat.x - last.x, seat.z - last.z) > 0.7 || run.length > 8)) {
+        const near = seat.kind === "bench" && seat.row === last.row && Math.hypot(seat.x - last.x, seat.z - last.z) < 0.7;
+        close();
+        // The next sheet begins where this one ends.
+        if (near) run.push(last);
+      }
+      if (seat.kind === "bench") run.push(seat);
+    }
+    close();
   }
 
   function post([x, y, z]: P3, half: number) {

@@ -141,3 +141,18 @@ test("the packed seats are x, y, z, yaw, and everyone looks toward the field", (
     assert(ahead > 0.6, `seat ${i / 4} at ${x}, ${z} looks away, ${ahead}`);
   }
 });
+
+test("a bench stops a step across the rows, and the way along a row stays open", () => {
+  const all = [...seats()];
+  for (const number of [103, 110, 118, 212]) {
+    const own = all.filter((seat) => seat.section === number), row = own.filter((seat) => seat.row === own[own.length >> 1].row), // Well away from an aisle.
+      middle = row.findIndex((a, i) => row[i - 7] && row[i + 7] && Math.hypot(row[i - 7].x - row[i + 7].x, row[i - 7].z - row[i + 7].z) < 6.9), seat = row[middle], ahead = [-Math.sin(seat.yaw), -Math.cos(seat.yaw)];
+    // Standing in front of a bench, facing the field.
+    const stand = (): Feet => ({ x: seat.x + ahead[0] * 0.42, y: seat.y, z: seat.z + ahead[1] * 0.42 });
+    const to = (far: number): P2 => [seat.x + ahead[0] * far, seat.z + ahead[1] * far];
+    assert.throws(() => walk(stand(), [to(2.6)]), /stuck/, `down in ${number}`);
+    assert.throws(() => walk(stand(), [to(-2)]), /stuck/, `up in ${number}`);
+    const beside = row[middle + 5];
+    walk(stand(), [[beside.x + ahead[0] * 0.42, beside.z + ahead[1] * 0.42]]);
+  }
+});
