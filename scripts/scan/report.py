@@ -1,0 +1,182 @@
+"""Compare the game with the scan and list the CU buildings.
+
+Run game-surface.ts first. Writes report-buildings.md, differences.json,
+ground-differences.json, buildings.md and buildings.json into $SCAN_WORK. File names are those at commit 9dcf051.
+"""
+import json
+import re
+
+import numpy as np
+
+from common import AREA, CLIP, OUT, REPO, WORK, Raster, box_filter, edge_distance, inside, label, read_json
+from sites import NOT_YET_BUILT, cu_buildings, footprints
+
+HALLS = "src/worlds/boulder/main-campus/core/"
+OWN = {
+    "Koelbel Building/Leeds School of Business": ("src/koelbel.ts", "measured", "nine photographs"),
+    "Rustandy Building": ("src/koelbel.ts", "part measured", "height and depth from one cropped photograph"),
+    "University Memorial Center": ("src/umc.ts", "measured", "four photographs"),
+    "Folsom Field": ("src/folsom.ts", "measured", "photographs"),
+    "Dal Ward Athletic Center": ("src/dalWard.ts", "part measured", "field and street side"),
+    "Champions Center": ("src/dalWard.ts", "part measured", "field and street side"),
+    "Wolf Law": ("src/wolfLaw.ts", "measured", "five photographs"),
+    "Fiske Planetarium": ("src/fiske.ts", "part measured", "entrance side"),
+    "CU Events Center": ("src/eventsCenter.ts", "part measured", "one distant aerial"),
+    "Kittredge Central": ("src/kittredge.ts", "part measured", "one photograph"),
+    "Buckingham Hall": ("src/kittredge.ts", "part measured", "one photograph"),
+    "Kittredge West Hall": ("src/kittredge.ts", "part measured", "fitted by eye"),
+    "Andrews Hall": ("src/kittredge.ts", "generic", "own shape, no photograph"),
+    "Smith Hall": ("src/kittredge.ts", "generic", "own shape, no photograph"),
+    "Arnett Hall": ("src/kittredge.ts", "generic", "own shape, no photograph"),
+    "Joint Institute for Lab Astrophysics": (HALLS + "labs.ts", "measured", "all four sides"),
+    "Eaton Humanities": (HALLS + "halls.ts", "part measured", "entrance side"),
+    "Claire Small Arts and Sciences": (HALLS + "halls.ts", "part measured", "entrance side"),
+    "Regent Administrative Building": (HALLS + "halls.ts", "part measured", "one photograph, by eye"),
+    "Norlin Library": (HALLS + "norlin.ts", "generic", "own builder, no recorded photo solve"),
+    "Old Main": ("src/oldMain.ts", "generic", "own builder, no recorded photo solve"),
+    "Macky Auditorium": (HALLS + "quad.ts", "generic", "own builder, no recorded photo solve"),
+    "Sewall Hall": ("src/sewall.ts", "generic", "own builder, no recorded photo solve"),
+    "Center for Community (C4C)": ("src/south.ts", "generic", "own builder, no recorded photo solve"),
+}
+for file, names in {
+    "src/historic.ts": ["Woodbury Arts and Sciences", "Guggenheim Geography", "Hellems Arts and Sciences"],
+    "src/arts.ts": ["Visual Arts Complex", "CU Art Museum", "ATLAS Center", "The Center for Academic Success and Engagement"],
+    "src/north.ts": ["CU Student Recreation Center", "Balch Fieldhouse"],
+    HALLS + "eastern.ts": ["Indoor Practice Facility and Parking Garage", "Duane Physics and Astrophysics"],
+    HALLS + "southern.ts": ["Baker Hall", "Imig Music", "Farrand Hall"],
+    HALLS + "science.ts": ["Hale Science", "Museum of Natural History - Henderson Building", "Cristol Chemistry and Biochemistry", "Ramaley Biology"],
+    HALLS + "residences.ts": ["Libby Hall", "Cheyenne Arapaho Hall", "Willard Hall", "Hallett Hall"],
+    HALLS + "central.ts": ["University Theatre", "Ekeley Sciences Building", "Ketchum Arts and Sciences Building", "McKenna Languages", "Lucile Berkeley Buchanan Building"],
+    HALLS + "labs.ts": ["Benson Earth Sciences", "Gold Biosciences Building", "Muenzinger Psychology", "Porter Biosciences"],
+}.items():
+    for name in names:
+        OWN[name] = (file, "generic", "own shape, shared parts, no recorded photo solve")
+ENGINEERING = "ECAD ITLL DLC ECCE ECCR ECCS ECEE ECME ECNT ECOT ECST ECSL".split()
+HALL_NAMES = set(re.findall(r'case "([^"]+)"', (REPO / HALLS / "halls.ts").read_text()))
+SHARED = (HALLS + "buildings.ts", "generic", "plain shared hall")
+
+
+def builder(b):
+    if b["name"] in OWN:
+        return OWN[b["name"]]
+    if b["code"] in ENGINEERING or b["name"] == "ITLL to DLC link":
+        seen = b["code"] in ("ECOT", "ECCR", "ECNT", "ECST", "ECAD")
+        return "src/engineering.ts", "measured" if seen else "part measured", "five photographs, mostly tower and west wing"
+    if b["source"].startswith("districts"):
+        return "src/perimeter.ts", "generic", "eastSkyline massing"
+    if b["name"] in HALL_NAMES:
+        return HALLS + "halls.ts", "generic", "own shape, shared parts, no recorded photo solve"
+    return SHARED
+
+
+def years():
+    """Year built by code, from the text of CU's public Master Building List."""
+    path = WORK / "raw/list/mbl.txt"
+    out = {}
+    for line in path.read_text().splitlines() if path.exists() else []:
+        m = re.match(r"^(\S+)\s+\S+\s+(.+?)\s{2,}(MAIN CAMP|GRANDVIEW)\s.*?\b80\d{3}\s+(\d{4})?", line)
+        if m:
+            out[m[1]] = (m[2], m[3], int(m[4]) if m[4] else None)
+    return out
+
+
+def table(head, rows):
+    return "\n".join(["| " + " | ".join(head) + " |", "|" + " --- |" * len(head)] + ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]) + "\n"
+
+
+def sign(v):
+    return "n/a" if v is None or not np.isfinite(v) else f"{v:+.1f}"
+
+
+def main():
+    d = np.load(WORK / "rasters.npz")
+    r = Raster(AREA, 0.5)
+    ground, top = d["ground"], d["top"]
+    scan = np.where(np.isnan(top), ground, top)
+    game_ground = np.fromfile(WORK / "game-ground.f32", "<f4").reshape(r.shape)
+    game_top = np.fromfile(WORK / "game-top.f32", "<f4").reshape(r.shape)
+    game = np.fmax(game_top, game_ground)
+    leaf = np.load(WORK / "tree-labels.npz")["label"] > 0
+    X, Z = r.centres()
+    measured = {(m["id"], m["part"]): m for m in read_json(OUT / "buildings.json")["buildings"]}
+    built = years()
+    listing, rows = [], []
+    for b in cu_buildings():
+        m = measured[(b["id"], b["part"])]
+        ring = np.array(b["ring"])
+        w = r.window(*(ring.min(0) - 4), *(ring.max(0) + 4))
+        x, z = X[w], Z[w]
+        body = inside(x, z, ring)
+        for hole in b.get("holes") or []:
+            body &= ~inside(x, z, hole)
+        dist = edge_distance(x, z, ring)
+        rim = ~body & (dist > 1) & (dist < 3.5) & d["seen"][w]
+        core = body & (dist > 1)
+        stands = core & (scan[w] - ground[w] > 1.8) & (game[w] - game_ground[w] > 1.0)
+        diff = (game - scan)[w]
+        file, kind, basis = builder(b)
+        name, site, year = built.get(b["code"], (None, None, None))
+        row = dict(id=b["id"], part=b["part"], code=b["code"], name=b["name"], confidence=m["confidence"], file=file, kind=kind, note=b["note"])
+        if rim.any():
+            row["ground"] = float(np.median((game_ground - ground)[w][rim]))
+        if stands.sum() > 40 and b["id"] not in NOT_YET_BUILT:
+            q = diff[stands]
+            row["roof"] = float(np.median(q))
+            row["shape"] = float(np.percentile(abs(q - np.median(q)), 80))
+            row["off"] = float((abs(q) > 1.5).mean())
+            row["peak"] = float(np.percentile(game[w][stands], 99) - np.percentile(scan[w][stands], 99))
+            row["game_tall"] = float(np.percentile(game[w][stands], 99) - np.median(game_ground[w][rim])) if rim.any() else None
+            row["scan_tall"] = float(np.percentile(scan[w][stands], 99) - np.median(ground[w][rim])) if rim.any() else None
+            row["score"] = float(np.mean(np.minimum(abs(q), 12)) * np.sqrt(b["area"] / 1000))
+        rows.append(row)
+        listing.append(dict(id=b["id"], part=b["part"], code=b["code"], name=b["name"], official_name=name, site=site or "MAIN CAMP", year_built=year,
+                            footprint=b["source"], area_m2=round(b["area"]), file=file, status=kind, basis=basis, scan_confidence=m["confidence"], note=b["note"]))
+    (WORK / "differences.json").write_text(json.dumps(rows, indent=1))
+    (WORK / "buildings.json").write_text(json.dumps(listing, indent=1, ensure_ascii=False))
+
+    # Ground, on the delivered area, away from buildings.
+    clip = (X > CLIP[0]) & (X < CLIP[2]) & (Z > CLIP[1]) & (Z < CLIP[3])
+    taken = np.zeros(r.shape, bool)
+    wide = np.zeros(r.shape, bool)
+    for b in footprints():
+        w = r.window(*(np.array(b["ring"]).min(0) - 3), *(np.array(b["ring"]).max(0) + 3))
+        hit = inside(X[w], Z[w], b["ring"])
+        taken[w] |= hit
+        wide[w] |= hit | (edge_distance(X[w], Z[w], b["ring"]) < 2.5)
+    open_ground = clip & d["seen"] & ~taken
+    e = (game_ground - ground)
+    zones = []
+    for x0 in range(-420, 900, 60):
+        for z0 in range(-330, 950, 60):
+            w = r.window(x0, z0, x0 + 60, z0 + 60)
+            m = open_ground[w]
+            if m.sum() > 2000:
+                zones.append((x0 + 30, z0 + 30, float(np.median(e[w][m])), float(np.percentile(abs(e[w][m]), 90))))
+    # Standing things on no footprint, and footprints with nothing on them.
+    loose = clip & (scan - ground > 2.5) & (d["low"] - ground > 2) & (d["multi"] < 0.3) & ~wide & ~leaf
+    lab, n = label(box_filter(box_filter(loose.astype(float), 1, "min"), 1) > 0)
+    size = np.bincount(lab.ravel(), minlength=n + 1) * 0.25
+    extra = [(size[i], X[lab == i].mean(), Z[lab == i].mean(), float(np.median((scan - ground)[lab == i]))) for i in np.flatnonzero(size > 45) if i]
+    result = dict(
+        ground=dict(p5_50_95=np.percentile(e[open_ground], [5, 50, 95]).round(2).tolist(), within_half_metre=float((abs(e[open_ground]) < 0.5).mean()), over_two_metres=float((abs(e[open_ground]) > 2).mean())),
+        zones=sorted(zones, key=lambda q: -abs(q[2]))[:25],
+        loose=sorted(extra, reverse=True)[:40],
+    )
+    (WORK / "ground-differences.json").write_text(json.dumps(result, indent=1))
+    ranked = sorted((q for q in rows if "score" in q), key=lambda q: -q["score"])
+    show = lambda q: [q["code"] or "-", q["name"] + (f" part {q['part']}" if q["part"] else ""), sign(q["roof"]), sign(q["peak"]), f"{q['game_tall']:.1f} / {q['scan_tall']:.1f}", f"{q['shape']:.1f}", f"{q['off'] * 100:.0f}%", sign(q.get("ground", np.nan)), q["confidence"]]
+    text = table(["Code", "Building", "Roof, game minus scan", "Peak, game minus scan", "Height above ground, game / scan", "Shape misfit", "Roof over 1.5 m off", "Ground, game minus scan", "Scan confidence"], map(show, ranked))
+    (WORK / "report-buildings.md").write_text(text)
+    names = lambda b: b["name"] + (f" part {b['part']}" if b["part"] else "")
+    (WORK / "buildings.md").write_text(
+        table(["Code", "Name", "Id", "Site", "Built", "Footprint", "Builder now", "Status", "Basis", "Scan", "Note"],
+              [[b["code"] or "-", names(b), b["id"], b["site"].title(), b["year_built"] or "", b["footprint"], b["file"].replace("src/worlds/boulder/main-campus/core/", "core/"), b["status"], b["basis"], b["scan_confidence"], b["note"]] for b in listing]))
+    print(text)
+    print(json.dumps(result, indent=None))
+    print(len(listing), "outlines,", len({b["id"] for b in listing}), "footprints", {k: len({b["id"] for b in listing if b["status"] == k}) for k in ("measured", "part measured", "generic")})
+    linked = {b["code"] for b in listing}
+    print("official, no footprint here:", [(c, v[0], v[1][:5]) for c, v in built.items() if c not in linked])
+
+
+if __name__ == "__main__":
+    main()

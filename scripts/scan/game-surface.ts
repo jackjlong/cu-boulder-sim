@@ -33,7 +33,7 @@ const out = process.argv[2];
 const step = 0.5,
   left = -450,
   top = -360,
-  columns = 2761,
+  columns = 2961,
   rows = 2681;
 
 // The same 12 m averages as buildElevation in src/campus.ts, which does not export it.
