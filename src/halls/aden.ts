@@ -55,7 +55,7 @@ export const aden = hallSite(
         roof: slopes(low, { e: 474.2 }),
       },
       attic({ outline: [[463.8, 219.7], [468.95, 219.7], [468.95, 229.8], [466.65, 229.8], [466.65, 231], [463.8, 231]], along: "n", eave: 3.2, foot: low - 0.5, on: "e", windows: [228.3, 225.2, 222.1], more: [{ on: "w", rows: [row(7.95, beside([0, 228.3], [0, 225.2], [0, 222.1]), atticLight)] }, { on: 4, rows: [row(8.05, beside([464.9, 0]), punched({ w: 0.7, h: 0.7, surround: { wide: 0.09, out: 0.02 } }))] }] }),
-      stack({ at: [467.8, 230.36], size: [2.32, 1.3], foot: low - 0.5, top: 5.8, holes: [2, 1] }),
+      stack({ at: [467.8, 230.36], size: [2.3, 1.3], foot: low - 0.5, top: 5.8, holes: [2, 1] }),
       stack({ at: [466.5, 186.1], size: [4, 1.2], foot: eave, top: 4.15, holes: [4, 1] }),
     ],
     parts: [

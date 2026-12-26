@@ -131,7 +131,7 @@ function corner(o: Corner): Mass[] {
         { on: [yard, street], rows: [{ ...row(up(-0.9), even(2, 1, 1), room), far: false }] },
       ],
     },
-    ...o.stacks.map((x) => stack(x, o.court - (s > 0 ? -1 : 1) * 1.52)),
+    ...o.stacks.map((x) => stack(x, o.court - (s > 0 ? -1 : 1) * 1.5)),
   ];
 }
 
@@ -305,10 +305,10 @@ export const farrand = hallSite(
       },
       bar("n", north.bar, north.court),
       bar("s", south.bar, south.court),
-      ...corner({ ...west, ...north, wing: 261.68, tip: 258.03, inner: 422.3, tipOut: 415.22, ridges: [[3.75, 277.74], [8.24, 282.1], [15.05, 278.6]], stacks: [411.13, 422.3] }),
-      ...corner({ ...west, ...south, wing: 333.15, tip: 336.62, inner: 422.7, tipOut: 415.27, ridges: [[3.75, 317.4], [8.24, 313.1], [15.12, 316.33]], stacks: [411.13, 422.3] }),
-      ...corner({ ...east, ...north, wing: 261.7, tip: 258.17, inner: 444.65, tipOut: 451.7, ridges: [[3.75, 277.74], [8.24, 282.1], [15.05, 278.6]], stacks: [446.3, 456.45] }),
-      ...corner({ ...east, ...south, wing: 333.48, tip: 337, inner: 444.5, tipOut: 451.62, ridges: [[3.75, 317.4], [8.24, 313.1], [15.12, 316.33]], stacks: [446.3, 456.45] }),
+      ...corner({ ...west, ...north, wing: 261.68, tip: 258.03, inner: 422.3, tipOut: 415.22, ridges: [[3.75, 277.74], [8.24, 282.1], [15.05, 278.6]], stacks: [411.11, 422.3] }),
+      ...corner({ ...west, ...south, wing: 333.15, tip: 336.62, inner: 422.7, tipOut: 415.27, ridges: [[3.75, 317.4], [8.24, 313.1], [15.12, 316.33]], stacks: [411.11, 422.3] }),
+      ...corner({ ...east, ...north, wing: 261.7, tip: 258.17, inner: 444.65, tipOut: 451.7, ridges: [[3.75, 277.74], [8.24, 282.1], [15.05, 278.6]], stacks: [446.3, 456.49] }),
+      ...corner({ ...east, ...south, wing: 333.48, tip: 337, inner: 444.5, tipOut: 451.62, ridges: [[3.75, 317.4], [8.24, 313.1], [15.12, 316.33]], stacks: [446.3, 456.49] }),
       hood(north.court, "s"),
       hood(south.court, "n"),
     ],

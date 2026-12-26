@@ -4,9 +4,10 @@ import { brackett } from "../brackett.ts";
 import { cockerell } from "../cockerell.ts";
 import { crosman } from "../crosman.ts";
 import { farrand } from "../farrand.ts";
+import { hallett } from "../hallett.ts";
 import { libby } from "../libby.ts";
 import { reed } from "../reed.ts";
 import { willard } from "../willard.ts";
 
 /** The central residence halls and the Center for Community. */
-export const housing: readonly HallSite[] = [aden, brackett, cockerell, crosman, farrand, libby, reed, willard];
+export const housing: readonly HallSite[] = [aden, brackett, cockerell, crosman, farrand, hallett, libby, reed, willard];
