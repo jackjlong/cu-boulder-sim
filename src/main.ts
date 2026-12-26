@@ -14,10 +14,8 @@ import { createStudent } from "./student.ts";
 import { createRides } from "./rides/index.ts";
 import { startupScreen } from "./startup.ts";
 import { setupNavigation } from "./navigation.ts";
+import { reducedMotion as reduced, settings } from "./screens/settings.ts";
 import { createGameDay } from "./gameday/index.ts";
-
-/** Height of the walking view, in degrees. */
-const FOV = 52;
 
 /** The most pixels drawn for one frame. A dense display shows them scaled up, which the smoothing pass hides well. */
 const MAX_PIXELS = 2.4e6;
@@ -60,7 +58,7 @@ async function start() {
     // Bundled pictures go by file name, because their folder depends on how the page was opened.
     manager.setURLModifier((url) => assets[url] ?? assets[url.slice(url.lastIndexOf("/") + 1)] ?? url);
   }
-  const camera = new PerspectiveCamera(FOV, 1, 0.1, 14500);
+  const camera = new PerspectiveCamera(settings.view, 1, 0.1, 14500);
   const world = createCampus(renderer, manager, camera);
   const walker = createWalker(canvas, world);
   const navigation = setupNavigation(canvas, walker, shot, world);
@@ -72,6 +70,7 @@ async function start() {
   const view = quadView(world, picture.drawTo);
   // Game day at Folsom Field. It does nothing until the player starts it.
   const gameday = shot ? undefined : createGameDay({ canvas, world, walker, student, camera, prepare: () => picture.main.compileAsync(renderer), riding: () => rides.on });
+  navigation.connect(rides, gameday);
   const lake = world.scene.getObjectByName("varsity-lake")!;
 
   function resize() {
@@ -87,7 +86,6 @@ async function start() {
   let lastFrame: number | undefined;
   /** Totals of the last frame, shadows included. The renderer clears its own before the next one. */
   let drawn = { triangles: 0, draws: 0 };
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const flight = addSwifts(world.scene);
   let strideZoom = 0;
 
@@ -150,7 +148,7 @@ async function start() {
     // A subtle widening at a sprint eases back out as the runner coasts.
     const desired = rides.on ? rides.widening : reduced.matches ? 0 : Math.max(0, Math.min(1, (walker.speed - 2) / 3.4)) * 2.6;
     strideZoom += (desired - strideZoom) * (reduced.matches ? 1 : 1 - Math.exp(-4 * dt));
-    const fov = pinned?.fov ?? FOV + strideZoom;
+    const fov = pinned?.fov ?? settings.view + strideZoom;
     const shift = pinned?.shift ?? 0;
     if (Math.abs(camera.fov - fov) > 0.01 || shift !== shifted) {
       camera.fov = fov;
@@ -207,6 +205,7 @@ async function start() {
       const dt = Math.min((now - (lastFrame ?? now)) / 1000, 0.1);
       lastFrame = now;
       if (!navigation.panel.open) render(dt);
+      else if (navigation.redraw) render(0);
     } catch (cause) {
       broken(cause);
       return;

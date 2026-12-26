@@ -1,0 +1,62 @@
+import { store } from "./store.ts";
+
+// The player's own settings. They apply at once and the browser remembers them.
+
+export const defaults = {
+  /** Turning speed of the mouse, where 1 is the standard. */
+  mouse: 1,
+  invert: false,
+  /** Look around without holding the button. */
+  capture: false,
+  /** Height of the view in degrees. */
+  view: 52,
+  volume: 0.5,
+  motion: "system" as "system" | "less" | "full",
+  /** Minimap, place name and the name of the building ahead. */
+  labels: true,
+  tips: true,
+};
+export type Settings = typeof defaults;
+
+export const limits = { mouse: [0.3, 2.5], view: [44, 72], volume: [0, 1] } as const;
+
+/** Take only values that make sense from what was saved. */
+export function tidy(saved: unknown): Settings {
+  const out: Settings = { ...defaults };
+  if (!saved || typeof saved !== "object") return out;
+  const from = saved as Record<string, unknown>;
+  for (const key of ["mouse", "view", "volume"] as const) {
+    const value = from[key];
+    if (typeof value === "number" && Number.isFinite(value)) out[key] = Math.min(limits[key][1], Math.max(limits[key][0], value));
+  }
+  for (const key of ["invert", "capture", "labels", "tips"] as const) if (typeof from[key] === "boolean") out[key] = from[key];
+  if (from.motion === "less" || from.motion === "full") out.motion = from.motion;
+  return out;
+}
+
+export const settings: Settings = tidy(store.get("settings"));
+
+const heard = new Set<(key: keyof Settings) => void>();
+export const onSetting = (tell: (key: keyof Settings) => void) => void heard.add(tell);
+export function change<K extends keyof Settings>(key: K, value: Settings[K]) {
+  if (settings[key] === value) return;
+  settings[key] = value;
+  store.set("settings", settings);
+  for (const tell of heard) tell(key);
+}
+
+const system = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : undefined;
+/** Whether to keep motion down. It follows the computer until the player chooses. Read it like a media query. */
+export const reducedMotion = {
+  get matches() {
+    return settings.motion === "system" ? !!system?.matches : settings.motion === "less";
+  },
+};
+
+if (typeof document !== "undefined") {
+  // The style sheet reads the same answer.
+  const mark = () => (document.documentElement.dataset.motion = reducedMotion.matches ? "less" : "full");
+  mark();
+  system?.addEventListener("change", mark);
+  onSetting((key) => key === "motion" && mark());
+}

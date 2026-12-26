@@ -1,5 +1,6 @@
 import { Vector3, type PerspectiveCamera } from "three";
 import type { CampusWorld } from "../campus.ts";
+import { reducedMotion } from "../screens/settings.ts";
 import type { createStudent } from "../student.ts";
 import type { Walker } from "../walk.ts";
 import { centre, concourse, fieldWall, midfield, turfAt } from "../stadium/plan.ts";
@@ -30,7 +31,7 @@ const DRAWN = 330, HEARD = 260;
 const gates = [[336.3, 41], [371, 32], [301.6, 32], [257, -32], [300, -190], [377, -190]] as const;
 
 export function createGameDay({ canvas, world, walker, student, camera, prepare, riding }: GameDayOptions) {
-  const day = createDay(), sound = createSound(), reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const day = createDay(), sound = createSound(), reduced = reducedMotion;
   let scene: GameScene | undefined, boards: ReturnType<typeof createBoards> | undefined, play: Play | undefined, busy = false, card: Card = { is: "clock" }, contest: Contest | undefined, extra = 0, nextWave = 45, nextRun = 9, words = 0;
   let act: (() => void) | undefined;
   const circles: { x: number; z: number; r: number }[] = [], place = new Vector3();
@@ -70,27 +71,17 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
     sound.near(false);
     clearCircles();
   }
-  /** To the plaza outside gate 4, with game day on. */
+  /** To the plaza outside gate 4, with game day on. The first screen and the menu lead here. */
   function visit() {
-    document.getElementById("resume")?.click();
     walker.teleport(342, 60, 0.1, 0.12);
     void begin();
   }
 
-  // A way in from the menu: one button on the first screen and one in the list of places.
-  const open = document.createElement("button");
-  open.textContent = "Game day at Folsom";
-  open.onclick = visit;
-  document.querySelector("#intro .actions")?.append(open);
-  const listed = open.cloneNode() as HTMLButtonElement;
-  listed.innerHTML = "<b>★</b>Game day at Folsom";
-  listed.onclick = visit;
-  document.getElementById("stops")?.append(listed);
-
   addEventListener("keydown", (event) => {
     if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || canvas.inert || play?.on || document.querySelector("dialog[open]")) return;
-    if (offered && event.code === offered) { event.preventDefault(); act?.(); }
-  });
+    if (offered && event.code === offered) { event.preventDefault(); event.stopPropagation(); act?.(); }
+    // Before the rides hear it, so that E beside the ball does not also ride a scooter that stands there.
+  }, true);
   let offered = "";
   function offer(code: string, text: string, does?: () => void) { offered = code; act = does; hud.offer(code.replace("Key", ""), text); }
 

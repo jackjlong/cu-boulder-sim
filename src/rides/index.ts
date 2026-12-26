@@ -6,6 +6,9 @@ import { surfaces } from "../districts.ts";
 import { CHASE, landingPoint, travelTarget } from "../motion.ts";
 import type { createPeople } from "../people.ts";
 import type { createStudent } from "../student.ts";
+import { hints } from "../screens/hintArea.ts";
+import type { Rank } from "../screens/hints.ts";
+import { reducedMotion } from "../screens/settings.ts";
 import type { Steering, Walker } from "../walk.ts";
 import type { GeoCollection, PlazaProps } from "../worlds/boulder/main-campus/grounds/types.ts";
 import { createBoardModel, deckHeight } from "./boardModel.ts";
@@ -42,7 +45,7 @@ type Key = readonly [key: string, does: string];
 export function createRides(world: CampusWorld, walker: Walker, figure: ReturnType<typeof createStudent>, canvas: HTMLCanvasElement, people: Pick<ReturnType<typeof createPeople>, "places">) {
   const { scene } = world;
   const student = figure.group;
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = reducedMotion;
 
   // Ground
   const streets = pavedDepth(mappedRoads(perimeter.roads, roads, surfaces.streets).values());
@@ -501,11 +504,10 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   for (const type of ["blur", "pagehide"]) window.addEventListener(type, () => (space = false));
 
   // Hint
-  const box = document.getElementById("rideHint")!;
-  let written = "";
   function hint() {
     let words = clock < noticeEnds ? notice : "";
     let list: Key[] = [];
+    let rank: Rank = words ? "notice" : mode ? "ride" : "action";
     const early = since < 9;
     const { x, z } = walker.position;
     const door = walker.indoors.places.some((p) => p.distance(x, z) < 3.5);
@@ -535,22 +537,12 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         const stop = fleet.signs.findIndex((s) => Math.hypot(s.x - x, s.z - z) < 9);
         if (stop >= 0) {
           const wait = fleet.wait(stop);
+          if (!words) rank = "news";
           words ||= wait < 3 ? "The bus is at the stop" : wait < 25 ? "The bus is arriving" : `Bus in about ${wait < 50 ? "half a minute" : Math.round(wait / 60) < 2 ? "a minute" : Math.round(wait / 60) + " minutes"}`;
-        } else if (clock < 14) list = [["B", "Hoverboard"], ["T", "Scooter"]];
+        }
       }
     }
-    const text = words + "|" + list.flat().join("|");
-    if (text === written) return;
-    written = text;
-    box.hidden = text === "|";
-    box.replaceChildren(
-      ...(words ? [Object.assign(document.createElement("span"), { textContent: words })] : []),
-      ...list.map(([key, does]) => {
-        const item = document.createElement("span");
-        item.append(Object.assign(document.createElement("kbd"), { textContent: key }), " " + does);
-        return item;
-      }),
-    );
+    hints.put("ride", rank, { words, keys: list.map(([key, does]) => ({ key, does, run: key === "E" ? act : undefined })) });
   }
 
   const tilt = new Quaternion(),
