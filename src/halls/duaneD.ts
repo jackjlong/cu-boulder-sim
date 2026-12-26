@@ -41,7 +41,7 @@ export const duaneD = hallSite(
       {
         name: "observatory", outline: box(220, 228.5, 78.5, 87.4), foot: 8.3, walls: concrete,
         roof: scanned([[220.85, 13.3, 83.06, 14.8, 270], [228.15, 13.3, 82.91, 14.5, 90], [224.3, 13.3, 86.9, 14.6, 180], [224.3, 13.3, 79.1, 14.6, 0]], { ...edge, spouts: [[2, 0.2], [2, 8.2]] }),
-        faces: [{ on: "s", rows: [row(up(8.6), [3.75], bare(2.15, 1.95)), row(up(10.75), [3.75], { ...bare(2.15, 1.55), fill: { kind: "blind", finish: "boarding" } })] }, { on: "e", rows: [row(up(8.45), [7.2], serviceDoor())] }],
+        faces: [{ on: "s", rows: [row(up(8.6), [3.75], bare(2.15, 1.95)), row(up(10.75), [3.75], { ...bare(2.15, 1.55), fill: { kind: "blind", finish: "steel" } })] }, { on: "e", rows: [row(up(8.45), [7.2], serviceDoor())] }],
       },
       { name: "observatory plinth", outline: box(221.4, 227.2, 80.3, 86.1), foot: 13.2, walls: concrete, roof: flat({ y: 14.45, parapet: 0.08, coping: concrete, copingHigh: 0.06 }) },
       {
