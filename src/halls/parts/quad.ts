@@ -249,3 +249,60 @@ export const distant = (masses: readonly Mass[]): Part => ({ sink, floor }) => {
     }
   });
 };
+
+/** A shaft with cut corners, such as a square tower that turns to eight sides. Rows are [height, half its width, half the
+ * width of its straight sides]. `faces` gives the finish between a row and the next: straight sides, then cut corners.
+ * `bare` leaves out this much of the straight sides, measured from their middle, where a mass already draws them. */
+export const cutShaft = (sink: Sink, [x, z]: Pt, rows: readonly (readonly [y: number, half: number, flat: number])[], faces: readonly (readonly [Finish, Finish?])[], top?: Finish, bare = 0) => {
+  const ringOf = ([y, h, a]: readonly [number, number, number]): Vec[] => [[-a, -h], [a, -h], [h, -a], [h, a], [a, h], [-a, h], [-h, a], [-h, -a]].map(([u, w]) => [x + u, y, z + w]);
+  for (let i = 1; i < rows.length; i++) {
+    const [low, high] = [ringOf(rows[i - 1]), ringOf(rows[i])], [flat, cut = flat] = faces[i - 1];
+    for (let k = 0; k < 8; k++) {
+      const n = (k + 1) % 8, a = (k * Math.PI) / 4, tilt = rows[i][0] - rows[i - 1][0] < 0.01 ? (rows[i][1] < rows[i - 1][1] ? 9 : -9) : 0.2;
+      if (bare && k % 2 === 0) {
+        // Only the strips beside the part the mass draws.
+        const f = facing(x, 0, z, k * 45), [[y0, h0, a0], [y1, h1, a1]] = [rows[i - 1], rows[i]];
+        for (const s of [-1, 1]) if (Math.max(a0, a1) > bare + 0.01) sink.face(flat, [f.at(bare * s, y0, h0), f.at(a0 * s, y0, h0), f.at(a1 * s, y1, h1), f.at(bare * s, y1, h1)].filter((_, j) => j !== 2 || a1 > bare + 0.01), f.out);
+        continue;
+      }
+      const corners = [low[k], low[n], high[n], high[k]].filter((p, j, all) => !all.some((q, m) => m < j && Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.005));
+      if (corners.length > 2) sink.face(k % 2 ? cut : flat, corners, [Math.sin(a), tilt, -Math.cos(a)]);
+    }
+  }
+  if (top) sink.face(top, ringOf(rows[rows.length - 1]), [0, 1, 0]);
+};
+
+const hooded = new WeakSet<Row>();
+/** Marks a row of openings that gets a peaked stone hood from `hoods`. */
+export const withHood = (row: Row): Row => {
+  hooded.add(row);
+  return row;
+};
+/** Peaked stone hoods with short legs, over arched windows. */
+export const hoods = (masses: readonly Mass[], o: { wide?: number; peak?: number; leg?: number; out?: number } = {}): Part => ({ sink, floor }) => {
+  const { wide = 0.23, peak = 0.4, leg = 0.45, out = 0.07 } = o;
+  for (const mass of masses)
+    for (const side of sidesOf(mass.outline)) {
+      const spec = [...(mass.faces ?? [])].reverse().find(({ on }) => matches(on, side));
+      const f = facing(side.a[0], 0, side.a[1], (Math.atan2(side.nx, -side.nz) * 180) / Math.PI);
+      for (const row of spec?.rows ?? []) {
+        if (!hooded.has(row)) continue;
+        const { w, h, rise = 0.3, head } = row.put, r = w / 2, big = r + wide;
+        for (const sill of [row.sill].flat() as number[])
+          for (const u of places(row.at, side)) {
+            const top = floor + sill + h, spring = top - rise;
+            const curve = head === "point" ? 0.62 : 0.8;
+            const inner: [number, number][] = [[-r, spring - leg], [-r, spring], [-r * 0.6, spring + rise * curve], [0, top], [r * 0.6, spring + rise * curve], [r, spring], [r, spring - leg]];
+            const shoulder = head === "point" ? spring + rise * 0.72 : top + 0.12;
+            const outer: [number, number][] = [[-big, spring - leg], [-big, spring + 0.1], [-big * 0.6, shoulder + 0.04], [0, top + peak], [big * 0.6, shoulder + 0.04], [big, spring + 0.1], [big, spring - leg]];
+            const p = ([a, b]: [number, number], e: number) => f.at(u + a, b, e);
+            for (let i = 1; i < 7; i++) {
+              sink.face("limestone", [p(inner[i - 1], out), p(inner[i], out), p(outer[i], out), p(outer[i - 1], out)], f.out);
+              if (sink.far) continue;
+              const [a, b] = [outer[i - 1], outer[i]], nu = a[1] - b[1], nv = b[0] - a[0];
+              sink.face("limestone", [p(a, 0), p(b, 0), p(b, out), p(a, out)], [f.right[0] * nu, nv, f.right[2] * nu]);
+            }
+          }
+      }
+    }
+};
