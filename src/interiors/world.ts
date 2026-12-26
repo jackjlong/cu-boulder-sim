@@ -113,7 +113,8 @@ export function createIndoors(
 ) {
   const places = interiors.map((interior) => createPlace(interior, campus));
   if (places.length) lightRooms(campus.scene as Scene);
-  dig(campus.scene.getObjectByName("core-ground"), interiors.flatMap(({ dug }) => dug ?? []));
+  for (const name of ["core-ground", "leeds-ground"])
+    dig(campus.scene.getObjectByName(name), interiors.flatMap(({ dug }) => dug ?? []));
   const owned = new Set(places.flatMap((place) => [...place.owned]));
   const placeAt = (x: number, z: number) => places.find((place) => place.within(x, z));
   let seconds = 0;
