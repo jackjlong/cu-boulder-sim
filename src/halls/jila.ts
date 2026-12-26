@@ -1,8 +1,8 @@
 import {
-  box, flat, glassDoors, hallSite, lamp, middle, open, plant, ramp, row, scanned, serviceDoor, steps, storefront, vents, balcony,
+  box, flat, glassDoors, lamp, middle, open, plant, ramp, row, scanned, serviceDoor, steps, storefront, vents, balcony,
   type FaceSpec, type Opening, type Row, type ScanPlane,
 } from "../kit/index.ts";
-import { bare, framed, grid, gridRows, legs, linesOf, piers, post, tower, type TowerSide } from "./parts/science.ts";
+import { bare, framed, grid, gridRows, legs, linesOf, openHall, piers, post, tower, type TowerSide } from "./parts/science.ts";
 
 // JILA: the tower and laboratory range of 1966, and the X-Wing of 1988 with its stair tower. Outline: survey way/28828204.
 // Roofs: laser scan, 2020. Three solved photographs: DUAN-tower (which shows this tower's east side, not Duane, to 0.1 m),
@@ -25,7 +25,7 @@ const shaft = tower({
 });
 
 /** The tower stands on legs beside the range and is drawn as its own hall. */
-export const jilaTower = hallSite({
+export const jilaTower = openHall({
   name: "JILA Tower",
   floor: -3.75, // scan: ground -3.8
   walls: "sandstone",
@@ -80,7 +80,7 @@ const stairFace = (on: string, door: boolean): FaceSpec => ({
 const long = (planes: readonly ScanPlane[]) => scanned(planes, edge);
 const westPlane: ScanPlane = [182.13, 17.73, 202.44, 23.3, 270], eastPlane: ScanPlane = [192.5, 17.73, 201.85, 23.3, 90];
 
-export const jila = hallSite(
+export const jila = openHall(
   {
     name: "JILA",
     floor,
@@ -231,5 +231,5 @@ export const jila = hallSite(
       vents({ at: [[187.2, 170], [187.2, 172]], y: 13.5, high: 2.6, radius: 0.16, finish: "steel" }),
     ],
   },
-  { footprints: ["Joint Institute for Lab Astrophysics"] },
+  { footprints: ["Joint Institute for Lab Astrophysics"], clear: [[172, 185, 218.73, 224.73]] },
 );

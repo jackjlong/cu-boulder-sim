@@ -22,12 +22,12 @@ const approaches = new Map<string, Point>([
   ["Varsity Lake", bridgePoint(0, 0)],
   // These buildings lack public door coordinates. Their nearest edge can
   // fall on a shared wall, inside the stadium or behind the walking limit.
-  ["Porter Biosciences", { x: 140.47, z: -40.52 }],
+  ["Porter Biosciences", { x: 191.8, z: -37.6 }],
   ["Albert and Vera Ramírez Temporary Building 1", { x: 19.08, z: -198.63 }],
-  ["Claire Small Arts and Sciences", { x: 51.65, z: -210.01 }],
-  ["Duane D-Wing", { x: 178.14, z: 77.79 }],
+  ["Claire Small Arts and Sciences", { x: 51.3, z: -190.4 }],
+  ["Duane D-Wing", { x: 219.8, z: 95.6 }],
   ["Dal Ward Athletic Center", { x: 336.25, z: -202.32 }],
-  ["Gold Biosciences Building", { x: 236.45, z: 14.62 }],
+  ["Gold Biosciences Building", { x: 237.2, z: 14.62 }],
   ["Champions Center", { x: 448.66, z: -168.61 }],
   // Exterior approaches for connected wings. A nearest edge or tagged
   // door can be on a shared interior wall, especially at Engineering.

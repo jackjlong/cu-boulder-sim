@@ -1,5 +1,5 @@
 import {
-  block, box, flat, Frame, from, hip, paired, row, turnedShaft,
+  block, box, flat, Frame, from, hallSite, hip, paired, row, turnedShaft,
   type At, type FaceSpec, type Finish, type Mass, type Opening, type Part, type Pt, type Row, type Vec,
 } from "../../kit/index.ts";
 
@@ -229,4 +229,48 @@ export const shield = (o: { at: Vec; faces: number; w: number; h: number; finish
       sink.face(finish, [rings[r - 1][i], rings[r - 1][j], rings[r][j], rings[r][i]]);
     }
   sink.face(finish, rings[rings.length - 1]);
+};
+
+type Box = readonly [w: number, e: number, n: number, s: number];
+/** An arcade or recess in one side of a box. `mid` is its middle along that side, as a survey x or z. */
+type Run = { mid: number; w: number; bays?: number; pier?: number; deep: number; sill: number };
+
+/**
+ * What people meet at arcades they can walk into: the solid pieces behind and between them, and their floors, which drawRoom
+ * lifts just clear of the ground. `proud` is how far the piers stand before the wall.
+ */
+export function arcades(o: { box: Box; on: Way; runs: readonly Run[]; proud?: number }) {
+  const [w, e, n, s] = o.box, level = o.on === "n" || o.on === "s", proud = o.proud ?? 0;
+  const [t0, t1] = level ? [w, e] : [n, s], front = { n, e, s, w }[o.on], inward = o.on === "n" || o.on === "w" ? 1 : -1;
+  const piece = (a: number, b: number, d0: number, d1: number): Pt[] => {
+    const [p, q] = [front + inward * d0, front + inward * d1].sort((x, y) => x - y);
+    return [...(level ? box(a, b, p, q) : box(p, q, a, b))];
+  };
+  const back = Math.max(...o.runs.map(({ deep }) => deep)), walls = [piece(t0, t1, back, level ? s - n : e - w)], floors: Part[] = [];
+  let from = t0;
+  for (const { mid, w: wide, bays = 1, pier = 0, deep, sill } of [...o.runs].sort((a, b) => a.mid - b.mid)) {
+    const long = bays * wide + (bays - 1) * pier, a = mid - long / 2, b = mid + long / 2;
+    if (a - from > 0.02) walls.push(piece(from, a, -proud, back));
+    if (back - deep > 0.02) walls.push(piece(a, b, deep, back));
+    for (let i = 1; i < bays; i++) walls.push(piece(a + i * wide + (i - 1) * pier, a + i * (wide + pier), -proud, 0.45));
+    const room = piece(a, b, 0, deep), at = (i: number, j: number): Pt => { const [p, , q] = room; return [p[0] + ((q[0] - p[0]) * i) / 2, p[1] + ((q[1] - p[1]) * j) / 2]; };
+    floors.push(({ ground, step }) => {
+      let y = sill;
+      for (const i of [0, 1, 2]) for (const j of [0, 1, 2]) y = Math.max(y, ground(...at(i, j)) + 0.03);
+      step(room, () => y);
+    });
+    from = b;
+  }
+  if (t1 - from > 0.02) walls.push(piece(from, t1, -proud, back));
+  return { walls, floors };
+}
+
+/**
+ * A hall whose walls stop people only where they stand on the ground, so that porches and passages under it are open.
+ * `instead` gives other outlines for a mass by its name: the pieces beside an arcade, or none for a deck people walk on.
+ */
+export const openHall = (plan: Parameters<typeof hallSite>[0], rest: Parameters<typeof hallSite>[1] = {}, instead: Record<string, readonly (readonly Pt[])[]> = {}) => {
+  for (const name of Object.keys(instead)) if (!plan.masses.some((mass) => mass.name === name)) throw new Error(`${plan.name} has no mass "${name}"`);
+  const walls = plan.masses.filter(({ foot }) => foot === undefined).flatMap(({ name, outline }) => instead[name ?? ""] ?? [outline]);
+  return hallSite(plan, { ...rest, ownWalls: true, rings: [...walls.map((ring) => ring.map(([x, z]) => ({ x, z }))), ...(rest.rings ?? [])] });
 };

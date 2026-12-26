@@ -1,8 +1,8 @@
 import {
-  box, flat, glassDoors, hallSite, loggia, plant, punched, ribbon, row, scanned, steps, storefront, wall,
+  box, flat, glassDoors, loggia, plant, punched, ribbon, row, scanned, steps, storefront, wall,
   type Mass, type Opening, type Pt,
 } from "../kit/index.ts";
-import { framed, piers, post } from "./parts/science.ts";
+import { arcades, openHall, piers, post } from "./parts/science.ts";
 
 // Mathematics Building with the Gemmill Library, 1992. Outline: survey way/46493395. Roofs: laser scan, 2020.
 // Two solved photographs: MATH-math-cu (to 0.15 m) for the south and east sides, and the Wikimedia view of the court (to 0.5 m)
@@ -47,7 +47,10 @@ const porch = (name: string, w: number, e: number, z: readonly [number, number, 
 // columns stands close together at a joint between the two runs.
 const south = 141.35, walk = [[3, 4.62, 2.14], [7, 19.95, 2.26]] as const;
 
-export const mathematics = hallSite(
+const covered = arcades({ box: [545.45, 560.4, S - 0.1, 109.05], on: "s", runs: [{ mid: 551.5, w: 2.85, deep: 3.2, sill: terrace }, { mid: 556.8, w: 5.4, deep: 3.2, sill: terrace }] });
+const cloister = arcades({ box: [545.5, 549.45, 105, south], on: "e", runs: walk.map(([bays, at, w]) => ({ mid: south - at, w, bays, pier: 0.74, deep: 2.9, sill: terrace })) });
+
+export const mathematics = openHall(
   {
     name: "Mathematics Building", floor, walls: "sandstoneThin",
     masses: [
@@ -129,7 +132,9 @@ export const mathematics = hallSite(
       { name: "terrace", outline: yard, roof: flat({ y: terrace - 0.02 }) },
     ],
     parts: [
-      ({ step }) => step(yard, () => terrace),
+      ({ step }) => step(yard, () => terrace), ...covered.floors, ...cloister.floors,
+      // The library walk goes on past the yard, 60 cm above the lawn. Nobody steps off there.
+      ({ low }) => low(box(549.35, 549.5, 126.6, south)),
       post({ at: [576.13, 579.18, 582.1].flatMap((x) => [[x, 104.85] as const, [x, 101.6] as const]), size: 0.78, from: -11.1, to: -6.4, finish: stone }), post({ at: [511.6, 514.5].flatMap((x) => [[x, 104.45] as const, [x, 101.55] as const]), size: 0.78, from: -9.2, to: -5.73, finish: stone }),
       // Photo: a stone strip runs down the east gable from the end of the spine.
       piers({ line: [E, S, E, N], at: [[7.05, 0.5]], from: -1, to: 5.6, out: 0.05, finish: stone }),
@@ -139,4 +144,5 @@ export const mathematics = hallSite(
     ],
   },
   { footprints: ["Mathematics Building"] },
+  { "south walk": covered.walls, "library walk": cloister.walls, terrace: [] },
 );

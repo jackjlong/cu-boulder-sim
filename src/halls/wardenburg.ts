@@ -1,8 +1,8 @@
 import {
-  box, chimney, curtain, flat, glassDoors, hallSite, plant, punched, ribbon, row, scanned,
+  box, chimney, curtain, flat, glassDoors, plant, punched, ribbon, row, scanned,
   type Opening, type ScanPlane,
 } from "../kit/index.ts";
-import { framed } from "./parts/science.ts";
+import { framed, openHall } from "./parts/science.ts";
 
 // Wardenburg Health Center, 1959. Outline: survey way/46371932. Roofs: laser scan, 2020.
 // One solved photograph across the field, WARD-wardenburg-cu (to 0.15 m), for the north and east sides.
@@ -22,7 +22,7 @@ const north = (east: number, ...xs: number[]) => xs.map((x) => east - x);
 const slopes: ScanPlane[] = [[151.66, 12.83, 369.5, 22.4, 0], [148.31, 12.85, 377.16, 22.3, 180], [131.61, 12.66, 372.54, 22.2, 270], [194.17, 12.33, 373.6, 21.7, 90]];
 const many = (first: number, last: number, gap: number) => Array.from({ length: Math.floor((last - first) / gap + 1.001) }, (_, i) => first + i * gap);
 
-export const wardenburg = hallSite(
+export const wardenburg = openHall(
   {
     name: "Wardenburg Health Center", floor, walls: "sandstoneThin",
     masses: [
@@ -87,5 +87,5 @@ export const wardenburg = hallSite(
     ],
     parts: [plant({ at: [140, 383.5], y: 8.1, size: [2.8, 1.3, 2.2], kind: "unit" }), plant({ at: [152, 383.5], y: 8.1, size: [2.8, 1.3, 2.2], kind: "unit" })],
   },
-  { footprints: ["Wardenburg Health Center"] },
+  { footprints: ["Wardenburg Health Center"], clear: [[181, 191, 418, 430]], clearPlanted: [[152, 178, 351, 364]] },
 );

@@ -1,8 +1,8 @@
 import {
-  blocks, box, flat, glassDoors, hallSite, louvred, plant, portal, punched, railing, ribbon, row, scanned, wall,
-  type FaceSpec, type Opening, type Part, type Pt, type ScanPlane, type Vec,
+  blocks, box, flat, glassDoors, louvred, plant, portal, punched, railing, ribbon, row, scanned, wall,
+  type Opening, type Part, type Pt, type ScanPlane, type Vec,
 } from "../kit/index.ts";
-import { framed, post } from "./parts/science.ts";
+import { framed, openHall, post } from "./parts/science.ts";
 
 // Benson Earth Sciences, 1997. Outline: survey way/46493421. Roofs: laser scan, 2020.
 // One solved photograph of the south front, BESC-benson-cu (to 0.15 m near the entrance, 0.4 m at the far end).
@@ -50,7 +50,7 @@ const stoop: Part = ({ sink, wall: stop }) => {
 };
 const globe = blocks({ high: 2, long: 2, mix: [{ color: [0.1, 0.065, 0.06], share: 1 }], joint: [0.1, 0.065, 0.06], gap: 0.001, rough: 0, vary: 0 });
 
-export const benson = hallSite(
+export const benson = openHall(
   {
     name: "Benson Earth Sciences", floor, walls: "sandstoneThin",
     masses: [
@@ -128,5 +128,5 @@ export const benson = hallSite(
       plant({ at: [410, 77.6], y: 13.2, size: [3, 1.4, 2.2], kind: "unit" }), plant({ at: [421.5, 77.4], y: 13.2, size: [2.6, 1.6, 2.4], kind: "unit" }), plant({ at: [427, 78], y: 13.2, size: [2, 1, 2], kind: "unit" }),
     ],
   },
-  { footprints: ["Benson Earth Sciences"] },
+  { footprints: ["Benson Earth Sciences"], clear: [[433, 448, 52, 65], [435, 447, 91, 116]] },
 );

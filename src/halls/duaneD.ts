@@ -1,8 +1,8 @@
 import {
-  box, flat, glassDoors, hallSite, plant, row, scanned, serviceDoor, steps, vents, wall,
+  box, flat, glassDoors, plant, row, scanned, serviceDoor, steps, vents, wall,
   type FaceSpec, type Opening, type Row,
 } from "../kit/index.ts";
-import { bare, framed, observatory, piers, post } from "./parts/science.ts";
+import { bare, framed, observatory, openHall, piers, post } from "./parts/science.ts";
 
 // Duane D-Wing, with a small observatory on its roof. Outline: survey way/46371891. Roofs: laser scan, 2020.
 // Three solved photographs: "Duane Physics Laboratory" from the south-east (south and east sides, to 0.3 m), DUAN-gamow-b
@@ -31,7 +31,7 @@ const slits: FaceSpec["rows"] = [
   row([up(4.35), up(0.6)], (long: number) => { const n = Math.max(1, Math.round(long / 6.6)); return Array.from({ length: n }, (_, i) => long - 0.35 - 6.55 * (n - 1 - i) - (n > 2 ? 0.6 : long / 2)).filter((u) => u > 0.7); }, slit(2.05)),
 ];
 
-export const duaneD = hallSite(
+export const duaneD = openHall(
   {
     name: "Duane D-Wing",
     floor,

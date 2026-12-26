@@ -1,4 +1,5 @@
-import { box, flat, hallSite, punched, ribbon, row, scanned, type Mass, type Opening } from "../kit/index.ts";
+import { box, flat, punched, ribbon, row, scanned, type Mass, type Opening } from "../kit/index.ts";
+import { openHall } from "./parts/science.ts";
 
 // Cooperative Institute for Research in Environmental Sciences (CIRES), 1987. Outline: survey way/205305291. Roofs: laser
 // scan, 2020. The survey gives this name only to the link between Ekeley and Cristol, which stands over an open passage.
@@ -19,7 +20,7 @@ const gaps = [[91.27, 93.12], [94.46, 97.56], [99.3, 100.72], [101.7, 104.8]] as
 const piers = [[N, gaps[0][0]], [gaps[0][1], gaps[1][0]], [gaps[1][1], gaps[2][0]], [gaps[2][1], gaps[3][0]], [gaps[3][1], S]] as const;
 const legs = (w: number, e: number, name: string): Mass[] => piers.map(([n, s], i) => ({ name: name + " pier " + (i + 1), outline: box(w + 0.03, e - 0.03, n + 0.03, s - 0.03), roof: flat({ y: head + 0.35 }) }));
 
-export const cires = hallSite(
+export const cires = openHall(
   {
     name: "Cooperative Institute for Research in Environmental Sciences Building", floor, walls: "sandstoneThin",
     masses: [

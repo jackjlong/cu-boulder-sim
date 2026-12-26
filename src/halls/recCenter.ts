@@ -1,9 +1,9 @@
 import { ShapeUtils, Vector2 } from "three";
 import {
-  blocks, box, flat, glassDoors, hallSite, loggia, plant, portal, punched, railing, ribbon, row, scanned, serviceDoor, storefront, wall,
+  blocks, box, flat, glassDoors, loggia, plant, portal, punched, railing, ribbon, row, scanned, serviceDoor, storefront, wall,
   type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane, type Vec,
 } from "../kit/index.ts";
-import { framed, piers, post } from "./parts/science.ts";
+import { arcades, framed, openHall, piers, post } from "./parts/science.ts";
 
 // Student Recreation Center, 1973, rebuilt in front in 2014. Outline: survey way/46275951. Roofs: laser scan, 2020.
 // The pool's outline is survey way/1355702004, and the three courts on the roof are ways 1357075108 to 1357075110.
@@ -68,6 +68,8 @@ const signed = basin.reduce((sum, [x, z], i) => { const [u, v] = basin[(i + 1) %
 /** The concrete court round the pool, with its sunshades and hoop. The places are those of the older build, from aerial photographs. */
 const bank0 = [[60.3, -149.7, -7.2], [63.1, -146, -7], [63.1, -134, -7], [62.9, -128, -6.8], [63.8, -123, -6.7], [66.2, -118.4, -6.5], [69.6, -113.6, -6.8], [74, -110.2, -7], [79, -108.7, -7.2], [83.3, -108.5, -7.3]] as const;
 const court0: readonly Pt[] = [[87.15, -149.75], [87.15, -111.2], ...[...bank0].reverse().map(([x, z]) => [x, z] as const)];
+/** For the map: the water, and the fenced court round it. */
+export const buffPool = basin.map(([x, z]) => [x, z]), poolYard = court0.map(([x, z]) => [x, z]);
 const poolCourt: Part = ({ sink, step }) => {
   const y = pit + 0.16, ring = court0.map(([x, z]) => new Vector2(x, z)), hole = basin.map(([x, z]) => new Vector2(x, z)), all = [...court0, ...basin];
   for (const ids of ShapeUtils.triangulateShape(ring, [hole])) sink.face(concrete, ids.map((i): Vec => [all[i][0], y, all[i][1]]), [0, 1, 0]);
@@ -119,7 +121,10 @@ const cage: Part = (site) => {
 const bank = (long: number, gap: number, from = 2.6) => Array.from({ length: Math.floor((long - from * 2) / gap) + 1 }, (_, i) => from + i * gap);
 const wide = (h: number): Opening => framed(2.9, h, { cols: 2, stone: 0.1, stoneFinish: "metal", surround: { finish: concrete, wide: 0.18, out: 0.05, foot: true } });
 
-export const recCenter = hallSite(
+const arcade = arcades({ box: [87.05, 114, -106.3, -98.19], on: "s", runs: [{ mid: 95.12, w: 1.8, bays: 5, pier: 1.25, deep: 2.9, sill: floor + 0.02 }] });
+const entrance = arcades({ box: [103.56, 109.36, -101.8, -97.72], on: "s", runs: [{ mid: 106.7, w: 4.6, deep: 0.5, sill: floor }] });
+
+export const recCenter = openHall(
   {
     name: "Student Recreation Center", floor, walls: "sandstoneThin",
     masses: [
@@ -189,7 +194,9 @@ export const recCenter = hallSite(
       { name: "west wing plant", outline: box(81.7, 87.6, -178.6, -168.4), foot: 2.4, walls: "metal", roof: flat({ y: 4.75, parapet: 0.15 }) },
     ],
     parts: [
-      buffalo, poolCourt,
+      buffalo, poolCourt, ...arcade.floors, ...entrance.floors,
+      // The terrace over the pool, with its rail.
+      ({ step, low }) => { step(box(83.2, 87.25, -110.85, -98.6), () => -4.32); low(box(83.2, 87.2, -110.75, -110.65)); low(box(83.25, 83.35, -110.7, -98.7)); },
       piers({ line: [58, -149.81, 87.1, -149.81], at: Array.from({ length: 7 }, (_, i) => [0.15 + i * 4.8, 0.34] as const), from: -8.1, to: -0.55, out: 0.16 }),
       // Photo: a curved concrete wall holds the bank back from the court, with the fence standing on it.
       ...bank0.slice(1).map(([x, z, y], i) => wall({ from: [bank0[i][0], bank0[i][1]], to: [x, z], thick: 0.35, top: y, finish: concrete })),
@@ -202,11 +209,12 @@ export const recCenter = hallSite(
       plant({ at: [100, -135], y: 8.9, size: [3, 1.4, 2.4], kind: "unit" }),
     ],
   },
-  { footprints: ["CU Student Recreation Center"] },
+  { footprints: ["CU Student Recreation Center"], clear: [[86, 120, -99, -74]] },
+  { arcade: arcade.walls, "portal frame": entrance.walls, "pool terrace": [] },
 );
 
 /** The gymnasiums, the ice rink and the courts on the roof, which stand behind the entrance range. */
-export const recHalls = hallSite(
+export const recHalls = openHall(
   {
     name: "Student Recreation Center, halls", floor, walls: "sandstoneThin",
     masses: [

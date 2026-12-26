@@ -10,7 +10,6 @@ import {
   clipX,
   clipZ,
   elevation,
-  pushBay,
   roof,
   square,
   type Bucket,
@@ -56,17 +55,14 @@ interface Front {
   door?: boolean;
 }
 
-// Rows without `door` stand on mapped entrances. Clare Small, Crosman, Brackett,
-// Aden, Cockerell, Economics, JILA and Carlson follow photographs. A door on CIRES,
-// Information Science, University Club, Ramírez and the Admin Center is a guess
-// where a mapped walk ends. The other `door` rows are guesses at the middle of
-// the longest wall.
+// Rows without `door` stand on mapped entrances. Crosman, Brackett, Aden, Cockerell
+// and Economics follow photographs. A door on Information Science, University Club,
+// Ramírez and the Admin Center is a guess where a mapped walk ends. The other `door`
+// rows are guesses at the middle of the longest wall.
 const fronts: Front[] = [
-  { hall: "Carlson Gymnasium", x: 178.08, z: -84.97, out: [-1, 0], width: 10.6, rise: 2.15, landing: 1.3, tread: 0.4, cheeks: false },
   { hall: "Department of Economics", x: -305.3, z: 107.8, out: [1, 0], width: 4.4, rise: 0.45, landing: 1.7, look: "portal" },
   { hall: "Department of Economics", x: -305.5, z: 80.7, out: [1, 0], width: 4.4, rise: 1.1, landing: 1.7, look: "portal" },
   { hall: "Museum Collections - Bruce Curtis Building", x: -263, z: 131.9, out: [1, 0], width: 4.2, rise: 0.48, look: "arch" },
-  { hall: "Claire Small Arts and Sciences", x: 52.7, z: -191.94, out: [0, 1], width: 4.6, rise: 0.95, landing: 1.6, look: "portal", door: true },
   { hall: "Environmental Design", x: 124.8, z: 163.7, out: [-1, 0], width: 3.6, rise: 0.45 },
   { hall: "Environmental Design", x: 124.9, z: 190.2, out: [-1, 0], width: 3.6, rise: 0.45 },
   { hall: "Environmental Design", x: 125, z: 216, out: [-1, 0], width: 3.6, rise: 0.45 },
@@ -76,13 +72,10 @@ const fronts: Front[] = [
   { hall: "Brackett Hall", x: 487.8, z: 179.2, out: [0, 1], width: 3.4, rise: 0.62, look: "pent" },
   { hall: "Aden Hall", x: 474.2, z: 225.4, out: [1, 0], width: 3.4, rise: 0.75, look: "pent" },
   { hall: "Cockerell Hall", x: 549.1, z: 228.3, out: [1, 0], width: 2.4, rise: 0.3 },
-  { hall: "Joint Institute for Lab Astrophysics", x: 184.95, z: 221.73, out: [-1, 0], width: 7, rise: 0.75, landing: 2.2, tread: 0.36 },
   { hall: "Gates Woodruff Women’s Studies Cottage", x: -343.2, z: 62.39, out: [-0.892, 0.452], width: 2.9, rise: 0.48, landing: 1.86, cheeks: false, door: true },
-  { hall: "Wardenburg Health Center", x: 179.4, z: 364.78, out: [0, -1], width: 4.6, rise: 0.45, landing: 1.6, look: "glass" },
   { hall: "University Club", x: 38.68, z: 371.81, out: [0.81, 0.587], width: 4, rise: 0.48, look: "arch", door: true },
   { hall: "Department of Information Science", x: 88, z: 201.7, out: [0, 1], width: 4.6, rise: 0.45, look: "glass", door: true },
   { hall: "Continuing Education Building", x: -313.6, z: -243.2, out: [-1, 0], width: 3.6, rise: 0.45, landing: 1.95, look: "porch", door: true },
-  { hall: "Cooperative Institute for Research in Environmental Sciences Building", x: -44.4, z: 97.1, out: [1, 0], width: 3.4, rise: 0.45, door: true },
   { hall: "Albert and Vera Ramírez Temporary Building 1", x: 20.05, z: -191, out: [-1, 0], width: 3.6, rise: 0.92, landing: 1.95, look: "porch", door: true },
   { hall: "A&S Office Building 1 (OB1)", x: -233.3, z: -242.3, out: [-1, 0.01], width: 3.6, rise: 0.45, landing: 1.95, look: "porch", door: true },
   { hall: "Institute of Behavioral Science", x: -318.15, z: -296.5, out: [-1, 0], width: 4.6, rise: 0.48, look: "glass", door: true },
@@ -101,17 +94,11 @@ export function halls(facade: Facade): boolean {
     case "Denison Arts and Sciences":
       denison(f);
       break;
-    case "Carlson Gymnasium":
-      carlson(f);
-      break;
     case "Department of Economics":
       economics(f);
       break;
     case "Museum Collections - Bruce Curtis Building":
       curtis(f);
-      break;
-    case "Claire Small Arts and Sciences":
-      clareSmall(f);
       break;
     case "Environmental Design":
       envd(f);
@@ -134,20 +121,11 @@ export function halls(facade: Facade): boolean {
     case "Cockerell Hall":
       residence(f, { stories: 3, eave: 10.95, spacing: 3.02, wing: { axis: "z", side: "ge", cut: 229.8, drop: 3.6 } });
       break;
-    case "Mathematics Building":
-      mathematics(f);
-      break;
     case "Eaton Humanities":
       eaton(f);
       break;
     case "Gates Woodruff Women’s Studies Cottage":
       cottage(f);
-      break;
-    case "Duane D-Wing":
-      duaneD(f);
-      break;
-    case "Wardenburg Health Center":
-      wardenburg(f);
       break;
     case "University Club":
       universityClub(f);
@@ -160,9 +138,6 @@ export function halls(facade: Facade): boolean {
       return true;
     case "Continuing Education Building":
       continuingEd(f);
-      break;
-    case "Cooperative Institute for Research in Environmental Sciences Building":
-      cires(f);
       break;
     case "Albert and Vera Ramírez Temporary Building 1":
       ramirez(f);
@@ -186,9 +161,8 @@ export function halls(facade: Facade): boolean {
   return true;
 }
 
-/** Adds the doors from `fronts` that the map does not have. A hall drawn from its
- * own site file calls this first and `finishDoors` last to keep its rows. */
-export function withFronts(facade: Facade): Facade {
+/** Adds the doors from `fronts` that the map does not have. */
+function withFronts(facade: Facade): Facade {
   const added = fronts.filter((s) => s.door && s.hall === facade.building.name);
   if (!added.length) return facade;
   return {
@@ -203,7 +177,7 @@ export function withFronts(facade: Facade): Facade {
 }
 
 /** Front steps, then the doors standing at their own sills. */
-export function finishDoors(f: Facade) {
+function finishDoors(f: Facade) {
   for (const s of fronts) if (s.hall === f.building.name) frontSteps(f, s);
   addDoors(
     f.doors,
@@ -551,7 +525,7 @@ function frontSteps(f: Facade, s: Front) {
   }
 }
 
-/** Rusticated limestone arch with a fan light, from the Clare Small and Economics photographs. */
+/** Rusticated limestone arch with a fan light, from the Economics photographs. */
 function portal(f: Facade, g: ReturnType<typeof elevation>, d: number) {
   const r = 1.48,
     spring = 3.4;
@@ -609,18 +583,6 @@ function belt(f: Facade, y: number, height = 0.24, depth = 0.13) {
   }
 }
 
-function colonnade(f: Facade, face: Edge, count: number, height: number, spacing: number) {
-  const base = f.elevationAt(face.x, face.z);
-  const top = f.datum + height - base;
-  const g = elevation(f, face.x, face.z, base, face.ax, face.az);
-  for (let i = 0; i < count; i++) {
-    const u = (i - (count - 1) / 2) * spacing;
-    g.course(f.trim, u, -0.35, 1.85, 0.62, top + 0.35, 0.62);
-    g.course(f.trim, u, top - 0.18, 1.9, 0.82, 0.22, 0.72);
-  }
-  g.course(f.trim, 0, top, 2.05, (count - 1) * spacing + 1.4, 0.28, 2.05);
-}
-
 // Collegiate Gothic beige brick, terra-cotta trim, arched lights, buttresses
 // and a castellated parapet. CU notes the east face kept a temporary red brick.
 function denison(f: Facade) {
@@ -653,55 +615,6 @@ function denison(f: Facade) {
     for (const z of [box.minZ + 0.4, box.maxZ - 0.4])
       addBox(f.trim, { x: x - 0.28, y: f.datum - 0.1, z: z - 0.28 }, { x: 0.56, y: 0, z: 0 }, { x: 0, y: 9.55, z: 0 }, { x: 0, y: 0, z: 0.56 });
   addWalls(f.trim, f.ring, eave + 0.62, eave + 1.38, 0.3);
-}
-
-// West stair, three limestone arches, rose ashlar, tile hips, flanking
-// wings and tall gym lights on the gable ends.
-function carlson(f: Facade) {
-  const eave = f.datum + 14.15;
-  academic(f, {
-    stories: 3,
-    eave: 14.15,
-    rise: 3.15,
-    wall: "rose",
-    rhythm: { spacing: 3.85, w: 1.42, h: 2.55, sill: 1.22, floor: 3.55 },
-    skip: (x, z) => x < 179.2 && z > -98 && z < -72,
-  });
-  const west: Edge = { x: 178.08, z: -84.97, ax: 0, az: -1, len: 10.8 };
-  {
-    const g = elevation(f, west.x, west.z, f.datum, west.ax, west.az);
-    const rise = sillAt(f, west.x, west.z) - f.datum;
-    for (const u of [-3.3, 0, 3.3]) {
-      for (const s of [-1, 1]) g.course(f.trim, u + s * 1.24, rise, 0.24, 0.28, 6.75, 0.32);
-      if (u !== 0) g.course(f.doors, u, rise, 0.12, 2.1, 3.05, 0.14);
-      g.light(u, rise + 3.55, 1.55, 3.1);
-      arch(f, west.x + west.ax * u, west.z + west.az * u, west.ax, west.az, f.datum + rise + 6.75, 1.22, 0.3);
-      g.course(f.trim, u, 10.85, 0.16, 0.82, 0.95, 0.18);
-    }
-    g.course(f.trim, 0, 13.15, 0.22, 10.6, 0.3, 0.36);
-    for (const u of [-5.1, 5.1]) g.course(f.trim, u, 0, 0.18, 0.45, 13.6, 0.42);
-  }
-  for (const side of [-1, 1]) {
-    const wing = edges(f.ring)
-      .filter((e) => e.x < 186 && e.x > 176 && Math.abs(e.z + 84) > 8 && e.len > 6)
-      .sort((a, b) => b.len - a.len)[side < 0 ? 0 : 1];
-    if (!wing) continue;
-    const w = elevation(f, wing.x, wing.z, f.datum, wing.ax, wing.az);
-    w.light(0, 5.45, 1.58, 4.7);
-    arch(f, wing.x, wing.z, wing.ax, wing.az, f.datum + 10.15, 0.95, 0.22);
-  }
-  const box = bounds(f.ring);
-  const north = clipZ(f.ring, box.minZ + 16, "le");
-  const south = clipZ(f.ring, box.maxZ - 16, "ge");
-  if (north.length >= 3) addSouthGable(f.tile, north, eave, 2.55, 0.38);
-  if (south.length >= 3) addSouthGable(f.tile, south, eave, 2.55, 0.38);
-  for (const face of edges(f.ring).filter((e) => (e.z < box.minZ + 1.2 || e.z > box.maxZ - 1.2) && e.len > 10)) {
-    const g = elevation(f, face.x, face.z, f.datum, face.ax, face.az);
-    for (const u of [-3.4, 3.4]) {
-      g.light(u, 4.85, 1.72, 6.4);
-      arch(f, face.x + face.ax * u, face.z + face.az * u, face.ax, face.az, f.datum + 11.25, 0.92, 0.22);
-    }
-  }
 }
 
 // Klauder memorial hall: limestone quoins, tall sash, belt courses, arched
@@ -756,82 +669,6 @@ function curtis(f: Facade) {
   }
 }
 
-// South front from two photographs: seven window bays west and east of a
-// rusticated arch, each a limestone strip with a stone panel between floors,
-// over a stone plinth with basement lights. The stair tower fills the
-// south-west bump of the footprint. The other sides repeat the window rows.
-function clareSmall(f: Facade) {
-  const door = { x: 52.7, z: -191.94 };
-  const base = f.elevationAt(door.x, door.z);
-  const eave = 12.35;
-  addWalls(f.walls, f.ring, f.y0 - 0.7, base + eave);
-  tileEdge(f, f.ring, base + eave);
-  addHip(f.tile, rect(34.4, -209, 100, -191.94), base + eave, 2.65, 0.7);
-  addHip(f.tile, rect(69.3, -212.2, 100, -196), base + eave, 2.4, 0.7);
-  punch(
-    { ...f, datum: base - 4.9 },
-    {
-      stories: 3,
-      rhythm: { spacing: 3.45, w: 1.3, h: 2.4, sill: 3.2, floor: 4.9 },
-      skip: (x, z) => (z > -193 && x > 39) || (x < 40 && z > -195),
-    },
-    base + eave,
-  );
-  const g = elevation(f, door.x, door.z, base, -1, 0);
-  // Local u runs west, so the bays east of the door are negative.
-  const bays = [5, 8.4, 11.8, ...Array.from({ length: 13 }, (_, i) => -5 - i * 3.4)];
-  for (const u of bays) {
-    const grade = f.elevationAt(door.x - u, -191.4) - base;
-    g.course(f.trim, u, 2.75, 0.1, 1.78, 8.75, 0.12);
-    g.light(u, 3.2, 1.35, 2.3);
-    g.light(u, 8.1, 1.35, 3.05);
-    if (grade > -1.2) {
-      g.course(f.trim, u, 0.2, 0.1, 1.72, 1.4, 0.12);
-      g.light(u, 0.4, 1.25, 1);
-    } else {
-      g.course(f.trim, u, -1.9, 0.1, 1.78, 3.2, 0.12);
-      g.light(u, -1.7, 1.35, 2.6);
-    }
-  }
-  g.course(f.trim, 7.7, 2.02, 0.12, 10.9, 0.2, 0.14);
-  g.course(f.trim, -24.7, 2.02, 0.12, 45, 0.2, 0.14);
-  // Square window between two carved shields above the arch.
-  g.course(f.trim, 0, 9.05, 0.12, 2.1, 2.2, 0.14);
-  g.light(0, 9.4, 1.45, 1.5, 0.02);
-  for (const u of [-1.95, 1.95])
-    for (const [w, h] of [
-      [0.78, 0.8],
-      [0.52, 1.2],
-    ])
-      g.course(f.trim, u, 10.2 - h / 2, 0.2, w, h, 0.22);
-
-  const tower = rect(34, -194.3, 39.5, -188.62),
-    top = base + 18.2;
-  addWalls(f.walls, tower, f.y0 - 0.7, top);
-  tileEdge(f, tower, top, 0.45);
-  addHip(f.tile, tower, top, 0.9, 0.45);
-  for (const e of edges(tower)) {
-    const w = elevation(f, e.x, e.z, base, e.ax, e.az);
-    const front = e.az === 0 && e.z > -190;
-    w.course(f.trim, 0, 16.05, 0.12, e.len, 0.24, 0.14);
-    for (const u of [-1.15, 1.15]) {
-      w.course(f.trim, u, 16.4, 0.1, 1.05, 1.3, 0.12);
-      w.light(u, 16.6, 0.66, 0.9);
-      if (!front && e.x > 35) continue;
-      w.course(f.trim, u, 3.1, 0.1, 1.02, 12.3, 0.12);
-      for (const [y, h] of [
-        [3.4, 2.4],
-        [7.5, 1.7],
-        [10.6, 1.7],
-        [13.4, 1.6],
-      ])
-        w.light(u, y, 0.68, h);
-    }
-  }
-  stack(f, 38.6, -193, top, false);
-  stack(f, 92.4, -200.2, base + eave, true);
-}
-
 function envd(f: Facade) {
   academic(f, {
     stories: 3,
@@ -862,50 +699,6 @@ function armory(f: Facade) {
     [2.6, 2.55],
   ] as const) {
     cornerBox(f.walls, (box.minX + box.maxX) / 2 - 2.55, eave + 1.15, box.maxZ - dz, 5.1, h, 0.42);
-  }
-}
-
-function mathematics(f: Facade) {
-  academic(f, {
-    stories: 3,
-    eave: 12.25,
-    rise: 2.35,
-    rhythm: { spacing: 3.35, w: 1.24, h: 1.48, sill: 1.1, floor: 3.38 },
-    skip: (x, z) => z > 100 && z < 112 && x > 516 && x < 550,
-  });
-  const curve = clipX(f.ring, 523.8, "le");
-  if (curve.length >= 3) {
-    addHip(f.tile, curve, f.datum + 10.55, 1.15, 0.48);
-    punch(
-      f,
-      { stories: 3, rhythm: { spacing: 3.15, w: 1.05, h: 1.22, sill: 1.15, floor: 3.15 } },
-      f.datum + 10.55,
-      curve,
-    );
-  }
-  const plaza =
-    edges(f.ring)
-      .filter((e) => e.z > 103 && e.z < 112 && e.len > 16)
-      .sort((a, b) => b.len - a.len)[0] ?? { x: 532.4, z: 104.9, ax: 1, az: 0, len: 34 };
-  const g = elevation(f, plaza.x, plaza.z, f.datum, plaza.ax, plaza.az);
-  const bays = Math.max(8, Math.round(plaza.len / 3.05));
-  colonnade(f, plaza, bays + 1, 3.85, 3.05);
-  for (let i = 0; i < bays; i++) {
-    const u = (i - (bays - 1) / 2) * 3.05;
-    g.light(u, 5.45, 1.18, 1.48);
-    g.light(u, 8.95, 1.18, 1.48);
-  }
-  roof(f, plaza.x, plaza.z - 1.45, plaza.len + 1.3, 4.35, f.datum + 4.65, 0.55);
-  const tower = square({ x: 560.4, z: 92.2 }, 5.4);
-  addWalls(f.walls, tower, f.datum - 0.3, f.datum + 23.65);
-  addCornice(f.trim, tower, f.datum + 23.65);
-  addWalls(f.trim, tower, f.datum + 23.65, f.datum + 24.35, 0.26);
-  addHip(f.tile, tower, f.datum + 24.35, 0.55, 0.28);
-  for (const side of [-1, 1]) {
-    for (const y of [18.85, 21.15]) {
-      pushBay(f.glass, 560.4 + side * 2.75, f.datum + y, 92.2, 0, side, -side, 0, 0.72, 0.95, 1);
-      pushBay(f.glass, 560.4, f.datum + y, 92.2 + side * 2.75, side, 0, 0, -side, 0.72, 0.95, 1);
-    }
   }
 }
 
@@ -1098,39 +891,6 @@ function cottage(f: Facade) {
   stack(f, -339.4, 54.8, eave, false, f.rose);
   stack(f, -335.6, 61.2, eave, false, f.rose);
   cornerBox(f.rose, -338.2, eave - 0.1, 56.8, 1.1, 3.85, 0.8);
-}
-
-function duaneD(f: Facade) {
-  academic(f, {
-    stories: 3,
-    eave: 11.45,
-    rise: 2.15,
-    rhythm: { spacing: 3.22, w: 1.32, h: 1.95, sill: 1.0, floor: 3.35 },
-    skip: (_, z) => z > 86,
-  });
-  const north = edges(f.ring)
-    .filter((e) => e.z > 86 && e.len > 10)
-    .sort((a, b) => b.len - a.len)[0];
-  if (!north) return;
-  colonnade(f, north, 9, 3.45, 3.05);
-  const g = elevation(f, north.x, north.z, f.datum, north.ax, north.az);
-  for (let i = -4; i <= 4; i++) {
-    g.light(i * 3.05, 0.35, 2.15, 2.65);
-    g.light(i * 3.05, 4.65, 1.28, 1.95);
-    g.light(i * 3.05, 8.05, 1.28, 1.85);
-  }
-  roof(f, north.x + north.az * 1.1, north.z - north.ax * 1.1, north.len + 1.1, 3.2, f.datum + 4.15, 1.35);
-}
-
-function wardenburg(f: Facade) {
-  academic(f, {
-    stories: 3,
-    eave: 11.15,
-    rise: 2.25,
-    rhythm: { spacing: 3.18, w: 1.28, h: 1.92, sill: 0.98, floor: 3.32 },
-  });
-  quoins(f, 11.15);
-  stack(f, 162.4, 390.8, f.datum + 11.15, true);
 }
 
 function universityClub(f: Facade) {
@@ -1358,22 +1118,6 @@ function continuingEd(f: Facade) {
     rhythm: { spacing: 3.08, w: 1.18, h: 1.82, sill: 0.98, floor: 3.22 },
   });
   stack(f, -298.4, -243.2, f.datum + 8.45, false, f.buff);
-}
-
-function cires(f: Facade) {
-  academic(f, {
-    stories: 3,
-    eave: 10.85,
-    rise: 2.15,
-    rhythm: { spacing: 3.08, w: 1.18, h: 1.85, sill: 0.96, floor: 3.25 },
-  });
-  const front = longestEdge(f.ring);
-  const g = elevation(f, front.x, front.z, f.datum, front.ax, front.az);
-  for (const u of [-4.2, 0, 4.2]) {
-    g.course(f.trim, u, 0, 0.16, 0.58, 10.5, 0.44);
-    g.light(u, 7.65, 1.12, 1.82);
-    arch(f, front.x + front.ax * u, front.z + front.az * u, front.ax, front.az, f.datum + 9.47, 0.6, 0.16);
-  }
 }
 
 function ramirez(f: Facade) {

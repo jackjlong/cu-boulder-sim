@@ -1,8 +1,8 @@
 import {
-  box, flat, glassDoors, hallSite, middle, open, plant, punched, ribbon, row, scanned, serviceDoor, storefront, vents,
+  box, flat, glassDoors, middle, open, plant, punched, ribbon, row, scanned, serviceDoor, storefront, vents,
   type FaceSpec, type Mass, type Opening, type Row,
 } from "../kit/index.ts";
-import { framed, legs, mast, piers, post, tower, type TowerSide } from "./parts/science.ts";
+import { arcades, framed, legs, mast, openHall, piers, post, tower, type TowerSide } from "./parts/science.ts";
 
 // Duane Physics, 1971, with the George Gamow Tower. Outline: survey way/46371901. Roofs: laser scan, 2020.
 // Three solved photographs: DUAN-gamow-b from the west (tower, to 0.1 m), DUAN-gamow from the JILA tower (tower's south and
@@ -30,7 +30,7 @@ const shaft = tower({
 });
 
 /** The tower stands apart from the laboratory, so it is drawn as its own hall. */
-export const gamowTower = hallSite({
+export const gamowTower = openHall({
   name: "Gamow Tower",
   floor: -7.65, // scan: ground -7.7 on all sides
   walls: "sandstone",
@@ -94,7 +94,10 @@ const recess = (w: number, deep: number, door: number): Opening => ({
 const southHall = 280.77;
 const at = (x0: number, x1: number) => (x0 + x1) / 2 - southHall;
 
-export const duane = hallSite(
+/** The open recesses of the south hall, with doors at their backs. */
+const recesses = arcades({ box: [southHall, east, 90.5, 102.43], on: "s", runs: ([[288.5, 293.6, 2.6], [299.85, 301.85, 1.8], [308.5, 313.9, 2.6], [320.2, 321.75, 1.8]] as const).map(([a, b, deep]) => ({ mid: (a + b) / 2, w: b - a, deep, sill: floor + 0.02 })) });
+
+export const duane = openHall(
   {
     name: "Duane Physics",
     floor,
@@ -190,6 +193,7 @@ export const duane = hallSite(
       { name: "porch roof west", outline: box(247.6, 255.8, 75.9, 77.1), foot: 4.2, walls: concrete, roof: flat({ y: 4.6 }), far: false },
     ].map((mass) => mass as Mass),
     parts: [
+      ...recesses.floors,
       piers({ line: [west, 91, east, 91], at: [[0.15, 0.4], ...pairs.map((u) => [u, 0.45] as const), [wide - 0.15, 0.4]], from: 2.4, to: 6.4 }),
       piers({ line: [243.91, 90.97, 273, 90.97], at: [[0.2, 0.42], ...[5, 12.55, 20.1, 27.4].map((u) => [u, 0.42] as const)], from: -1.1, to: 2.5 }),
       piers({ line: [243.91, 87.6, 273, 87.6], at: [5, 12.55, 20.1, 27.4].map((u) => [u, 0.35] as const), from: 4.6, to: 6.6 }),
@@ -202,5 +206,6 @@ export const duane = hallSite(
       plant({ at: [258, 82.2], y: 8.75, size: [4, 0.9, 1.2] }),
     ],
   },
-  { footprints: ["Duane Physics and Astrophysics"] },
+  { footprints: ["Duane Physics and Astrophysics"], clear: [[244, 268, 38, 56]] },
+  { "south hall": recesses.walls },
 );

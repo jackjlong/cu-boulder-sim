@@ -1,5 +1,5 @@
-import { box, flat, glassDoors, hallSite, plant, punched, ribbon, row, scanned, serviceDoor, vents, wall, type FaceSpec, type Opening, type Row } from "../kit/index.ts";
-import { framed, piers } from "./parts/science.ts";
+import { box, flat, glassDoors, plant, punched, ribbon, row, scanned, serviceDoor, vents, wall, type FaceSpec, type Opening, type Row } from "../kit/index.ts";
+import { framed, openHall, piers } from "./parts/science.ts";
 
 // Muenzinger Psychology: two laboratory ranges along Colorado Avenue and one running north. Outline: survey way/206450883.
 // Roofs: laser scan, 2020. One solved photograph, MUEN-from-above, looking west along the avenue: to 0.3 m at the east range
@@ -29,7 +29,7 @@ const bays = (long: number, strip: number, windows: readonly number[]): Row[] =>
 const ones = (long: number, y: readonly number[]): Row => row(y.map(up), Array.from({ length: Math.floor(long / 9.4) }, (_, i) => 2.4 + i * 9.4).flatMap((u) => [u, u + 4, u + 4.8, u + 5.6]).filter((u) => u < long - 0.8), slit(0.56, 1.85));
 const plain = (on: string, long: number, y: readonly number[], ...bands: ReturnType<typeof band>[]): FaceSpec => ({ on, rows: [ones(long, y)], ...(bands.length ? { bands } : {}) });
 
-export const muenzinger = hallSite(
+export const muenzinger = openHall(
   {
     name: "Muenzinger Psychology", floor, walls: "sandstone",
     masses: [
@@ -125,5 +125,5 @@ export const muenzinger = hallSite(
       vents({ at: [[126, 25], [140, 25], [145, 25], [154, 25]], y: 15.8, high: 1.7, radius: 0.2, finish: "steel" }),
     ],
   },
-  { footprints: ["Muenzinger Psychology"] },
+  { footprints: ["Muenzinger Psychology"], clear: [[160, 170, 30, 55]] },
 );

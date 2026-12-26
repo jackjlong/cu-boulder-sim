@@ -1,5 +1,5 @@
-import { box, flat, hallSite, plant, punched, row, scanned, serviceDoor, vents, wall, type FaceSpec, type Opening, type Part, type Row } from "../kit/index.ts";
-import { framed, piers, post } from "./parts/science.ts";
+import { box, flat, plant, punched, row, scanned, vents, wall, type FaceSpec, type Opening, type Part, type Row } from "../kit/index.ts";
+import { framed, openHall, piers, post } from "./parts/science.ts";
 
 // Gold Biosciences, on the plaza at Colorado Avenue. Outline: survey way/206450882. Roofs: laser scan, 2020.
 // Two solved photographs: GOLD-gold-cu for the east front (to 0.1 m) and MUEN-from-above for the south gable (to 0.3 m).
@@ -41,7 +41,7 @@ const gableRows: Row[] = [
 /** The lantern boxes on the ridge. Scan: they stand turned by half a right angle. */
 const lantern = (z: number) => ({ name: "lantern " + z, outline: [[225, z + 0.5], [227.9, z - 2.2], [231, z - 0.4], [228.2, z + 2.3]] as const, foot: 15.5, walls: concrete, roof: flat({ y: 19.5, parapet: 0.06, coping: concrete, copingHigh: 0.05 }) });
 
-export const gold = hallSite(
+export const gold = openHall(
   {
     name: "Gold Biosciences", floor, walls: "sandstoneRose",
     masses: [
@@ -71,7 +71,7 @@ export const gold = hallSite(
         name: "north block", outline: box(219.4, 227.6, -28.86, -18), roof: scanned([[225.25, 17.89, -23.46, 23, 90], [221.43, 17.93, -23.1, 22.9, 270]], edge),
         faces: [{ on: "n", rows: [row([up(13.6), up(9.6), up(5.55), up(1.7), up(-2.15), up(-6)], [2.3, 5.9], pane(1.2, 1.7))], bands: [band(12.2, 12.9), band(-2.7, -2.2)] }, { on: "e", rows: [] }],
       },
-      { name: "north-west block", outline: box(211.17, 219.5, -28.85, -18), walls: concrete, roof: flat({ y: 17.65, parapet: 0.35, coping: concrete }), faces: [{ on: "n", rows: [row([up(9.6), up(5.55), up(1.7), up(-2.15)], [2.4, 5.6], pane(1.2, 1.7)), row(up(-6.45), [4], serviceDoor())] }] },
+      { name: "north-west block", outline: box(211.17, 219.5, -28.85, -18), walls: concrete, roof: flat({ y: 17.65, parapet: 0.35, coping: concrete }), faces: [{ on: "n", rows: [] }] }, // Porter stands against its north side
       // West side: an open plant court behind a tall concrete screen.
       {
         name: "west range", outline: box(211.25, 220, -18.1, 16.4), walls: concrete, roof: flat({ y: 12.8 }),
@@ -101,5 +101,5 @@ export const gold = hallSite(
       plant({ at: [224, -5], y: 12.9, size: [1, 0.4, 1] }), vents({ at: [[215, 6], [217, 8], [215, 10]], y: 12.8, high: 1.8, radius: 0.28, finish: "steel" }), plant({ at: [215.6, 13], y: 12.8, size: [3, 1.6, 2.4], kind: "unit" }), plant({ at: [215, -23], y: 17.65, size: [4, 1.3, 3], kind: "unit" }),
     ],
   },
-  { footprints: ["Gold Biosciences Building"] },
+  { footprints: ["Gold Biosciences Building"], clear: [[222, 230, 32, 47]] },
 );

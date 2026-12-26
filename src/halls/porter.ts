@@ -1,5 +1,5 @@
-import { box, flat, glassDoors, hallSite, loggia, plant, ribbon, row, scanned, serviceDoor, storefront, turnedShaft, type Opening, type Part, type Row } from "../kit/index.ts";
-import { framed, piers } from "./parts/science.ts";
+import { box, flat, glassDoors, loggia, plant, ribbon, row, scanned, serviceDoor, storefront, turnedShaft, type Opening, type Part, type Row } from "../kit/index.ts";
+import { arcades, framed, openHall, piers } from "./parts/science.ts";
 
 // Porter Biosciences. Outline: survey way/28828203. Roofs: laser scan, 2020.
 // Photographs, both weak: "Pathway between Carlson Gymnasium and Porter Biosciences" for the make-up of a bay on the north side
@@ -27,7 +27,10 @@ const north = (long: number, n: number, feet: readonly number[]): Row[] => [
 
 const tank = (x: number, z: number): Part => ({ sink }) => { turnedShaft(sink, "limestone", [x, 18.6, z], [[0, 1.35], [3.3, 1.35], [3.45, 1.2], [3.45, 0]], sink.far ? 6 : 20); };
 
-export const porter = hallSite(
+/** The covered walk along the north side. */
+const walk = arcades({ box: [172.4, 211.15, -36.65, -28.7], on: "n", proud: 0.38, runs: [{ mid: (172.4 + 211.15) / 2, w: 7.15, bays: 5, pier: 0.6, deep: 2.6, sill: floor + 0.02 }] });
+
+export const porter = openHall(
   {
     name: "Porter Biosciences", floor, walls: "sandstone",
     masses: [
@@ -57,7 +60,6 @@ export const porter = hallSite(
       { name: "south range", outline: box(172.4, 211.15, -25.2, -18.02), roof: flat({ y: 8.95, parapet: 0.95, coping: concrete }), bands: [band(8.6, 9.9), band(4.6, 6.1), band(0.75, 2.25), band(-3.45, -1.6)], faces: [{ on: "s", rows: [...southRows(38.7, [6.2, 2.35, -1.5]), row(up(-6.5), [6, 31], serviceDoor({ w: 1.8, doors: { leaves: 2 } })), row(up(-5.8), [13, 20], framed(3, 1.9))] }] },
       {
         name: "north-east corner", outline: [[211.1, -36.6], [212.6, -36.6], [212.6, -31.7], [217.67, -31.7], [217.67, -28.85], [211.1, -28.85]], roof: scanned([[213.73, 13.64, -31.34, 23.3, 0]], edge), walls: "sandstoneRose",
-        faces: [{ on: 4, rows: [row([up(6.15), up(2.3), up(-1.55)], [2.4], slit(1, 2)), row(0.03, [2.4], serviceDoor())] }],
       },
       // The middle: a high block between the ranges.
       { name: "middle tower", outline: box(158.5, 161.9, -39.6, -20.6), walls: concrete, roof: flat({ y: 16.45, parapet: 0.5, coping: concrete }), faces: [{ on: ["n", "s"], rows: [row([up(9.9), up(6.05), up(2.2), up(-1.65)], [1.7], slit(0.9, 2))] }] },
@@ -81,11 +83,13 @@ export const porter = hallSite(
       { name: "west stair", outline: box(118.6, 122, -29, -24.1), bases: [{ to: up(12.4), finish: "sandstone" }], walls: concrete, roof: flat({ y: 17.3, parapet: 0.3, coping: concrete }), faces: [{ on: "w", rows: [row([up(10), up(6.15), up(2.3), up(-1.55)], [2.45], slit(0.9, 2))] }] },
     ],
     parts: [
+      ...walk.floors,
       piers({ line: [211.15, -36.65, 172.4, -36.65], at: [0.32, 7.75, 15.5, 23.25, 31, 38.45].map((u) => [u, 0.6] as const), from: -6.9, to: 10.6, out: 0.38 }),
       piers({ line: [158.6, -39.52, 119.1, -39.52], at: [0.32, 7.9, 15.8, 23.7, 31.6, 39.2].map((u) => [u, 0.6] as const), from: -6.6, to: 11.8, out: 0.38 }),
       ...[140.9, 143.9, 146.9, 149.9].map((x) => tank(x, -25.6)),
       plant({ at: [128, -27], y: 18.6, size: [4, 1.6, 2.6], kind: "unit" }), plant({ at: [185, -21.5], y: 8.95, size: [4, 1.5, 2.6], kind: "unit" }), plant({ at: [198, -21.5], y: 8.95, size: [2.4, 1.1, 2] }),
     ],
   },
-  { footprints: ["Porter Biosciences"] },
+  { footprints: ["Porter Biosciences"], clear: [[139, 150, -62, -40]] },
+  { "east range": walk.walls },
 );
