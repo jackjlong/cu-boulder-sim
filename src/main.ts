@@ -13,6 +13,7 @@ import { createWalker } from "./walk.ts";
 import { createStudent } from "./student.ts";
 import { startupScreen } from "./startup.ts";
 import { setupNavigation } from "./navigation.ts";
+import { createGameDay } from "./gameday/index.ts";
 
 /** Height of the walking view, in degrees. */
 const FOV = 52;
@@ -67,6 +68,8 @@ async function start() {
   const people = createPeople(world);
   const picture = createPipeline(renderer, world.scene, camera);
   const view = quadView(world, picture.drawTo);
+  // Game day at Folsom Field. It does nothing until the player starts it.
+  const gameday = shot ? undefined : createGameDay({ canvas, world, walker, student, camera, prepare: () => picture.main.compileAsync(renderer) });
   const lake = world.scene.getObjectByName("varsity-lake")!;
 
   function resize() {
@@ -101,6 +104,7 @@ async function start() {
   if (query.has("inspect")) {
     Object.assign(window, {
       campusVisit: walker.teleport,
+      campusGameDay: gameday,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
       /** The sun and camera exposure of a reference photo, or the campus standard. */
       campusLight: (when?: string, gain = 1.5) => {
@@ -169,6 +173,7 @@ async function start() {
     student.group.position.copy(feet);
     student.group.rotation.y = walker.yaw;
     student.animate(dt, walker.speed, walker.jumpHeight);
+    gameday?.update(dt, !!pinned);
     hazeRange.value = pinned?.clear ? 1e7 : clearAir;
     light.update();
     if (!startup.ready) {
