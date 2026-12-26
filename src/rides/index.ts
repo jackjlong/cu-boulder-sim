@@ -584,7 +584,7 @@ export function createRides(world: CampusWorld, walker: Walker, student: Group, 
       }
       const low = position.y - height(position.x, position.z) < 3.4;
       fleet.still = reduced.matches;
-      fleet.update(dt, mode === "bus" || !low ? crowd : [...crowd, position], position, coach);
+      fleet.update(dt, mode === "bus" || !low ? crowd : [...crowd, position], position, coach, mode === "bus" && !outside);
       // Buses and people are obstacles, in the list that already holds the trees.
       const riding = (mode === "board" || mode === "scooter") && low;
       let used = 0;

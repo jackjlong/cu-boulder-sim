@@ -113,6 +113,11 @@ export function createScooter(world: ScooterWorld) {
         advance(p, kept, { ...kept }, dt, world);
         const got = Math.hypot(kept.x, kept.z);
         // A glancing touch slides along the wall. A square hit stops it.
+        if (got < v - 0.01 && go > 0 && got > v * 0.02) {
+          // Still pushing on: the nose swings along whatever it met.
+          const off = Math.atan2(-kept.x, -kept.z) - state.yaw;
+          state.yaw += Math.max(-1.8 * dt, Math.min(1.8 * dt, Math.atan2(Math.sin(off), Math.cos(off))));
+        }
         if (got < v - 0.01) state.speed = way * Math.min(got, Math.max(0, v - 14 * dt * (1 - got / v)));
         const gone = Math.hypot(p.x - state.x, p.z - state.z);
         state.roll += (way * gone) / scooter.wheel;

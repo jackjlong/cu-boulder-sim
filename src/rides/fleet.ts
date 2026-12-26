@@ -3,7 +3,7 @@ import { type Bus, bus, busStops, createBus, roadUnder, speedLimits, stopMarks }
 import { createBusFleet, driverSeat, seats } from "./busModel.ts";
 import { createFigures } from "./figures.ts";
 import { busLoop, type Point } from "./route.ts";
-import { createShapes, meshes } from "./shapes.ts";
+import { createShapes, finishes, meshes } from "./shapes.ts";
 
 // The buses on campus: three of them, their stops, and what stands in their way.
 
@@ -89,7 +89,7 @@ export function createFleet(scene: Scene, elevationAt: Height, streetAt: Height)
   let still = false;
 
   /** `people` are those the buses stop for. `eye` decides how much of each bus is drawn. */
-  function update(dt: number, people: Point[], eye: Point, aboard?: Coach) {
+  function update(dt: number, people: Point[], eye: Point, aboard?: Coach, inside = false) {
     for (const coach of coaches) {
       const { driver, model } = coach;
       let queue = Infinity;
@@ -133,6 +133,8 @@ export function createFleet(scene: Scene, elevationAt: Height, streetAt: Height)
         post.z = hidden ? 1e9 : state.front.z + Math.cos(state.yaw) * d;
       });
     }
+    // Tinted glass looks dark from the street and clear from the seats.
+    finishes.glass.opacity = inside ? 0.2 : 0.6;
     for (const { group, x, z } of signs) group.visible = Math.hypot(x - eye.x, z - eye.z) < 160;
   }
 

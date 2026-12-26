@@ -219,6 +219,11 @@ test("a scooter that ran into a tree can turn away and ride on", () => {
   hold(ride, { go: 1, steer: 1 }, 1.5);
   hold(ride, { go: 1 }, 3);
   assert(ride.state.speed > 3 && ride.state.x > 3, "still stuck");
+  // Even without steering it slips round a trunk that it meets off centre.
+  const other = createScooter({ ...flat(), nearTrunks: [{ x: 0.1, z: -12, r: 0.3 }] });
+  other.place(0, 0, 0);
+  hold(other, { go: 1 }, 7);
+  assert(other.state.z < -14, "held by the trunk at " + other.state.z);
 });
 
 test("the scooter will not climb stairs and rides down a kerb onto its wheels", () => {

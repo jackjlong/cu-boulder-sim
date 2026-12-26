@@ -1,6 +1,8 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, type BufferGeometry } from "three";
+import { attribute } from "three/tsl";
+import { withNodes } from "../surfaces/index.ts";
 import { bus } from "./busDriver.ts";
-import { createShapes, type Finish, meshes, span, type Shapes, type XYZ } from "./shapes.ts";
+import { createShapes, type Finish, finishes, meshes, span, type Shapes, type XYZ } from "./shapes.ts";
 
 // A 40-foot low-floor city bus in plain black and gold. Sizes come from ordinary
 // photographs and published sizes of this kind of bus. It carries no maker's
@@ -569,6 +571,13 @@ export function createBusFleet() {
   outside(shell);
   const cabin = createShapes();
   inside(cabin);
+  // The cabin lamps are always on, so its own colors glow a little.
+  const lamplit = Object.fromEntries(
+    (["plain", "shell", "metal"] as const).map((finish) => [
+      finish,
+      withNodes(finishes[finish].clone(), { emissiveNode: attribute<"vec3">("color", "vec3").mul(0.17) }),
+    ]),
+  );
   const outer = shell.build(),
     inner = cabin.build(),
     wheel = wheelParts();
@@ -615,7 +624,7 @@ export function createBusFleet() {
     const body = new Group();
     group.add(body);
     body.add(meshes(outer));
-    const interior = meshes(inner, { shadow: false });
+    const interior = meshes(inner, { shadow: false, materials: lamplit });
     body.add(interior);
 
     const wheels = [-1, 1].flatMap((side) =>
