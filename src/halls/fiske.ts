@@ -1,5 +1,5 @@
 import { arc, flat, glassDoors, hallSite, plant, ribbon, row, storefront, vents, type Mass, type Opening, type Pt } from "../kit/index.ts";
-import { batter, blinds, board, geodesic, redSlabs, rim, seat, warmConcrete } from "./kittredge-parts.ts";
+import { batter, blinds, board, geodesic, redSlabs, rim, seat, warmConcrete } from "./parts/kittredge.ts";
 
 // Fiske Planetarium, 1975. A low concrete drum with a silver dome of folded panels, a high block with leaning walls of
 // thin stone beside the doors, and a low wing with a ribbon of frosted glass. Outline: survey way/46938901. Heights: laser
@@ -38,7 +38,7 @@ const masses: Mass[] = [
   },
   { name: "penthouse", outline: [[632.3, 550.2], [636.8, 547.2], [638.9, 551.2], [634.3, 553.6]], foot: -0.6, walls: concrete, roof: flat({ y: 1.45, ...plain }) },
   {
-    name: "canopy", outline: [[612.43, 565.38], [619.2, 565.5], [619.2, 569.5], [614.55, 569.09]], foot: -5.05, soffit: concrete, walls: concrete,
+    name: "canopy", outline: [[612.43, 565.3879], [619.2, 565.4881], [619.2, 569.5], [614.55, 569.09]], foot: -5.05, soffit: concrete, walls: concrete,
     roof: flat({ y: -3.6, parapet: 0.25, wall: 0.3, copingHigh: 0.05, copingOut: 0, ...plain }),
   },
   {

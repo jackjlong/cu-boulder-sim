@@ -1,7 +1,7 @@
 import {
   balcony, beside, box, columns, curtain, glassDoors, hallSite, punched, row, scanned, storefront, type At, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane,
 } from "../kit/index.ts";
-import { board, kittredgeStone, paint, whiteEaves } from "./kittredge-parts.ts";
+import { board, kittredgeStone, paint, whiteEaves } from "./parts/kittredge.ts";
 
 // Kittredge West, 1982, rebuilt 2013. Wings of buff and pink ashlar under tile roofs with white eaves, and two glazed
 // links that hang over open passages. Roofs: laser scan, 2020. Windows and links: photographs KITW-kwest-cu (colorado.edu,
@@ -62,7 +62,7 @@ const masses: Mass[] = [
   mass({ name: "west porch roof", at: [550.4, 553.5, 630.1, 641.3], foot: -3.66, soffit: "boarding", walls: paint, planes: [[551.3, -3.01, 634.86, 16.7, 270]], edges: { over: 0.7, overRake: 0.6 } }),
   mass({
     name: "north wing, low east side", at: [562, 566.7, 624, 646], planes: [lowEast], edges: { pipes: [[1, 14.5]] },
-    faces: [{ on: "e", rows: [rows(at("z", 629.8), small), row([up(-2.1), up(0.35)], at("z", 625.8), storefront({ w: 1.5, h: 2, cols: 2, deep: 0.45, stoneFinish: "black", fill: dark })), row(0, at("z", 625.8), door), row([up(-3.05), up(-0.35)], at("z", 642.4), french), row(up(-5), at("z", 642.4), pair)] }],
+    faces: [{ on: "e", rows: [rows(at("z", 629.8), small), row(up(-2.1), at("z", 625.8), storefront({ w: 1.5, h: 2, cols: 2, deep: 0.45, stoneFinish: "black", fill: dark })), row(up(0.35), at("z", 625.8), storefront({ w: 1.5, h: 1.35, cols: 2, deep: 0.45, stoneFinish: "black", fill: dark })), row(0, at("z", 625.8), door), row([up(-3.05), up(-0.35)], at("z", 642.4), french), row(up(-5), at("z", 642.4), pair)] }],
   }),
   mass({
     name: "lobby", at: [562, 570, 632, 639.9], planes: [lowEast],

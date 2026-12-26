@@ -1,7 +1,7 @@
 import {
   block, blocks, box, chimney, beside, facing, flat, glassDoors, hallSite, hip, panel, plant, punched, row, scanned, serviceDoor, vents, type FaceSpec, type Opening, type Row,
 } from "../kit/index.ts";
-import { roseSlabs } from "./kittredge-parts.ts";
+import { roseSlabs } from "./parts/kittredge.ts";
 
 // Speech, Language and Hearing Sciences. Two storeys of thin rose stone on a storey of cast panels, with limestone strips
 // that tie the windows together and a flat roof behind an edge of tile. Outline: survey way/46938894. Heights: laser scan,

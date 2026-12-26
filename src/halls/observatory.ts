@@ -1,5 +1,5 @@
 import { arc, beside, blocks, box, flat, glassDoors, hallSite, panel, plant, punched, row, scanned, turnedShaft, vents, woodDoors, type FaceSpec, type Mass, type Opening, type Pt, type ScanPlane } from "../kit/index.ts";
-import { rim, roseSlabs, slitDome } from "./kittredge-parts.ts";
+import { rim, roseSlabs, slitDome } from "./parts/kittredge.ts";
 
 // Sommers-Bausch Observatory, 1953. A round house of thin stone under a skirt of tile, with a white dome that turns, a
 // south wing with a single slope and a low deck for telescopes on the east. Outline: survey way/46938893. Heights: laser
