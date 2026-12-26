@@ -5,16 +5,17 @@ import type { Point } from "./route.ts";
 
 /** Room between the middle of a person and the middle of a ride that passes. */
 const ROOM = 0.9;
-/** Slowest it creeps while somebody makes way. */
-export const CREEP = 1.3;
+/** Slowest it goes while somebody makes way. A little more than a walk, so it gets past people going the same way. */
+export const CREEP = 2.4;
 const BRAKE = 4;
 
 type Ride = Point & { yaw: number; speed: number };
 export type Courtesy = { steer: number; most: number };
 
 /**
- * What the rider should do about the people ahead. `steer` helps only while
- * the player goes straight on, and `blocked` tells of walls and trees.
+ * What the rider should do about the people ahead. Far off, `steer` helps only
+ * while the player goes straight on. Close by it always does. `blocked` tells
+ * of walls and trees.
  */
 export function courtesy(ride: Ride, people: Iterable<Point>, steer: number, blocked?: (x: number, z: number) => boolean): Courtesy {
   const pace = Math.max(0, ride.speed);
@@ -32,9 +33,9 @@ export function courtesy(ride: Ride, people: Iterable<Point>, steer: number, blo
     if (ahead < 0.1 || ahead > reach || Math.abs(right) > 3.4) continue;
     near.push({ ahead, right });
     if (Math.abs(right) < ROOM) first = Math.min(first, ahead);
-    if (Math.abs(right) < 0.62) most = Math.min(most, Math.max(CREEP, Math.sqrt(2 * BRAKE * Math.max(0, ahead - 0.9))));
+    if (Math.abs(right) < 0.55 && ahead > 0.25) most = Math.min(most, Math.max(CREEP, Math.sqrt(2 * BRAKE * Math.max(0, ahead - 0.9))));
   }
-  if (steer || first === Infinity) return { steer, most };
+  if (first === Infinity || (steer && first > 1.8 + pace * 0.4)) return { steer, most };
   // The smallest step to a side that clears everybody. The right comes first, as for people on a walk.
   for (let aside = 0.15; aside <= 2.4; aside += 0.15)
     for (const to of [aside, -aside]) {

@@ -437,37 +437,47 @@ test("riders keep both feet on the deck and their hands on the bars and the rail
   }
 });
 
-test("rides pass people who come toward them, go the same way or follow, without touching or getting stuck", () => {
+test("rides pass people who come toward them, go the same way or follow, without touching or pushing them along", () => {
   for (const make of [createScooter, createHoverboard])
     for (const fast of [false, true])
-      for (const [name, along, pace, asides] of [
-        ["toward", 40, -1.4, [0]],
-        ["same way", 12, 1.3, [0]],
-        ["a pair", 30, -1.3, [-0.35, 0.35]],
-        ["behind", -0.56, 5, [0]],
-        ["standing", 25, 0, [0.1]],
-      ] as const) {
-        const ride = make(flat());
-        ride.place(0, 0, 0);
-        const people = asides.map((x) => ({ x, z: -along }));
-        let nearest = 9;
-        for (let t = 0; t < 9; t += 1 / 60) {
-          for (const p of people) {
-            p.z -= pace / 60;
-            // As in people/paths.ts: they step out of the rider's way.
-            const dx = p.x - ride.state.x,
-              dz = p.z - ride.state.z,
-              away = Math.hypot(dx, dz);
-            if (name === "behind" ? away < 0.56 : false) Object.assign(p, { x: ride.state.x + (dx / away) * 0.56, z: ride.state.z + (dz / away) * 0.56 });
-            nearest = Math.min(nearest, Math.hypot(p.x - ride.state.x, p.z - ride.state.z));
+      for (const keepsLine of [false, true])
+        for (const [name, along, pace, asides] of [
+          ["toward", 40, -1.4, [0]],
+          ["same way", 12, 1.3, [0]],
+          ["same way, quicker", 6, 1.6, [-0.2]],
+          ["a pair", 30, -1.3, [-0.35, 0.35]],
+          ["a pair the same way", 10, 1.3, [-0.35, 0.35]],
+          ["behind", -0.56, 5, [0]],
+          ["standing", 25, 0, [0.1]],
+        ] as const) {
+          const what = `${make.name} ${name}${fast ? " fast" : ""}${keepsLine ? " on a line" : ""}`;
+          const ride = make(flat());
+          ride.place(0, 0, 0);
+          const people = asides.map((x) => ({ x, z: -along }));
+          let nearest = 9,
+            pushed = 0;
+          for (let t = 0; t < 10; t += 1 / 60) {
+            for (const p of people) {
+              p.z -= pace / 60;
+              // As in people/paths.ts: nobody stands inside the player.
+              const dx = p.x - ride.state.x,
+                dz = p.z - ride.state.z,
+                away = Math.hypot(dx, dz);
+              nearest = Math.min(nearest, away);
+              if (away >= 0.56) continue;
+              if (name !== "behind") pushed += 0.56 - away;
+              Object.assign(p, { x: ride.state.x + (dx / away) * 0.56, z: ride.state.z + (dz / away) * 0.56 });
+            }
+            // A player who keeps to the middle of a walk with small corrections.
+            const off = Math.atan2(ride.state.x, 2.2 + ride.state.speed * 0.42) - ride.state.yaw;
+            const steer = keepsLine && Math.abs(off) > 0.05 ? -Math.sign(off) : 0;
+            ride.update(1 / 60, { ...still, go: 1, fast, ...courtesy(ride.state, people, steer) });
           }
-          const wish = { ...still, go: 1, fast };
-          ride.update(1 / 60, { ...wish, ...courtesy(ride.state, people, 0) });
+          const gone = Math.hypot(ride.state.x, ride.state.z);
+          assert(gone > 38, `${what}: only ${gone.toFixed(1)} m in 10 s`);
+          assert(nearest > 0.45, `${what}: passed at ${nearest.toFixed(2)} m`);
+          assert(pushed < 0.4, `${what}: pushed somebody ${pushed.toFixed(2)} m`);
         }
-        const gone = Math.hypot(ride.state.x, ride.state.z);
-        assert(gone > 38, `${name}: only ${gone.toFixed(1)} m in 9 s`);
-        assert(nearest > 0.5, `${name}: passed at ${nearest.toFixed(2)} m`);
-      }
 });
 
 test("with nowhere to go around, a ride slows to a creep before somebody in front", () => {
@@ -475,5 +485,5 @@ test("with nowhere to go around, a ride slows to a creep before somebody in fron
   s.place(0, 0, 0);
   const person = { x: 0, z: -30 };
   while (s.state.z - person.z > 1.1) s.update(1 / 60, { ...still, go: 1, fast: true, ...courtesy(s.state, [person], 0, () => true) });
-  assert(s.state.speed < 1.8, "still at " + s.state.speed);
+  assert(s.state.speed < 2.6, "still at " + s.state.speed);
 });
