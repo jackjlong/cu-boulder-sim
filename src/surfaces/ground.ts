@@ -4,6 +4,7 @@ import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
 import { surfaceMap } from "./textures.ts";
 
 const asphaltUrl = new URL("./tex/asphalt.jpg", import.meta.url).href;
+const cracksUrl = new URL("./tex/cracks.jpg", import.meta.url).href;
 const chipsUrl = new URL("./tex/chips.jpg", import.meta.url).href;
 const grainUrl = new URL("./tex/grain.jpg", import.meta.url).href;
 const lawnColourUrl = new URL("./tex/lawn-c.jpg", import.meta.url).href;
@@ -19,16 +20,12 @@ const drift = (f: Frame) => {
   const grain = surfaceMap(grainUrl);
   return texture(grain, turned(f.uv, 0.5).div(37)).b.sub(0.5).add(texture(grain, turned(f.uv, 1.3).div(11)).b.sub(0.5).mul(0.6)) as F;
 };
-/** Thin wandering cracks: the zero line of a slow noise. */
-const cracks = (f: Frame, size: number, width: number, salt: number) => {
-  const p = f.uv.div(size).add(salt);
-  const wander = mx_noise_float(vec3(p.mul(4), salt)).mul(0.13);
-  const n = mx_noise_float(vec3(p, salt + 7)).add(wander);
-  const line = n.abs().div(n.dFdx().abs().add(n.dFdy().abs()).max(1e-5)).mul(f.pixel);
-  const w = f.pixel.max(width);
-  // Only some stretches have opened.
-  const open = smoothstep(-0.12, 0.1, mx_noise_float(vec3(p.mul(0.9), salt + 19)));
-  return smoothstep(w, w.mul(0.3), line).mul(float(width).div(w)).mul(open) as F;
+/** Jagged cracks and tar seals of old paving, drawn by scripts/surfaces/cracks.py. */
+const cracks = (f: Frame, size: number, angle: number) => {
+  const map = surfaceMap(cracksUrl, { anisotropy: 12 });
+  const seen = texture(map, turned(f.uv, angle).div(size));
+  // Thin lines blur into nothing from afar. Lift what is left of them.
+  return { open: smoothstep(0.08, 0.5, seen.r) as F, seal: smoothstep(0.1, 0.6, seen.g) as F };
 };
 
 /** Broomed concrete walk. `joints` metres between tooled joints, lined up with x and z unless `angle` turns them. */
@@ -51,7 +48,7 @@ export function walkNodes(joints: number, angle: number) {
   const a = texture(map, turned(p, 0).div(2).add(cellHash(id, 1))).grad(f.dx.div(2), f.dy.div(2)).toVar();
   const slab = cellHash(id, 2).sub(0.5).mul(0.13).mul(near(f, joints * 1.6));
   const shade = a.b.mul(2).sub(1).mul(border.mul(0.5).oneMinus()).mul(0.9).add(1).add(slab).add(drift(f).mul(0.45)).add(border.mul(0.03));
-  const colorNode = vec3(0.47, 0.44, 0.41).mul(tint()).mul(shade).mul(line.mul(0.72).oneMinus()).mul(cracks(f, 9, 0.004, 3).mul(0.6).oneMinus());
+  const colorNode = vec3(0.47, 0.44, 0.41).mul(tint()).mul(shade).mul(line.mul(0.72).oneMinus()).mul(cracks(f, 23, 0.8).open.mul(0.35).oneMinus());
   const roughnessNode = float(0.86);
   const normalNode = tilted(f, slope(a, border.mul(0.6).oneMinus()));
   return { colorNode, roughnessNode, normalNode };
@@ -66,12 +63,13 @@ export function asphaltNodes() {
   const a = texture(map, f.uv.div(2)).toVar();
   const b = texture(map, turned(f.uv, 0.9).div(3.1)).b;
   const wear = drift(f).toVar();
-  const crack = cracks(f, 9, 0.02, 1).max(cracks(f, 21, 0.04, 5)).toVar();
+  const crack = cracks(f, 16, 0.35);
   const colorNode = vec3(0.235, 0.222, 0.226)
     .mul(tint())
     .mul(mix(a.b, b, 0.3).div(0.5).pow(1.25))
     .mul(wear.mul(0.22).add(1))
-    .mul(crack.mul(0.78).oneMinus());
+    .mul(crack.open.mul(0.74).oneMinus())
+    .mul(crack.seal.mul(0.45).oneMinus());
   const roughnessNode = float(0.9);
   const normalNode = tilted(f, slope(a, 0.9));
   return { colorNode, roughnessNode, normalNode };
@@ -90,7 +88,7 @@ export function lawnTint(p: V2) {
   // Mower passes 1.4 m wide lean the blades one way and then the other.
   const pass = smoothstep(-0.5, 0.5, sin(turned(p, 0.32).x.mul(Math.PI / 1.4))).sub(0.5);
   return {
-    tint: mix(mix(vec3(1), vec3(1.42, 1.12, 1.15), dry.mul(0.75)), vec3(0.78, 0.92, 0.78), lush.mul(0.8)).mul(pass.mul(0.08).add(1)).mul(vec3(0.70, 0.86, 0.64)),
+    tint: mix(mix(vec3(1), vec3(1.42, 1.12, 1.15), dry.mul(0.75)), vec3(0.78, 0.92, 0.78), lush.mul(0.8)).mul(pass.mul(0.08).add(1)).mul(vec3(0.98, 1.08, 0.70)),
     dry,
   };
 }

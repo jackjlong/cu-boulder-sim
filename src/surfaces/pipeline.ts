@@ -5,8 +5,8 @@ import { sharpen } from "three/addons/tsl/display/SharpenNode.js";
 import { traa } from "three/addons/tsl/display/TRAANode.js";
 import type { V3 } from "./frame.ts";
 
-/** Brightness of the picture. 1.45 puts sunlit stone and walks where a phone camera puts them. */
-export const exposure = uniform(1.5);
+/** Brightness of the picture. Set by eye beside phone pictures, so that a wall facing the sun keeps its color. */
+export const exposure = uniform(1.35);
 
 /** Hajime Uchimura's film curve: true mid tones, a soft shoulder for bright clouds and a short toe. */
 export const filmCurve = Fn(([x]: [V3]) => {

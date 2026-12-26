@@ -105,7 +105,7 @@ async function start() {
       campusVisit: walker.teleport,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
       /** The sun and camera exposure of a reference photo, or the campus standard. */
-      campusLight: (when?: string, gain = 1.5) => {
+      campusLight: (when?: string, gain = 1.35) => {
         const moment = when ? new Date(when) : campusTime;
         if (moment.getTime() !== hour) light.setTime(moment);
         hour = moment.getTime();

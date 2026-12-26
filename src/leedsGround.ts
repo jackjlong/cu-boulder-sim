@@ -40,6 +40,8 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 /** Level ground in front of doors. The scan was flown before Rustandy's east court was laid. */
 const pads = [
   { x0: 653, x1: 662, z0: 266, z1: 281, y: -8.5, ease: 10 },
+  // The foot of the south steps. From the air a stair looks like a ramp.
+  { x0: 629, x1: 635, z0: 375, z1: 388, y: -9.84, ease: 1.6 },
   // The threshold of the arched north-west entrance.
   { x0: 604, x1: 609, z0: 344, z1: 351, y: -8.5, ease: 4 },
 ];
@@ -146,9 +148,9 @@ const beds: Line[] = [
   [[656.6, 406.2], [659.6, 405.6], [662.4, 407.4], [663.9, 410.4], [663, 412.6], [660.8, 414], [657, 414]],
   // Along the west side of the parking rows.
   [[594.8, 402], [598.4, 402], [598.4, 418], [594.8, 418]],
-  // Around the evergreens and lilacs by the south steps.
-  [[609, 378.8], [613, 377.6], [619.4, 379.4], [625, 380.4], [628.8, 381.2], [628.8, 385.4], [625, 387], [621.6, 388.6], [616, 388.4], [611.6, 385.8]],
-  [[634.9, 380.2], [640, 377.6], [643, 379], [643.4, 384], [641.6, 387], [638.8, 386.8], [634.9, 385.4]],
+  // Beside the south steps.
+  [[624.4, 381.6], [628.6, 381.4], [628.6, 385.6], [626, 386.2]],
+  [[635.2, 380.8], [637.6, 381], [637.2, 385], [635.2, 385.4]],
   // Between the west walk and the terrace.
   [[594.1, 286], [596.4, 286], [596.4, 332], [594.1, 332]],
   [[597, 282.2], [611.8, 282.2], [611.8, 285], [597, 285]],
@@ -210,12 +212,20 @@ export function paintLeeds(ctx: CanvasRenderingContext2D) {
   ]);
   fill("#ff3cff", asphalt);
   fill(concrete, paving);
-  fill("#ff22ff", patches);
+  fill("#ff2dff", patches);
   fill("#000000", beds);
   fill("#0000ff", lawns);
   draw("#ffe0ff", 0.11, stripes);
+  // The turn arrow by the entrance.
+  fill("#ffe0ff", [[[626, 396.8], [627.6, 396.2], [627.6, 396.62], [633.4, 396.7], [633.4, 397], [627.6, 396.98], [627.6, 397.4]]]);
   ctx.restore();
 }
+
+/** Street furniture seen in the photographs of the south entrance: place and the way it faces, in radians. */
+export const leedsBenches: [number, number, number][] = [[614.6, 387.6, 0.25], [625.2, 385.7, 0.2], [644.3, 385.6, -0.15]];
+export const leedsBollards: [number, number][] = [[624.55, 402.35], [630.02, 401.2], [636.2, 401.9]];
+/** From the dome photograph. Heights are guessed at the campus standard. */
+export const leedsLamps: [number, number][] = [[589.6, 397.6], [600.2, 384.8], [609.4, 398.2], [642.8, 391.9]];
 
 type Tree = [species: Species, x: number, z: number, height: number, radius: number, turned?: number];
 
@@ -228,8 +238,7 @@ const known: Tree[] = [
 ];
 /** Seen from above in 2025, sizes guessed: shrubs in the beds and young trees on the west terrace. */
 const added: Tree[] = [
-  ["lilac", 615.6, 403.4, 1.3, 0.95], ["lilac", 624.8, 408.6, 1.5, 1.1], ["lilac", 622.4, 409.6, 1.2, 0.9],
-  ["lilac", 625, 410.6, 1.2, 0.9], ["lilac", 660.4, 409.2, 2.1, 1.7, 0.8], ["lilac", 659.2, 412.4, 1.3, 1],
+  ["lilac", 615.6, 403.4, 0.8, 0.7], ["lilac", 660.4, 409.2, 2.1, 1.7, 0.8], ["lilac", 659.2, 412.4, 1.3, 1],
   ...[403.4, 406, 408.8, 411.4, 414, 416.6].map((z): Tree => ["lilac", 596.6, z, 1.25, 0.95]),
   ...[289, 297.5, 306, 314.5, 323].map((z): Tree => ["locust", 595.3, z, 4.6, 1.5, 0.35]),
 ];

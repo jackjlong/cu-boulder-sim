@@ -70,7 +70,8 @@ const clouds = Fn(([direction]: [V3]) => {
 
 /** The whole sky with clouds, and the sun's disc when asked. */
 export const fullSky = (direction: V3, disc = false) => {
-  const base = clearSky(direction).mul(skyGain).toVar();
+  // Phone cameras deepen the blue. The fill light stays neutral.
+  const base = clearSky(direction).mul(skyGain).mul(vec3(1.05, 1.15, 1.26)).toVar();
   const c = clouds(direction).toVar();
   const sun = disc ? smoothstep(0.99996, 0.99999, dot(direction, sunDirection)).mul(40) : float(0);
   return mix(base.add(sun), c.rgb, c.a) as V3;
