@@ -88,7 +88,7 @@ export function createNet() {
   const belly = u.mul(Math.PI).sin().mul(v.mul(Math.PI).sin()).mul(sin(time.mul(0.9).add(v.mul(2))).mul(0.12).add(0.2));
   const dent = punch.mul(vec2(u.sub(where.x).mul(wide / 2.2), v.sub(where.y).mul(high / 2.2)).length().pow2().negate().exp());
   const material = Object.assign(new MeshStandardMaterial({ name: "goal-net", transparent: true, depthWrite: false, side: DoubleSide, roughness: 0.9 }), {
-    positionNode: vec3(positionLocal.x, y, float(net.z).add(belly).add(dent)), colorNode: vec3(0.05, 0.05, 0.055), opacityNode: texture(map, uv().mul(vec2(wide / 0.14, high / 0.14))).a.mul(0.8),
+    positionNode: vec3(positionLocal.x, y, float(net.z).add(belly).add(dent)), colorNode: vec3(0.05, 0.05, 0.055), opacityNode: texture(map, uv().mul(vec2(wide / 0.14, high / 0.14))).a.mul(0.55),
   });
   const mesh = new Mesh(geometry, material);
   mesh.name = "goal-net"; mesh.frustumCulled = false; mesh.renderOrder = 3;

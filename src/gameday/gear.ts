@@ -260,10 +260,13 @@ export function dressUp(figure: FigureMaterial) {
     const chest = mix(mix(mix(ink, gold, panel), ink, seam), silver, slash);
     const cuff = smoothstep(0.36, 0.37, sleeve);
     const band = mix(chest, mix(white, ink, cuff), arm);
-    const jersey = mix(base, mix(base, white, 0.9), line(sleeve.sub(0.125) as unknown as F, 0.012).add(line(sleeve.sub(0.165) as unknown as F, 0.012)).mul(arm).clamp(0, 1));
+    // Dark shirts take white bands and white shirts take red ones. Shirts are tucked in, so below the belt they are trousers.
+    const pale = smoothstep(0.2, 0.3, base.y), crimson = vec3(0.3, 0.018, 0.024), contrast = mix(white, crimson, pale);
+    const bands = line(sleeve.sub(0.125) as unknown as F, 0.012).add(line(sleeve.sub(0.165) as unknown as F, 0.012)).mul(arm).clamp(0, 1), waist = smoothstep(0.991, 0.988, p.y).mul(arm.oneMinus()), belt = line(p.y.sub(0.99) as unknown as F, 0.016).mul(arm.oneMinus());
+    const jersey = mix(mix(mix(base, contrast, bands), mix(vec3(0.434, 0.266, 0.065), base, pale), waist), ink, belt);
     const squad = mix(ink, gold, smoothstep(0.003, -0.003, ax.mul(0.7).add(1.2).sub(p.y).abs().sub(0.018)));
     const knee = smoothstep(0.4, 0.396, p.y), side = line(p.z.sub(0.012) as unknown as F, 0.017).mul(smoothstep(0.1, 0.13, ax));
-    const pants = mix(mix(base, ink, side), white, knee);
+    const pants = mix(mix(base, mix(ink, vec3(0.3, 0.018, 0.024), smoothstep(0.5, 0.6, base.z)), side), white, knee);
     const cloth = select(mark.equal(cut.stripes), striped, select(mark.equal(cut.band), band, select(mark.equal(cut.jersey), jersey, squad)));
     out.assign(select(top.and(mark.greaterThan(4.5)), vec4(cloth.mul(light), 1), out));
     out.assign(select(bottom.and(mark.greaterThan(4.5)), vec4(select(mark.equal(cut.pants), pants, ink).mul(light), 1), out));

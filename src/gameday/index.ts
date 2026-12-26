@@ -1,0 +1,165 @@
+import { Vector3, type PerspectiveCamera } from "three";
+import type { CampusWorld } from "../campus.ts";
+import type { createStudent } from "../student.ts";
+import type { Walker } from "../walk.ts";
+import { centre, concourse, fieldWall, midfield, turfAt } from "../stadium/plan.ts";
+import { createBoards, type Card } from "./boards.ts";
+import type { Contest } from "./contest.ts";
+import { clockText, createDay } from "./day.ts";
+import { createHud } from "./hud.ts";
+import { createPlay, firstSpot, type Play } from "./play.ts";
+import { createScene, type GameScene } from "./scene.ts";
+import { createSound } from "./sound.ts";
+
+// Game day at Folsom Field. On an ordinary day this only looks how far away the player is. Game day starts from the menu or at a
+// gate, and everything it needs is made then. See checks.local/work/gameday/READY.md for how to start and test it.
+
+export type GameDayOptions = {
+  canvas: HTMLCanvasElement;
+  world: CampusWorld;
+  walker: Walker;
+  student: ReturnType<typeof createStudent>;
+  camera: PerspectiveCamera;
+  /** Builds the shaders of what was just added to the scene. */
+  prepare(): Promise<void>;
+};
+/** Metres from the middle of the ground at which game day is drawn, and is heard. */
+const DRAWN = 330, HEARD = 260;
+const gates = [[336.3, 41], [371, 32], [301.6, 32], [257, -32], [300, -190], [377, -190]] as const;
+
+export function createGameDay({ canvas, world, walker, student, camera, prepare }: GameDayOptions) {
+  const day = createDay(), sound = createSound(), reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let scene: GameScene | undefined, boards: ReturnType<typeof createBoards> | undefined, play: Play | undefined, busy = false, card: Card = { is: "clock" }, contest: Contest | undefined, extra = 0, nextWave = 45, words = 0;
+  let act: (() => void) | undefined;
+  const circles: { x: number; z: number; r: number }[] = [], place = new Vector3();
+  const hud = createHud({ sound: () => { sound.toggle(); }, volume: (v) => { sound.volume = v; }, offer: () => act?.() });
+
+  /** Start game day. Resolves when it can be seen. */
+  async function begin() {
+    if (busy || day.now === "game") return;
+    busy = true;
+    hud.offer("", "Getting the stadium ready");
+    try {
+      if (!scene) {
+        await new Promise((done) => setTimeout(done, 20));
+        scene = createScene(world.elevationAt, walker.position);
+        boards = createBoards();
+        play = createPlay({ canvas, walker, student, scene, hud, sound, reduced: () => reduced.matches, show: (next, c) => { card = next; contest = c; } });
+        world.scene.add(scene.group);
+        scene.update(camera, 0);
+        const hidden: { frustumCulled: boolean; visible: boolean }[] = [];
+        scene.group.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
+        const built = prepare();
+        for (const o of hidden) o.visible = false;
+        scene.group.visible = false;
+        await built;
+      }
+      day.set("game");
+      nextWave = 45;
+    } finally { busy = false; }
+  }
+  function finish() {
+    play?.leave();
+    day.set("ordinary");
+    if (scene) scene.group.visible = false;
+    card = { is: "clock" };
+    boards?.rest();
+    sound.near(false);
+    clearCircles();
+  }
+  /** To the plaza outside gate 4, with game day on. */
+  function visit() {
+    document.getElementById("resume")?.click();
+    walker.teleport(342, 60, 0.1, 0.12);
+    void begin();
+  }
+
+  // A way in from the menu: one button on the first screen and one in the list of places.
+  const open = document.createElement("button");
+  open.textContent = "Game day at Folsom";
+  open.onclick = visit;
+  document.querySelector("#intro .actions")?.append(open);
+  const listed = open.cloneNode() as HTMLButtonElement;
+  listed.innerHTML = "<b>★</b>Game day at Folsom";
+  listed.onclick = visit;
+  document.getElementById("stops")?.append(listed);
+
+  addEventListener("keydown", (event) => {
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || canvas.inert || play?.on || document.querySelector("dialog[open]")) return;
+    if (offered && event.code === offered) { event.preventDefault(); act?.(); }
+  });
+  let offered = "";
+  function offer(code: string, text: string, does?: () => void) { offered = code; act = does; hud.offer(code.replace("Key", ""), text); }
+
+  /** People who stand near the player are solid. The list of tree trunks nearby is where the walker looks. */
+  function clearCircles() { for (const c of circles.splice(0)) { const i = world.nearTrunks.indexOf(c); if (i >= 0) world.nearTrunks.splice(i, 1); } }
+  function crowdRound(x: number, y: number, z: number) {
+    clearCircles();
+    for (const m of scene!.company.people) {
+      if (m.step && m.move !== "stand0") continue;
+      if (Math.abs(m.x - x) > 3 || Math.abs(m.z - z) > 3 || Math.abs(m.y - y) > 1.2) continue;
+      // Never shut the player in: someone already touching does not push.
+      if (Math.hypot(m.x - x, m.z - z) < 0.5) continue;
+      circles.push({ x: m.x, z: m.z, r: 0.2 });
+    }
+    world.nearTrunks.push(...circles);
+  }
+
+  function offers(x: number, y: number, z: number, away: number) {
+    if (busy) return;
+    const onField = Math.abs(x - centre.x) < fieldWall.s && z > -147 && z < -11 && y < turfAt(centre.x) + 0.7;
+    const atGate = gates.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 15);
+    if (day.now === "ordinary") return atGate || (away < 90 && y < concourse.y + 2) ? offer("KeyG", "Start game day", () => void begin()) : offer("", "");
+    const toBall = Math.hypot(x - firstSpot.x, z - firstSpot.z);
+    if (onField && toBall < 4) return offer("KeyE", "Play the field goal contest", () => play!.start());
+    if (onField) return offer("", "");
+    if (atGate) return offer("KeyG", "End game day", finish);
+    if (away < 82 && z > -150) return offer("KeyF", "Go down to the field", () => walker.teleport(midfield.x + 0.6, firstSpot.z - 11, Math.PI, 0.05, turfAt(midfield.x)));
+    offer("", "");
+  }
+
+  return {
+    day, begin, finish, visit, sound, hud,
+    get scene() { return scene; }, get play() { return play; },
+    /** Call once a frame, after the student has moved and before anything is drawn. `held` means something else holds the camera. */
+    update(dt: number, held = false) {
+      const { x, y, z } = walker.position, away = Math.hypot(x - centre.x, z + 80);
+      if (day.now === "ordinary") {
+        if (away < 200 || offered) offers(x, y, z, away);
+        hud.day(undefined); hud.sound(false, false);
+        if (boards?.busy) boards.update();
+        return;
+      }
+      day.tick(dt);
+      camera.getWorldPosition(place);
+      const seen = Math.hypot(place.x - centre.x, place.z + 80) < DRAWN, heard = away < HEARD;
+      sound.near(heard);
+      scene!.group.visible = seen;
+      hud.sound(heard, sound.on);
+      if (!seen && !play!.on) { hud.day(undefined); offer("", ""); return; }
+      play!.update(dt);
+      if (play!.on && !held) play!.camera(camera, dt);
+      scene!.update(camera, dt);
+      if (play!.on) { offer("", ""); hud.day(undefined); }
+      else {
+        offers(x, y, z, away);
+        const best = play!.best, toBall = z > -147 && z < -11 && Math.abs(x - centre.x) < fieldWall.s && y < -19;
+        hud.day(`<b>Game day</b><i></i><span>Kickoff in ${clockText(day.clock)}</span><i></i>${toBall ? "The ball waits at the south goal" : away > 88 ? "Walk in by any open gate" : best.points ? `Best ${best.points} points` : "Field goal contest on the field"}`);
+        crowdRound(x, y, z);
+        // Now and then the crowd sends a wave round.
+        nextWave -= dt;
+        if (nextWave < 0) { nextWave = 110; scene!.crowd.wave(1.6); sound.cheer(0.35); card = { is: "words", big: "MAKE THE WAVE", small: "HERE IT COMES" }; words = 14; }
+        if (words > 0 && (words -= dt) <= 0) card = { is: "clock" };
+      }
+      const tension = play!.tension;
+      extra += (tension - extra) * (1 - Math.exp(-dt * 1.5));
+      scene!.crowd.mood(0.07 + 0.22 * extra);
+      boards!.show({ card, clock: clockText(day.clock), contest: play!.on ? contest : undefined, best: play!.best.points });
+      boards!.update();
+      const c = Math.cos(walker.yaw), s = Math.sin(walker.yaw), bx = midfield.x - x, bz = -103 - z, far = Math.hypot(bx, bz) || 1;
+      const inBowl = z < -45 ? Math.abs(x - centre.x) : Math.hypot(x - centre.x, z + 45), under = inBowl > 63.4 && inBowl < 78 && y < concourse.y + 0.6;
+      sound.update(dt, { inside: under ? 0.62 : inBowl < 80 && z > -150 ? 1 : 0.5 * Math.max(0, 1 - (away - 80) / 180), muffled: under ? 0.55 : inBowl > 78 || z < -150 ? 0.7 : 0, drums: far + (under || inBowl > 78 ? 25 : 0), side: (bx * c - bz * s) / far }, extra);
+    },
+  };
+}
+export type GameDay = ReturnType<typeof createGameDay>;

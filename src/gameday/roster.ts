@@ -20,7 +20,7 @@ export function player(seed: number, side: Side): Look {
   const d = dice(seed * 17 + 5), look = someone(seed, { bag: false }), home = side === "home";
   return {
     ...look, build: "m", tall: 1.03 + d() * 0.075, full: 0.014 + d() * 0.02, wears: wearing("buzz", "tee", "jeans"),
-    top: home ? black : white, trim: home ? 0x1a1a1c : 0x8f1d21, pattern: cut.jersey, bottom: home ? gold : white, denim: cut.pants, shoe: d() < 0.5 ? 0x1c1c1e : 0xdedcd5, bag: home ? 0xb18a3c : 0xd6d5cf,
+    top: home ? black : white, trim: home ? 0x1a1a1c : 0x8f1d21, pattern: cut.jersey, bottom: home ? gold : white, denim: cut.pants, shoe: d() < 0.5 ? 0x1c1c1e : 0xdedcd5, bag: home ? 0xb18a3c : 0x8f1d21,
   };
 }
 const staff = (seed: number, top: number, bottom = 0x2a2b2e, hat = true): Look => {
