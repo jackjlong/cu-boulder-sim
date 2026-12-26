@@ -1,4 +1,4 @@
-import { dot, materialReference, normalView } from "three/tsl";
+import { Fn, dot, materialReference, normalView, positionLocal, positionPrevious } from "three/tsl";
 import { Color, MeshStandardMaterial, PhysicalLightingModel, type Material, type MeshStandardMaterialParameters, type Node, type NodeBuilder } from "three/webgpu";
 import type { F, V3 } from "./frame.ts";
 
@@ -90,7 +90,21 @@ export function tint(base: number | string = 0xffffff) {
 /** Add shader nodes to an ordinary material. The renderer picks them up. */
 export const withNodes = <M extends Material>(material: M, nodes: Nodes) => Object.assign(material, nodes);
 
+/**
+ * For instances that stand still. Culling moves them to other slots, and three then compares each one with whatever
+ * stood in its slot last frame, so the smoothing pass drops them for a frame. Their last place is their present one.
+ */
+export const standingStill = () => shared("still", 0, () => ({
+  positionNode: Fn(() => {
+    positionPrevious.assign(positionLocal);
+    return positionLocal;
+  })(),
+}));
+
 /** Vertex colors that a shader reads itself still belong to the palette. */
 export const isPainted = (material: Material) => material.userData.painted === true;
+
+/** Leaves of trees, but not grass blades. The renderer builds from its own copy of a material, so ask by name and not by class. */
+export const isLeafy = (material: Material | null) => (material as { kind?: Kind } | null)?.kind === "leaves" && material!.alphaTest > 0;
 
 export const isGlass = (material: Material) => material instanceof SurfaceMaterial && material.kind === "glass";

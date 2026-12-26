@@ -1,53 +1,46 @@
 """Two barks, each 512 by 1024 for 0.6 m by 1.2 m: normal x, normal y and brightness.
 
-bark-ash.jpg: tight woven ridges, as on ash, elm and locust. bark-pine.jpg: ponderosa plates with dark furrows."""
+They come from two Poly Haven scans, both CC0 and listed in THIRD_PARTY.md. Download the 1K JPGs named
+<name>_diff_1k.jpg and <name>_nor_gl_1k.jpg from https://polyhaven.com/a/<name> into one folder, then run
+`python3 scripts/surfaces/bark.py <folder>`. build.py leaves these two alone, because it makes everything from numbers.
+
+Only a clean strip of each scan is used: the rest of the pine has resin streaks and the rest of the other one has moss.
+The hue is dropped as well. The game colors each species itself."""
+import os
+import sys
 import numpy as np
-from common import blur, cavity, noise, smooth
-from ground import packed
+from PIL import Image
+from common import blur, save
 
-SHAPE = (1024, 512)
-M = 0.6 / 512
-
-
-def ash(rng):
-    warp = noise(SHAPE, rng, 160, 1.3)
-    a = noise(SHAPE, rng, 90, 1.3, (3.6, 1.0)) + 0.5 * warp
-    b = noise(SHAPE, rng, 70, 1.3, (2.6, 1.0)) - 0.4 * warp
-    # Ridges where the noise crosses zero, joined by slanting ones, make the diamond weave.
-    ridge = np.exp(-np.abs(a) * 1.7) * 0.75 + np.exp(-np.abs(b) * 2.2) * 0.45
-    fine = noise(SHAPE, rng, 24, 0.5, (3.0, 1.0))
-    height = 0.013 * ridge + 0.0011 * fine
-    value = 0.30 + 0.34 * ridge + 0.05 * fine + 0.03 * warp
-    packed("bark-ash.jpg", blur(height, 0.8), value * (0.45 + 0.55 * cavity(height, (4, 10), 260)), M, 80)
+WIDE, TALL, SEAM = 512, 1024, 72
 
 
-def pine(rng):
-    h, w = SHAPE
-    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
-    n1, n2 = noise(SHAPE, rng, 90, 1.0), noise(SHAPE, rng, 90, 1.0)
-    # Plates are cells around scattered points, taller than wide.
-    pts = np.stack([rng.uniform(0, w, 34), rng.uniform(0, h, 34)], 1)
-    first, second = np.full(SHAPE, 1e9, np.float32), np.full(SHAPE, 1e9, np.float32)
-    own = np.zeros(SHAPE, np.float32)
-    for k, (px, py) in enumerate(pts):
-        for ox in (-w, 0, w):
-            for oy in (-h, 0, h):
-                d = np.hypot(xs + 9 * n1 - px - ox, (ys + 12 * n2 - py - oy) * 0.42)
-                closer = d < first
-                second = np.where(closer, first, np.minimum(second, d))
-                own = np.where(closer, k, own)
-                first = np.where(closer, d, first)
-    gap = second - first
-    plate = smooth(1.5, 13, gap)
-    flakes = noise(SHAPE, rng, 60, 0.6, (0.8, 1.0))
-    steps = np.floor(flakes * 1.6) / 1.6
-    fine = noise(SHAPE, rng, 16, 0.4)
-    tone = rng.normal(0, 0.05, len(pts))[own.astype(int)]
-    height = 0.016 * plate + 0.0017 * steps * plate + 0.0005 * fine
-    value = 0.16 + (0.46 + tone + 0.05 * steps) * plate + 0.03 * fine
-    packed("bark-pine.jpg", blur(height, 0.8), value * (0.6 + 0.4 * cavity(height, (4, 10), 200)), M, 80)
+def linear(path):
+    s = np.asarray(Image.open(path).convert("RGB"), np.float32) / 255
+    return np.where(s < 0.04045, s / 12.92, ((s + 0.055) / 1.055) ** 2.4)
+
+
+def strip(picture, left):
+    """`WIDE` columns that tile sideways: the columns just past the right edge fade in over the left one."""
+    cut = picture[:, left : left + WIDE].copy()
+    extra = picture[:, left + WIDE : left + WIDE + SEAM]
+    t = np.linspace(0, 1, SEAM, dtype=np.float32)[None, :, None]
+    t = t * t * (3 - 2 * t)
+    cut[:, :SEAM] = extra * (1 - t) + cut[:, :SEAM] * t
+    return cut
+
+
+def pack(folder, source, left, name):
+    tone = strip(linear(f"{folder}/{source}_diff_1k.jpg"), left) @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+    facing = strip(np.asarray(Image.open(f"{folder}/{source}_nor_gl_1k.jpg").convert("RGB"), np.float32) / 255, left)
+    # Even out broad stains, which would repeat up the trunk, and centre the brightness on one half.
+    tone = tone / (blur(tone, 90) + 0.02)
+    tone = 0.5 * tone / tone.mean()
+    assert facing.shape == (TALL, WIDE, 3)
+    save(name, np.dstack([facing[..., 0], facing[..., 1], tone]), 82)
 
 
 if __name__ == "__main__":
-    ash(np.random.default_rng(21))
-    pine(np.random.default_rng(22))
+    folder = os.path.abspath(sys.argv[1])
+    pack(folder, "pine_bark", 0, "bark-pine.jpg")
+    pack(folder, "tree_bark_03", 236, "bark-ash.jpg")

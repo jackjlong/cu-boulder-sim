@@ -13,8 +13,8 @@ from sites import NOT_YET_BUILT, cu_buildings, footprints
 
 HALLS = "src/worlds/boulder/main-campus/core/"
 OWN = {
-    "Koelbel Building/Leeds School of Business": ("src/koelbel.ts", "measured", "nine photographs"),
-    "Rustandy Building": ("src/koelbel.ts", "part measured", "height and depth from one cropped photograph"),
+    "Koelbel Building/Leeds School of Business": ("src/leeds/", "measured", "photographs and the laser scan"),
+    "Rustandy Building": ("src/leeds/", "measured", "photographs and the laser scan"),
     "University Memorial Center": ("src/umc.ts", "measured", "four photographs"),
     "Folsom Field": ("src/folsom.ts", "measured", "photographs"),
     "Dal Ward Athletic Center": ("src/dalWard.ts", "part measured", "field and street side"),

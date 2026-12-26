@@ -1,6 +1,7 @@
 import { cameraPosition, cos, float, Fn, fract, interleavedGradientNoise, mix, normalWorldGeometry, positionWorld, screenCoordinate, sin, smoothstep, texture, uniform, vec2 } from "three/tsl";
-import { Color, DoubleSide, RedFormat, HalfFloatType, LinearFilter, MeshBasicNodeMaterial, NoBlending, OrthographicCamera, RenderTarget, Vector3, type Object3D, type Scene, type WebGPURenderer } from "three/webgpu";
+import { Color, DoubleSide, RedFormat, HalfFloatType, LinearFilter, MeshBasicNodeMaterial, NoBlending, OrthographicCamera, RenderTarget, Vector3, type Node, type NodeBuilder, type Object3D, type Scene, type WebGPURenderer } from "three/webgpu";
 import type { F } from "./frame.ts";
+import { isLeafy } from "./material.ts";
 import { frameTick } from "./softShadow.ts";
 
 // How much open sky a point sees. A height picture taken once from straight above is enough to dim the fill light under
@@ -17,11 +18,17 @@ const DIRECTIONS = 4;
 const RINGS = [0.9, 2.6, 7.5];
 
 /** 1 in the open, falling to about 0.15 deep under cover. */
-export const skyOpen = Fn(() => {
+export const skyOpen = Fn((_none: unknown, builder: NodeBuilder) => {
+  // Leaves carry the shade of their own crown, and they cover a pixel many times over.
+  if (isLeafy(builder.material)) return float(1);
   const n = normalWorldGeometry;
   const p = positionWorld.add(n.mul(0.3)).toVar();
   const upright = smoothstep(0.8, 0.3, n.y.abs());
   const noise = fract(interleavedGradientNoise(screenCoordinate.xy).add(frameTick.mul(0.61803))).toVar();
+  const top = (at: Node<"vec2">) => texture(target.texture, at.sub(corner.xy).div(corner.z)).level(float(0)).r.sub(LIFT);
+  // The picture only shows the roof of a porch. Under one, light comes in below the edge: more under a high or shallow roof.
+  const over = top(p.xz).sub(p.y).toVar();
+  const under = smoothstep(0.6, 1.4, over).toVar();
   const open = float(0).toVar();
   for (let i = 0; i < DIRECTIONS; i++) {
     const angle = noise.add(i).mul((2 * Math.PI) / DIRECTIONS);
@@ -30,15 +37,17 @@ export const skyOpen = Fn(() => {
     const side = flat.x.mul(n.x).add(flat.y.mul(n.z));
     flat.assign(mix(flat, flat.sub(vec2(n.x, n.z).mul(side.min(0).mul(2))), upright));
     const blocked = float(0).toVar();
+    const below = float(0).toVar();
     for (const ring of RINGS) {
       const r = float(ring).mul(fract(noise.mul(7.3).add(i * 0.37)).mul(0.9).add(0.55)).toVar();
-      const at = p.xz.add(flat.mul(r));
-      const top = texture(target.texture, at.sub(corner.xy).div(corner.z)).level(float(0)).r.sub(LIFT);
-      const rise = top.sub(p.y).toVar();
+      const rise = top(p.xz.add(flat.mul(r))).sub(p.y).toVar();
       const steep = rise.div(rise.mul(rise).add(r.mul(r)).sqrt()).max(0);
-      blocked.assign(blocked.max(steep.mul(smoothstep(0.2, 1.0, rise))));
+      const shut = smoothstep(0.2, 1.0, rise).toVar();
+      blocked.assign(blocked.max(steep.mul(shut)));
+      // The roof ends about halfway between this ring and the one before.
+      below.assign(below.max(float(1).sub(shut).mul(over.div(over.mul(over).add(r.mul(r).mul(0.5)).sqrt()))));
     }
-    open.addAssign(float(1).sub(blocked.mul(mix(blocked, float(1), upright))));
+    open.addAssign(mix(float(1).sub(blocked.mul(mix(blocked, float(1), upright))), below, under));
   }
   const far = smoothstep(260, 160, positionWorld.sub(cameraPosition).length());
   // Past the edge of the picture everything counts as open.

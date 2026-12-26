@@ -20,6 +20,7 @@ const push = (p: V3, time: F, amount: F, flutter: F) => {
 export const windy = (amount: F, flutter: F) =>
   Fn(() => {
     const rest = positionLocal.toVar() as V3;
-    positionPrevious.addAssign(push(rest, windBefore as F, amount, flutter));
+    // Plants stay where they stand. Their place in the batch changes, so last frame's matrix may belong to another tree.
+    positionPrevious.assign(rest.add(push(rest, windBefore as F, amount, flutter)));
     return rest.add(push(rest, windNow as F, amount, flutter));
   })();

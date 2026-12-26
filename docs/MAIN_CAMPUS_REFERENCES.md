@@ -6,7 +6,7 @@ Sources are Wikimedia Commons and official CU pages. Campus materials follow the
 
 Priority order: Koelbel/Leeds, UMC, Folsom, Engineering, Dal Ward, Champions, Kittredge, Fiske, Wolf Law, Events Center, then other Main Campus halls.
 
-This brief was rechecked on December 24, 2026 against `feat/m1-preview`. Every dedicated builder is now live. `src/campus.ts` calls `koelbel.ts`, `umc.ts`, `folsom.ts`, `engineering.ts`, `dalWard.ts` (Dal Ward and Champions), `kittredge.ts`, `fiske.ts`, `wolfLaw.ts`, `eventsCenter.ts`, `arts.ts`, `north.ts` and `south.ts`. `src/worlds/boulder/main-campus/core/buildings.ts` calls `southern.ts` and `halls.ts`. Live does not mean matched: the [status table](#builder-status) says which buildings were measured from photographs.
+This brief was rechecked on December 24, 2026 against `feat/m1-preview`. Every dedicated builder is now live. `src/campus.ts` calls `leeds/`, `umc.ts`, `folsom.ts`, `engineering.ts`, `dalWard.ts` (Dal Ward and Champions), `kittredge.ts`, `fiske.ts`, `wolfLaw.ts`, `eventsCenter.ts`, `arts.ts`, `north.ts` and `south.ts`. `src/worlds/boulder/main-campus/core/buildings.ts` calls `southern.ts` and `halls.ts`. Live does not mean matched: the [status table](#builder-status) says which buildings were measured from photographs.
 
 ---
 
@@ -59,19 +59,18 @@ This brief was rechecked on December 24, 2026 against `feat/m1-preview`. Every d
 - West entries sit under a deep concrete canopy.
 - Rustandy is a separate, lighter, more glazed connector. Do not clone Koelbel’s dome or tile hip onto it.
 
-**Measured from photographs.** `src/koelbel.ts` is laid out from a camera solve, not by eye. Corners were picked by hand in nine photographs (the seven above, a dusk view from the south and the aerial). A least-squares fit then found where each photographer stood and the position of every corner, with the surveyed south front setting the scale. The picks agree to about 7 pixels. As a check, the fit was not told several surveyed walls and recovered them to within 0.1 to 0.4 m.
-
-Heights below are metres from the limestone course under the third floor. The ground floor is at -8.7.
+**Measured.** `src/leeds/` replaces `src/koelbel.ts`. Roofs, eaves, terraces and ground follow the 2020 laser scan. Windows, bands and doors come from photographs whose cameras were solved against roof points in the scan. In every part of the roof the middle error against the scan is under 0.1 m. Heights below are scene heights in metres.
 
 | Part | Measured |
 | --- | --- |
-| Main eaves / roof peaks | 4.1 / 8.8 |
-| Entry landing to main eaves | 12.8 |
-| Side terraces, one storey | top at -4.0 |
-| Dome | 18 at the top, centred over the entry |
-| Louvred lanterns | 12.3 at the peak |
-| 1970 wing eaves, west / east | -0.1 / -0.9 |
-| Rustandy tower | about 9.6, uncertain by 1 m |
+| Main eaves / bay peaks | 4.5 at the wall / 9.15 |
+| Floors 1 to 4 | -12.35, -8.05, -4.05, 0 |
+| Dome | foot 13.9, top 17.5, centred on x 631.77 |
+| 1970 wing | concrete band -4.18 to -4.57, windows on a 3.12 m module |
+| Rustandy tower | roof 8.55, x 614.4 to 645.4 (narrower than the mapped outline) |
+| Sunken plant court, east | floor -12.1, rim -9.5 |
+
+The scan was flown while Rustandy was going up, so its west court, east court and doors come from photographs of 2021 to 2026.
 
 The inspection build can render from any solved camera with `campusCamera({ x, y, z, yaw, pitch, fov })`. Yaw and pitch are radians and `y` is world height. The tables list the horizontal field of view of the photograph. `campusCamera` takes the vertical one: `2 * atan(tan(horizontal / 2) / aspect)`, in degrees.
 
@@ -80,11 +79,15 @@ The inspection build can render from any solved camera with `campusCamera({ x, y
 | Formal south entry, 2025 | 626.19 | -8.70 | 411.58 | -0.110 | 0.212 | 61.9 |
 | Oblique south, 2025 | 597.08 | -8.19 | 429.82 | -0.461 | 0.100 | 36.5 |
 | Dome and cupola close | 579.91 | -5.93 | 407.80 | -0.801 | 0.097 | 37.8 |
-| West lawn, 2015 | 546.00 | -5.26 | 312.92 | -1.933 | 0.136 | 38.4 |
-| Arched north-west entry | 578.38 | -7.13 | 332.64 | -2.130 | 0.176 | 44.2 |
-| Leeds aerial | 1019.40 | 148.58 | 392.16 | 1.193 | -0.352 | 46.8 |
+| West lawn, 2015 | 542.88 | -7.46 | 312.31 | -1.933 | 0.160 | 35.6 |
+| Arched north-west entry | 579.38 | -6.34 | 333.91 | -2.122 | 0.160 | 47.0 |
+| North-west terrace, 2026 | 594.24 | -6.16 | 319.84 | -2.535 | -0.103 | 56.1 |
+| West canopy | 596.12 | -7.01 | 283.78 | -2.500 | 0.089 | 40.7 |
+| Rustandy west front, 2025 | 550.50 | -9.13 | 269.31 | -1.648 | 0.058 | 59.8 |
+| Coloradan west glass | 540.84 | -6.22 | 306.49 | -1.256 | 0.069 | 33.5 |
+| Leeds aerial | 1054.16 | 156.31 | 401.74 | 1.203 | -0.335 | 43.2 |
 
-**Remaining differences.** Rustandy's height and the depth of its west face come from one cropped photograph. The lower court west of the arched entry is not modelled. Planting, benches, signs and the lamp posts in the photographs are not matched one for one. The two window tints and the stone colour were matched to the photographs by average colour, not calibrated.
+**Remaining differences.** The lower east wall of the wing is known to about 0.5 m, and Rustandy's floor to 0.25 m. The layout of the west court, the kinds of shrub and the split of some door leaves are by eye. Windows that look into the plant court are a guess, because trees hide them in every photograph.
 
 **Missing elevations.** Commons has no Rustandy street set. Use the CU aerial and the Coloradan west-glass photo. Koelbel north toward Rustandy is only partly visible in the aerial.
 
@@ -440,7 +443,7 @@ Use these after the priority landmarks. Historic west halls already have dedicat
 
 | Building | File | Measured from photographs | Next gap |
 | --- | --- | --- | --- |
-| Leeds / Rustandy | `src/koelbel.ts` | Yes, nine photographs | Rustandy height, lower north-west court |
+| Leeds / Rustandy | `src/leeds/` | Yes, scan and thirteen photographs | Depth of the lower east wall, west court layout |
 | UMC | `src/umc.ts` | Yes, four photographs | South terrace stairs and beds |
 | Engineering | `src/engineering.ts`, `src/engineeringCourt.ts` | Yes, five photographs | East court depth |
 | Folsom Field | `src/folsom.ts` | Yes | Blank boards, east walkway height |

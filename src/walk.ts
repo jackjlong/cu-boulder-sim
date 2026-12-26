@@ -1,5 +1,8 @@
 import { MathUtils, PerspectiveCamera, Vector3 } from "three";
 import { SPAWN, type CampusWorld } from "./campus.ts";
+import { createRoomCamera, ROOM_CHASE } from "./interiors/camera.ts";
+import { interiors } from "./interiors/list.ts";
+import { createIndoors } from "./interiors/world.ts";
 import {
   advance,
   cameraReach,
@@ -10,21 +13,59 @@ import {
   CHASE,
   CLOSE,
   followCamera,
+  GRIP,
   MAX_ZOOM,
   MIN_ZOOM,
   RUN,
   WALK,
+  type Feet,
 } from "./motion.ts";
 
 export type Walker = ReturnType<typeof createWalker>;
 
 type Drag = { id: number; x: number; y: number };
 
+/** What the keys ask for. Forward and right run from -1 to 1, or 2 with two keys down. */
+export type Steering = { forward: number; right: number; fast: boolean };
+
+/** Something to ride. Set `walker.ride` to get on and set it to null to get off. Doors stay shut to rides. */
+export interface Ride {
+  /** Speed in m/s, and with Shift. */
+  pace?: readonly [steady: number, fast: number];
+  /** How fast it picks up speed and slows down. On foot it is 11 and 19, and lower is softer. */
+  grip?: readonly [gain: number, loss: number];
+  /** Height of the feet above the ground. */
+  deck?: number;
+  /** Length of the camera arm. The wheel still changes it. */
+  chase?: number;
+  /** No jumping. */
+  grounded?: boolean;
+  /** Runs every frame before the walker moves, with the keys that are down. */
+  steer?(keys: Steering, dt: number): void;
+  /** Carries the walker, for a bus. The keys and the walls no longer move them, only this pose does.
+   * `y` is the floor under the feet. `turn` is added to the direction they look in. */
+  carry?(dt: number): { x: number; y: number; z: number; turn?: number };
+}
+
 export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   const keys = new Set<string>();
   const jump = createJump();
   const down = (key: string) => Number(keys.has(key));
+  /** Feet on the floor, without the height of a jump. `position` is what the student shows. */
+  const feet = { x: 0, y: 0, z: 0, lift: 0 };
   const position = new Vector3();
+  const indoors = createIndoors(world, interiors);
+  const roomCamera = createRoomCamera();
+  const outdoorHeight = world.elevationAt;
+  // From here on, whoever asks for the height under a point gets the floor the walker is on.
+  world.elevationAt = (x, z) => indoors.floorAt(x, feet.y, z) ?? outdoorHeight(x, z);
+  /** The drawn step under a sole on the level the walker is on, or null away from stairs. For `createStudent`. */
+  const treads = (x: number, z: number) => {
+    const inside = indoors.treadAt(x, feet.y, z);
+    return inside === undefined ? world.treadAt(x, z) : inside;
+  };
+  const ground = { ...world, indoors };
+  let placedCamera: Vector3 | undefined;
   const velocity = { x: 0, z: 0 };
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   let yaw = 0;
@@ -37,6 +78,11 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   let distance = CHASE;
   let clearance = MAX_ZOOM;
   let fresh = true;
+  /** 0 outdoors, 1 in a room. */
+  let roomy = 0;
+  let falling = 0;
+  let step = 0;
+  let ride: Ride | null = null;
   let drag: Drag | undefined;
 
   function stop() {
@@ -45,12 +91,21 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     speed = velocity.x = velocity.z = 0;
   }
 
-  function teleport(x: number, z: number, heading = -Math.PI / 2, tilt = 0.06) {
+  /** `y` picks the floor in a building with several. Leave it out for the one you enter on. */
+  function teleport(x: number, z: number, heading = -Math.PI / 2, tilt = 0.06, y?: number) {
     stop();
     jump.reset();
-    const ground = landingPoint(x, z, world);
-    position.set(ground.x, world.elevationAt(ground.x, ground.z), ground.z);
-    groundY = position.y;
+    const place = ride ? undefined : indoors.enter(x, z);
+    const spot = landingPoint(x, z, ground, place && (y ?? place.interior.entry));
+    feet.x = spot.x;
+    feet.z = spot.z;
+    feet.y = spot.y ?? 0;
+    feet.y = world.elevationAt(spot.x, spot.z);
+    feet.lift = falling = 0;
+    position.set(feet.x, feet.y, feet.z);
+    groundY = feet.y;
+    roomy = place ? 1 : 0;
+    roomCamera.reset();
     viewYaw = yaw = heading;
     viewTilt = pitch = tilt;
     distance = zoom;
@@ -88,7 +143,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     if (event.code === "Space") {
       if (event.target instanceof HTMLElement && event.target.closest("button:focus-visible")) return;
       event.preventDefault();
-      if (!event.repeat) jump.begin();
+      if (!event.repeat && !ride?.grounded) jump.begin();
       return;
     }
     if (event.code.startsWith("Arrow")) event.preventDefault();
@@ -149,18 +204,44 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     look((down("KeyL") - down("KeyJ")) * dt * 1.8, (down("KeyK") - down("KeyI")) * dt * 1.35);
     const forward = down("KeyW") + down("ArrowUp") - down("KeyS") - down("ArrowDown");
     const right = down("KeyD") + down("ArrowRight") - down("KeyA") - down("ArrowLeft");
-    const pace = down("ShiftLeft") || down("ShiftRight") ? RUN : WALK;
-    speed = advance(position, velocity, travelTarget(yaw, forward, right, pace), dt, world);
+    const fast = !!(down("ShiftLeft") || down("ShiftRight"));
+    ride?.steer?.({ forward, right, fast }, dt);
     jump.update(dt);
-    const surface = world.elevationAt(position.x, position.z);
-    position.y = surface + jump.height;
+    feet.lift = jump.height;
+    let surface: number;
+    if (ride?.carry) {
+      const { x, y, z, turn = 0 } = ride.carry(dt);
+      speed = dt ? Math.hypot(x - feet.x, z - feet.z) / dt : 0;
+      feet.x = x;
+      feet.z = z;
+      surface = y;
+      yaw += turn;
+      viewYaw += turn;
+      falling = 0;
+    } else {
+      const [steady, quick] = ride?.pace ?? [WALK, RUN];
+      const target = travelTarget(yaw, forward, right, fast ? quick : steady);
+      speed = advance(feet, velocity, target, dt, ground, ride?.grip ?? GRIP);
+      surface = world.elevationAt(feet.x, feet.z);
+      // Stepping off a ledge indoors. Outdoors the feet stay on the ground, however steep.
+      if (indoors.within(feet.x, feet.z) && surface < feet.y - 0.5) {
+        falling += 20 * dt;
+        surface = Math.max(surface, feet.y - falling * dt);
+      } else falling = 0;
+    }
+    feet.y = surface;
+    position.set(feet.x, surface + (ride?.deck ?? 0) + jump.height, feet.z);
+    indoors.update(feet, dt);
+    step += dt;
     const damp = (value: number, target: number, rate: number) =>
       reduced.matches || Math.abs(value - target) < 0.00001 ? target : MathUtils.damp(value, target, rate, dt);
     groundY = damp(groundY, surface, 18);
     viewYaw = damp(viewYaw, yaw, 27);
     viewTilt = damp(viewTilt, pitch, 27);
     distance = damp(distance, zoom, 11);
-    const space = cameraReach(position, viewYaw, world, distance);
+    const inside = indoors.within(feet.x, feet.z);
+    roomy = reduced.matches ? Number(inside) : MathUtils.damp(roomy, Number(inside), 5, dt);
+    const space = cameraReach(position, viewYaw, ground, distance);
     clearance = fresh ? space : Math.min(space, damp(clearance, space, 7));
     fresh = false;
   }
@@ -168,9 +249,35 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   function placeCamera(camera: PerspectiveCamera) {
     // Preset renders and map jumps may place a camera before the next tick.
     if (fresh) {
-      clearance = cameraReach(position, viewYaw, world, distance);
+      clearance = cameraReach(position, viewYaw, ground, distance);
       fresh = false;
     }
+    const dt = step;
+    step = 0;
+    // An inspection view moves the camera after this. Then show the rooms that it sees, not those of the walker.
+    const held = !!placedCamera && placedCamera.distanceToSquared(camera.position) > 1e-6;
+    if (held) indoors.see(camera, dt);
+    placeWalkCamera(camera, dt, held);
+    placedCamera = (placedCamera ?? new Vector3()).copy(camera.position);
+  }
+
+  function placeWalkCamera(camera: PerspectiveCamera, dt: number, held: boolean) {
+    // The arm uses the rooms' own walls while either end of it is in one.
+    const arm = MathUtils.lerp(distance, Math.min(distance, ROOM_CHASE), roomy);
+    const reach = Math.cos(0.2) * arm;
+    const rooms =
+      indoors.placeAt(feet.x, feet.z) ??
+      indoors.placeAt(position.x + Math.sin(viewYaw) * reach, position.z + Math.cos(viewYaw) * reach);
+    if (rooms && !ride) {
+      const lift = jump.height;
+      const pitch = roomCamera.place(camera.position, rooms.collider!, feet, groundY, lift, viewYaw, viewTilt, arm, camera.fov, dt);
+      const { x, z } = camera.position;
+      if (!indoors.placeAt(x, z)) camera.position.y = Math.max(camera.position.y, outdoorHeight(x, z) + 0.45);
+      camera.rotation.set(pitch, viewYaw, 0, "YXZ");
+      if (!held) indoors.see(camera, dt);
+      return;
+    }
+    roomCamera.reset();
     const pose = followCamera(distance, viewTilt, clearance, camera.fov);
     const x = position.x + Math.sin(viewYaw) * pose.back;
     const z = position.z + Math.cos(viewYaw) * pose.back;
@@ -178,6 +285,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     const correction = Math.atan2(pose.up, pose.back) - Math.atan2(up, pose.back);
     camera.position.set(x, groundY + up + jumpFollow(pose.back, jump.height), z);
     camera.rotation.set(pose.pitch + correction, viewYaw, 0, "YXZ");
+    if (!held) indoors.see(camera, dt);
   }
 
   return {
@@ -202,7 +310,27 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     get distance() {
       return distance;
     },
+    /** The building the walker is in, if any. */
+    get inside() {
+      return indoors.placeAt(feet.x, feet.z)?.interior;
+    },
+    /** What the walker is riding. It cannot be set indoors. */
+    get ride() {
+      return ride;
+    },
+    set ride(next: Ride | null) {
+      if (next && indoors.within(feet.x, feet.z)) return;
+      if (next?.chase || ride?.chase) zoom = MathUtils.clamp(next?.chase ?? CHASE, MIN_ZOOM, MAX_ZOOM);
+      ride = next;
+      indoors.locked = !!next;
+    },
+    /** The keys that are down now. */
+    get keys(): ReadonlySet<string> {
+      return keys;
+    },
+    indoors,
     position,
+    treads,
     reset,
     teleport,
     toggleView,

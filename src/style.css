@@ -358,6 +358,37 @@ dialog button:not(.close):hover {
   font-size: 14px;
   padding: 10px 16px;
 }
+#rideHint {
+  position: absolute;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px 18px;
+  width: max-content;
+  max-width: 90vw;
+  border-radius: 20px;
+  background: #101b21d9;
+  font-size: 14px;
+  padding: 10px 16px;
+}
+#rideHint kbd {
+  display: inline-block;
+  margin-right: 3px;
+  border-radius: 5px;
+  background: #ffffff24;
+  color: var(--gold);
+  font: 650 12px/1 inherit;
+  font-family: inherit;
+  padding: 4px 7px;
+}
+body:not(.playing) #rideHint,
+#dragHint:not([hidden]) + #rideHint {
+  display: none;
+}
 .brand small {
   display: block;
   font-size: 12px;

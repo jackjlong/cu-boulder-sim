@@ -128,7 +128,8 @@ export function createGrass({ height, cover }: GrassOptions) {
     const green = mix(vec3(0.052, 0.088, 0.024), vec3(0.105, 0.140, 0.040), tone);
     const colour = mix(green, vec3(0.30, 0.24, 0.125), straw).mul(shape.x.mul(0.55).add(0.80)).mul(tint).mul(1.75).toVar();
     const colorNode = colour;
-    const roughnessNode = float(0.62);
+    // A blade thinner than a pixel must not glint, or the lawn turns to pale speckle against the sun.
+    const roughnessNode = varying(mix(0.78, 1, smoothstep(1.5, 6, away))) as F;
     const throughNode = colour.mul(vec3(0.9, 1.0, 0.4)).mul(0.7) as V3;
     const aoNode = shape.x.mul(0.35).add(0.65);
     // Mostly the ground's own direction, so blades and lawn take the same light.

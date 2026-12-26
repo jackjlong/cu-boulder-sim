@@ -21,7 +21,7 @@ import {
 
 const meadow = new Color(0x7a9150);
 const pine = new Color(0x2e3d35);
-const town = new Color(0x4a6236);
+const town = new Color(0x45573a);
 const slabRock = new Color(0xb39c97);
 const tanRock = new Color(0xa3907c);
 const shadowFlank = new Color(0x574a50);
@@ -120,9 +120,11 @@ function countryMaterial(rock = false) {
     const clump = lumps(vec3(at.xz.mul(0.011), 2)).mul(0.55).add(lumps(vec3(at.xz.mul(0.045), 5)).mul(0.45));
     const crown = lumps(vec3(at.xz.mul(0.09), at.y.mul(0.05)));
     const wooded = smoothstep(-0.07, 0.07, land.x.add(clump.sub(0.5).mul(0.9)).sub(0.5));
-    const trees = mix(color(pine), color(town), land.y).mul(crown.mul(0.68).add(0.66));
+    const trees = mix(color(pine), color(town), land.y).mul(smoothstep(0.25, 0.75, crown.mul(0.55).add(clump.mul(0.45))).mul(0.85).add(0.5));
+    // Houses and streets show between the trees of the town.
+    const houses = smoothstep(0.6, 0.68, lumps(vec3(at.xz.mul(0.055), 9))).mul(land.y).mul(0.4);
     const grass = color(meadow).mul(clump.mul(0.28).add(0.86));
-    material.colorNode = mix(grass, trees, wooded).mul(shape).mul(UNLIT);
+    material.colorNode = mix(grass, mix(trees, color(0x9c938c), houses), wooded).mul(shape).mul(UNLIT);
   }
   material.outputNode = inHaze(mix(float(1), 0.5, smoothstep(60, 260, at.y)));
   return material;

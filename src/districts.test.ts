@@ -1,32 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Texture } from "three";
 import { banks, districtWalls, rails, ringOf, sites, surfaces } from "./districts.ts";
 import { advance, landingPoint, RUN } from "./motion.ts";
-import { campusSurface, continuousHeight } from "./terrain.ts";
 import { destination } from "./wayfinding/destination.ts";
-
-test("turf and outer grade stay on the same finite triangle mesh through all seams", () => {
-  const height = continuousHeight((x, z) => 0.002 * x + 0.004 * z, 12);
-  const ground = campusSurface(height, new Texture(), new Texture());
-  const { geometry } = ground;
-  const points = geometry.getAttribute("position");
-  const { widthSegments: w, heightSegments: h } = geometry.parameters;
-  assert(Number.isInteger(w) && Number.isInteger(h));
-  assert(points.array.every(Number.isFinite));
-  for (let j = 9; j < h - 9; j += 7)
-    for (let i = 9; i < w - 9; i += 7) {
-      const a = j * (w + 1) + i;
-      for (const indices of [
-        [a, a + 1, a + w + 1],
-        [a + 1, a + w + 1, a + w + 2],
-      ]) {
-        const mean = (axis: number) =>
-          indices.reduce((v, index) => v + points.getComponent(index, axis), 0) / 3;
-        assert(Math.abs(height(mean(0), mean(2)) - mean(1)) < 1e-4);
-      }
-    }
-});
 
 const world = { rings: [...districtWalls, ...banks, ...rails.map(ringOf)], nearTrunks: [] };
 test("cross the three creek bridges in both directions without hitting water or rails", () => {

@@ -1,5 +1,6 @@
 import { walkingGrid, followRoute } from "./routes.ts";
 import type { CampusWorld } from "../campus.ts";
+import { throughRooms } from "../interiors/guide.ts";
 import type { Walker } from "../walk.ts";
 import { bearing, destination, type Destination, type Place } from "./destination.ts";
 
@@ -14,7 +15,7 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
 
   // Browsing other places should never redirect a walk.
   let preview: Destination | undefined;
-  let active: (Destination & { course: ReturnType<typeof followRoute> }) | undefined;
+  let active: (Destination & { course: ReturnType<typeof throughRooms> }) | undefined;
   let grid: ReturnType<typeof walkingGrid> | undefined;
   let shown = "";
   let timer = 0;
@@ -67,7 +68,7 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
     if (!preview) return;
     clear();
     grid ??= walkingGrid(world);
-    active = { ...preview, course: followRoute(grid, preview) };
+    active = { ...preview, course: throughRooms(followRoute(grid, preview), preview, () => walker.inside) };
     shown = active.name;
     guide.dataset.state = "walking";
     guide.hidden = false;

@@ -10,7 +10,7 @@ import perimeter from "../../../../../data/processed/boulder/main-campus/core/pe
 import { sites, ringOf, surfaces } from "../../../../districts.ts";
 import { oldMainDetails } from "../../../../oldMain.ts";
 import { advance } from "../../../../motion.ts";
-import { continuousHeight, interpolateCells } from "../../../../terrain.ts";
+import { measured } from "../../../../ground/land.ts";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -142,16 +142,12 @@ for (const b of neighbors.buildings) {
     if (obstructed([entry.x, entry.z], entry.walk)) errors.push("obstructed frontage walk for " + b.name);
   }
 }
-// A single high cell must extend across empty blocks instead of falling
-// to zero. Keep the outdoor practice surface flat across the full pitch.
-const sample = interpolateCells(new Map([["0,0", 7]]), 12);
-if (sample(-355, 282) !== 7) errors.push("terrain drops at survey edge");
-const surface = continuousHeight(sample, 12);
-for (const [x, z] of perimeter.pitch.ring) {
-  if (surface(x, z) !== -11) errors.push("Franklin Field is not level");
-}
-const centroid = (surface(246, 216) + surface(249, 213) + surface(249, 216)) / 3;
-if (Math.abs(centroid - surface(248, 215)) > 1e-6) errors.push("Baker grade diverges from ground triangle");
+// The turf of Franklin Field falls about 1.5 m from the south-west to the north-east in the laser scan. No bump or hole.
+for (let x = 482; x <= 530; x += 4)
+  for (let z = -78; z <= 32; z += 4) {
+    const fall = Math.hypot(measured(x + 2, z) - measured(x - 2, z), measured(x, z + 2) - measured(x, z - 2)) / 4;
+    if (fall > 0.05) errors.push(`Franklin Field is uneven at ${x}, ${z}`);
+  }
 // Exercise the actual district builders without a browser. Vary the grade to
 // catch invalid sill heights and check the index spans used by visibility.
 const batches = buildFacadeBatches((x, z) => z * 0.01 - x * 0.018);

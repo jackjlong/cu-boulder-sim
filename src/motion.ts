@@ -1,11 +1,33 @@
 import type { CampusWorld } from "./campus.ts";
 
-type Ground = Pick<CampusWorld, "rings" | "nearTrunks"> & { cameraRings?: Point[][] };
 type Point = { x: number; z: number };
+type Ground = Pick<CampusWorld, "rings" | "nearTrunks"> & { cameraRings?: Point[][]; indoors?: Indoors };
+/** Where the walker stands: `y` is the floor underfoot, and `lift` how far a jump has carried them above it. */
+export type Feet = Point & { y?: number; lift?: number };
+
+/** Buildings the walker can enter. `src/interiors/world.ts` supplies it. Without it, or away from
+ * those buildings, everything here works on the ground plan alone. */
+export interface Indoors {
+  /** Rooms and open doorways, seen from above. */
+  within(x: number, z: number): boolean;
+  /** True if this outline belongs to a building that can be entered, whose own walls stop the walker inside. */
+  owns(ring: Point[]): boolean;
+  /** The floor under a point, near the height given. */
+  floorAt(x: number, y: number, z: number): number | undefined;
+  /** Push a body out of walls, rails and furniture. True if it moved. */
+  push(p: Point, low: number, high: number, radius: number): boolean;
+}
 
 export const WALK = 1.95;
 export const RUN = 5.4;
 export const BODY_RADIUS = 0.42;
+/** Indoors the body is as wide as a person, so that it fits through a door. */
+export const ROOM_RADIUS = 0.3;
+/** The feet step over anything lower than this. */
+const STEP = 0.36;
+const HEIGHT = 1.76;
+/** A lower floor than this is a fall, not a step. */
+const LEDGE = 0.5;
 // Keep the camera and the moving grass patch on the surveyed mesh.
 export const WALK_LIMITS = { left: -505, right: 2720, top: -1100, bottom: 1740 } as const;
 
@@ -122,8 +144,10 @@ function localRings(rings: Point[][], p: Point) {
 
 function resolve(p: Point, world: Ground, radius: number, rings = world.rings) {
   let hit = false;
+  const inside = world.indoors?.within(p.x, p.z);
   for (const ring of localRings(rings, p)) {
-    if (nearby(p, ring, radius) && wallContact(p, ring, radius)) hit = true;
+    if (!nearby(p, ring, radius) || (inside && world.indoors!.owns(ring))) continue;
+    if (wallContact(p, ring, radius)) hit = true;
   }
   for (const trunk of world.nearTrunks) {
     const dx = p.x - trunk.x;
@@ -144,7 +168,18 @@ function clampToGround(p: Point) {
   p.z = Math.max(WALK_LIMITS.top, Math.min(WALK_LIMITS.bottom, p.z));
 }
 
-function settle(p: Point, world: Ground) {
+/** Rooms have floors above each other, so their walls are tested at the height of the body. */
+function settleIndoors(p: Feet, world: Ground, indoors: Indoors) {
+  const low = p.y! + (p.lift ?? 0);
+  for (let pass = 0; pass < 6; pass++) {
+    const pushed = indoors.push(p, low + STEP, low + HEIGHT, ROOM_RADIUS);
+    if (!resolve(p, world, ROOM_RADIUS) && !pushed) return true;
+  }
+  return !indoors.push({ ...p }, low + STEP, low + HEIGHT, ROOM_RADIUS - 0.01);
+}
+
+function settle(p: Feet, world: Ground) {
+  if (p.y !== undefined && world.indoors?.within(p.x, p.z)) return settleIndoors(p, world, world.indoors);
   // A wall crossing the edge of the map may push the body outside the
   // playable area. Recheck both constraints before accepting the step.
   for (let pass = 0; pass < 4; pass++) {
@@ -157,8 +192,8 @@ function settle(p: Point, world: Ground) {
 
 /** A saved map stop can land inside a newly surveyed building. Prefer the
  * nearest wall, then search outward for clear ground at a crowded corner. */
-export function landingPoint(x: number, z: number, world: Ground) {
-  const origin = { x, z };
+export function landingPoint(x: number, z: number, world: Ground, y?: number): Feet {
+  const origin: Feet = y === undefined ? { x, z } : { x, z, y };
   clampToGround(origin);
   const p = { ...origin };
   if (settle(p, world)) return p;
@@ -174,13 +209,23 @@ export function landingPoint(x: number, z: number, world: Ground) {
   throw new Error("No walkable ground near this map stop");
 }
 
+/** How fast the body reaches its pace, and how fast it stops. A ride can be slower at both. */
+export const GRIP = [11, 19] as const;
+
 /** Integrate a damped velocity exactly so a given input travels the same
  * distance at 30 and 144 Hz. Bound each sweep to less than the body radius. */
-export function advance(p: Point, velocity: Point, target: Point, dt: number, world: Ground): number {
+export function advance(
+  p: Feet,
+  velocity: Point,
+  target: Point,
+  dt: number,
+  world: Ground,
+  grip: readonly [number, number] = GRIP,
+): number {
   if (dt <= 0) return 0;
   const startX = p.x;
   const startZ = p.z;
-  const rate = target.x || target.z ? 11 : 19;
+  const rate = target.x || target.z ? grip[0] : grip[1];
   const blend = 1 - Math.exp(-rate * dt);
   const changeX = (target.x - velocity.x) * blend;
   const changeZ = (target.z - velocity.z) * blend;
@@ -188,7 +233,9 @@ export function advance(p: Point, velocity: Point, target: Point, dt: number, wo
   velocity.z += changeZ;
   const dx = target.x * dt - changeX / rate;
   const dz = target.z * dt - changeZ / rate;
-  const steps = Math.ceil(Math.hypot(dx, dz) / 0.24);
+  const indoors = p.y === undefined ? undefined : world.indoors;
+  const fine = indoors && (indoors.within(p.x, p.z) || indoors.within(p.x + dx, p.z + dz));
+  const steps = Math.ceil(Math.hypot(dx, dz) / (fine ? 0.12 : 0.24));
   for (let i = 0; i < steps; i++) {
     const x = p.x;
     const z = p.z;
@@ -199,6 +246,10 @@ export function advance(p: Point, velocity: Point, target: Point, dt: number, wo
     if (!settle(p, world)) {
       p.x = x;
       p.z = z;
+    }
+    if (fine && indoors.within(p.x, p.z)) {
+      const floor = indoors.floorAt(p.x, p.y!, p.z);
+      if (floor !== undefined && floor > p.y! - LEDGE) p.y = floor;
     }
     // Cancel only velocity into the obstruction. This lets the player turn
     // away immediately while remaining free to slide along the boundary.

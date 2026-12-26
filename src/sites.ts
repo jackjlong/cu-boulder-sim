@@ -2,28 +2,28 @@ import { artsSite } from "./arts.ts";
 import { bicyclesSite } from "./bicycles.ts";
 import { courtsSite } from "./courts.ts";
 import { dalWardSite } from "./dalWard.ts";
-import { banks, districtWalls, rails, ringOf } from "./districts.ts";
-import { engineeringSite } from "./engineering.ts";
-import { eventsCenterSite } from "./eventsCenter.ts";
+import { banks, rails, ringOf, wallsWithout } from "./districts.ts";
 import { farrandFieldSite, franklinFieldSite } from "./fields.ts";
-import { fiskeSite } from "./fiske.ts";
+import { halls } from "./halls.ts";
 import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
-import { kittredgeSite } from "./kittredge.ts";
-import { leedsSite } from "./koelbel.ts";
+import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
 import { oldMainSite } from "./oldMain.ts";
 import { sewallSite } from "./sewall.ts";
-import type { Elevation, Outlines, Props, Ring, Site } from "./site.ts";
+import type { Elevation, Outlines, Props, Ring, Site, Treads } from "./site.ts";
 import { southSite } from "./south.ts";
 import { norlinPlazaSite } from "./terrace.ts";
 import { umcSite } from "./umc.ts";
 import { varsitySite } from "./varsity.ts";
-import { wolfLawSite } from "./wolfLaw.ts";
 import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
 import { hallsSite } from "./worlds/boulder/main-campus/core/hallsSite.ts";
 import { norlinSite } from "./worlds/boulder/main-campus/core/norlin.ts";
 import { mackySite } from "./worlds/boulder/main-campus/core/quad.ts";
+import { balch } from "./stadium/balch.ts";
+import { practice } from "./stadium/practice.ts";
+import { bridgeSite } from "./ground/bridges.ts";
+import { wallSite } from "./ground/walls.ts";
 
 /**
  * Every site on campus. To add a building, add its line at the end. To replace
@@ -48,16 +48,16 @@ export const campusSites: readonly Site[] = [
   sewallSite,
   folsomSite,
   leedsSite,
-  engineeringSite,
   dalWardSite,
-  eventsCenterSite,
-  fiskeSite,
-  kittredgeSite,
-  wolfLawSite,
   umcSite,
   hallsSite,
   farrandFieldSite,
   franklinFieldSite,
+  balch,
+  practice,
+  bridgeSite,
+  wallSite,
+  ...halls,
 ];
 
 /** The site that draws each claimed footprint, by core name, core id or district number. */
@@ -88,11 +88,34 @@ export const walkingSurface = (ground: Elevation, built: Built[]) =>
     return props?.walk?.(over) ?? over;
   }, ground);
 
+/**
+ * The drawn step under a sole outdoors. A site whose walking surface is a slope gives its steps in `treads`. Where the
+ * surface itself goes up in steps, those are found from it: level ground with an edge within a stride.
+ */
+export function drawnTreads(ground: Elevation, built: Built[]): Treads {
+  const known = built.flatMap(({ site, props }) => [site.treads, props?.treads]).flatMap((make) => (make ? [make(ground)] : []));
+  const surface = walkingSurface(ground, built);
+  return (x, z) => {
+    for (const treads of known) {
+      const y = treads(x, z);
+      if (y !== null) return y;
+    }
+    const y = surface(x, z);
+    for (const [dx, dz] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) {
+      const edge = Math.abs(surface(x + dx, z + dz) - y);
+      if (edge > 0.08 && edge < 0.4 && Math.abs(surface(x + dx * 0.05, z + dz * 0.05) - y) < 0.004) return y;
+    }
+    return null;
+  };
+}
+
 /** Everything that stops the walker or the camera, or shades the ground. */
 export function collisionRings(built: Built[]) {
   const outlines = built.flatMap(({ site, props }): Outlines[] => (props ? [site, props] : [site]));
   const all = (pick: (o: Outlines) => Ring[] | undefined) => outlines.flatMap((o) => pick(o) ?? []);
-  const halls = coreBuildings.map(({ ring }) => ringOf(ring));
+  const own = new Set(built.flatMap(({ site }) => (site.ownWalls ? (site.footprints ?? []) : [])));
+  const halls = coreBuildings.filter(({ id, name }) => !own.has(id) && !own.has(name)).map(({ ring }) => ringOf(ring));
+  const districtWalls = wallsWithout(own);
   const near = [...halls, ...all((o) => o.rings)];
   const walls = [...near, ...districtWalls];
   return {

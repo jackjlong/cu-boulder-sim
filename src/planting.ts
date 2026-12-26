@@ -1,4 +1,5 @@
 import { fringeFootprints, perimeterTrees } from "./perimeter.ts";
+import { leedsPatch, leedsTrees } from "./leedsGround.ts";
 import { nearSet, ringSet } from "./rings.ts";
 import type { Area, Ring, Site } from "./site.ts";
 import type { groundsMap } from "./terrain.ts";
@@ -128,5 +129,9 @@ export function plantCampus(sites: readonly Site[], walls: Ring[], ground: Retur
     if (always) detailed.add(specimen);
   }
   trees.push(...ground.extraTrees.filter((tree) => !blocked(tree)));
-  return { trees, detailed };
+  // Around Leeds the scan says where the trees are.
+  const { x0, z0, x1, z1 } = leedsPatch;
+  const elsewhere = trees.filter(({ x, z }) => x < x0 || z < z0 || x > x1 || z > z1);
+  elsewhere.push(...leedsTrees().filter(({ x, z }) => !built(x, z)));
+  return { trees: elsewhere, detailed };
 }
