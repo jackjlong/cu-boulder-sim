@@ -7,11 +7,15 @@ import { parapet, slab } from "./parts/south.ts";
 // ATLAS, 2006. Rose sandstone in long thin courses, a theatre block rising from the middle, an arcade on battered piers along
 // 18th Street, and a corner tower of red stone slabs with a glass lantern.
 // Outline: survey way/149825017. Roofs: laser scan, 2020. East and north fronts: photographs ATLS-atlas-east and
-// ATLS-atlas-north, with the cameras solved to about 0.3 m. The west and south sides are a GUESS that repeats the north.
+// ATLS-atlas-north, with the cameras solved to about 0.3 m. The west side
+// follows the edge of the photograph 2065_e11 from kmwarch.com. The south side is a GUESS.
 
 /** Dressed slabs of dusty red stone with pale joints, and the arch stones. Colours after the sunlit east photograph. */
 const redSlab = blocks({ high: 1.32, long: 1.7, gap: 0.012, rough: 0.12, vary: 0.13, joint: [0.5, 0.4, 0.31], mix: [{ color: [0.36, 0.195, 0.145], share: 3 }, { color: [0.31, 0.165, 0.125], share: 1 }] });
 const archStone = blocks({ high: 4, long: 4, gap: 0.001, rough: 0.6, vary: 0.05, joint: [0.4, 0.26, 0.18], mix: [{ color: [0.43, 0.275, 0.195], share: 1 }] });
+
+/** The theatre: large sawn blocks, with two red slabs let in high on the east wall. */
+const sawn = blocks({ high: 1.75, long: 3, gap: 0.022, rough: 0.12, vary: 0.05, joint: [0.24, 0.21, 0.17], mix: [{ color: [0.5, 0.43, 0.32], share: 1 }] });
 
 const floor = 0; // Every height is a scene height. The ground is at -1.4, and at -2.4 along the street.
 const [W, E, N, S] = [60.15, 96.1, 102.3, 135.7];
@@ -47,7 +51,8 @@ const street: Row[] = [
   row(-0.48, zs(133.7), panel({ w: 2.7, h: 2.75, deep: 0.08, fill: { kind: "blind", finish: redSlab } })),
   row(-0.48, zs(bays[1], bays[2], bays[3]), storefront({ w: 2.6, h: 2.7, cols: 2, surround: { wide: 0.12, out: 0.03 } })),
 ];
-const plain = (at: Row["at"]): Row[] => [row(9.35, at, attic), row(4.98, at, middleFloor), row(-0.55, at, ground)];
+/** The west side: photograph 2065_e11 of kmwarch.com shows its pairs, and single narrow windows on the ground floor. */
+const plain = (at: Row["at"]): Row[] => [row(9.35, at, attic), row(4.98, at, middleFloor), row(0.1, at, { ...ground, w: 0.85, h: 2.45, surround: { wide: 0.13, head: 0.34, out: 0.03 }, fill: { ...sash, lights: [1, 3] } })];
 
 const tower = { w: 89.8, e: 96.5, n: 101.8, s: 108.7 };
 const towerWindow = triple({
@@ -154,11 +159,14 @@ export const atlas = hallSite(
       },
       { name: "middle roof", outline: box(65.8, 90.6, 107.5, 129.5), foot: 9, roof: flat({ y: 12.75 }) },
       {
-        name: "theatre", outline: [[67.3, 113.9], [82.9, 113.9], [82.9, 141.2], [69.4, 141.2], [69.4, S], [67.3, S]], bases,
+        // Scan: walls round the plant at the south end of the theatre, higher than its roof.
+        name: "plant screen", outline: box(77.2, 82.9, 134.7, 141.2), walls: sawn, bases, roof: flat({ y: 18.3, parapet: 1.5, wall: 0.4 }),
+        faces: [{ on: 1, rows: [row(13.9, beside([0, 137.5], [0, 136.1]), panel({ w: 0.62, h: 2.9, deep: 0.05, fill: { kind: "blind", finish: redSlab } }))] }],
+      },
+      {
+        name: "theatre", outline: [[67.3, 113.9], [82.9, 113.9], [82.9, 134.7], [77.2, 134.7], [77.2, 141.2], [69.4, 141.2], [69.4, S], [67.3, S]], bases, walls: sawn,
         roof: scanned([[71.15, 17.92, 126.48, 22.4, 270], [78.74, 17.82, 124.81, 22.4, 90]], tiles),
       },
-      // Scan: a screen round the plant at the south end of the theatre roof.
-      { name: "plant screen", outline: box(77.2, 82.8, 134.7, 141.2), foot: 15, roof: flat({ y: 18.3, parapet: 1.5, wall: 0.4 }) },
       {
         name: "north front", outline: box(W, 82.6, 97.75, N + 0.2), bases, bands: [cap], roof: scanned([[70.87, 8.04, 99.47, 17.8, 0]], tiles),
         faces: [{ on: 0, rows: [row(5.17, xs(...every(80.1, -4.47, 5)), arch), row(-0.5, xs(66.4, 62.1), ground)] }, { on: 3, rows: [row(4.98, beside([W, 100]), slit(2))] }],

@@ -1,7 +1,8 @@
 import type { Site } from "../../site.ts";
+import { artMuseum } from "../artMuseum.ts";
 import { atlas } from "../atlas.ts";
 import { regent } from "../regent.ts";
 import { umc } from "../umc.ts";
 
 /** Halls south of Norlin Library. */
-export const south: readonly Site[] = [umc, regent, atlas];
+export const south: readonly Site[] = [umc, regent, atlas, artMuseum];

@@ -2,6 +2,7 @@ import {
   beside, box, columns, flat, glassDoors, hallSite, lamp, middle, open, paired, panel, plant, punched, ribbon, row, scanned, storefront,
   type Band, type Base, type FaceSpec, type Mass, type Opening, type Pt, type Row,
 } from "../kit/index.ts";
+import { letters } from "./parts/south.ts";
 
 // Visual Arts Complex, 2009. Lyons sandstone in long thin courses with limestone frames, single-slope tile roofs without
 // overhang, and four corner towers. Outline: survey relation/3905175. Roofs and walls: laser scan, 2020, which puts the
@@ -188,6 +189,9 @@ export const visualArts = hallSite(
       columns({ at: [3.85, 7.7, 11.6, 15.6, 19.55].map((u): Pt => { const [x, z] = behind([20.8, 166.15, 44.59, 162.6], 0, u, u + 1)[3]; return [x, z]; }), foot: floor - 0.3, top: 7.62, radius: 0.4, base: 0, capital: 0, finish: "concrete" }),
       ...bays.map((u) => lamp({ at: ((p) => [p[0], p[1]] as Pt)(behind(porchWall, 0, u, u + 1)[3]), faces: 171.4, style: "wall", y: 3.35, finish: "black" })),
       ...[20.1, 14.95].map((x) => lamp({ at: [x, 94.05], faces: "n", style: "wall", y: 2.2, finish: "black" })),
+      // Cut in the stone panel of the stair tower. Photograph VAC-vac-south.
+      ...([["ART", 3.08, 0.29], ["AND", 2.8, 0.16], ["ART HISTORY", 2.36, 0.29]] as const).map(([text, y, high]) =>
+        letters({ text, at: ((p) => [p[0], p[1]] as Pt)(behind(stairFront, 0, 1.72, 2.72)[3]), faces: 170.2, y, high, finish: "limestone", tone: [0.52, 0.45, 0.36], stroke: 0.09, out: -0.018 })),
       ...[110, 114.2, 120.2].map((z) => plant({ at: [31, z], y: 19, size: [11, 0.7, 1.1], kind: "screen", finish: "black" })),
     ],
   },
