@@ -14,7 +14,6 @@ const clear: Openings = {
   // One tree lands on the front steps.
   "Carlson Gymnasium": [{ x: 174.7, z: -82.6, r: 1.5 }],
   "Duane Physics and Astrophysics": [[244, 268, 38, 56]],
-  "Farrand Hall": [[393, 427, 293, 303]],
   "Imig Music": [
     [145, 188, 338, 355],
     [194, 219, 290, 337],
@@ -30,13 +29,6 @@ const clear: Openings = {
   "Ekeley Sciences Building": [[-91, -74, 90, 108]],
   "Wardenburg Health Center": [[181, 191, 418, 430]],
   "Cristol Chemistry and Biochemistry": [[-91, -43, 136, 169]],
-  "Cheyenne Arapaho Hall": [[247, 270, 340, 374]],
-  "Willard Hall": [[360, 386, 377, 401]],
-  "Hallett Hall": [[492, 513, 367, 402]],
-  "Libby Hall": [
-    [372, 394, 156, 188],
-    [365, 388, 215, 255],
-  ],
   "Benson Earth Sciences": [
     [433, 448, 52, 65],
     [435, 447, 91, 116],

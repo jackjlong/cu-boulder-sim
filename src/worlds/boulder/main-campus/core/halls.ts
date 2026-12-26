@@ -51,13 +51,13 @@ interface Front {
   landing?: number;
   tread?: number;
   cheeks?: boolean;
-  look?: "arch" | "portal" | "glass" | "porch" | "pent";
+  look?: "arch" | "portal" | "glass" | "porch";
   /** The map has no door here, so this one is drawn as well as the steps. */
   door?: boolean;
 }
 
-// Rows without `door` stand on mapped entrances. Clare Small, Crosman, Brackett,
-// Aden, Cockerell, Economics, JILA and Carlson follow photographs. A door on CIRES,
+// Rows without `door` stand on mapped entrances. Clare Small, Economics,
+// JILA and Carlson follow photographs. A door on CIRES,
 // Information Science, University Club, Ramírez and the Admin Center is a guess
 // where a mapped walk ends. The other `door` rows are guesses at the middle of
 // the longest wall.
@@ -71,11 +71,6 @@ const fronts: Front[] = [
   { hall: "Environmental Design", x: 124.9, z: 190.2, out: [-1, 0], width: 3.6, rise: 0.45 },
   { hall: "Environmental Design", x: 125, z: 216, out: [-1, 0], width: 3.6, rise: 0.45 },
   { hall: "Armory Building", x: -260, z: -230.05, out: [0, 1], width: 4.4, rise: 0.48, look: "arch", door: true },
-  { hall: "Reed Hall", x: 512.3, z: 312.9, out: [-1, 0], width: 3.2, rise: 0.45 },
-  { hall: "Crosman Hall", x: 512.5, z: 279.9, out: [-1, 0], width: 3, rise: 0.62, look: "pent", door: true },
-  { hall: "Brackett Hall", x: 487.8, z: 179.2, out: [0, 1], width: 3.4, rise: 0.62, look: "pent" },
-  { hall: "Aden Hall", x: 474.2, z: 225.4, out: [1, 0], width: 3.4, rise: 0.75, look: "pent" },
-  { hall: "Cockerell Hall", x: 549.1, z: 228.3, out: [1, 0], width: 2.4, rise: 0.3 },
   { hall: "Joint Institute for Lab Astrophysics", x: 184.95, z: 221.73, out: [-1, 0], width: 7, rise: 0.75, landing: 2.2, tread: 0.36 },
   { hall: "Gates Woodruff Women’s Studies Cottage", x: -343.2, z: 62.39, out: [-0.892, 0.452], width: 2.9, rise: 0.48, landing: 1.86, cheeks: false, door: true },
   { hall: "Wardenburg Health Center", x: 179.4, z: 364.78, out: [0, -1], width: 4.6, rise: 0.45, landing: 1.6, look: "glass" },
@@ -89,8 +84,6 @@ const fronts: Front[] = [
   { hall: "University Admin Center", x: 235.7, z: 517.45, out: [-0.6, 0.8], width: 3.6, rise: 0.45, landing: 1.95, look: "porch", door: true },
   { hall: "University Admin Center Annex", x: 196.15, z: 496.5, out: [0.636, -0.772], width: 3.6, rise: 0.3, landing: 1.95, look: "porch", door: true },
 ];
-
-type WingCut = { axis: "x" | "z"; side: "le" | "ge"; cut: number; drop: number };
 
 // Main Campus halls without their own district file.
 // Footprints stay on the OSM rings. Heights, bay counts and trim are photo estimates.
@@ -118,21 +111,6 @@ export function halls(facade: Facade): boolean {
       break;
     case "Armory Building":
       armory(f);
-      break;
-    case "Reed Hall":
-      residence(f, { stories: 3, eave: 10.85, spacing: 3.05, wing: { axis: "z", side: "le", cut: 312.9, drop: 3.6 } });
-      break;
-    case "Crosman Hall":
-      residence(f, { stories: 2, eave: 8.15, spacing: 3.12, wing: { axis: "z", side: "ge", cut: 281.8, drop: 3 } });
-      break;
-    case "Brackett Hall":
-      residence(f, { stories: 2, eave: 8.2, spacing: 3.18, wing: { axis: "x", side: "le", cut: 486, drop: 3 } });
-      break;
-    case "Aden Hall":
-      residence(f, { stories: 2, eave: 8.1, spacing: 3.16, wing: { axis: "z", side: "ge", cut: 227.8, drop: 3 } });
-      break;
-    case "Cockerell Hall":
-      residence(f, { stories: 3, eave: 10.95, spacing: 3.02, wing: { axis: "z", side: "ge", cut: 229.8, drop: 3.6 } });
       break;
     case "Mathematics Building":
       mathematics(f);
@@ -266,11 +244,6 @@ function faceNear(ring: Pt[], x: number, z: number, minLen: number): Edge | unde
     .sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z))[0];
 }
 
-function clipWing(ring: Pt[], cut: WingCut, wing: boolean): Pt[] {
-  const side = wing ? cut.side : cut.side === "le" ? "ge" : "le";
-  return cut.axis === "x" ? clipX(ring, cut.cut, side) : clipZ(ring, cut.cut, side);
-}
-
 function cover(f: Facade, eave: number, rise: number, spec: Pick<Spec, "gable" | "roof"> = {}, ring = f.ring) {
   const tiles = roofOf(f, spec.roof);
   if (spec.gable) {
@@ -356,69 +329,6 @@ function quoins(f: Facade, eave: number) {
       addBox(f.trim, { x: x - 0.24, y: f.datum - 0.1, z: z - 0.24 }, { x: 0.48, y: 0, z: 0 }, { x: 0, y: eave - 0.2, z: 0 }, { x: 0, y: 0, z: 0.48 });
 }
 
-// The dormitories east of the Rec Center share one plan in the photographs: a
-// long block, one low wing with tall windows over basement lights, and where
-// they meet a tall chimney and a short attic storey with a second chimney. The
-// doors sit beside the wing with no porch. Eave heights are counted in storeys.
-function residence(f: Facade, spec: { stories: number; eave: number; spacing: number; wing: WingCut }) {
-  const { stories, spacing, wing: cut } = spec;
-  const main = clipWing(f.ring, cut, false),
-    wing = clipWing(f.ring, cut, true);
-  const top = f.datum + spec.eave,
-    low = top - cut.drop;
-  const blocks: [Pt[], number, number][] = [
-    [main, top, 2.2],
-    [wing, low, 2],
-  ];
-  for (const [ring, eave, rise] of blocks) {
-    addWalls(f.walls, ring, f.y0 - 0.7, eave);
-    tileEdge(f, ring, eave);
-    addHip(f.tile, ring, eave, rise, 0.72);
-  }
-  punch(
-    f,
-    { stories, rhythm: { spacing, w: 1.08, h: stories > 2 ? 1.62 : 1.78, sill: 0.92, floor: 3.08 } },
-    top,
-    main,
-  );
-  const tall = low - f.datum - 3.25;
-  punch(f, { stories: 1, rhythm: { spacing: 4.4, w: 1.9, h: 2.3, sill: tall, floor: 3 } }, low, wing);
-  punch(f, { stories: 1, rhythm: { spacing: 4.4, w: 1.5, h: 0.5, sill: 0.3, floor: 3 } }, low, wing);
-
-  // The attic storey starts at the wing and runs back over the main block.
-  const box = bounds(main);
-  const back = cut.side === "ge" ? -1 : 1;
-  const mid = cut.axis === "x" ? (box.minZ + box.maxZ) / 2 : (box.minX + box.maxX) / 2;
-  const block = (from: number, to: number, half: number) => {
-    const a = cut.cut + back * Math.min(from, to),
-      b = cut.cut + back * Math.max(from, to);
-    const [lo, hi] = [Math.min(a, b), Math.max(a, b)];
-    return cut.axis === "x" ? rect(lo, mid - half, hi, mid + half) : rect(mid - half, lo, mid + half, hi);
-  };
-  const attic = block(0.3, 9, 2.7),
-    atticTop = top + 3.9;
-  addWalls(f.walls, attic, top - 0.2, atticTop);
-  tileEdge(f, attic, atticTop, 0.4);
-  addHip(f.tile, attic, atticTop, 0.9, 0.42);
-  for (const e of edges(attic).filter((e) => e.len > 7)) {
-    const g = elevation(f, e.x, e.z, atticTop, e.ax, e.az);
-    for (const u of [-1.2, 1.2]) g.light(u, -1.25, 0.62, 0.7);
-  }
-  for (const [from, to, height] of [
-    [0.2, 2.1, atticTop + 2.6],
-    [8, 9.4, atticTop + 1.5],
-  ]) {
-    const shaft = block(from, to, 0.85);
-    addWalls(f.walls, shaft, top - 0.2, height, 0.9);
-    addWalls(f.tile, block(from - 0.12, to + 0.12, 0.97), height, height + 0.14, 1.1);
-    for (const e of edges(shaft)) {
-      const g = elevation(f, e.x, e.z, height, e.ax, e.az);
-      const slots = e.len > 1.6 ? 3 : 2;
-      for (let i = 0; i < slots; i++) g.course(f.doors, (i - (slots - 1) / 2) * 0.46, -1.05, 0.03, 0.24, 0.72, 0.05);
-    }
-  }
-}
-
 /** Shallow tile edge and soffit. These roofs have no stone cornice. */
 function tileEdge(f: Facade, ring: Pt[], y: number, depth = 0.7) {
   for (const e of edges(ring))
@@ -456,7 +366,7 @@ function lintelAt(f: Facade, x: number, z: number) {
   for (const d of f.building.entrances) {
     const look = frontAt(f, d.x, d.z)?.look;
     const wide = look === "portal" || look === "glass" ? 3.7 : 2.2;
-    const tall = look === "portal" ? 6 : look === "arch" ? 5 : look === "pent" ? 4.3 : 3.45;
+    const tall = look === "portal" ? 6 : look === "arch" ? 5 : 3.45;
     if (Math.hypot(x - d.x, z - d.z) < wide) top = Math.max(top, sillAt(f, d.x, d.z) + tall);
   }
   return top;
@@ -533,21 +443,6 @@ function frontSteps(f: Facade, s: Front) {
       f.tile.face([p(over, 3.66, 0), p(over, 3.66, 2.1), p(0, 4.68, 2.1), p(0, 4.68, 0)], up);
       f.trim.face([p(over, 3.6, 0), p(over, 3.6, 2.1), p(0, 4.62, 2.1), p(0, 4.62, 0)], { x: -up.x, y: -up.y, z: -up.z });
     }
-  }
-  if (s.look === "pent") {
-    // The low wing's tile roof carries on as a small pent over the door.
-    const p = (u: number, h: number, d: number) => g.point(u, h, d);
-    const w = s.width / 2 + 0.2;
-    const up = { x: s.out[0], y: 1.6, z: s.out[1] };
-    f.tile.face([p(-w, 3.62, 1.35), p(w, 3.62, 1.35), p(w, 4.2, 0), p(-w, 4.2, 0)], up);
-    f.trim.face([p(-w, 3.5, 1.35), p(w, 3.5, 1.35), p(w, 3.5, 0), p(-w, 3.5, 0)], { x: 0, y: -1, z: 0 });
-    g.course(f.trim, 0, 3.5, 1.35, w * 2, 0.12, 0.08);
-    for (const side of [-1, 1])
-      f.walls.face([p(side * w, 3.5, 0), p(side * w, 3.5, 1.35), p(side * w, 3.62, 1.35), p(side * w, 4.2, 0)], {
-        x: -s.out[1] * side,
-        y: 0,
-        z: s.out[0] * side,
-      });
   }
 }
 

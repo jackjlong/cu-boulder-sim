@@ -82,6 +82,8 @@ export type Opening = {
   /** Width of the stone bars, and of the level ones where they differ. */
   stone?: number;
   cross?: number;
+  /** How far these bars stand behind the wall. Left out, they are nearly flush with it. */
+  barsBack?: number;
   stoneFinish?: Finish;
   surround?: Surround | null;
   sill?: Sill | null;
@@ -393,7 +395,7 @@ export function drawOpening({ sink, face, wall, ground }: Draw, o: Opening, u: n
       } else sink.face(s ? trim : wall, [f.at(u0, v, 0), f.at(u1, v, 0), f.at(u1, v, -back), f.at(u0, v, -back)], [0, 1, 0]);
     }
     if (room) continue;
-    stoneBars(sink, o, face, hole, Math.min(out, 0.03) - 0.02, -back);
+    stoneBars(sink, o, face, hole, o.barsBack === undefined ? Math.min(out, 0.03) - 0.02 : -Math.min(o.barsBack, back - 0.05), -back);
     const list = cells(o, hole);
     for (const c of list) drawFill(sink, face, o.fill ?? { kind: "sash" }, c, -back);
   }
@@ -614,7 +616,8 @@ function drawRoom({ sink, face, wall, ground }: Draw, o: Opening, room: Room, u:
   const inner = room.walls ?? wall;
   const [a, b] = [u, u + width];
   const at = (uu: number, vv: number, w: number) => f.at(uu, v + vv, w);
-  if (v > sill) sink.face(room.floor ?? "concrete", [at(a, 0, 0), at(b, 0, 0), at(b, sill - v - 0.3, 0), at(a, sill - v - 0.3, 0)], f.out);
+  // The raised floor's edge ends where the wall under the opening starts, or the two would flicker in one plane.
+  if (v > sill) sink.face(room.floor ?? "concrete", [at(a, 0, 0), at(b, 0, 0), at(b, sill - v, 0), at(a, sill - v, 0)], f.out);
   sink.face(room.floor ?? "concrete", [at(a, 0, 0), at(b, 0, 0), at(b, 0, -deep), at(a, 0, -deep)], [0, 1, 0]);
   sink.face(room.ceiling ?? "boarding", [at(a, high, -thick), at(b, high, -thick), at(b, high, -deep), at(a, high, -deep)], [0, -1, 0]);
   sink.face(inner, [at(a, 0, -thick), at(a, 0, -deep), at(a, high, -deep), at(a, high, -thick)], f.right);

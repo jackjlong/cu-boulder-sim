@@ -2,7 +2,7 @@ import { extent } from "./districts.ts";
 import { campusWorld } from "./testWorld.ts";
 import { parking } from "./parking.ts";
 import { basinRing } from "./trumbo.ts";
-import { sewallRings } from "./sewall.ts";
+import { sewall } from "./halls/sewall.ts";
 import { bridgeWalk, bridgePoint, deck, lakeTerrain, shoreDistance } from "./varsitySite.ts";
 import { terraceFurniture } from "./terrace.ts";
 
@@ -237,7 +237,7 @@ test("Norlin doorway keeps the jumping student in frame against a compressed cam
 
 test("Varsity Bridge crosses both shores on grade and parapets keep feet out of water", () => {
   const ground = bridgeWalk(lakeTerrain(() => 1));
-  const world = { ...buildings, cameraRings: sewallRings };
+  const world = { ...buildings, cameraRings: sewall.rings! };
   for (const sign of [-1, 1]) {
     const p = bridgePoint(sign * -17, 0);
     const end = bridgePoint(sign * 17, 0);
@@ -290,7 +290,7 @@ test("new entrances, bronze and pool stop a sprint and allow a retreat", () => {
     [77, -104, -110.58],
     [263.85, 30, 23.36],
     [258.5, 250, 222.26],
-    [501.86, 426, 448.33],
+    [501.86, 426, 446.63],
   ]) {
     const p = { x, z },
       v = { x: 0, z: Math.sign(goal - z) * RUN };
@@ -340,10 +340,10 @@ test("new lecture and residence hall entries reach the wall and allow retreat", 
     [84, -2.58, 94.47, -2.58],
     [-163.04, 219, -163.04, 205.61],
     [-79.96, 96, -79.96, 107.99],
-    [383.15, 173, 383.15, 187.01],
+    [381.2, 173, 381.2, 190.78],
     [373, 388.54, 384.99, 388.54],
     [502.44, 387, 502.44, 400.75],
-    [258.25, 360, 258.25, 373.01],
+    [256.6, 360, 256.6, 376.78],
   ]) {
     const p = { x, z },
       v = { x: Math.sign(tx - x) * RUN, z: Math.sign(tz - z) * RUN };
