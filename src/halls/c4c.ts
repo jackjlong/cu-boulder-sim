@@ -80,7 +80,8 @@ const bigArch = (z: readonly number[], x: number): Row[] => [
   R(-2.35, zs(x, ...z), round(1.72, 2.95)), near(R(-4.28, zs(x, ...z), bronze(1.72, 1.85))), R(-6.3, zs(x, ...z), punched({ w: 1.72, h: 1.95, surround: { ...framed, foot: true }, sash: { lights: [4, 4], finish: "black" } })),
 ];
 const narrowBay = (z: readonly number[], x: number): Row[] => [R(-2.35, zs(x, ...z), one(1.95, 0.76)), near(R(-4.28, zs(x, ...z), bronze(0.76, 1.85))), near(R(-6.3, zs(x, ...z), one(1.95, 0.76)))];
-const strip = curtain({ w: 12.6, h: 2.05, deep: 0.16, cols: [0.95, 0.8, 1.9, 0.8, 1.9, 0.8, 1.9, 0.8, 0.95], rows: 1, stone: 0.17, stoneFinish: "limestone", surround: null, fill: { kind: "sash", lights: [2, 3], finish: "black" } });
+// Between the round bays, which would hide its ends.
+const strip = curtain({ w: 10.9, h: 2.05, deep: 0.16, cols: [0.8, 1.9, 0.8, 1.9, 0.8, 1.9, 0.8], rows: 1, stone: 0.17, stoneFinish: "limestone", surround: null, fill: { kind: "sash", lights: [2, 3], finish: "black" } });
 const upperZ = [482.45, 479.3, 476.15, 473, 469.85, 466.65];
 
 /** Photographs: tall bays of the north front, doors under a bronze panel under glass. */
@@ -133,7 +134,7 @@ const masses: Mass[] = [
   ], { bases: stoneFoot, bands: [{ y: up(-2.35), high: 0.2, out: 0.06 }] }),
   mass("stair bay", box(534.5, 544.45, 442.5, 449), [[538.14, 7.21, 0, 22.4, 270], [542.61, 7.55, 0, 21.9, 90]], [
     rows("n", R(2.8, xs(442.5, 541.1), round(0.95, 3.15, [2, 4])), R(-0.1, xs(442.5, 539.4), round(0.95, 4.95, [2, 6]))),
-    rows("e", R(-6.15, zs(544.45, 444.7), serviceDoor({ w: 1, h: 2.3, surround: null })), near(R(-5.9, zs(544.45, 446.6), punched({ w: 0.7, h: 1.4, surround: null })))),
+    rows("e", R(-6.42, zs(544.45, 444.7), serviceDoor({ w: 1, h: 2.5, surround: null })), near(R(-5.9, zs(544.45, 446.6), punched({ w: 0.7, h: 1.4, surround: null })))),
   ], { bases: stoneFoot, bands: [{ y: up(-2.35), high: 0.2, out: 0.06 }] }),
   mass("north-east court wall", box(535.9, 553.8, 457.3, 462.6), [ne.s], [
     rows("s", R(S2, xs(462.6, 537, 540.05, 543.1, 546.15, 549.2, 552.25), pair(1.75)), near(R(S1, xs(462.6, 549.2, 552.25), pair(1.85))), near(R(S0, xs(462.6, 547.6, 551.5), storefront({ w: 1.7, h: 2.6, cols: 2, surround: framed }))),
@@ -208,7 +209,7 @@ const masses: Mass[] = [
 
   // Terraces on the south side. Scan: decks at -2.1 to -2.45 behind parapets, over ground at -5 to -8.
   { name: "south-east terrace", outline: [[516.5, 503.9], [544.2, 503.9], [544.2, 499], [548.7, 499], [548.7, 515.4], [519, 515.4], [516.5, 507.9]], roof: flat({ y: -2.05, parapet: 0.7, coping: rose, wall: 0.5 }), bases: [{ to: up(-3.6), finish: "sandstoneThin" }, { to: up(0), finish: rose }], faces: [none] },
-  { name: "south terrace", outline: box(491.3, 516.5, 503.5, 507.9), roof: flat({ y: -2.2, parapet: 0.8, coping: "limestone", wall: 0.5 }), faces: [none, rows("s", R(-7.5, xs(507.9, 504), serviceDoor({ w: 3.6, h: 3.6, surround: { wide: 0.2 } })), near(R(-7.3, xs(507.9, 498, 510), punched({ w: 2.4, h: 2.4, surround: null, fill: { kind: "louvre" } }))))] }, // service openings GUESS, the survey marks a service door here
+  { name: "south terrace", outline: box(491.3, 516.5, 503.5, 507.9), roof: flat({ y: -2.2, parapet: 0.8, coping: "limestone", wall: 0.5 }), faces: [none, rows("s", R(-7.76, xs(507.9, 504), serviceDoor({ w: 3.6, h: 3.86, surround: { wide: 0.2 } })), near(R(-7.3, xs(507.9, 498, 510), punched({ w: 2.4, h: 2.4, surround: null, fill: { kind: "louvre" } }))))] }, // service openings GUESS, the survey marks a service door here
   { name: "south-west terrace", outline: box(466.5, 491.3, 503.4, 511.6), roof: flat({ y: -2.45, parapet: 1.2, coping: "limestone", wall: 0.5 }), walls: "concrete", faces: [none] },
 ];
 
