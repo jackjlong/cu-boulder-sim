@@ -81,6 +81,6 @@ export function createCompany(people: Member[]) {
     }
     shown = drawn.size;
   }
-  return { group, people, update, get shown() { return shown; }, get seconds() { return seconds; } };
+  return { group, people, update, /** A material of the cast, for things that ride on its people. */ figure: [...materials][0], get shown() { return shown; }, get seconds() { return seconds; } };
 }
 export type Company = ReturnType<typeof createCompany>;

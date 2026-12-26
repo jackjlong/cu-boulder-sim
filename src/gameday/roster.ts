@@ -104,9 +104,10 @@ export function fieldRoster(): Roster {
   }
 
   // Flags stand in the two corners of the south end. The crew holds them.
+  // From the field they read from left, the east, to right.
   for (let i = 0; i < 5; i++) {
-    const s = i < 3 ? -1 : 1, x = mid + s * (22.6 + (i < 3 ? i : i - 3) * 1.8), z = -33.5 - (i % 3) * 2.4;
-    flags.push(add({ ...on(x, z), yaw: s > 0 ? 0.7 : -0.7, move: "bearer", phase: i * 0.21, look: staff(5200 + i, black), gear: ["pole"] }));
+    const s = i < 2 ? 1 : -1, x = mid + s * (22.4 + (i < 2 ? 1 - i : i - 2) * 1.9), z = -34;
+    flags.push(add({ ...on(x, z), yaw: 0, move: "bearer", phase: i * 0.21, look: staff(5200 + i, black), gear: ["pole"] }));
   }
 
   // Stadium crew: photographers and staff at the edges.
