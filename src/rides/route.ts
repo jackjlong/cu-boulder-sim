@@ -91,3 +91,10 @@ export const TIGHTEST = 9.5;
 
 /** The loop in the game: down the right-hand lane of the mapped streets. */
 export const busLoop = () => routeFrom(resample(loop.line.map(([x, z]) => ({ x, z })), STEP));
+
+let loopLine: Route | undefined;
+/** False for a tree whose trunk stands where the buses drive. Three street trees by Broadway do. */
+export function clearOfBuses({ x, z }: Point) {
+  loopLine ??= busLoop();
+  return loopLine.nearest(x, z).away > 2.3;
+}

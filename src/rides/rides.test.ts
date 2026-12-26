@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { RUN } from "../motion.ts";
+import { landingPoint, RUN } from "../motion.ts";
+import { surfaces } from "../districts.ts";
 import { campusWorld } from "../testWorld.ts";
-import { bus, busStops, createBus, speedLimits, stopMarks } from "./busDriver.ts";
+import { bus, busStops, createBus, roadUnder, speedLimits, stopMarks } from "./busDriver.ts";
+import { openReach } from "./camera.ts";
 import { createRoofs, type Crown, pavedDepth } from "./ground.ts";
 import { board, createHoverboard, type RideInput, type RideWorld } from "./hoverboard.ts";
-import { busLoop, TIGHTEST } from "./route.ts";
+import { parkingSpots } from "./parked.ts";
+import { busLoop, clearOfBuses, TIGHTEST } from "./route.ts";
 import { createScooter, scooter } from "./scooter.ts";
 import { testGround, testRoads } from "./testRoads.ts";
 
@@ -208,6 +211,16 @@ test("the scooter brakes harder than it coasts, and is slower and rougher on gra
   assert(grass.speed < brake.speed * 0.75 && grass.shake > brake.shake * 3, JSON.stringify({ grass, brake }));
 });
 
+test("a scooter that ran into a tree can turn away and ride on", () => {
+  const ride = createScooter({ ...flat(), nearTrunks: [{ x: 0, z: -12, r: 0.3 }] });
+  ride.place(0, 0, 0);
+  hold(ride, { go: 1 }, 4);
+  assert(ride.state.speed < 0.1 && ride.state.z > -11.5);
+  hold(ride, { go: 1, steer: 1 }, 1.5);
+  hold(ride, { go: 1 }, 3);
+  assert(ride.state.speed > 3 && ride.state.x > 3, "still stuck");
+});
+
 test("the scooter will not climb stairs and rides down a kerb onto its wheels", () => {
   const stairs = (_x: number, z: number) => Math.max(0, Math.min(8, Math.floor((-z - 12) / 0.33))) * 0.16;
   const up = createScooter(flat({ elevationAt: stairs }));
@@ -327,4 +340,68 @@ test("the road under the loop is no steeper than a bus can take", () => {
     const grade = Math.abs(testGround(b.x, b.z) - testGround(a.x, a.z)) / bus.wheelbase;
     assert(grade < 0.22, `grade ${grade.toFixed(2)} at ${a.x.toFixed(0)}, ${a.z.toFixed(0)}`);
   }
+});
+
+test("the road never comes through the bus body, and no tree stands in its way", () => {
+  const driver = createBus(route, limits, marks, 0);
+  let float = 0;
+  for (let d = 0; d < route.length; d += 2) {
+    driver.put(d);
+    const { front, rear, yaw } = driver.state;
+    const held = roadUnder(driver.state, testGround);
+    for (const z of [-2.5, -1.5, 0.9, 3.6, 5.5, 9.7]) {
+      const y = held.front + ((held.rear - held.front) * z) / bus.wheelbase;
+      assert(testGround(front.x + z * Math.sin(yaw), front.z + z * Math.cos(yaw)) < y + 0.3, `ground in the bus at ${front.x.toFixed(0)}, ${front.z.toFixed(0)}`);
+    }
+    float = Math.max(float, held.front - testGround(front.x, front.z), held.rear - testGround(rear.x, rear.z));
+  }
+  assert(float < 0.35, "wheels " + float + " off the road");
+  const on = route.at(700);
+  assert(!clearOfBuses(on));
+  assert(clearOfBuses({ x: on.x + 4 * Math.cos(on.yaw), z: on.z - 4 * Math.sin(on.yaw) }));
+});
+
+test("somebody who gets off at any stop, by either door, stands on clear ground", () => {
+  for (const [i, mark] of marks.entries()) {
+    const driver = createBus(route, limits, marks, mark);
+    driver.put(mark);
+    const { front, yaw } = driver.state;
+    for (const back of [-1.55, 5.15]) {
+      const x = front.x + 2.5 * Math.cos(yaw) + back * Math.sin(yaw),
+        z = front.z - 2.5 * Math.sin(yaw) + back * Math.cos(yaw);
+      const p = landingPoint(x, z, campusWorld);
+      assert(Math.hypot(p.x - x, p.z - z) < 0.05, `${busStops[i].name}: the door opens onto something`);
+      assert(Math.abs(testGround(x, z) - testGround(front.x, front.z)) < 0.75, `${busStops[i].name}: a drop at the door`);
+    }
+  }
+});
+
+// Around campus
+
+test("scooters stand level at the edge of a walk, clear of walls and streets, near every place listed", () => {
+  const walkAt = pavedDepth(surfaces.streets.filter((s) => s.kind !== "road").concat(campusWorld.walks.map((line, id) => ({ id, kind: "path", width: 2.4, line }))));
+  const streetAt = pavedDepth(testRoads.values());
+  const spots = parkingSpots({ rings: campusWorld.rings, trunks: [], elevationAt: testGround, walkAt, streetAt });
+  assert(spots.length >= 15, "only " + spots.length);
+  assert.equal(new Set(spots.map((s) => s.near)).size, 12);
+  for (const [i, s] of spots.entries()) {
+    assert(walkAt(s.x, s.z) > 0.2 && streetAt(s.x, s.z) < -0.5, s.near);
+    const p = landingPoint(s.x, s.z, campusWorld);
+    assert(Math.hypot(p.x - s.x, p.z - s.z) < 0.01, s.near + " is in a wall");
+    for (const other of spots.slice(0, i)) assert(Math.hypot(other.x - s.x, other.z - s.z) >= 2);
+  }
+});
+
+test("the roof map drops paths and steps, keeps roofs, and the camera stops short of one", () => {
+  const roofs = hallRoofs();
+  const step = { x: 20, z: 20, y: 0.5 };
+  roofs.add(step, { ...step, x: 24 }, { ...step, z: 24 });
+  assert(roofs.topAt(21, 21) > 0);
+  for (const _ of roofs.keepAbove(() => 0, 0.9));
+  assert.equal(roofs.topAt(21, 21), -Infinity);
+  assert(Math.abs(roofs.topAt(0, -40) - 12) < 0.05);
+  // Looking south from beyond the hall, the arm would back into its far side.
+  const reach = openReach({ x: 0, y: 5, z: -53 }, 0, 0.27, 8, roofs.topAt);
+  assert(reach < 3 && reach > 1, "reach " + reach);
+  assert.equal(openReach({ x: 0, y: 16, z: -53 }, 0, 0.27, 8, roofs.topAt), 8);
 });

@@ -11,6 +11,7 @@ import { WebGPURenderer } from "three/webgpu";
 import { createCampus } from "./campus.ts";
 import { createWalker } from "./walk.ts";
 import { createStudent } from "./student.ts";
+import { createRides } from "./rides/index.ts";
 import { startupScreen } from "./startup.ts";
 import { setupNavigation } from "./navigation.ts";
 
@@ -65,6 +66,7 @@ async function start() {
   const student = createStudent(world.elevationAt);
   world.scene.add(student.group);
   const people = createPeople(world);
+  const rides = createRides(world, walker, student.group, canvas);
   const picture = createPipeline(renderer, world.scene, camera);
   const view = quadView(world, picture.drawTo);
   const lake = world.scene.getObjectByName("varsity-lake")!;
@@ -101,6 +103,7 @@ async function start() {
   if (query.has("inspect")) {
     Object.assign(window, {
       campusVisit: walker.teleport,
+      campusRides: rides,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
       /** The sun and camera exposure of a reference photo, or the campus standard. */
       campusLight: (when?: string, gain = 1.5) => {
@@ -131,6 +134,7 @@ async function start() {
   }
 
   function render(dt: number) {
+    rides.update(dt);
     navigation.update(dt, performance.now());
     const feet = walker.position;
     if (!shot && !reduced.matches) breezeTime.value += dt;
@@ -138,8 +142,8 @@ async function start() {
     flight(breezeTime.value);
     world.animate();
     // A subtle widening at a sprint eases back out as the runner coasts.
-    const desired = reduced.matches ? 0 : Math.max(0, Math.min(1, (walker.speed - 2) / 3.4)) * 2.6;
-    strideZoom += (desired - strideZoom) * (1 - Math.exp(-4 * dt));
+    const desired = rides.on ? rides.widening : reduced.matches ? 0 : Math.max(0, Math.min(1, (walker.speed - 2) / 3.4)) * 2.6;
+    strideZoom += (desired - strideZoom) * (reduced.matches ? 1 : 1 - Math.exp(-4 * dt));
     const fov = pinned?.fov ?? FOV + strideZoom;
     const shift = pinned?.shift ?? 0;
     if (Math.abs(camera.fov - fov) > 0.01 || shift !== shifted) {
@@ -152,6 +156,7 @@ async function start() {
       }
     }
     people.update(dt, feet.x, feet.z);
+    rides.meet();
     const moved = (feet.x - treeX) ** 2 + (feet.z - treeZ) ** 2 > 36;
     if (moved) {
       treeX = feet.x;
@@ -159,16 +164,19 @@ async function start() {
       world.compact(treeX, treeZ);
     }
     walker.placeCamera(camera);
+    rides.placeCamera(camera, dt);
     if (pinned) {
       camera.position.set(pinned.x, pinned.y, pinned.z);
       camera.rotation.set(pinned.pitch, pinned.yaw, 0, "YXZ");
       camera.updateMatrixWorld();
     }
     canopyFocus.value.copy(feet).y += 0.95;
-    student.group.visible = !pinned;
+    student.group.visible = !pinned && rides.seen;
     student.group.position.copy(feet);
     student.group.rotation.y = walker.yaw;
-    student.animate(dt, walker.speed, walker.jumpHeight);
+    student.animate(dt, rides.on ? 0 : walker.speed, walker.jumpHeight);
+    rides.pose(dt);
+    rides.hint();
     hazeRange.value = pinned?.clear ? 1e7 : clearAir;
     light.update();
     if (!startup.ready) {

@@ -215,3 +215,37 @@ export function createBus(route: Route, limits: (d: number) => number, marks: nu
   };
 }
 export type Bus = ReturnType<typeof createBus>;
+
+/** Lowest edge of the body over the road, less a little for the springs. */
+const CLEAR = 0.25;
+
+/**
+ * How the road holds the bus up: the height of each axle and the roll. Where a
+ * dip is so sharp that the nose or the tail would dig in, that end rides higher.
+ */
+export function roadUnder({ front, yaw }: { front: Point; yaw: number }, elevationAt: (x: number, z: number) => number) {
+  const c = Math.cos(yaw),
+    s = Math.sin(yaw);
+  const at = (x: number, z: number) => elevationAt(front.x + x * c + z * s, front.z - x * s + z * c);
+  const fl = at(-1.05, 0),
+    fr = at(1.05, 0),
+    rl = at(-1.05, bus.wheelbase),
+    rr = at(1.05, bus.wheelbase);
+  let a = (fl + fr) / 2,
+    b = (rl + rr) / 2;
+  const roll = (fr + rr - fl - rl) / 4.2;
+  for (const z of [3.6, -1.5, 5.4, 1.8, -bus.nose + 0.1, bus.length - bus.nose - 0.1]) {
+    let high = -Infinity;
+    for (const x of [-1.2, 0, 1.2]) high = Math.max(high, at(x, z) - roll * x);
+    const t = z / bus.wheelbase;
+    const short = high - CLEAR - (a + (b - a) * t);
+    if (short <= 0) continue;
+    if (t <= 0) a += short / (1 - t);
+    else if (t >= 1) b += short / t;
+    else {
+      a += short;
+      b += short;
+    }
+  }
+  return { front: a, rear: b, roll: Math.atan(roll) };
+}

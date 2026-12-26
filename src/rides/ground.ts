@@ -64,7 +64,10 @@ function inside(ring: number[][], x: number, z: number) {
 export function createRoofs(area: { left: number; top: number; right: number; bottom: number }) {
   const wide = Math.ceil(area.right - area.left),
     deep = Math.ceil(area.bottom - area.top);
-  const tops = new Float32Array(wide * deep).fill(-Infinity);
+  // Steps of 2 cm in 16 bits, because the campus is nine million cells.
+  const EMPTY = -32768,
+    STEP = 0.02;
+  const tops = new Int16Array(wide * deep).fill(EMPTY);
 
   /** Mark every cell a triangle touches with its height there. */
   function add(a: Vec, b: Vec, c: Vec) {
@@ -103,7 +106,8 @@ export function createRoofs(area: { left: number; top: number; right: number; bo
           if (Math.abs((px - ox) * dz - (pz - oz) * dx) / l > 1.2) continue;
         }
         const k = j * wide + i;
-        if (y > tops[k]) tops[k] = y;
+        const level = Math.min(32767, Math.ceil(y / STEP));
+        if (level > tops[k]) tops[k] = level;
       }
   }
 
@@ -115,9 +119,19 @@ export function createRoofs(area: { left: number; top: number; right: number; bo
         x1 = Math.min(wide - 1, Math.floor(x + reach - area.left)),
         z0 = Math.max(0, Math.floor(z - reach - area.top)),
         z1 = Math.min(deep - 1, Math.floor(z + reach - area.top));
-      let top = -Infinity;
+      let top = EMPTY;
       for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) top = Math.max(top, tops[j * wide + i]);
-      return top;
+      return top === EMPTY ? -Infinity : top * STEP;
+    },
+    /** Forget whatever is low enough to stand on or step over, such as paths, steps and kerbs. */
+    *keepAbove(ground: (x: number, z: number) => number, height: number): Generator<void> {
+      for (let j = 0; j < deep; j++) {
+        for (let i = 0; i < wide; i++) {
+          const k = j * wide + i;
+          if (tops[k] !== EMPTY && tops[k] * STEP < ground(area.left + i + 0.5, area.top + j + 0.5) + height) tops[k] = EMPTY;
+        }
+        if (j % 8 === 0) yield;
+      }
     },
   };
 }

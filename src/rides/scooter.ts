@@ -90,6 +90,8 @@ export function createScooter(world: ScooterWorld) {
     const rate = (state.speed * Math.tan(state.steer)) / scooter.wheelbase;
     turned += (rate - turned) * (1 - Math.exp(-12 * dt));
     state.yaw += turned * dt;
+    // At a standstill a foot goes down and swings it round, so a tree or a wall never traps it.
+    state.yaw -= steer * 1.5 * Math.max(0, 1 - v / 0.8) * dt;
     const lean = Math.atan((turned * state.speed) / 9.8);
     state.lean += (lean - state.lean) * (1 - Math.exp(-9 * dt));
 
