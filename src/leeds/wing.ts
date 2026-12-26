@@ -185,8 +185,8 @@ function splayed(k: Kit, face: Face, outline: P2[], list: Opening[], flare: numb
     k.quad("stone", p(l, foot, 0), p(l, o.y1, 0), p(g0, o.y1, -deep), p(g0, foot, -deep), [face.out[0], 0, 1]);
     k.quad("stone", p(r, foot, 0), p(r, o.y1, 0), p(g1, o.y1, -deep), p(g1, foot, -deep), [0, 0, -1]);
     k.quad("cast", p(l, o.y1, 0), p(r, o.y1, 0), p(g1, o.y1, -deep), p(g0, o.y1, -deep), [0, -1, 0]);
-    k.quad("cast", p(g0, o.y0, -deep), p(g1, o.y0, -deep), p(r, foot + 0.05, 0.04), p(l, foot + 0.05, 0.04), [face.out[0], 1, 0]);
-    k.quad("cast", p(l, foot + 0.05, 0.04), p(r, foot + 0.05, 0.04), p(r, foot, 0.04), p(l, foot, 0.04), face.out);
+    k.quad("cast", p(g0 - 0.05, o.y0, -deep), p(g1 + 0.05, o.y0, -deep), p(r + 0.03, foot + 0.05, 0.04), p(l - 0.03, foot + 0.05, 0.04), [face.out[0], 1, 0]);
+    k.quad("cast", p(l - 0.03, foot + 0.05, 0.04), p(r + 0.03, foot + 0.05, 0.04), p(r + 0.03, foot, 0.04), p(l - 0.03, foot, 0.04), face.out);
     k.window("stone", { ...face, at: (a, y, d) => p(a, y, d - deep + 0.1) }, { ...o, set: 0.1, lining: "frame" });
   });
 }
@@ -269,14 +269,14 @@ function westPorch(k: Kit) {
   k.box("cast", pierX[0], pierX[0] + 0.35, beam - 0.1, beam + 0.2, z0, z1, "u");
   k.floor("cast", rect(pierX[0], lowWest, z0, z1), beam + 0.1, [], true);
   if (!k.fine) return;
-  k.block("sign", front, 297.1, 297.95, band.foot + 0.08, band.foot + 0.3, 0.05, 0.08);
+  k.block("notice", front, 297.1, 297.95, band.foot + 0.08, band.foot + 0.3, 0.05, 0.08);
   k.rod("pipe", [[x - 0.45, slopeW(x) - 0.25, z1 + 0.02], [x - 0.12, slopeW(x) - 0.55, z1 + 0.02], [x - 0.12, band.foot + 0.05, z1 + 0.02], [pierX[0] - 0.08, beam - 0.1, z1 + 0.02], [pierX[0] - 0.08, -8.35, z1 + 0.02]], 0.05, 8);
-  // Door leaves in the glass wall: two pairs with pale steel frames.
+  // Door leaves in the glass wall: two pairs with slim dark frames.
   const doors = facing.W(lowWest);
   for (const a of [296.55, 298.85]) {
     for (const s of [-0.5, 0.5]) {
       const m = a + s * 0.98;
-      k.slab("steel", doors, rect(m - 0.46, m + 0.46, floors.two + 0.02, -5.8), -0.09, -0.03, [rect(m - 0.34, m + 0.34, floors.two + 0.3, -7.05), rect(m - 0.34, m + 0.34, -6.93, -5.92)]);
+      k.slab("frame", doors, rect(m - 0.46, m + 0.46, floors.two + 0.02, -5.8), -0.09, -0.03, [rect(m - 0.38, m + 0.38, floors.two + 0.26, -7.05), rect(m - 0.38, m + 0.38, -6.97, -5.9)]);
       k.rod("steel", [doors.at(m - s * 0.72, -7.25, -0.03), doors.at(m - s * 0.72, -7.25, 0.05), doors.at(m - s * 0.72, -6.8, 0.05), doors.at(m - s * 0.72, -6.8, -0.03)], 0.013, 6);
     }
   }
@@ -317,7 +317,6 @@ function links(k: Kit) {
   for (let y = -12.2; y < -9.85; y += 0.16) k.block("plant", yard, 340.5, 343.5, y, y + 0.02, -0.2, -0.17);
   k.block("steel", yard, 348.45, 348.52, -11.3, -11.18, -0.15, -0.08);
   wallLamp(k, yard, 346.9, -10.4);
-  k.rod("copper", [[link.west - 0.4, -0.1, 340.2], [link.west - 0.09, -0.45, 340.2], [link.west - 0.09, -8.2, 340.2]], 0.05, 8);
   k.rod("copper", [[link.east + 0.4, -0.1, 340.2], [link.east + 0.09, -0.45, 340.2], [link.east + 0.09, -12.2, 340.2]], 0.05, 8);
 }
 
@@ -336,7 +335,10 @@ function archedPorch(k: Kit) {
   const arc = (steps: number): P2[] => Array.from({ length: steps + 1 }, (_, i) => [middle + Math.cos((Math.PI * i) / steps) * r, spring + Math.sin((Math.PI * i) / steps) * r]);
   const cut: P2[] = [[a0, floors.two], [a1 - 0.001, floors.two], [a1 - 0.001, under], [middle + r, under], ...arc(20), [middle - r, under], [a0, under]];
   k.sheet("front", face, [[n, -9.4], [n, roof(n) - 0.05], [end, roof(end) - 0.05], [end, -9.4]], [cut]);
-  k.rake(face, [edge - 0.02, roof(edge - 0.02)], [end + 0.05, roof(end + 0.05)], 0.09, 0.32);
+  // The board follows the flatter lowest courses, then the slope.
+  const knee = n + 0.45;
+  k.rake(face, [edge - 0.02, roof(edge) + 0.11], [knee, roof(knee) + 0.01], 0.09, 0.32);
+  k.rake(face, [knee, roof(knee) + 0.01], [end + 0.05, roof(end + 0.05)], 0.09, 0.32);
   const deep = 0.55;
   // The ceiling follows the slope near the eave and is level beyond it.
   const lid = (z: number) => Math.min(-3.5, roof(z) - 0.14);

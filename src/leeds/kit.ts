@@ -9,7 +9,7 @@ export type P3 = [number, number, number];
 const sub = (a: P3, b: P3): P3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const cross = (a: P3, b: P3): P3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const dot = (a: P3, b: P3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const unit = (a: P3): P3 => {
+export const unit = (a: P3): P3 => {
   const l = Math.hypot(...a) || 1;
   return [a[0] / l, a[1] / l, a[2] / l];
 };
@@ -113,7 +113,7 @@ export class Kit {
     this.tri(mat, a, c, d, out);
   }
   /** A quad with its own normals, for round things. */
-  private soft(mat: string, corners: [P3, P3, P3, P3], normals: [P3, P3, P3, P3]) {
+  soft(mat: string, corners: [P3, P3, P3, P3], normals: [P3, P3, P3, P3]) {
     const { position, normal } = this.batch(mat);
     const n = cross(sub(corners[1], corners[0]), sub(corners[2], corners[0]));
     const m = dot(n, n) > 1e-14 ? n : cross(sub(corners[2], corners[0]), sub(corners[3], corners[0]));
@@ -372,6 +372,9 @@ export class Kit {
     for (const [p0, p1] of panels) {
       this.sheet(bars, face, [[a0, p0], [a1, p0], [a1, p1], [a0, p1]], [], front - 0.03);
       for (const y of [p0, p1]) line(y, 0.07);
+      // Raised mouldings: one frame inside another.
+      const plate = front - 0.03;
+      for (const inset of [0.12, 0.24]) this.frame(bars, face, [[a0 + inset, p0 + inset], [a1 - inset, p0 + inset], [a1 - inset, p1 - inset], [a0 + inset, p1 - inset]], [[0, plate], [0, plate + 0.025], [0.035, plate + 0.025], [0.035, plate]], true);
     }
   }
   private surround(face: Face, o: Opening, { mat, side, head, crown, proud, sill, foot }: Trim) {
