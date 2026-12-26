@@ -77,6 +77,8 @@ const CEILING = 1.75;
 /** A camera indoors sets its white by the lamps, and strong carpet colors spread less than plain bounces would. */
 const WHITE = [1.06, 1.08, 1.13];
 const PALE = 0.55;
+/** Daylight in a floor's mirror picture, against the soft light it gives a room. Fitted by eye to the Olson floor. */
+const GLARE = 2.5;
 function sky(x, y, z, out) {
   if (y < 0) {
     out[0] = 0.215;
@@ -144,6 +146,7 @@ function work() {
     const hit = hitAt(ox, oy, oz, dx, dy, dz, Infinity);
     if (!hit) {
       sky(dx, dy, dz, out);
+      if (lampsToo) for (let k = 0; k < 3; k++) out[k] *= GLARE;
       return false;
     }
     const face = index[hit.faceIndex * 3] / 3;

@@ -434,9 +434,9 @@ function tables(b: Builder) {
   set(AXIS + 7, 358.2, Math.PI / 2);
   set(AXIS + 7, 362.2);
   for (let i = 0; i < 5; i++)
-    for (const x of [x0 + 1.6, x1 - 1.6]) light(b, x, top, z0 + 1.8 + i * 3.6, 1.7);
+    for (const x of [x0 + 1.6, x1 - 1.6]) light(b, x, top, z0 + 1.8 + i * 3.6, 3.4);
   for (const x of [-4, 0, 4]) {
-    light(b, AXIS + x, top, z1 - 1.5, 1.7);
-    light(b, AXIS + x, top, z0 + 1.7, 1.7);
+    light(b, AXIS + x, top, z1 - 1.5, 3.4);
+    light(b, AXIS + x, top, z0 + 1.7, 3.4);
   }
 }
