@@ -2,7 +2,6 @@ import {
   arc, arched, balcony, beside, block, blocks, box, curtain, facing, flat, gable, glassDoors, hallSite, lamp, paired, panel, plant, punched, row, scanned, serviceDoor, steps, storefront, turnedShaft, vent, wall,
   type Base, type Edges, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane,
 } from "../kit/index.ts";
-import { rose } from "./parts/housing.ts";
 
 // Center for Community, 2010. Four wings with pent roofs round a core of four long gables, a campanile where the north-east wing
 // meets the core, two round bays on the east court and a round pergola at the end of that wing.
@@ -11,6 +10,13 @@ import { rose } from "./parts/housing.ts";
 // 2025d (south and east) fits within 7 pixels and its storeys agree with the others within 0.3 m. The west court and the north
 // side of the north-west wing are in no photograph and follow the east side. GUESS.
 
+/** Long thin rose slabs with a few cream ones. Photograph in the sun: green 0.63 and blue 0.51 of red. */
+const slabs = blocks({
+  high: 0.085, long: 0.5, gap: 0.009, rough: 0.8, vary: 0.17, broken: true, joint: [0.15, 0.095, 0.08],
+  mix: [{ color: [0.43, 0.24, 0.175], share: 5 }, { color: [0.31, 0.165, 0.125], share: 2.5 }, { color: [0.51, 0.35, 0.255], share: 1.4 }, { color: [0.65, 0.545, 0.45], share: 0.8 }],
+});
+/** Smooth rose panels under the windows and along the terrace. Same photograph: green 0.53 and blue 0.39 of red. */
+const rose = blocks({ high: 0.62, long: 1.1, gap: 0.006, rough: 0.05, vary: 0.08, joint: [0.18, 0.1, 0.08], mix: [{ color: [0.38, 0.2, 0.145], share: 3 }, { color: [0.33, 0.17, 0.12], share: 2 }] });
 const floor = -2.5; // scan: the plaza at the north door and the west court
 const up = (y: number) => y - floor;
 const edges: Edges = { over: 0.42, overRake: 0.14, thick: 0.2, edge: "black", gutter: "black", caps: "clay" };
@@ -20,7 +26,7 @@ const framed = { wide: 0.15, out: 0.03 };
 const sash = { lights: [2, 3] as const, finish: "black" as const };
 /** Two lights in a limestone frame, and the same without a frame in the storey set back behind the pent roofs. */
 const pair = (h = 1.55, w = 1.72): Opening => paired({ w, h, stone: 0.17, surround: { ...framed, foot: true }, sash });
-const bare = (h = 1.45): Opening => paired({ w: 1.75, h, stone: 0.17, stoneFinish: "sandstoneThin", surround: null, sash });
+const bare = (h = 1.45): Opening => paired({ w: 1.75, h, stone: 0.17, stoneFinish: slabs, surround: null, sash });
 const one = (h = 1.55, w = 0.72): Opening => punched({ w, h, surround: framed, sash });
 /** The wide window in the end gables, of two double lights and a single one. */
 const gableRow = (w = 5.7, h = 1.7): Opening => paired({ w, h, cols: [2.3, 2.1, 1.15], stone: 0.2, surround: { wide: 0.2, out: 0.03, foot: true }, sash: { lights: [4, 3], finish: "black" } });
@@ -68,7 +74,7 @@ function bay(name: string, z: number): Mass {
   const at = (i: number): Pt => [(ring[i][0] + ring[i + 1][0]) / 2, (ring[i][1] + ring[i + 1][1]) / 2];
   return {
     name, outline: [[527.4, z - r], ...ring, [527.4, z + r]], roof: flat({ y: 5.85, parapet: 0.6, coping: "limestone", copingOut: 0.06 }),
-    bases: [{ to: up(-4), finish: "limestone", out: 0.03 }, { to: up(2.02), finish: "sandstoneThin" }, { to: up(7), finish: "limestone" }],
+    bases: [{ to: up(-4), finish: "limestone", out: 0.03 }, { to: up(2.02), finish: slabs }, { to: up(7), finish: "limestone" }],
     bands: [{ y: up(2.02), high: 0.14, out: 0.07 }, { y: up(4.32), high: 0.12, out: 0.06 }, { y: up(5.6), high: 0.16, out: 0.08 }],
     faces: [none, ...ring.slice(0, n).map((_, i) => rows(i + 1, R(2.2, beside(at(i)), glass), ...(i % 2 ? [near(R(-1.75, beside(at(i)), punched({ w: 0.42, h: 0.42, surround: null }))), R(-6.15, beside(at(i)), punched({ w: 0.95, h: 1.85, surround: null, sash }))] : [])))],
   };
@@ -86,7 +92,7 @@ const upperZ = [482.45, 479.3, 476.15, 473, 469.85, 466.65];
 
 /** Photographs: tall bays of the north front, doors under a bronze panel under glass. */
 const entry = [499.5, 502.5, 505.5], NW = 447.05;
-const stoneFoot: Base[] = [{ to: up(-2.35), finish: "sandstoneThin" }, { to: up(-1.62), finish: rose }];
+const stoneFoot: Base[] = [{ to: up(-2.35), finish: slabs }, { to: up(-1.62), finish: rose }];
 
 const masses: Mass[] = [
   // The long west and east ranges of the core, in three lengths each. Their middles are one slope that stops at the flat roof.
@@ -111,7 +117,7 @@ const masses: Mass[] = [
   attic("north-east gable", 517.5, 448.75, 466.35, "e", [463.1, 460.5]),
   attic("south-east gable", 517.5, 485.05, 502.85, "e", [488.1, 490.7, 493.3, 495.9, 498.5, 501.1]),
   // Between the ranges.
-  mass("north middle", box(490, 515.2, 449.5, 455.3), [[0, 12.11, 451.63, 22, 0]], [rows("n", near(R(7.95, xs(449.5, 496.5, ...entry, 508.5), paired({ w: 1.45, h: 0.8, stone: 0.17, stoneFinish: "sandstoneThin", surround: null, sash: { lights: [2, 1], finish: "black" } }))))]),
+  mass("north middle", box(490, 515.2, 449.5, 455.3), [[0, 12.11, 451.63, 22, 0]], [rows("n", near(R(7.95, xs(449.5, 496.5, ...entry, 508.5), paired({ w: 1.45, h: 0.8, stone: 0.17, stoneFinish: slabs, surround: null, sash: { lights: [2, 1], finish: "black" } }))))]),
   mass("south middle", box(490, 515.2, 495.3, 501.35), [[0, 12.47, 498.28, 22, 180]], [rows("s", R(S3, xs(501.35, 496.4, 499.45, 502.5, 505.55, 508.6), bare()))]),
   { name: "entrance block", outline: box(490, 515.2, NW, 449.5), roof: flat({ y: 6.9, parapet: 0.6, coping: "limestone" }), faces: [none, rows("n",
     R(2.3, xs(NW, ...entry), round(1.55, 2.3, [3, 3])), near(R(0.72, xs(NW, ...entry), bronze(1.55, 1.42))), R(floor, xs(NW, ...entry), glassDoors({ w: 1.55, h: 3.1, deep: 0.2, surround: { ...framed, foot: true }, doors: { leaves: 2, leaf: 2.2 } })),
@@ -132,7 +138,7 @@ const masses: Mass[] = [
     rows(2, R(S2, xs(447.75, 546.8, 549.9, 553, 556.1), bare(1.6)), near(R(-2, xs(447.75, 546.8, 549.9, 553, 556.1), pair(2.0))), near(R(-6.1, xs(447.75, 546.8, 549.9, 553, 556.1), punched({ w: 1.1, h: 1.5, surround: null, sash })))),
     rows(3, R(S2, zs(558.6, 449.8), bare(1.6)), near(R(-2, zs(558.6, 449.8), pair(2.0)))),
   ], { bases: stoneFoot, bands: [{ y: up(-2.35), high: 0.2, out: 0.06 }] }),
-  mass("stair bay", box(534.5, 544.45, 442.5, 449), [[538.14, 7.21, 0, 22.4, 270], [542.61, 7.55, 0, 21.9, 90]], [
+  mass("stair bay", box(534.5, 544.45, 442.5, 451.6), [[538.14, 7.21, 0, 22.4, 270], [542.61, 7.55, 0, 21.9, 90]], [
     rows("n", R(2.8, xs(442.5, 541.1), round(0.95, 3.15, [2, 4])), R(-0.1, xs(442.5, 539.4), round(0.95, 4.95, [2, 6]))),
     rows("e", R(-6.42, zs(544.45, 444.7), serviceDoor({ w: 1, h: 2.5, surround: null })), near(R(-5.9, zs(544.45, 446.6), punched({ w: 0.7, h: 1.4, surround: null })))),
   ], { bases: stoneFoot, bands: [{ y: up(-2.35), high: 0.2, out: 0.06 }] }),
@@ -145,9 +151,9 @@ const masses: Mass[] = [
     rows("e", R(3.2, zs(563.2, 457.4), gableRow())), rows("n", R(S2, xs(452.15, 561), bare(1.6)), near(R(-2, xs(452.15, 561), pair(2.0)))),
   ]),
   mass("pergola room", box(563.2, 567.1, 452.55, 462.6), [[565.46, 1.46, 0, 21.6, 90]], [
-    rows("e", R(-1.65, zs(567.1, 460.2, 454.05), one(1.6, 0.9)), R(-1.65, zs(567.1, 457.15), pair(1.6, 2.2)), R(-6.65, zs(567.1, 460.3, 457.15, 454), arched({ w: 1.7, h: 3.1, surround: { finish: "sandstoneThin", wide: 0.36, out: 0.02, stones: 9 }, sill: null, sash: { lights: [3, 5], hung: false, finish: "black" } }))),
-    rows("s", R(-1.95, xs(462.6, 564.4), arched({ w: 0.86, h: 2.6, surround: { finish: "sandstoneThin", wide: 0.28, out: 0.02 }, sash: { lights: [2, 4], hung: false, finish: "black" } })), near(R(-6.2, xs(462.6, 564.2), one(2.4, 0.95)))),
-    rows("n", near(R(-1.95, xs(452.55, 565), arched({ w: 0.86, h: 2.6, surround: { finish: "sandstoneThin", wide: 0.28, out: 0.02 }, sash: { lights: [2, 4], hung: false, finish: "black" } })))),
+    rows("e", R(-1.65, zs(567.1, 460.2, 454.05), one(1.6, 0.9)), R(-1.65, zs(567.1, 457.15), pair(1.6, 2.2)), R(-6.65, zs(567.1, 460.3, 457.15, 454), arched({ w: 1.7, h: 3.1, surround: { finish: slabs, wide: 0.36, out: 0.02, stones: 9 }, sill: null, sash: { lights: [3, 5], hung: false, finish: "black" } }))),
+    rows("s", R(-1.75, xs(462.6, 564.4), arched({ w: 1.15, h: 2.45, surround: { finish: slabs, wide: 0.3, out: 0.02, stones: 9 }, sash: { lights: [2, 4], hung: false, finish: "black" } })), near(R(-6.2, xs(462.6, 564.2), one(2.4, 0.95)))),
+    rows("n", near(R(-1.75, xs(452.55, 565), arched({ w: 1.15, h: 2.45, surround: { finish: slabs, wide: 0.28, out: 0.02 }, sash: { lights: [2, 4], hung: false, finish: "black" } })))),
   ]),
   turret("north-east turret", 557, 455.2, 2.75, 5.7, 12.0),
   // The campanile and the two stepped blocks behind and beside it.
@@ -155,11 +161,11 @@ const masses: Mass[] = [
     rows("s", R(13.5, xs(462.75, 527.55), arched({ w: 0.95, h: 4.75, bays: 3, pier: 0.24, columns: null, surround: { wide: 0.2, out: 0.05 }, sill: { high: 0.14 }, fill: { kind: "blind", finish: "dark" } })), R(8.2, xs(462.75, 529.65), one(4.9, 0.75))),
     ...(["n", "e", "w"] as const).map((on) => rows(on, (on === "e" ? same : near)(R(on === "n" ? 17.75 : 15.15, on === "n" ? xs(457.1, 527.55) : zs(on === "e" ? 530.75 : 524.3, 459.9), arched({ w: 0.92, h: on === "n" ? 0.95 : 3.55, bays: 3, pier: 0.24, columns: null, surround: on === "e" ? { wide: 0.2, out: 0.05 } : null, fill: { kind: "blind", finish: "dark" } }))))),
   ] },
-  mass("campanile shoulder", box(521.7, 530.75, 451.7, 457.1), [[0, 15.6, 451.7, 21, 0]], [rows("n", R(10.3, xs(451.7, 526.6, 528.15, 529.7), arched({ w: 1.05, h: 2.4, deep: 0.35, surround: { finish: "sandstoneThin", wide: 0.3, out: 0.02 }, sill: null, fill: { kind: "blind", finish: "dark" } })))], {}, { cover: "gravel", over: 0.05, overRake: 0.05, edge: "limestone", gutter: null }),
+  mass("campanile shoulder", box(521.7, 530.75, 451.7, 457.1), [[0, 15.6, 451.7, 21, 0]], [rows("n", R(10.3, xs(451.7, 526.6, 528.15, 529.7), arched({ w: 1.05, h: 2.4, deep: 0.35, surround: { finish: slabs, wide: 0.3, out: 0.02 }, sill: null, fill: { kind: "blind", finish: "dark" } })))], {}, { cover: "gravel", over: 0.05, overRake: 0.05, edge: "limestone", gutter: null }),
   mass("campanile foot", box(530.75, 535.9, 451.7, 462.75), [[530.75, 13.95, 0, 14.2, 90]], [rows("s", R(7, xs(462.75, 532.4), round(0.85, 4.4, [2, 6])), near(R(2.3, xs(462.75, 532.4), one(1.8, 0.7))), near(R(1.6, xs(462.75, 534.5), round(0.75, 2.6, [2, 3]))))], {}, { cover: "gravel", over: 0.05, overRake: 0.05, edge: "limestone", gutter: null }),
 
   // East court.
-  mass("east aisle", box(525.1, 528.95, 462.75, 488.75), [[527.3, 6.6, 0, 21.9, 90]], [rows("e", R(2.25, zs(528.95, court), strip), ...bigArch([court - 3.1, court, court + 3.1], 528.95), ...narrowBay([court - 5.6, court + 5.6], 528.95), near(R(2.35, zs(528.95, 463.4), one(1.75, 0.7))))], { bases: [{ to: up(2.05), finish: "sandstoneThin" }, { to: up(8), finish: "limestone" }] }),
+  mass("east aisle", box(525.1, 528.95, 462.75, 488.75), [[527.3, 6.6, 0, 21.9, 90]], [rows("e", R(2.25, zs(528.95, court), strip), ...bigArch([court - 3.1, court, court + 3.1], 528.95), ...narrowBay([court - 5.6, court + 5.6], 528.95), near(R(2.35, zs(528.95, 463.4), one(1.75, 0.7))))], { bases: [{ to: up(2.05), finish: slabs }, { to: up(8), finish: "limestone" }] }),
   bay("north bay", 467.1), bay("south bay", 484.35),
   // Photographs and scan: a curved limestone head on rose stone piers shelters the doors in the corner of the court.
   { name: "court porch", outline: [[533.6, 462.6], [544.9, 462.6], [544.9, 464.3], [542.6, 465.3], [540.5, 465.8], [538, 465.8], [535.9, 465.3], [533.6, 464.3]], foot: 0.1, walls: "limestone", soffit: "limestone", roof: flat({ y: 1.2, parapet: 0.4, coping: "limestone" }), bands: [{ y: up(1.15), high: 0.16, out: 0.08 }], faces: [none] },
@@ -183,7 +189,7 @@ const masses: Mass[] = [
     rows(0, R(S2, xs(446.9, 449.4, 452.5, 455.6, 458.7), bare(1.6)), near(R(S1, xs(446.9, 449.4, 452.5, 455.6, 458.7), pair(1.9)))),
     rows(7, near(R(S2, zs(446.9, 449.5), bare(1.6))), near(R(S1, zs(446.9, 449.5), pair(1.9)))),
   ]),
-  mass("north-west stair bay", box(460.55, 470.5, 441.9, 449), [[462.6, 7.7, 0, 21.5, 270], [466.86, 7.22, 0, 22.4, 90]], [rows("n", R(2.8, xs(441.9, 463.9), round(0.95, 3.15, [2, 4])), R(-0.1, xs(441.9, 465.6), round(0.95, 4.95, [2, 6])))]),
+  mass("north-west stair bay", box(460.55, 470.5, 441.9, 451), [[462.6, 7.7, 0, 21.5, 270], [466.86, 7.22, 0, 22.4, 90]], [rows("n", R(2.8, xs(441.9, 463.9), round(0.95, 3.15, [2, 4])), R(-0.1, xs(441.9, 465.6), round(0.95, 4.95, [2, 6])))]),
   mass("north-west court wall", box(452.3, 478.6, 457.1, 461.95), [nw.s], [
     rows("s", R(S2, xs(461.95, 454, 460.2, 466.4, 475.1), pair(1.75)), near(R(S2, xs(461.95, 457.1, 463.3, 469.4), pair(1.75))), near(R(S1, xs(461.95, 454, 457.1, 460.2, 463.3, 466.4, 469.4), pair(1.85))), R(-2.45, xs(461.95, 472.24), glassDoors({ w: 1.9, h: 3.2, surround: { wide: 0.25 } }))),
   ]),
@@ -208,7 +214,7 @@ const masses: Mass[] = [
   turret("south-west turret", 466.35, 495.95, 3.5, 6.2, 12.0),
 
   // Terraces on the south side. Scan: decks at -2.1 to -2.45 behind parapets, over ground at -5 to -8.
-  { name: "south-east terrace", outline: [[516.5, 503.9], [544.2, 503.9], [544.2, 499], [548.7, 499], [548.7, 515.4], [519, 515.4], [516.5, 507.9]], roof: flat({ y: -2.05, parapet: 0.7, coping: rose, wall: 0.5 }), bases: [{ to: up(-3.6), finish: "sandstoneThin" }, { to: up(0), finish: rose }], faces: [none] },
+  { name: "south-east terrace", outline: [[516.5, 503.9], [544.2, 503.9], [544.2, 499], [548.7, 499], [548.7, 515.4], [519, 515.4], [516.5, 507.9]], roof: flat({ y: -2.05, parapet: 0.7, coping: rose, wall: 0.5 }), bases: [{ to: up(-3.6), finish: slabs }, { to: up(0), finish: rose }], faces: [none] },
   { name: "south terrace", outline: box(491.3, 516.5, 503.5, 507.9), roof: flat({ y: -2.2, parapet: 0.8, coping: "limestone", wall: 0.5 }), faces: [none, rows("s", R(-7.76, xs(507.9, 504), serviceDoor({ w: 3.6, h: 3.86, surround: { wide: 0.2 } })), near(R(-7.3, xs(507.9, 498, 510), punched({ w: 2.4, h: 2.4, surround: null, fill: { kind: "louvre" } }))))] }, // service openings GUESS, the survey marks a service door here
   { name: "south-west terrace", outline: box(466.5, 491.3, 503.4, 511.6), roof: flat({ y: -2.45, parapet: 1.2, coping: "limestone", wall: 0.5 }), walls: "concrete", faces: [none] },
 ];
@@ -252,8 +258,9 @@ const pergola: Part = (o) => {
   const angles = Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1));
   const ring = arc(cx, cz, out, from - 5, to + 5, sink.far ? 7 : 14);
   ring.slice(1).forEach((q, i) => {
-    const p = ring[i];
-    wall({ from: p, to: q, thick: 0.6, top: -5.72, foot: -7.7, finish: "sandstoneThin", cap: sink.far ? null : rose })(o);
+    // A little longer than the chord, so that no gap opens on the outside.
+    const p = ring[i], long = Math.hypot(q[0] - p[0], q[1] - p[1]), by = sink.far ? 0 : 0.04 / long, on = (a: Pt, b: Pt): Pt => [a[0] + (a[0] - b[0]) * by, a[1] + (a[1] - b[1]) * by];
+    wall({ from: on(p, q), to: on(q, p), thick: 0.6, top: -5.72, foot: -7.7, finish: slabs, cap: sink.far ? null : rose })(o);
   });
   const outer = angles.map((a) => at(a, out)), inner = angles.map((a) => at(a, inn));
   if (sink.far) {
@@ -285,7 +292,7 @@ const plaza: Part = ({ sink }) => {
   const deck: Pt[] = [[512, 441.6], [517.5, 441.6], [521.7, 443.3], [521.7, 444.6], [512, 444.6]];
   sink.face("concrete", deck.map(([x, z]) => [x, -2.46, z]), [0, 1, 0]);
 };
-const parapet = (from: Pt, to: Pt, thick = 0.9, top = -1.27): Part => (o) => wall({ from, to, thick, top, finish: "sandstoneThin", cap: o.sink.far ? null : "limestone" })(o);
+const parapet = (from: Pt, to: Pt, thick = 0.9, top = -1.27): Part => (o) => wall({ from, to, thick, top, finish: slabs, cap: o.sink.far ? null : "limestone" })(o);
 const lights: Part[] = [
   ...[court - 4.5, court - 1.55, court + 1.55, court + 4.5].map((z) => lamp({ at: [528.95, z], faces: "e", style: "wall", y: -3.2 })),
   ...[498, 501, 504, 507].map((x) => lamp({ at: [x, NW], faces: "n", style: "wall", y: 0.1 })),
@@ -295,7 +302,7 @@ export const c4c = hallSite(
   {
     name: "Center for Community",
     floor,
-    walls: "sandstoneThin",
+    walls: slabs,
     masses,
     parts: [
       trim, sunk, pergola, plaza, ...lights,

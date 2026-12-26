@@ -143,9 +143,12 @@ const over = (a: Pt, b: Pt, y: number, slope: number): ScanPlane => {
   const nx = b[1] - a[1], nz = a[0] - b[0];
   return [a[0], y, a[1], slope, ((Math.atan2(nx, -nz) * 180) / Math.PI + 360) % 360];
 };
-/** Roof planes of the two corners. A corner and the curve beside it share their planes, so the tiles run on over the seam. */
-const northPlanes: ScanPlane[] = [[0, 2.89, -219.14, 21, 0], [-69.1, 2.9, 0, 20.4, 270], [-62.75, 2.6, 0, 22, 90]];
-const southPlanes: ScanPlane[] = [[0, 2.9, -183.76, 21, 180], [-69, 2.85, 0, 20.4, 270], [-62.4, 2.6, 0, 22, 90]];
+/**
+ * Roof planes of the two corners. Scan: the ridge of the low bar runs on to the west end at 3.7 and the curve meets it there.
+ * The south corner stands under trees on its court side and mirrors the north one.
+ */
+const northPlanes: ScanPlane[] = [[0, 2.89, -219.14, 21, 0], [0, 3.0, -215.25, 22.3, 180], [-69.1, 2.9, 0, 20.4, 270]];
+const southPlanes: ScanPlane[] = [[0, 2.9, -183.76, 21, 180], [0, 3.0, -187.75, 22.3, 0], [-69, 2.85, 0, 20.4, 270]];
 const curvePlanes = (i: number): ScanPlane[] => [over(drive[i + 1], drive[i], 2.15, 17), over(yard[i], yard[i + 1], 2.65, 22)];
 const curveEdges: Edges = { ...edges, overRake: 0 };
 const curved: Mass[] = drive.slice(1).map((south, i): Mass => {
@@ -154,7 +157,7 @@ const curved: Mass[] = drive.slice(1).map((south, i): Mass => {
     name: "curved front " + i, outline, foot: porch ? spring : undefined, bands: porch ? [] : [sillCourse(lowBar.upper)],
     soffit: porch && !arch ? "limestone" : undefined,
     // Scan: 17 degrees up from the drive at 2.15, a ridge at 3.4, and 22 degrees down to the court at 2.65.
-    roof: scanned([...curvePlanes(i), ...(i === 0 ? northPlanes : i === 6 ? southPlanes : [])], curveEdges),
+    roof: scanned([...curvePlanes(i), ...(i === 0 ? [northPlanes[2]] : i === 6 ? [southPlanes[2]] : [])], curveEdges),
     faces: [
       none,
       arch
@@ -315,11 +318,11 @@ export const sewall = hallSite(
       ...curved,
       ...porchBack,
       {
-        name: "north corner", outline: [[-71, -221.2], [-62.75, -221.2], [-62.75, -213.4], yard[1], yard[0], drive[0]], roof: scanned([...northPlanes, curvePlanes(0)[0]], edges), bands: [sillCourse(lowBar.upper)],
-        faces: [none, { on: 0, rows: [rows([-68.9, -65.2], "x", [lowBar.upper, lowBar.lower])] }, { on: 5, rows: [rows([-217.9], "z", [lowBar.upper, lowBar.lower])] }],
+        name: "north corner", outline: [[-71, -221.2], [-62.75, -221.2], [-62.75, -213.45], [-69.7, -213.45], drive[0]], roof: scanned([...northPlanes, curvePlanes(0)[0]], edges), bands: [sillCourse(lowBar.upper)],
+        faces: [none, { on: 0, rows: [rows([-68.9, -65.2], "x", [lowBar.upper, lowBar.lower])] }, { on: 4, rows: [rows([-217.9], "z", [lowBar.upper, lowBar.lower])] }],
       },
       {
-        name: "south corner", outline: [drive[7], yard[7], yard[6], [-62.4, -181.7], [-70.77, -181.7]], roof: scanned([...southPlanes, curvePlanes(6)[0]], edges), bands: [sillCourse(lowBar.upper)],
+        name: "south corner", outline: [drive[7], [-70.1, -188.95], [-62.4, -188.95], [-62.4, -181.7], [-70.77, -181.7]], roof: scanned([...southPlanes, curvePlanes(6)[0]], edges), bands: [sillCourse(lowBar.upper)],
         faces: [none, { on: 3, rows: [rows([-68.6, -64.9], "x", [lowBar.upper, lowBar.lower])] }, { on: 4, rows: [rows([-185.1], "z", [lowBar.upper, lowBar.lower])] }],
       },
       {

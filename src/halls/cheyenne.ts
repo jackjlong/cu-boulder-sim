@@ -51,7 +51,7 @@ type Block = {
   north: number; south: number;
   /** Rooms on the court wall and on the strips. */
   yardZ: number[]; stripX: number[];
-  /** Raised attic: x of its hidden side, its ridge as [x, y]. Its stacks. */
+  /** Stair tower: x of its hidden side, its ridge as [x, y], its two sides. The stacks. */
   attic: { back: number; ridge: readonly [number, number]; z: readonly [number, number] };
   stacks: Mass[];
   /** Foot of the court door. The storeys that stand free of the ground outside and in the court. */
@@ -84,21 +84,26 @@ function side(o: Block): Mass[] {
       ],
     },
     {
-      name: o.out + " flat", outline: rect(o.ridge + s * 4, o.yard, 375, 403), bases, bands,
-      roof: scanned([[o.yard, 10.92, 0, 22, out90]], { ...edges, flatAt: lip }),
+      // Scan: 6.3 m wide with its ridge at 14.65. Photograph: plain stone from the concrete up, through the brick and the eaves.
+      name: o.out + " stair tower", outline: rect(o.attic.back, o.yard, o.attic.z[0], o.attic.z[1]), bases: stony, bands: [],
+      roof: scanned([[o.attic.ridge[0], o.attic.ridge[1], 0, 21.9, out90], [o.attic.ridge[0], o.attic.ridge[1], 0, 22, in90]], { ...edges, over: 0.3 }),
       faces: [
-        { on: "all", rows: [] },
+        { on: "all", rows: [] }, { on: ["n", "s"], rows: [{ ...row(up(11.75), beside([o.yard - s * 1.5, 0]), punched({ w: 0.75, h: 1.0, surround: { wide: 0.12 }, sash: { lights: [1, 3] } })), far: false }] },
         {
           on: o.out,
           rows: [
-            ...rows(down(o.yardZ, o.yard), o.lowYard),
-            // Photograph: one strip of glass in a limestone frame, from the door to the attic.
+            // Photograph: one strip of glass in a limestone frame, from the door to the top storey.
             row(up(o.door), beside([o.yard, 388.6]), glassDoors({ w: 1.42, h: 3.0, deep: 0.3, surround: null, doors: { leaves: 1, leaf: 2.15 } })),
             row(up(o.door + 3.06), beside([o.yard, 388.6]), curtain({ w: 1.5, h: 9.13 - o.door - 3.06, deep: 0.22, cols: 1, rows: [1, 1, 1, 1, 1], stone: 0.05, stoneFinish: "steel", surround: null })),
           ],
         },
       ],
     },
+    ...([[375, o.attic.z[0]], [o.attic.z[1], 403]] as const).map(([n, so]): Mass => ({
+      name: o.out + " flat", outline: rect(o.ridge + s * 4, o.yard, n, so), bases, bands,
+      roof: scanned([[o.yard, 10.92, 0, 22, out90]], { ...edges, flatAt: lip }),
+      faces: [{ on: "all", rows: [] }, { on: o.out, rows: rows(down(o.yardZ.filter((z) => z > n && z < so), o.yard), o.lowYard) }],
+    })),
     {
       name: o.out + " north arm", outline: rect(o.ridge, o.end, 366.15, 375.5), bases, bands,
       roof: scanned([[0, 11.9, 368.62, 22, 0], [0, 12.01, 373.14, 22.1, 180], [o.end - s * 1.1, 11.47, 0, 21, out90]], edges),
@@ -111,24 +116,15 @@ function side(o: Block): Mass[] {
     },
     strip(375, 379.76, "s"),
     strip(398.27, 403, "n"),
-    {
-      // Scan: ridge 14.65. Photograph: plain stone all the way down to the door.
-      name: o.out + " attic", outline: rect(o.attic.back, o.yard, o.attic.z[0], o.attic.z[1]), foot: 10.45,
-      roof: scanned([[o.attic.ridge[0], o.attic.ridge[1], 0, 21.9, out90], [o.attic.ridge[0], o.attic.ridge[1], 0, 22, in90]], { ...edges, over: 0.3 }),
-      faces: [{ on: "all", rows: [] }, { on: ["n", "s"], rows: [{ ...row(up(11.75), beside([o.yard - s * 1.5, 0]), punched({ w: 0.75, h: 1.0, surround: { wide: 0.12 }, sash: { lights: [1, 3] } })), far: false }] }],
-    },
     ...o.stacks,
   ];
 }
 
 const posts = Array.from({ length: 9 }, (_, i) => 245.36 + 3.223 * i); // photo: 3.4 m apart, set to the survey's ends
-/** The limestone frame of the stair windows, the stone round them, capitals and the name boards. */
+/** The limestone frame of the stair windows, capitals and the name boards. */
 const trim: Part = ({ sink }) => {
   for (const [x, bearing, foot] of [[285.38, 90, 0.78], [231.62, 270, 2.2]] as const) {
     const f = facing(x, 0, 388.6, bearing);
-    // Photograph: the tower's stone runs down through the brick storey.
-    for (const [a, b] of [[-4, -0.94], [0.94, 4]] as const) block(sink, stone, f, [a, b], [8.6, 10.5], [0, 0.12]);
-    block(sink, stone, f, [-0.94, 0.94], [9.64, 10.5], [0, 0.12]);
     for (const d of [-0.85, 0.85]) block(sink, "limestone", f, [d - 0.09, d + 0.09], [foot, 9.2], [0, 0.16]);
     block(sink, "limestone", f, [-0.94, 0.94], [9.2, 9.64], [0, 0.16]);
     if (!sink.far) block(sink, "redAshlar", f, [bearing === 90 ? -2.35 : 1.05, bearing === 90 ? -1.05 : 2.35], [5.3, 5.65], [0, 0.04]);
@@ -147,13 +143,13 @@ export const cheyenne = hallSite(
     masses: [
       ...side({
         out: "e", inner: 271.55, ridge: 276.3, yard: 285.38, strip: 297.83, end: 301.68, north: 366.15, south: 411.7,
-        yardZ: [396.65, 393.05, 384.3, 380.75], stripX: [286.85, 289.83, 293.2], attic: { back: 277, ridge: [281.05, 14.65], z: [385, 393] },
+        yardZ: [396.65, 393.05, 384.3, 380.75], stripX: [286.85, 289.83, 293.2], attic: { back: 277, ridge: [281.05, 14.65], z: [386, 392.3] },
         stacks: [stack(280.4, 386.8, [2.9, 1.5], 16.55), stack(280.4, 391.7, [2.9, 1.5], 16.55), stack(276.7, 366.95, [2.8, 1.35], 14.7), stack(276.7, 410.75, [2.8, 1.35], 14.65), stack(298.3, 371, [1.4, 3], 14.55), stack(298.3, 407.3, [1.4, 3], 14.6)],
         door: 0.8, lowYard: true, lowEnd: true,
       }),
       ...side({
         out: "w", inner: 244.93, ridge: 240.15, yard: 231.62, strip: 218.9, end: 214.95, north: 366.15, south: 411.7,
-        yardZ: [396.65, 393.05, 384.3, 380.75], stripX: [230.15, 227.1, 223.8], attic: { back: 239.9, ridge: [236.1, 14.67], z: [385.5, 392.8] },
+        yardZ: [396.65, 393.05, 384.3, 380.75], stripX: [230.15, 227.1, 223.8], attic: { back: 239.9, ridge: [236.1, 14.67], z: [386, 392.3] },
         stacks: [stack(236.75, 386.9, [2.9, 1.5], 16.55), stack(236.75, 391.6, [2.9, 1.5], 16.5), stack(240, 366.95, [2.8, 1.35], 14.7), stack(240.2, 410.75, [2.8, 1.35], 14.65), stack(219.4, 371.1, [1.4, 3], 14.5), stack(219.4, 407.3, [1.4, 3], 14.5)],
         door: 2.2, lowYard: false, lowEnd: false,
       }),
