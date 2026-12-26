@@ -17,6 +17,7 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { hedges } from "./hedge.ts";
 import type { Site } from "./site.ts";
 
 type Grade = (x: number, z: number) => number;
@@ -95,7 +96,6 @@ export function publicCourts(grade: Grade) {
   const box = batch(new BoxGeometry(), 1200),
     round = batch(new CylinderGeometry(1, 1, 1, 12), 540);
   const crown = batch(new IcosahedronGeometry(1, 0), 800);
-  const twig = batch(new IcosahedronGeometry(1, 0), 1300);
   const shade = batch(new ConeGeometry(1, 1, 8), 8);
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
@@ -144,25 +144,12 @@ export function publicCourts(grade: Grade) {
   sign("Old Main", -205.6, -39.9);
   sign("Varsity Lake", -280.4, -106.3, Math.PI / 2 - 0.42);
   // The clipped hedges on Macky's terrace, either side of its steps. Places and heights: laser scan.
-  let seed = 2781;
-  const random = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
-  function hedge(west: number, east: number, north: number, south: number, top: number) {
-    const w = east - west, d = south - north, x = (west + east) / 2, z = (north + south) / 2;
-    const foot = Math.min(...[[west, north], [east, north], [west, south], [east, south]].map(([px, pz]) => grade(px, pz))) - 0.1;
-    block(x, z, w, d);
-    box(x, (foot + top - 0.22) / 2, z, w - 0.44, top - 0.22 - foot, d - 0.44, 0x1f2c17);
-    const leaf = (px: number, py: number, pz: number) =>
-      twig(px + (random() - 0.5) * 0.14, py + (random() - 0.5) * 0.12, pz + (random() - 0.5) * 0.14, 0.34, 0.27, 0.34, [0x2c3f1f, 0x344a24, 0x263719][Math.floor(random() * 3)], random() * 6, random() * 3);
-    const across = Math.round(w / 0.42), deep = Math.round(d / 0.42);
-    for (let i = 0; i <= across; i++)
-      for (let k = 0; k <= deep; k++) {
-        const px = west + 0.25 + ((w - 0.5) * i) / across, pz = north + 0.25 + ((d - 0.5) * k) / deep;
-        leaf(px, top - 0.25, pz);
-        if (i === 0 || i === across || k === 0 || k === deep) for (let y = top - 0.65; y > grade(px, pz); y -= 0.4) leaf(px, y, pz);
-      }
-  }
-  hedge(-172.2, -165.95, -109.9, -106.0, 3.8);
-  hedge(-158.85, -149.3, -109.9, -106.0, 3.8);
+  const clipped = [
+    { west: -172.2, east: -165.95, north: -109.9, south: -106, top: 3.8 },
+    { west: -158.85, east: -149.3, north: -109.9, south: -106, top: 3.8 },
+  ];
+  for (const { west, east, north, south } of clipped) block((west + east) / 2, (north + south) / 2, east - west, south - north);
+  group.add(hedges(clipped.map((one) => ({ ...one, foot: grade(one.west, one.south) - 0.1 }))));
   // UMC south terrace.
   // Fixed picnic tables, four individual seats on steel pedestals.
   for (const x of [-75.5, -70.2, -54.1, -49.1]) {
@@ -211,6 +198,8 @@ export function publicCourts(grade: Grade) {
       box(x + 1.2 * s, y + 0.69, z, 0.065, 0.48, 0.43, iron);
     }
   }
+  let seed = 2781;
+  const random = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
   // Low, irregular plantings flank the residence walks. The flowers
   // frame the pale columns while leaving the center path clear.
   for (const [x, z, w] of [

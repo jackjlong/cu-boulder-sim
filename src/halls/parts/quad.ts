@@ -1,4 +1,4 @@
-import { block, blocks, facing, turnedShaft, type Finish, type Frame, type Mass, type Part, type Pt, type Row, type Sink, type Vec } from "../../kit/index.ts";
+import { block, facing, turnedShaft, type Finish, type Frame, type Mass, type Part, type Pt, type Row, type Sink, type Vec } from "../../kit/index.ts";
 import { matches, places } from "../../kit/hall.ts";
 import { bearingOf, inside, sidesOf } from "../../kit/plan.ts";
 
@@ -14,7 +14,7 @@ type Letter = readonly [wide: number, ...lines: (readonly (readonly [number, num
 const letters: Record<string, Letter> = {
   A: [0.74, [[0, 0], [0.37, 1], [0.74, 0]], [[0.13, 0.36], [0.61, 0.36]]],
   B: [0.5, [[0, 0], [0, 1], [0.22, 1], ...round(0.22, 0.76, 0.23, 0.24, 30, 180, 4), [0, 0.52]], [[0.22, 0.52], ...round(0.24, 0.26, 0.26, 0.26, 20, 180, 5), [0, 0]]],
-  C: [0.78, round(0.46, 0.5, 0.46, 0.5, -315, -45, 9).reverse()],
+  C: [0.78, round(0.46, 0.5, 0.46, 0.5, 45, -225, 9)],
   D: [0.72, [[0.24, 0], [0, 0], [0, 1], [0.24, 1], ...round(0.24, 0.5, 0.48, 0.5, 20, 180, 7)]],
   E: [0.46, [[0.46, 0], [0, 0], [0, 1], [0.46, 1]], [[0, 0.52], [0.4, 0.52]]],
   F: [0.44, [[0, 0], [0, 1], [0.44, 1]], [[0, 0.52], [0.38, 0.52]]],
@@ -216,9 +216,6 @@ export const quatrefoil = (x: number, y: number, r: number): [number, number][][
   ring(x, y, r, 14),
   ...[45, 135, 225, 315].map((a): [number, number][] => { const c = Math.sin((a * Math.PI) / 180), d = Math.cos((a * Math.PI) / 180); return [[x + c * r, y + d * r], [x + c * r * 0.55, y + d * r * 0.55]]; }),
 ];
-
-/** Smooth white paint. The kit's own finishes have none. */
-export const whitePaint = blocks({ high: 60, long: 90, gap: 0, rough: 0, vary: 0, joint: [0.72, 0.71, 0.67], mix: [{ color: [0.72, 0.71, 0.67], share: 1 }] });
 
 /** Outlines of the masses that stand on the ground, to stop the walker where a hall and its survey outline differ. */
 export const standing = (masses: readonly Mass[]) => masses.filter(({ foot }) => foot === undefined).map(({ outline }) => outline.map(([x, z]) => ({ x, z })));

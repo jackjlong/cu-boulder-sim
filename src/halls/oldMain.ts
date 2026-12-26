@@ -2,7 +2,7 @@ import {
   beside, block, blocks, box, facing, glassDoors, hallSite, louvred, middle, open, plant, punched, row, scanned, steps, wall,
   woodDoors, type Band, type Base, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { battlement, buttress, cutShaft, distant, hoods, lantern, own, standing, thin, whitePaint, withHood } from "./parts/quad.ts";
+import { battlement, buttress, cutShaft, distant, hoods, lantern, own, standing, thin, withHood } from "./parts/quad.ts";
 import { flag } from "./parts/flag.ts";
 
 // Old Main, 1876. Red brick over a rough buff stone storey, an open belfry on the south and a taller tower with a slate cap on the north.
@@ -15,7 +15,7 @@ import { flag } from "./parts/flag.ts";
 
 const floor = 5.4; // scan: landings of the south and north steps
 const up = (y: number) => y - floor;
-const brick = "brick", stone = "limestone", rough = "buffRock", white = whitePaint;
+const brick = "brick", stone = "limestone", rough = "buffRock", white = "whitePaint";
 /** Olive paint of the renovation, on frames and doors. */
 const olive = blocks({ high: 40, long: 40, gap: 0, rough: 0.05, vary: 0, joint: [0.2, 0.19, 0.12], mix: [{ color: [0.2, 0.185, 0.115], share: 1 }] });
 

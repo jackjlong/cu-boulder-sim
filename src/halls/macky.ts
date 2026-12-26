@@ -2,7 +2,7 @@ import {
   arched, beside, block, blocks, box, even, flat, glassDoors, hallSite, middle, paired, punched, row, scanned, serviceDoor, steps, turnedShaft, vents, wall,
   type Band, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { battlement, buttress, drum, own, pointed, quatrefoil, ribs, ring, lantern, standing, thin, distant, whitePaint } from "./parts/quad.ts";
+import { battlement, buttress, drum, own, pointed, quatrefoil, ribs, ring, lantern, standing, thin, distant } from "./parts/quad.ts";
 
 // Macky Auditorium, 1909 to 1922. Coursed rose sandstone with pale stone trim and white painted windows and doors, two square towers with an eight-sided turret each.
 // Positions and heights: laser scan, 2020, half a metre between points. The survey outline sits about 0.8 m north-west of it.
@@ -17,7 +17,7 @@ const stone = blocks({
   high: 0.17, long: 0.62, broken: true, gap: 0.01, rough: 1.25, vary: 0.12, joint: [0.33, 0.215, 0.165],
   mix: [{ color: [0.475, 0.3, 0.225], share: 5 }, { color: [0.52, 0.335, 0.25], share: 3 }, { color: [0.415, 0.25, 0.19], share: 2 }, { color: [0.55, 0.39, 0.29], share: 1 }],
 });
-const trim = "limestone", white = whitePaint;
+const trim = "limestone", white = "whitePaint";
 const mid = -161.9; // between the towers
 
 const quoined = { finish: trim, wide: 0.34, out: 0.03 } as const;
