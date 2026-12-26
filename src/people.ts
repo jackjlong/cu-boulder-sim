@@ -191,5 +191,14 @@ export function createPeople(world: CampusWorld) {
   // For checks and pictures: everyone now near the player.
   if (new URLSearchParams(location.search).has("inspect"))
     Object.assign(window, { campusPeople: () => people.flatMap((p, i) => (p.on ? [{ x: p.x, y: p.y, z: p.z, clip: p.clip, kind: i < first ? walkers.people[i].kind : "still" }] : [])) });
-  return { update, cull };
+  return {
+    update,
+    cull,
+    /** Where the people now near the player stand, for buses and riders to keep clear of. Fills and returns `into`. */
+    places(into: { x: number; z: number }[]) {
+      into.length = 0;
+      for (const p of people) if (p.on) into.push(p);
+      return into;
+    },
+  };
 }
