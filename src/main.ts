@@ -5,7 +5,7 @@ import { addSwifts } from "./air.ts";
 import { createPeople } from "./people.ts";
 import { linkPrograms } from "./programs.ts";
 import { quadView } from "./reflections.ts";
-import { Clock, type FogExp2, LoadingManager, PerspectiveCamera } from "three";
+import { type FogExp2, LoadingManager, PerspectiveCamera } from "three";
 import { WebGPURenderer } from "three/webgpu";
 import { createCampus } from "./campus.ts";
 import { createWalker } from "./walk.ts";
@@ -71,7 +71,7 @@ async function start() {
   window.addEventListener("resize", resize);
   resize();
 
-  const clock = new Clock();
+  let lastFrame: number | undefined;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const flight = addSwifts(world.scene);
   let strideZoom = 0;
@@ -182,7 +182,9 @@ async function start() {
   function frame() {
     if (startup.failed) return;
     try {
-      const dt = Math.min(clock.getDelta(), 0.1);
+      const now = performance.now();
+      const dt = Math.min((now - (lastFrame ?? now)) / 1000, 0.1);
+      lastFrame = now;
       if (!navigation.panel.open) render(dt);
     } catch (cause) {
       broken(cause);
