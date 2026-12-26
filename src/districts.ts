@@ -17,23 +17,26 @@ export const works = [
     [474, 343],
     [378, 343],
   ],
+  // Business field. The fence keeps clear of the Leeds yard, its drive and the sidewalk along Regent Drive.
   [
-    [676, 273],
+    [684, 280],
     [792, 273],
     [792, 343],
     [768, 387],
     [715, 434],
-    [676, 410],
+    [700, 420],
+    [690, 410],
+    [684, 405.5],
   ],
 ];
 export const ringOf = (ring: number[][]) => ring.map(([x, z]) => ({ x, z }));
 // The level-one connector between ITLL and the Discovery Learning
 // Center spans Regent's west walkway. OSM way 242655942 continues below.
 export const engineeringBridge = 706728928;
-export const districtWalls = [
-  ...sites.filter((b) => b.id !== engineeringBridge).map((b) => b.ring),
-  ...works,
-].map(ringOf);
+/** Mapped walls and work fences. `left` are buildings that bring walls of their own. */
+export const wallsWithout = (left: Set<string | number>) =>
+  [...sites.filter((b) => b.id !== engineeringBridge && !left.has(b.id)).map((b) => b.ring), ...works].map(ringOf);
+export const districtWalls = wallsWithout(new Set());
 // Short independent rail sections leave the bridge heads open.
 export const rails: number[][][] = [];
 for (const { id, line } of surfaces.streets) {

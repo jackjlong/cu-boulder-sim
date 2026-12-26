@@ -2,7 +2,7 @@ import { artsSite } from "./arts.ts";
 import { bicyclesSite } from "./bicycles.ts";
 import { courtsSite } from "./courts.ts";
 import { dalWardSite } from "./dalWard.ts";
-import { banks, districtWalls, rails, ringOf } from "./districts.ts";
+import { banks, rails, ringOf, wallsWithout } from "./districts.ts";
 import { engineeringSite } from "./engineering.ts";
 import { eventsCenterSite } from "./eventsCenter.ts";
 import { farrandFieldSite, franklinFieldSite } from "./fields.ts";
@@ -10,7 +10,7 @@ import { fiskeSite } from "./fiske.ts";
 import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
 import { kittredgeSite } from "./kittredge.ts";
-import { leedsSite } from "./koelbel.ts";
+import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
 import { oldMainSite } from "./oldMain.ts";
 import { sewallSite } from "./sewall.ts";
@@ -92,7 +92,9 @@ export const walkingSurface = (ground: Elevation, built: Built[]) =>
 export function collisionRings(built: Built[]) {
   const outlines = built.flatMap(({ site, props }): Outlines[] => (props ? [site, props] : [site]));
   const all = (pick: (o: Outlines) => Ring[] | undefined) => outlines.flatMap((o) => pick(o) ?? []);
-  const halls = coreBuildings.map(({ ring }) => ringOf(ring));
+  const own = new Set(built.flatMap(({ site }) => (site.ownWalls ? (site.footprints ?? []) : [])));
+  const halls = coreBuildings.filter(({ id, name }) => !own.has(id) && !own.has(name)).map(({ ring }) => ringOf(ring));
+  const districtWalls = wallsWithout(own);
   const near = [...halls, ...all((o) => o.rings)];
   const walls = [...near, ...districtWalls];
   return {
