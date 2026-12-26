@@ -10,10 +10,12 @@ import {
 export const ledge = blocks({
   high: 0.09, long: 0.46, gap: 0.011, rough: 1, vary: 0.17, broken: true, joint: [0.13, 0.092, 0.066],
   mix: [
-    { color: [0.41, 0.292, 0.205], share: 5 }, { color: [0.35, 0.225, 0.17], share: 2.5 }, { color: [0.5, 0.365, 0.21], share: 1.6 },
-    { color: [0.25, 0.165, 0.12], share: 1.8 }, { color: [0.57, 0.46, 0.35], share: 1 },
+    { color: [0.42, 0.29, 0.18], share: 5 }, { color: [0.36, 0.22, 0.14], share: 2.5 }, { color: [0.5, 0.355, 0.185], share: 2 },
+    { color: [0.25, 0.155, 0.1], share: 1.8 }, { color: [0.56, 0.44, 0.3], share: 0.8 },
   ],
 });
+/** Dressed rose stone in large slabs: Hallett's piers and Willard's panels. Photograph HLET-hallett-north, in shade: green 0.62 of red. */
+export const rose = blocks({ high: 0.62, long: 1.1, gap: 0.006, rough: 0.05, vary: 0.08, joint: [0.16, 0.09, 0.08], mix: [{ color: [0.27, 0.155, 0.135], share: 3 }, { color: [0.24, 0.135, 0.12], share: 2 }] });
 /** Cream painted gutters and pipes, and a thin mortar line under the tiles. */
 export const edges: Edges = { over: 0.4, overRake: 0.1, thick: 0.1, edge: "limestone", gutter: "limestone" };
 const pitch = 23.3; // scan: every main roof of the five, within half a degree

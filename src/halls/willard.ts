@@ -2,6 +2,7 @@ import {
   beside, block, blocks, box, even, facing, from, gable, glassDoors, hallSite, middle, panel, punched, ramp, row, scanned, serviceDoor, steps, vent, wall,
   type Base, type Edges, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane,
 } from "../kit/index.ts";
+import { rose } from "./parts/housing.ts";
 
 // Willard Hall, 1954. An H like its neighbours, but plainer: a concrete base, two storeys of small windows in split stone,
 // and a limestone top storey with wide windows and red panels between them.
@@ -22,7 +23,7 @@ const stone = blocks({
 });
 const edges: Edges = { over: 0.42, overRake: 0.16, thick: 0.12, edge: "limestone", gutter: "limestone" };
 const top = punched({ w: 2.02, h: 1.76, deep: 0.16, surround: null, sill: { high: 0.1, out: 0.05 }, sash: { lights: [3, 4], frame: 0.06 } });
-const red = panel({ w: 0.72, h: 1.76, deep: 0.03, fill: { kind: "blind", finish: "panels" } });
+const red = panel({ w: 0.72, h: 1.76, deep: 0.03, fill: { kind: "blind", finish: rose } });
 const room = punched({ w: 0.9, h: 1.45, deep: 0.16, surround: { wide: 0.13, out: 0.025 }, sash: { lights: [1, 4] } });
 const cellar = punched({ w: 0.88, h: 0.66, deep: 0.16, surround: null, sill: null, sash: { lights: [1, 2] } });
 const square = (w: number, h: number): Opening => punched({ w, h, deep: 0.16, surround: { wide: 0.13, out: 0.025 }, sash: { lights: [2, 3] } });
@@ -91,7 +92,7 @@ const lowDoor = (x: number, z: number, y: number): Row => row(up(y), beside([x, 
 /** Dressed red panels and their capping beside the front door. */
 const portalPanels: Part = ({ sink }) => {
   const f = facing(385.43, 0, 389.4, 270);
-  for (const [a, b] of [[-1.95, -1.18], [1.18, 1.95]] as const) block(sink, "panels", f, [a, b], [-0.5, 2.28], [0, 0.1]);
+  for (const [a, b] of [[-1.95, -1.18], [1.18, 1.95]] as const) block(sink, rose, f, [a, b], [-0.5, 2.28], [0, 0.1]);
   block(sink, "limestone", f, [-1.18, -1.1], [-0.46, 2.2], [0, 0.12]);
   block(sink, "limestone", f, [1.1, 1.18], [-0.46, 2.2], [0, 0.12]);
   if (sink.far) return;

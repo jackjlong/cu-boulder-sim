@@ -2,6 +2,7 @@ import {
   beside, block, blocks, box, even, facing, from, gable, glassDoors, hallSite, middle, punched, row, scanned, serviceDoor, steps, vent,
   type Band, type Base, type Edges, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
+import { rose } from "./parts/housing.ts";
 
 // Hallett Hall, 1954. A U open to the north: a high middle with a long tiled pent roof over its wide ground floor windows,
 // two lower wings with raised attics at the south corners, and a gabled bay with two dovecote stacks on the south side.
@@ -60,7 +61,7 @@ const light = (points: number[], at: number, way: "x" | "z") => row(up(6.42), al
 const [yard, street] = [401.17, 416.38];
 const bays = [515.1, 511.87, 508.8, 505.68, 502.1, 498.4, 495.03, 491.72, 488.3]; // photo: every window but the first
 const lights = [515.1, 511.87, 508.8, 495.1, 491.84, 488.34];
-const base: Base[] = [{ to: up(-3.12), finish: stone }, { to: up(-0.4), finish: "panels" }];
+const base: Base[] = [{ to: up(-3.12), finish: stone }, { to: up(-0.4), finish: rose }];
 /** Three stretches of the middle share their walls and the north slope. The one in the centre rises to the gabled bay. */
 const middlePart = (x0: number, x1: number, south: readonly [y: number, z: number, slope: number], bay = false): Mass => {
   const mine = (xs: number[]) => xs.filter((x) => x > x0 && x < x1);
@@ -103,13 +104,23 @@ const pent = (z0: number, z1: number, y: number, z: number, falls: 0 | 180): Mas
 /** Rose stone strips from the pent roof to the eave, small blocks under the pent's edge, and the name board. */
 const trim: Part = ({ sink }) => {
   const f = facing(0, 0, yard, 0);
-  for (const x of [507.25, 496.56]) block(sink, "panels", f, [-x - 0.33, -x + 0.33], [-0.2, 4.62], [0, 0.06]);
+  for (const x of [507.25, 496.56]) block(sink, rose, f, [-x - 0.33, -x + 0.33], [-0.2, 4.62], [0, 0.06]);
   if (sink.far) return;
   for (const [z, bearing, y] of [[399.3, 0, -1.06], [417.2, 180, -1.21]] as const) {
     const g = facing(0, 0, z, bearing);
     for (let x = 486.6; x < 518; x += 0.32) { const u = bearing ? x : -x; block(sink, "limestone", g, [u - 0.08, u + 0.08], [y, y + 0.12], [0, 0.07], { back: true }); }
   }
   block(sink, "redAshlar", f, [-504.55, -503.6], [-1.17, -0.92], [0, 0.04]);
+};
+
+/** Photograph: rose stone blocks with pale caps step down on both sides of the front steps. */
+const planters: Part = ({ sink, ground, wall }) => {
+  for (const s of [-1, 1]) for (const [a, b, z0, z1, top] of [[1.62, 3.1, 401.1, 399.4, -3.15], [1.62, 4.3, 399.4, 397.5, -3.95]] as const) {
+    const x0 = 502.08 + s * a, x1 = 502.08 + s * b, f = facing((x0 + x1) / 2, 0, z1, 0), half = (b - a) / 2, foot = ground((x0 + x1) / 2, z1) - 0.5;
+    block(sink, rose, f, [-half, half], [foot, top - 0.12], [z1 - z0, 0], { top: false });
+    block(sink, "limestone", f, [-half - 0.04, half + 0.04], [top - 0.12, top], [z1 - z0, 0.05], { bottom: true });
+    wall([[Math.min(x0, x1), z1], [Math.max(x0, x1), z1], [Math.max(x0, x1), z0], [Math.min(x0, x1), z0]]);
+  }
 };
 
 export const hallett = hallSite(
@@ -180,8 +191,9 @@ export const hallett = hallSite(
     ],
     parts: [
       trim,
-      steps({ at: [502.08, yard], faces: "n", wide: 2.4, top: -3.36, landing: 1.7, cheeks: { wide: 1.1, high: 0.5, finish: "panels", level: true }, rails: "sides" }),
-      steps({ at: [502.42, street], faces: "s", wide: 3.4, top: -3.55, landing: 1.8, cheeks: { wide: 0.4, high: 0.4, finish: "panels" }, rails: "sides" }),
+      steps({ at: [502.08, yard], faces: "n", wide: 2.4, top: -3.36, landing: 1.7, cheeks: { wide: 0.4, high: 0.3, finish: rose }, rails: "sides" }),
+      planters,
+      steps({ at: [502.42, street], faces: "s", wide: 3.4, top: -3.55, landing: 1.8, cheeks: { wide: 0.4, high: 0.4, finish: rose }, rails: "sides" }),
       steps({ at: [460.3, 370.91], faces: "n", wide: 1.5, top: -4.68, landing: 1.1, cheeks: null, rails: null }),
       steps({ at: [460.4, 414.67], faces: "s", wide: 1.5, top: -4.62, landing: 1.1, cheeks: null, rails: null }),
       steps({ at: [538.75, 367.9], faces: "n", wide: 1.7, top: -5.9, landing: 1.1, cheeks: null, rails: null }),
