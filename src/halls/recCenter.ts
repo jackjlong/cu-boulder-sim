@@ -67,7 +67,7 @@ const signed = basin.reduce((sum, [x, z], i) => { const [u, v] = basin[(i + 1) %
 
 /** The concrete court round the pool, with its sunshades and hoop. The places are those of the older build, from aerial photographs. */
 const bank0 = [[60.3, -149.7, -7.2], [63.1, -146, -7], [63.1, -134, -7], [62.9, -128, -6.8], [63.8, -123, -6.7], [66.2, -118.4, -6.5], [69.6, -113.6, -6.8], [74, -110.2, -7], [79, -108.7, -7.2], [83.3, -108.5, -7.3]] as const;
-const court0: readonly Pt[] = [[87.15, -149.75], [87.15, -108.5], ...[...bank0].reverse().map(([x, z]) => [x, z] as const)];
+const court0: readonly Pt[] = [[87.15, -149.75], [87.15, -111.2], ...[...bank0].reverse().map(([x, z]) => [x, z] as const)];
 const poolCourt: Part = ({ sink, step }) => {
   const y = pit + 0.16, ring = court0.map(([x, z]) => new Vector2(x, z)), hole = basin.map(([x, z]) => new Vector2(x, z)), all = [...court0, ...basin];
   for (const ids of ShapeUtils.triangulateShape(ring, [hole])) sink.face(concrete, ids.map((i): Vec => [all[i][0], y, all[i][1]]), [0, 1, 0]);
@@ -176,7 +176,7 @@ export const recCenter = hallSite(
       { name: "pool terrace", outline: box(83.2, 87.25, -110.85, -98.6), roof: flat({ y: -4.32 }), bases: [{ to: up(-4.75), finish: "sandstoneThin" }], walls: stone },
       { name: "east annex", outline: box(111.4, 116.1, -135.8, -106.24), roof: flat({ y: 5.25, parapet: 0.25, coping: stone }), faces: [{ on: "s", rows: [row(up(1.55), [1.9], pane(0.85, 1.55))] }, { on: "e", rows: [row(up(-3.6), bank(29.5, 4), pane(2.6, 2.4, { cols: 2, stone: 0.08 })), row(up(1), bank(29.5, 4), pane(2.6, 2.2, { cols: 2, stone: 0.08 }))], bands: [band(-0.4, 0.05)] }] },
       // The west wing along the pool. Photo: two storeys of glass in a concrete frame under tile.
-      ...skirted("west wing", [58, 106.4, -184.92, -149.81], -0.35, 2.45, [
+      ...skirted("west wing", [58, 108.75, -184.92, -149.81], -0.35, 2.45, [
         {
           on: "s", walls: concrete,
           rows: [
@@ -184,7 +184,7 @@ export const recCenter = hallSite(
             row(up(-7.88), Array.from({ length: 5 }, (_, i) => 2.42 + i * 4.83), storefront({ w: 4.42, h: 3.3, cols: 6, deep: 1.6 })), row(up(-7.88), [26.57], glassDoors({ w: 3.6, h: 3.3, deep: 1.6, surround: null, doors: { leaves: 4 } })),
           ],
         },
-        { on: "w", rows: [row(up(-3.9), bank(35, 5), wide(2.3))] }, { on: "n", rows: [row(up(-3.9), bank(48, 5), wide(2.3)), row(up(-5.2), [40], serviceDoor())] }, { on: "e", rows: [] },
+        { on: "w", rows: [row(up(-3.9), bank(35, 5), wide(2.3))] }, { on: "n", rows: [row(up(-3.9), bank(50.75, 5, 4.95), wide(2.3)), row(up(-5.2), [42.35], serviceDoor())] }, { on: "e", rows: [] },
       ], "nsw"),
       { name: "west wing plant", outline: box(81.7, 87.6, -178.6, -168.4), foot: 2.4, walls: "metal", roof: flat({ y: 4.75, parapet: 0.15 }) },
     ],
@@ -217,7 +217,7 @@ export const recHalls = hallSite(
       ...([[-164, -153.6], [-151.8, -144.4]] as const).map(([n, s], i): Mass => ({ name: "roof over the link " + (i + 1), outline: box(180.4, 185.6, n, s), foot: 2.4, roof: scanned([[183.95, 4.48, -158.64, 19.6, 90], [182, 4.71, -158.36, 11, 270]], edge) })),
       { name: "gymnasium plant floor", outline: box(133.6, 179, -177.6, -163.2), foot: 6.2, walls: "metal", roof: flat({ y: 7.9, parapet: 0.12, coping: "metal" }) },
       { name: "gymnasium units", outline: box(134.2, 147, -174, -170), foot: 7.8, walls: "steel", roof: flat({ y: 9.05 }) }, { name: "gymnasium units, south", outline: box(134.2, 147, -167.4, -163.8), foot: 7.8, walls: "steel", roof: flat({ y: 8.6 }) },
-      { name: "west link", outline: [[106.32, -184.95], [110.9, -184.95], [110.9, -214.6], [123.6, -214.6], [123.6, -186], [131.2, -186], [131.2, -138.9], [126.44, -138.9], [126.44, -135.66], [111.5, -135.66], [111.5, -149], [106.32, -149]], roof: flat({ y: 4.85, parapet: 0.3, coping: stone, copingHigh: 0.12 }), faces: [{ on: 2, rows: [row(up(-3), [5.5], wide(2.3))] }, { on: 1, rows: [row([up(-4), up(0.4)], [4, 9, 14, 19, 24], wide(2.4))] }, { on: 8, rows: [row(up(-4.5), [7.1, 12.1], wide(2.8)), row(up(0.3), [7.1, 12.1], wide(2.4))] }] },
+      { name: "west link", outline: [[108.65, -184.95], [110.9, -184.95], [110.9, -214.6], [123.6, -214.6], [123.6, -186], [131.2, -186], [131.2, -138.9], [126.44, -138.9], [126.44, -135.66], [111.5, -135.66], [111.5, -149], [108.65, -149]], roof: flat({ y: 4.85, parapet: 0.3, coping: stone, copingHigh: 0.12 }), faces: [{ on: 2, rows: [row(up(-3), [5.5], wide(2.3))] }, { on: 1, rows: [row([up(-4), up(0.4)], [4, 9, 14, 19, 24], wide(2.4))] }, { on: 8, rows: [row(up(-4.5), [7.1, 12.1], wide(2.8)), row(up(0.3), [7.1, 12.1], wide(2.4))] }] },
       // The roof with three tennis courts.
       {
         name: "court building", outline: box(189.61, 254.22, -177.5, -139.65), roof: flat({ y: 2.6, parapet: 0.45, coping: stone, copingHigh: 0.12 }), bands: [{ ...band(-0.6, 0), finish: concrete }],

@@ -31,13 +31,11 @@ const stoop: Part = ({ sink, wall: stop }) => {
   for (const [x, z, y0] of plinths) {
     const ring = (r: number, y: number, n: number): Vec[] => Array.from({ length: n }, (_, i) => [x + r * Math.cos((i / n) * Math.PI * 2), y, z + r * Math.sin((i / n) * Math.PI * 2)]);
     const n = sink.far ? 6 : 20, m = sink.far ? 3 : 12, r = 0.47, mid = y0 + 1.78;
-    for (let j = 0; j < m; j++) {
-      const a = (j / m) * Math.PI, b = ((j + 1) / m) * Math.PI, A = ring(r * Math.sin(a), mid + r * Math.cos(a), n), B = ring(r * Math.sin(b), mid + r * Math.cos(b), n);
-      for (let i = 0; i < n; i++) {
-        const k = (i + 1) % n, c = ((i + 0.5) / n) * Math.PI * 2, t = (a + b) / 2, out: Vec = [Math.cos(c) * Math.sin(t), Math.cos(t), Math.sin(c) * Math.sin(t)];
-        sink.face(globe, j === 0 ? [A[i], B[i], B[k]] : j === m - 1 ? [A[i], B[i], A[k]] : [A[i], B[i], B[k], A[k]], out);
-      }
-    }
+    const out = Array.from({ length: m + 1 }, (_, j) => Array.from({ length: n + 1 }, (_, i): Vec => {
+      const up = Math.PI * (1 - j / m), round = (-i / n) * Math.PI * 2;
+      return [Math.sin(up) * Math.cos(round), Math.cos(up), Math.sin(up) * Math.sin(round)];
+    }));
+    sink.skin(globe, out.map((row) => row.map(([a, b, c]): Vec => [x + r * a, mid + r * b, z + r * c])), out);
     sink.face(stone, [[x - 0.64, y0 + 0.83, z - 0.64], [x - 0.64, y0 + 0.83, z + 0.64], [x + 0.64, y0 + 0.83, z + 0.64], [x + 0.64, y0 + 0.83, z - 0.64]], [0, 1, 0]);
     if (!sink.far) {
       const drum = (r0: number, r1: number, low: number, top: number) => {
@@ -50,7 +48,7 @@ const stoop: Part = ({ sink, wall: stop }) => {
     stop([[x - 0.6, z - 0.6], [x + 0.6, z - 0.6], [x + 0.6, z + 0.6], [x - 0.6, z + 0.6]] as const satisfies readonly Pt[]);
   }
 };
-const globe = blocks({ high: 2, long: 2, mix: [{ color: [0.1, 0.065, 0.06], share: 1 }], joint: [0.1, 0.065, 0.06], gap: 0.001, rough: 0, vary: 0.05 });
+const globe = blocks({ high: 2, long: 2, mix: [{ color: [0.1, 0.065, 0.06], share: 1 }], joint: [0.1, 0.065, 0.06], gap: 0.001, rough: 0, vary: 0 });
 
 export const benson = hallSite(
   {
