@@ -97,7 +97,7 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 - `hoverboard.ts`, `scooter.ts` and `busDriver.ts` are plain maths with no scene, and `rides.test.ts` rides them. `boardModel.ts`, `scooterModel.ts` and `busModel.ts` draw them.
 - `loop.json` is the line the front axle of a bus follows. `node --experimental-strip-types scripts/bus-loop.ts` makes it from the mapped streets. Run that again if a street on the loop moves, then run the tests. `clearOfBuses` in `route.ts` drops any tree that stands on the line.
 - The stops are `busStops` in `busDriver.ts`. Those marked `real` are named on CU's pages. The Folsom Field and Leeds stops, and one bus driving this whole circle, are ours.
-- The flying board keeps above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, 2.5 ms a frame, and the board cannot climb until it is done.
+- The flying board keeps above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and the board cannot climb until it is done.
 - `pose.ts` fits the poses in `src/people/postures.ts` to the rides. Buses and riders keep clear of the people that `people.places` lists.
 
 ### Walking destinations

@@ -6,7 +6,7 @@ import { surfaces } from "../districts.ts";
 import { campusWorld } from "../testWorld.ts";
 import { bus, busStops, createBus, roadUnder, speedLimits, stopMarks } from "./busDriver.ts";
 import { openReach } from "./camera.ts";
-import { createRoofs, type Crown, pavedDepth } from "./ground.ts";
+import { createRoofs, type Crown, inTheWay, pavedDepth } from "./ground.ts";
 import { board, createHoverboard, type RideInput, type RideWorld } from "./hoverboard.ts";
 import { parkingSpots } from "./parked.ts";
 import { atRail, footing, onBoard, onScooter } from "./pose.ts";
@@ -434,4 +434,22 @@ test("riders keep both feet on the deck and their hands on the bars and the rail
     const [x, y, z] = joints(atRail(t, 0.37, 0.1))[bone.handR];
     assert(Math.hypot(x - 0.45, y - 1.97, z + 0.08) < 0.13, `hand at ${x}, ${y}, ${z}`);
   }
+});
+
+test("somebody who walks close behind does not hold a scooter back, and somebody ahead does", () => {
+  const ride = (offset: number) => {
+    const posts: RideWorld["nearTrunks"] = [];
+    const world = flat({ nearTrunks: posts });
+    const s = createScooter(world);
+    s.place(0, 0, 0);
+    for (let t = 0; t < 4; t += 1 / 60) {
+      const person = { x: s.state.x - Math.sin(s.state.yaw) * offset, z: s.state.z - Math.cos(s.state.yaw) * offset };
+      posts.length = 0;
+      if (inTheWay(s.state, s.state.yaw, person)) posts.push({ ...person, r: 0.3 });
+      s.update(1 / 60, { ...still, go: 1 });
+    }
+    return s.state.speed;
+  };
+  assert(ride(-0.56) > scooter.cruise * 0.9, "held back to " + ride(-0.56));
+  assert(ride(0.56) < 1.5, "ran through somebody at " + ride(0.56));
 });

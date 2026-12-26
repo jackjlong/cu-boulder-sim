@@ -13,7 +13,7 @@ import { bus, busStops } from "./busDriver.ts";
 import { floorAt, seats } from "./busModel.ts";
 import { createRideCamera } from "./camera.ts";
 import { type Coach, createFleet, doorway } from "./fleet.ts";
-import { type Crown, createRoofs, crownOf, pavedDepth } from "./ground.ts";
+import { type Crown, createRoofs, crownOf, inTheWay, pavedDepth } from "./ground.ts";
 import { board as pace, createHoverboard, type RideInput } from "./hoverboard.ts";
 import { parkingSpots } from "./parked.ts";
 import { atRail, footing, onBoard, onScooter, onSeat } from "./pose.ts";
@@ -32,8 +32,9 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const STANDING = 1.64,
   SEATED = 1.2;
 const REACH = 2.4;
-/** Milliseconds a frame may spend on the roof survey. */
-const SLICE = 2.5;
+/** Milliseconds a frame may spend on the roof survey, in play and behind the title. */
+const SLICE = 3.5,
+  IDLE_SLICE = 12;
 
 type Key = readonly [key: string, does: string];
 
@@ -595,7 +596,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       }
       if (!surveyed) {
         const start = performance.now();
-        while (!surveyed && performance.now() - start < SLICE) surveyed = !!survey.next().done;
+        const slice = playing() ? SLICE : IDLE_SLICE;
+        while (!surveyed && performance.now() - start < slice) surveyed = !!survey.next().done;
       }
       if (Math.hypot(position.x - crownsAt.x, position.z - crownsAt.z) > 8) {
         crownsAt = { x: position.x, z: position.z };
@@ -611,9 +613,11 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       // Buses and people are obstacles, in the list that already holds the trees.
       const riding = (mode === "board" || mode === "scooter") && low;
       let used = 0;
+      const going = mode === "board" ? board.state : scooter.state;
+      const way = going.speed < -0.1 ? going.yaw + Math.PI : going.yaw;
       if (riding)
         for (const p of crowd) {
-          if (used === posts.length || Math.hypot(p.x - position.x, p.z - position.z) > 24) continue;
+          if (used === posts.length || Math.hypot(p.x - position.x, p.z - position.z) > 24 || !inTheWay(position, way, p)) continue;
           posts[used].x = p.x;
           posts[used++].z = p.z;
         }
