@@ -98,6 +98,66 @@ The outer mesh, routes and collision code use the same east-positive x and south
 
 `src/wayfinding/guide.ts` keeps the map preview separate from the active pin. Confirming the preview resumes play with the same walker. Only the navigation controller handles resets and viewpoint jumps. Update the guide after movement and paint markers before the numbers and player arrow.
 
+### Walking inside a building
+
+`src/interiors/` lets the walker into a building through its own doors, with no loading screen. `src/interiors/list.ts` lists the buildings. The first is `src/leeds/interior/`: read it as the full example.
+
+- `world.ts` builds the rooms a few milliseconds at a time once the walker is within 70 m, draws them within 160 m, and picks what stops the walker.
+- `collider.ts` holds floors, walls, furniture and ceilings as plain triangles. The walker carries a height, so floors can lie above each other. A step of up to 0.36 m is climbed. Use a smooth ramp for a stair, which `flight()` adds by itself.
+- `camera.ts` keeps the camera in the room. Outdoors nothing changes.
+- `hollow.ts` cuts the outside model where the rooms are. Nobody edits the outside model for this.
+- `build.ts` and `parts.ts` collect walls, floors, lamps, signs and furniture. `assemble.ts` turns them into a few meshes for each part of the building.
+- `surface.ts` lights them. Sunlight is live. Lamps, sky and bounced light are worked out beforehand by `scripts/interiors/bake.mjs` and stored in three pictures.
+- `guide.ts` leads the map guide through the rooms to the door that suits the place.
+
+A small building:
+
+```ts
+// src/shed/interior/index.ts
+const S = { wall: { color: 0xeeeeea }, floor: { color: 0x716b66, polish: 0.04 }, tube: { color: 0xfff6e6, glow: 2 }, oak: { color: 0xc3945a, wood: 0.4 } } satisfies Record<string, Skin>;
+export const grid: GridBox = { min: [0, 0, 0], cells: [12, 5, 10], step: 0.85 };
+const doors = [{ spec: { x: 5, y: 0, z: 8.1, width: 1.8, way: "z", leaves: 2, name: "Shed, south door" }, leaf: glassLeaf(S.oak, S.oak) }] as const;
+
+export function* collect(b: Builder) {
+  // Name, bounds and the point its mirrors are seen from.
+  b.enter("hall", [0, 10, 0, 3, 0, 8], [5, 1.5, 4]);
+  b.floor(S.floor, 0, 10, 0, 8.7, 0);
+  b.ceiling(S.wall, 0, 10, 0, 8, 3);
+  // Skin, the axis it faces, where it stands, the side the room is on, from, to, low, high, holes.
+  b.wall(S.wall, "z", 8, -1, 0, 10, 0, 3, [[4, 6, 0, 2.4]]);
+  b.wall(S.wall, "z", 0, 1, 0, 10, 0, 3);
+  b.wall(S.wall, "x", 0, 1, 0, 8, 0, 3);
+  b.wall(S.wall, "x", 10, -1, 0, 8, 0, 3);
+  strip(b, S.tube, 5, 3, 4, 2.4, "x", 1);
+  table(new Piece(b, 3, 0, 4), S.oak, S.oak, 1.6, 0.8, 0.74);
+  yield;
+}
+
+export const shed: Interior = {
+  name: "Shed",
+  plan: [[0, 10, 0, 8], [4, 6, 8, 8.8]],                 // rooms, and the doorway to 0.6 m outside
+  entry: 0,
+  doors: doors.map(({ spec }) => spec),
+  shell: ["shed-outside"],                                // the group that draws the outside
+  hollow: [[0, 10, -0.1, 3.1, 0, 8], [4, 6, 0, 2.4, 8, 8.5]], // rooms, and each opening through the wall
+  dug: [[0.2, 9.8, 0.2, 7.8]],                            // ground not to draw, where floors lie below it
+  paths: [[[5, 0, 8.6], [5, 0, 2]]],                      // lines for the map guide
+  *build() {
+    const builder = new Builder();
+    yield* collect(builder);
+    return yield* assemble({ builder, grid, doors, light: { light: "...", grid: "...", mirrors: "..." } });
+  },
+};
+```
+
+Rules:
+
+- Add the building to `list.ts`, to `BUILDINGS` in `bake.mjs` and its `tex` folder to `IMPORTED` in `scripts/offline.mjs`. Then run `node --experimental-strip-types scripts/interiors/bake.mjs shed draft`, and without `draft` before you commit. Bake again after any change to walls, lamps, colors or furniture: the pictures only fit the rooms they were made from, and a test checks that.
+- `collect` runs in Node for the baker and the tests. It must not touch the page. Anything that needs a renderer comes in through `build(tools)`, as the seated people of Leeds do.
+- Outer walls must stop the walker, because the building's outline no longer does inside `plan`. Windows made with `glazing()` stop them too. Give stairs and balconies a `rail()`.
+- A door is a destination when it has a `name`. Set `place` to the map's name for the building if that differs.
+- Copy `src/leeds/interior/route.test.ts`. It walks every line of `paths` both ways, checks the camera, and sends random walkers around to find gaps and drops.
+
 ## Where campus changes belong
 
 | Change | Start here |
@@ -109,6 +169,7 @@ The outer mesh, routes and collision code use the same east-positive x and south
 | The list of sites, tree openings, collision | `src/sites.ts`, `src/site.ts`, `src/planting.ts` and `core/hallsSite.ts`. See [Sites](#sites). |
 | Measured landmarks | `src/koelbel.ts`, `src/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
 | Other landmarks | `src/varsitySite.ts` defines the lake and crossing. `src/varsity.ts`, `src/sewall.ts`, `src/arts.ts` and `src/historic.ts` build individual sites. |
+| Rooms and doors | `src/interiors/` and `src/leeds/interior/`. See [Walking inside a building](#walking-inside-a-building). |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
 | Environment | `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
 | Browser and offline builds | `vite.config.ts`, `scripts/offline.mjs`, `public/` and `THIRD_PARTY.md` |

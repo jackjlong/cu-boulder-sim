@@ -14,6 +14,13 @@ const OPEN = { x0: 629.6, x1: 639.4, z0: 268.5 };
 const EDGE = 274.8;
 const GREY = 630.2;
 const STAIR = { x0: 637.4, x1: 641 };
+/** The upper stair: `a` and `b` are the two flights from north to south. Solved foot, common step size. */
+export const UPPER = (() => {
+  const rise = (L3 - L2) / 24;
+  const run = 0.28;
+  const turn = 643.25;
+  return { rise, run, turn, land: L2 + 14 * rise, foot: turn - 13 * run, head: turn - 9 * run, a0: 275.54, a1: 276.84, b0: 274.2, b1: 275.5 };
+})();
 const SKY = -1.3;
 /** Ceiling of the tall west part of the lounge, and where it ends. */
 const LOFT = 3.2;
@@ -90,7 +97,8 @@ export function olson(b: Builder) {
   b.wall(S.grey, "z", EDGE, -1, OPEN.x0, GREY, under, SKY);
   b.wall(S.white, "x", GREY, 1, EDGE, z1, L3, SKY);
   b.ceiling(S.bigTile, OPEN.x0, OPEN.x1, z0, OPEN.z0, under);
-  b.ceiling(S.bigTile, OPEN.x1, x1, z0, 275.25, under);
+  b.ceiling(S.bigTile, OPEN.x1, x1, z0, UPPER.b0, under);
+  b.ceiling(S.bigTile, OPEN.x1, UPPER.head, UPPER.b0, UPPER.b1, under);
   b.ceiling(S.bigTile, OPEN.x0, x1, OPEN.z0, z1, SKY);
   b.ceiling(S.bigTile, OPEN.x1, x1, z0, OPEN.z0, SKY);
   // Faces of the floor above, and its guard rails.
@@ -98,10 +106,13 @@ export function olson(b: Builder) {
   face("z", OPEN.z0, 1, OPEN.x0, OPEN.x1);
   face("x", OPEN.x0, 1, OPEN.z0, z1);
   face("x", OPEN.x1, -1, OPEN.z0, 272.1);
-  b.wall(S.white, "x", OPEN.x1 - 0.02, -1, 272.1, 275.25, under - 0.42, L3 + 1.05);
-  b.box(S.white, OPEN.x1 - 0.02, OPEN.x1 + 0.12, under - 0.42, L3 + 1.05, 272.1, 275.25, { skip: "w" });
-  b.box(S.oak, OPEN.x1 - 0.05, OPEN.x1 + 0.14, L3 + 1.05, L3 + 1.1, 272.08, 275.27);
-  b.shapes.fence("block", [[OPEN.x1, L3, 272.1], [OPEN.x1, L3, 275.25]], 1.6);
+  const end = UPPER.b1;
+  b.wall(S.white, "x", OPEN.x1 - 0.02, -1, 272.1, end, under - 0.42, L3 + 1.05);
+  b.box(S.white, OPEN.x1 - 0.02, OPEN.x1 + 0.12, under - 0.42, L3 + 1.05, 272.1, end, { skip: "w" });
+  b.box(S.white, OPEN.x1 + 0.12, UPPER.head, L3, L3 + 1.05, end - 0.12, end);
+  b.box(S.oak, OPEN.x1 - 0.05, OPEN.x1 + 0.14, L3 + 1.05, L3 + 1.1, 272.08, end + 0.02);
+  b.box(S.oak, OPEN.x1 + 0.14, UPPER.head, L3 + 1.05, L3 + 1.1, end - 0.14, end + 0.02);
+  b.shapes.fence("block", [[OPEN.x1, L3, 272.1], [OPEN.x1, L3, end], [UPPER.head, L3, end]], 1.6);
   const cable = { post: S.rail, cap: S.oak, cables: 0.095, every: 1.45, high: 1.07, capSize: [0.075, 0.045] as const };
   const lift = L3 + 0.1;
   rail(b, { ...cable, high: 0.97, line: [[OPEN.x1 + 0.06, lift, 272.1], [OPEN.x1 + 0.06, lift, OPEN.z0 - 0.06], [OPEN.x0 - 0.06, lift, OPEN.z0 - 0.06], [OPEN.x0 - 0.06, lift, z1]] });
@@ -148,6 +159,11 @@ export function olson(b: Builder) {
   hand(STAIR.x0 + 0.06, 0.9, true);
   hand(STAIR.x1 - 0.06, 0.9, false);
   hand(mid, 0.9, false);
+  // The east side has a solid half wall with an oak cap.
+  const start = foot + 0.9;
+  const slope = (z: number) => HALL + rise + ((z - foot) / ((steps - 1) * run)) * (L2 - HALL - rise);
+  beam(b, S.white, [STAIR.x1, slope(start), start], [STAIR.x1, L2, EDGE], 0.12, 1.05, -0.1);
+  beam(b, S.oak, [STAIR.x1, slope(start), start], [STAIR.x1, L2, EDGE], 0.14, 0.045, 0.95);
 
   seating(b);
   upperStair(b, under);
@@ -181,7 +197,7 @@ export function olson(b: Builder) {
     led(b, x, under, i % 2 ? 265 : 266.9, 2.3, "x", 1.0);
     if (x < OPEN.x0 - 1) led(b, x, under, i % 2 ? 269.6 : 271.9, 2.3, "x", 1.0);
   }
-  for (const [x, z] of [[641, 269.4], [643.2, 269.4], [641, 271.6], [643.2, 271.6], [641.6, 274], [643.6, 274]]) light(b, x, under, z, 0.9);
+  for (const [x, z] of [[641, 269.4], [643.2, 269.4], [641, 271.6], [643.2, 271.6], [641.6, 273.6], [643.6, 273.6]]) light(b, x, under, z, 0.9);
   for (const [x, z] of [[632, 268], [636, 268], [637.8, 266]]) light(b, x, under, z, 0.5);
   // Grilles.
   for (const [x, z] of [[632.6, 272], [636.9, 271.9], [640.9, 274.6]]) b.box(S.bin, x - 0.3, x + 0.3, SKY - 0.01, SKY, z - 0.3, z + 0.3, { skip: "u" });
@@ -228,30 +244,36 @@ function seating(b: Builder) {
   b.shapes.box("block", x0, x1, HALL, HALL + 1.6, front, EDGE);
 }
 
-/** The straight stair along the south wall, from level 2 to level 3. */
+/** The stair from level 2 to level 3: along the south wall to a landing at the east windows, then back behind the white
+ * box. The photo from its foot fixes where it starts, and the photo that looks east shows the slope and the box. The
+ * second flight is hidden there, so its place is worked out from the height that is left. */
 function upperStair(b: Builder, under: number) {
-  const steps = 24;
-  const rise = (L3 - L2) / steps;
-  const run = 0.238;
-  const foot = 638.1;
-  const top = foot + (steps - 1) * run;
   const { x1, z1 } = OLSON;
-  // The photo shows about 1.5 m. A little less leaves room to pass at the top of the wide steps.
-  const wide = 1.3;
-  const mid = z1 - 0.06 - wide / 2;
-  const inner = z1 - 0.06 - wide;
-  flight(b, { foot: [foot, L2, mid], way: "e", wide, steps, rise, run, tread: S.stepDark, riser: S.stepDark, body: S.white, deep: 0.3 });
-  b.floor(S.charcoal, top, x1, inner - 0.12, z1, L3);
-  // Stringer, wall rail and guard.
-  beam(b, S.white, [foot, L2 + rise, inner], [top, L3, inner], 0.07, 0.4, -0.3);
-  rail(b, { line: [[foot, L2 + rise, inner], [top, L3, inner]], post: S.rail, cap: S.oak, cables: 0.095, every: 1.4, high: 1, capSize: [0.075, 0.045], grip: { skin: S.oak, high: 0.86, side: 1 } });
-  tube(b, S.oak, [[foot - 0.25, L2 + 0.92, z1 - 0.09], [foot, L2 + 0.92 + rise, z1 - 0.09], [top, L3 + 0.92, z1 - 0.09]], 0.026, 8);
-  // Edge of level 3 along the stair opening.
-  b.wall(S.white, "z", 275.25, 1, OPEN.x1 + 0.12, top, under, L3);
-  b.wall(S.white, "x", top, -1, inner - 0.12, z1, L3 - 0.4, L3, [], { stop: null });
-  rail(b, { line: [[OPEN.x1 + 0.12, L3, 275.2], [top, L3, 275.2]], post: S.rail, cap: S.oak, cables: 0.095, every: 1.4, high: 1.07, capSize: [0.075, 0.045] });
-  // Nobody walks in under the low end.
-  b.shapes.fence("block", [[foot + 2.35, L2, inner], [foot + 2.35, L2, z1]], 1.6);
+  const { turn, land, foot, head, a0, a1, b0, b1, rise, run } = UPPER;
+  const wide = a1 - a0;
+  const steps = { wide, rise, run, tread: S.stepDark, riser: S.stepDark, body: S.white, deep: 0.3 };
+  flight(b, { ...steps, foot: [foot, L2, (a0 + a1) / 2], way: "e", steps: 14 });
+  flight(b, { ...steps, foot: [turn, land, (b0 + b1) / 2], way: "w", steps: 10 });
+  b.floor(S.stepDark, turn, x1, b0, z1, land);
+  b.box(S.white, turn, x1, land - 0.3, land - 0.002, b0, z1, { skip: "ue" });
+  // Walls around the opening in level 3.
+  b.wall(S.white, "x", x1, -1, b0, z1, under, L3);
+  b.wall(S.white, "z", b0, 1, head, x1, under, L3);
+  b.box(S.white, turn, x1, land - 0.3, under, b0 - 0.1, b0, { skip: "ue" });
+  b.wall(S.white, "x", head, 1, b0, b1, under, L3 - rise);
+  b.wall(S.white, "z", b1, 1, OPEN.x1, head, under, L3);
+  // The half wall with an oak cap on the south side, with a handrail on it.
+  const cap = { post: S.rail, cap: S.oak, cables: 0.095, every: 1.4, capSize: [0.075, 0.045] as const };
+  beam(b, S.white, [foot, L2 + rise, z1 - 0.08], [turn, land, z1 - 0.08], 0.14, 1, -0.05);
+  beam(b, S.oak, [foot, L2 + rise, z1 - 0.08], [turn, land, z1 - 0.08], 0.16, 0.05, 0.95);
+  tube(b, S.oak, [[foot - 0.3, L2 + 0.86, a1 - 0.05], [foot, L2 + 0.86 + rise, a1 - 0.05], [turn, land + 0.86, a1 - 0.05], [turn + 0.3, land + 0.86, a1 - 0.05]], 0.022, 8);
+  // Stringer and guard toward the hall, then the guard of the second flight.
+  beam(b, S.white, [foot, L2 + rise, a0], [turn, land, a0], 0.07, 0.4, -0.3);
+  rail(b, { ...cap, line: [[foot, L2 + rise, a0], [turn, land, a0]], high: 1, grip: { skin: S.oak, high: 0.86, side: 1 } });
+  rail(b, { ...cap, line: [[turn, land + rise, b1 - 0.02], [head, L3, b1 - 0.02]], high: 1 });
+  rail(b, { ...cap, line: [[head, L3, b0 - 0.05], [x1, L3, b0 - 0.05]], high: 1.07 });
+  // Nobody walks in under the stair.
+  b.shapes.fence("block", [[foot + 2.2, L2, z1], [foot + 2.2, L2, a0], [x1, L2, a0]], 1.2);
   // A round column carries the corner of the box above.
   new Piece(b, 640.2, HALL, 274.2).drum(S.frameWhite, 0, 0, 0, under - HALL, 0.11, 18).block(-0.1, 0.1, -0.1, 0.1);
 }
@@ -282,9 +304,10 @@ function desk(b: Builder) {
 function lounge(b: Builder) {
   const { x0, x1, z0, z1 } = OLSON;
   b.enter("lounge", [x0, x1, L3, LOFT, z0, z1], [622, L3 + 1.6, 270]);
-  b.floor(S.charcoal, x0, OPEN.x0, z0, z1, L3);
-  b.floor(S.charcoal, OPEN.x0, OPEN.x1, z0, OPEN.z0, L3);
-  b.floor(S.charcoal, OPEN.x1, x1, z0, 275.25, L3);
+  b.floor(S.lounge, x0, OPEN.x0, z0, z1, L3);
+  b.floor(S.lounge, OPEN.x0, OPEN.x1, z0, OPEN.z0, L3);
+  b.floor(S.lounge, OPEN.x1, x1, z0, UPPER.b0, L3);
+  b.floor(S.lounge, OPEN.x1, UPPER.head, UPPER.b0, UPPER.b1, L3);
   b.ceiling(S.bigTile, x0, LOFT_X, z0, z1, LOFT);
   b.ceiling(S.bigTile, LOFT_X, OPEN.x0, z0, z1, SKY);
   b.ceiling(S.bigTile, OPEN.x0, OPEN.x1, z0, OPEN.z0, SKY);

@@ -160,13 +160,13 @@ function well(b: Builder) {
   for (let i = 0; i < 4; i++) {
     const t = (i * Math.PI) / 2;
     const [dx, dz] = [Math.cos(t), Math.sin(t)];
-    b.lamp(S.tube, [AXIS + dx * 0.3, TOP + 5, DOME_Z + dz * 0.3], [dz * 2, 0, -dx * 2], [0, 4, 0], 9, [1, 0.97, 0.92], false);
+    b.lamp(S.tube, [AXIS + dx * 0.3, TOP + 5, DOME_Z + dz * 0.3], [dz * 2, 0, -dx * 2], [0, 4, 0], 5, [1, 0.98, 0.95], false);
   }
-  b.lamp(S.tube, [AXIS, TOP - 4.5, DOME_Z], [0, 0, 5], [5, 0, 0], 7, [1, 0.96, 0.9], false);
+  b.lamp(S.tube, [AXIS, TOP - 4.5, DOME_Z], [0, 0, 5], [5, 0, 0], 6, [1, 0.97, 0.93], false);
   // Cove light at the foot of the drum: the well is the brightest thing in the photo.
   for (let i = 0; i < 4; i++) {
     const t = (i * Math.PI) / 2 + Math.PI / 4;
-    b.lamp(S.tube, [AXIS + Math.cos(t) * 1.8, DRUM - 0.05, DOME_Z + Math.sin(t) * 1.8], [1, 0, 0], [0, 0, 1], 4.5, [1, 0.97, 0.92], false);
+    b.lamp(S.tube, [AXIS + Math.cos(t) * 1.8, DRUM - 0.05, DOME_Z + Math.sin(t) * 1.8], [1, 0, 0], [0, 0, 1], 2, [1, 0.98, 0.95], false);
   }
 }
 
@@ -425,9 +425,9 @@ function tables(b: Builder) {
   set(AXIS + 7, 358.2, Math.PI / 2);
   set(AXIS + 7, 362.2);
   for (let i = 0; i < 5; i++)
-    for (const x of [x0 + 1.6, x1 - 1.6]) light(b, x, top, z0 + 1.8 + i * 3.6, 0.9);
+    for (const x of [x0 + 1.6, x1 - 1.6]) light(b, x, top, z0 + 1.8 + i * 3.6, 1.7);
   for (const x of [-4, 0, 4]) {
-    light(b, AXIS + x, top, z1 - 1.5, 0.9);
-    light(b, AXIS + x, top, z0 + 1.7, 0.9);
+    light(b, AXIS + x, top, z1 - 1.5, 1.7);
+    light(b, AXIS + x, top, z0 + 1.7, 1.7);
   }
 }

@@ -9,7 +9,7 @@ import { CAFE, cafe, NECK } from "./cafe.ts";
 import { glassLeaf } from "./common.ts";
 import { entryHall, SOUTH_DOOR } from "./hall.ts";
 import { LIB, library, LIBRARY_DOOR, lowerCorridor, LOWER, spine, VOID } from "./library.ts";
-import { DOOR, LIGHTS, OLSON, olson } from "./olson.ts";
+import { DOOR, LIGHTS, OLSON, olson, UPPER } from "./olson.ts";
 import { createSitters } from "./people.ts";
 import { AXIS, CEILING, DOME_Z, HALL, L1, L2, L3, S } from "./plan.ts";
 
@@ -70,8 +70,6 @@ const spaces: Space[] = [
     room(x0, x1, HALL + 0.6, HALL + 4.3, 274.65, 276.15),
     ...LIGHTS.map(([a, c]) => room(x0, x1, -3.95, x0 < 620 ? 2.95 : -1.3, a - 0.03, c + 0.03)),
   ]),
-  // High library windows.
-  ...[[295.98, 296.82], [298.98, 299.82], [303.13, 305.27], [308.68, 309.52], [311.78, 312.62]].map(([a, c]) => room(LIB.x1, 653, -9.88, L1 + 3.2, a, c)),
 ];
 
 const plan: Plan[] = [
@@ -99,7 +97,7 @@ const paths: P3[][] = [
   // Down to the tables, along the lower corridor to the library, and up its stair.
   [[AXIS + 6.6, L2, 351.4], [AXIS + 4.4, L2, 351.4], [AXIS, (L1 + L2) / 2, 351.4], [AXIS, L1, 355.9], [AXIS + 1.4, L1, 355.6], [AXIS + 1.5, L1, 353.2], [AXIS + 3.6, L1, 352.8], [AXIS + 5.6, L1, 351.7], [AXIS + 7, L1, 348.7], [645.4, L1, 348.7], [LIBRARY_DOOR.x, L1, 340], [LIBRARY_DOOR.x, L1, 316.6], [643, L1, 311.6], [634, L1, 311.6], [622, L1, 312.4], [622.2, L1, 315.7], [623.8, L1, 315.7], [632.8, L2, 315.7], [634.8, L2, 315.7]],
   // Up to the lounge.
-  [[635.7, L2, 275.9], [637.6, L2, 276.15], [643.9, L3, 276.15], [644, L3, 274.6], [641.4, L3, 270], [640, L3, 266], [629, L3, 266], [623, L3, 268.4], [619.7, L3, 269.2]],
+  [[635.7, L2, 275.9], [638.9, L2, 276.15], [643.9, UPPER.land, 276.15], [643.9, UPPER.land, 274.85], [640.1, L3, 274.85], [640.2, L3, 273.2], [641.4, L3, 270], [640, L3, 266], [629, L3, 266], [623, L3, 268.4], [619.7, L3, 269.2]],
   [[AXIS - 0.01, L2, 362.2], [AXIS - 6.6, L2, 362.2], [AXIS - 6.6, L2, 348.8], [634.8, L2, 348.8]],
   [[639, L2, 275.15], [635.7, L2, 275.9]],
   [[stair, L2, 275.22], [639, L2, 275.15]],

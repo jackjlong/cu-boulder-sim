@@ -18,41 +18,42 @@ export const DOME_Z = 355.84;
 /** Ordinary rooms are this high. Solved in the entry hall. */
 export const CEILING = 2.75;
 
-const cream = 0xe8e1d2;
+const cream = 0xd5cabb;
 export const S = {
   // Walls and ceilings
-  white: { color: 0xeeede8 },
+  white: { color: 0xdededb },
   cream: { color: cream, joint: [1.25, 1.22, 0.012], seam: 0.72 },
   creamPlain: { color: cream },
   grey: { color: 0x8d9791 },
   base: { color: 0x23262a, rough: 0.5 },
   stoneBase: { color: 0x7d7a74, rough: 0.35, fiber: 0.2 },
-  ceilingTile: { color: 0xe8e8e4, joint: [1.2, 0.6, 0.02], seam: 0.74, rough: 0.95 },
-  bigTile: { color: 0xe6e6e3, joint: [1.2, 1.2, 0.022], seam: 0.7, rough: 0.95 },
+  ceilingTile: { color: 0xe2e2df, joint: [1.2, 0.6, 0.02], seam: 0.74, rough: 0.95 },
+  bigTile: { color: 0xdedddb, joint: [1.2, 1.2, 0.022], seam: 0.55, rough: 0.95 },
   honey: { color: 0xc08a4c, wood: -0.35, joint: [1.2, 2.4, 0.012], seam: 0.5, rough: 0.5 },
   navy: { color: 0x27476b },
   felt: { color: 0x202226, rough: 1, fiber: 0.5 },
   dark: { color: 0x0b0b0c, rough: 1 },
   slatBack: { color: 0x16110d, rough: 1 },
   // Floors
-  stone: { color: 0xa59b8c, joint: [0.61, 0.61, 0.005], seam: 0.62, vary: 0.05, fiber: 0.22, rough: 0.2, polish: 0.045 },
-  plank: { color: 0x716b66, joint: [0.61, 0.305, 0.005, 0.5], seam: 1.45, vary: 0.1, fiber: 0.22, rough: 0.28, polish: 0.05 },
-  plankTurned: { color: 0x74706c, joint: [0.61, 0.305, 0.005, 0.5], seam: 1.4, turned: true, vary: 0.08, fiber: 0.2, rough: 0.34, polish: 0.035 },
+  stone: { color: 0xa59b8c, joint: [0.61, 0.61, 0.005], seam: 0.62, vary: 0.05, fiber: 0.1, rough: 0.2, polish: 0.075 },
+  plank: { color: 0x6b6664, joint: [0.61, 0.305, 0.006, 0.5], seam: 1.9, vary: 0.13, fiber: 0.1, rough: 0.28, polish: 0.085 },
+  plankTurned: { color: 0x74706c, joint: [0.61, 0.305, 0.005, 0.5], seam: 1.7, turned: true, vary: 0.1, fiber: 0.1, rough: 0.34, polish: 0.045 },
   step: { color: 0x6a6765, fiber: 0.2, rough: 0.4 },
   stepDark: { color: 0x36363a, fiber: 0.3, rough: 0.8 },
+  lounge: { color: 0x646364, fiber: 1, rough: 1 },
   charcoal: { color: 0x47484b, fiber: 0.95, rough: 1 },
   rust: { color: 0x7f3c2a, fiber: 0.6, rough: 1 },
   path: { color: 0x5d6064, fiber: 0.6, rough: 1 },
-  stairCarpet: { color: 0x6d6660, fiber: 0.8, rough: 1 },
+  stairCarpet: { color: 0x59534f, fiber: 0.8, rough: 1 },
   libraryCarpet: { color: 0x6a6c6f, fiber: 1.1, rough: 1 },
   mat: { color: 0x141416, fiber: 0.5, rough: 1 },
   // Wood
   maple: { color: 0xd9a763, wood: 0.3, rough: 0.42 },
   mapleUp: { color: 0xd39b52, wood: -0.35, rough: 0.42 },
-  oak: { color: 0xc3945a, wood: 0.42, rough: 0.5 },
-  oakUp: { color: 0xbf9054, wood: -0.42, rough: 0.5 },
-  oakDeck: { color: 0xbb8a50, wood: 0.4, joint: [1.8, 0.14, 0.003, 0.37], seam: 0.55, vary: 0.09, rough: 0.5 },
-  slat: { color: 0xb98a5e, wood: 0.4, rough: 0.55 },
+  oak: { color: 0xc3905a, wood: 0.8, rough: 0.5 },
+  oakUp: { color: 0xbf8c54, wood: -0.8, rough: 0.5 },
+  oakDeck: { color: 0xbb8650, wood: 0.75, joint: [1.8, 0.14, 0.003, 0.37], seam: 0.55, vary: 0.09, rough: 0.5 },
+  slat: { color: 0x8c6242, wood: 0.7, rough: 0.55 },
   walnut: { color: 0x74452a, wood: 0.4, rough: 0.5 },
   paleTop: { color: 0xe8ddc9, wood: 0.12, rough: 0.4 },
   // Metal, plastic and stone
@@ -66,6 +67,8 @@ export const S = {
   tableTop: { color: 0xf1f0ec, rough: 0.35 },
   /** Dark glass that mirrors the room. */
   mirrorGlass: { color: 0x141c1e, rough: 0.12, polish: 0.16 },
+  /** Glass of a door in front of a lit room. */
+  brightPane: { color: 0x9da097, rough: 0.2 },
   screen: { color: 0x0c0d10, rough: 0.16 },
   cabinet: { color: 0xe4e4e2, rough: 0.45 },
   bin: { color: 0x3c4146, rough: 0.5 },
@@ -76,6 +79,8 @@ export const S = {
   sky: { color: 0x3c8fb8, fiber: 0.2, rough: 0.7 },
   tealHide: { color: 0x1f86a5, rough: 0.55 },
   hide: { color: 0x8d6a4d, rough: 0.5 },
+  /** Patterned cloth in blue, grey and white. */
+  weave: { color: 0x7f97a8, joint: [0.16, 0.11, 0.03, 0.5], seam: 1.7, vary: 0.45, rough: 0.95 },
   slate: { color: 0x4a5a70, fiber: 0.5, rough: 1 },
   mesh: { color: 0x2c3440, fiber: 0.3, rough: 0.9 },
   greyShell: { color: 0xb4b8b9, rough: 0.55 },

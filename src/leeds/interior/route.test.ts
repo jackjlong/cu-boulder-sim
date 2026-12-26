@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Vector3 } from "three";
-import { Builder } from "../../interiors/build.ts";
+import { bakeKey, Builder } from "../../interiors/build.ts";
 import { createRoomCamera } from "../../interiors/camera.ts";
 import { Collider } from "../../interiors/collider.ts";
 import { advance, RUN, WALK, type Feet, type Indoors } from "../../motion.ts";
@@ -9,6 +9,7 @@ import { throughRooms, wayOut } from "../../interiors/guide.ts";
 import { campusWorld } from "../../testWorld.ts";
 import { followRoute, walkingGrid } from "../../wayfinding/routes.ts";
 import { collect, leeds } from "./index.ts";
+import baked from "./tex/leeds.json" with { type: "json" };
 
 // Walks the public route of Leeds without drawing it: every line of the guide, both ways, over every stair.
 
@@ -122,4 +123,12 @@ test("the guide leads out of the building by the door that suits the place, and 
       assert(used, `left at ${[p.x, p.z]}`);
       if (Math.hypot(x - door.x, z - door.z) < 20) assert.equal(used, door);
     }
+});
+
+test("the baked light was made from these rooms", () => {
+  const rooms = new Builder();
+  for (const _ of collect(rooms));
+  rooms.pack();
+  assert.equal(baked.rooms, bakeKey(rooms), "Run scripts/interiors/bake.mjs leeds");
+  assert(!baked.draft, "Bake again without `draft`");
 });

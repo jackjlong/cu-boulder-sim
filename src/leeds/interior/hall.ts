@@ -23,7 +23,7 @@ function buildingMat(ctx: CanvasRenderingContext2D, wide: number, high: number) 
   ctx.strokeStyle = ctx.fillStyle = "#c8a24a";
   const u = wide / 100;
   ctx.lineWidth = u * 0.8;
-  const y = high * 0.63;
+  const y = high * 0.55;
   const path = (points: number[][], fill = false) => {
     ctx.beginPath();
     points.forEach(([px, py], i) => (i ? ctx.lineTo(px * u, y - py * u) : ctx.moveTo(px * u, y - py * u)));
@@ -57,10 +57,14 @@ function wordsMat(ctx: CanvasRenderingContext2D, wide: number, high: number) {
   ctx.fillRect(0, 0, wide, high);
   ctx.fillStyle = "#c8a24a";
   ctx.textAlign = "center";
-  ctx.font = `600 ${high * 0.27}px Helvetica, Arial, sans-serif`;
-  ctx.fillText("Leeds School of Business", wide / 2, high * 0.62);
-  ctx.font = `600 ${high * 0.12}px Helvetica, Arial, sans-serif`;
-  ctx.fillText("UNIVERSITY OF COLORADO BOULDER", wide / 2, high * 0.82);
+  ctx.font = `600 ${high * 0.19}px Helvetica, Arial, sans-serif`;
+  ctx.fillText("Leeds School of Business", wide / 2, high * 0.68);
+  ctx.font = `600 ${high * 0.085}px Helvetica, Arial, sans-serif`;
+  ctx.fillText("UNIVERSITY OF COLORADO BOULDER", wide / 2, high * 0.83);
+  // A plain plaque where the school's mark is.
+  ctx.lineWidth = high * 0.02;
+  ctx.strokeStyle = "#c8a24a";
+  ctx.strokeRect(wide * 0.46, high * 0.2, wide * 0.08, high * 0.2);
 }
 /** The suites' painted wall: hills in blue with a rust buffalo-colored shape kept as a plain sun. */
 function mural(ctx: CanvasRenderingContext2D, wide: number, high: number) {
@@ -106,8 +110,13 @@ export function entryHall(b: Builder) {
   for (const [x, side] of [[HALL_W, 1], [HALL_E, -1]] as const) {
     glazing(b, { frame: S.frameWhite, glass: S.glass, axis: "x", at: x, from: PIER_S, to: SOUTH, low: L2, high: TOP, cuts: posts, size: 0.09, deep: 0.13 });
     b.box(S.frameWhite, x - 0.07, x + 0.07, L2, L2 + 0.13, PIER_S, SOUTH);
+    // Dark edges of the panes.
+    for (const z of [PIER_S, ...posts, SOUTH]) for (const s of [-1, 1]) {
+      const edge = z + s * 0.055;
+      if (edge > PIER_S && edge < SOUTH) b.box(S.frameBlack, x - 0.014, x + 0.014, L2 + 0.13, TOP - 0.09, edge - 0.009, edge + 0.009, { skip: "ud" });
+    }
     // Clamps that hold the panes to the ceiling.
-    for (const z of posts) for (const s of [-1, 1]) b.box(S.steel, x + side * 0.02, x + side * 0.12, TOP - 0.16, TOP, z + s * 0.17 - 0.09, z + s * 0.17 + 0.09, { skip: "u" });
+    for (const z of posts) for (const s of [-1, 1]) b.box(S.rail, x + side * 0.02, x + side * 0.12, TOP - 0.16, TOP, z + s * 0.17 - 0.09, z + s * 0.17 + 0.09, { skip: "u" });
     // Piers between the hall and the atrium, with a stone foot.
     const [p0, p1] = x < AXIS ? [x - 0.1, x + 0.46] : [x - 0.46, x + 0.1];
     b.wall(S.white, "z", PIER_S, 1, p0, p1, L2, TOP);
@@ -131,6 +140,13 @@ export function entryHall(b: Builder) {
   suites(b);
 }
 
+/** The words stand on glass and are read from its other side, so they are mirrored. */
+const through = (draw: (ctx: CanvasRenderingContext2D, wide: number, high: number) => void) => (ctx: CanvasRenderingContext2D, wide: number, high: number) => {
+  ctx.translate(0, high);
+  ctx.scale(1, -1);
+  draw(ctx, wide, high);
+};
+
 /** What can be seen of the undergraduate and graduate suites through the glass. The rooms go on, but their plan is not
  * published: the depth of 6.5 m and the furniture places are guesses. */
 function suites(b: Builder) {
@@ -146,30 +162,27 @@ function suites(b: Builder) {
     b.wall(S.white, "z", SOUTH, -1, x0, x1, L2, TOP);
     b.wall(S.white, "x", far, side < 0 ? 1 : -1, PIER_S, SOUTH, L2, TOP);
     // North wall: a maple door with glass and a tall sign beside it.
-    const lite = [at(4.05), at(4.6)].sort((p, q) => p - q);
     b.wall(S.white, "z", PIER_S, 1, x0, x1, L2, TOP);
-    shutDoor(b, "z", PIER_S, 1, at(3.35), L2, undefined, { wide: 0.95, high: 2.35, lite: true, skin: S.mapleUp, frame: S.mapleUp });
-    b.box(S.screen, lite[0], lite[1], L2 + 0.1, L2 + 2.4, PIER_S, PIER_S + 0.02);
-    b.picture(S.ink, [at(4.32), L2 + 1.25, PIER_S + 0.03], [0, 2.1, 0], [side < 0 ? -0.24 : -0.24, 0, 0], 200, lettering([graduate ? "GRADUATE PROGRAMS" : "UNDERGRADUATE PROGRAMS"], { ink: "#151515", back: "#d8c79c", size: 0.7 }));
+    shutDoor(b, "z", PIER_S, 1, at(3.35), L2, undefined, { wide: 0.95, high: 2.35, lite: true, skin: S.mapleUp, frame: S.mapleUp, glass: S.brightPane });
+    b.picture(S.ink, [at(4.32), L2 + 1.25, PIER_S + 0.03], [0, 2.1, 0], [side < 0 ? -0.24 : -0.24, 0, 0], 200, through(lettering([graduate ? "GRADUATE PROGRAMS" : "UNDERGRADUATE PROGRAMS"], { ink: "#1b1a17", back: "#cfc6a6", size: 0.62 })));
     skirting(b, "z", PIER_S, 1, x0, x1, L2);
-    // The blue wall across the room.
-    const u: P3 = side < 0 ? [0, 0, -5.6] : [0, 0, 5.6];
-    b.picture(S.ink, [far - side * 0.015, L2 + 1.35, 367.7], u, [0, 2.5, 0], 110, mural);
+    // The blue wall. In the photo it starts just past the sign, on the north side.
+    b.picture(S.ink, [at(7.3), L2 + 1.35, PIER_S + 0.015], [3.3, 0, 0], [0, 1.6, 0], 130, mural);
     for (const x of [4.2, 6.1, 8]) for (const z of [365.6, 367.9, 370]) light(b, at(x), TOP, z, 0.5);
     led(b, at(6.3), TOP, 366.8, 1.5, "x", 0.8);
     led(b, at(5.4), TOP, 368.9, 1.5, "x", 0.8);
     const seat = (s: number, z: number, yaw: number) => lounger(new Piece(b, at(s), L2, z, yaw), graduate ? S.slate : S.taupe, S.steel);
     if (graduate) {
-      seat(3.7, 366.7, -0.5);
-      seat(5.1, 367.6, 1.9);
-      roundTable(new Piece(b, at(4.5), L2, 368.5), S.tableTop, S.steel, 0.32, 0.6);
-      plant(new Piece(b, at(4.5), L2 + 0.6, 368.5), S.leaf, S.pot, S.soil, 0.42, 0.13, 0.17);
+      seat(3.5, 367.2, -0.5);
+      seat(4.6, 366.2, 1.9);
+      roundTable(new Piece(b, at(3.75), L2, 368.35), S.tableTop, S.steel, 0.32, 0.6);
+      plant(new Piece(b, at(3.75), L2 + 0.6, 368.35), S.leaf, S.pot, S.soil, 0.42, 0.13, 0.17);
       table(new Piece(b, at(7.6), L2, 366.6), S.tableTop, S.steel, 1.6, 0.8, 0.74);
       for (const s of [-0.45, 0.45]) chair(new Piece(b, at(7.6) + s, L2, 367.25, 0), S.greyShell, S.steel);
     } else {
       // A patterned bench seat close to the glass, as in the photo.
-      b.box(S.sky, at(4.6), at(3.5), L2 + 0.05, L2 + 0.78, 368.6, 369.4, { stop: "block" });
-      b.box(S.taupe, at(4.1), at(3.2), L2 + 0.05, L2 + 0.42, 367.1, 368.2, { stop: "block" });
+      b.box(S.weave, at(4.6), at(3.5), L2 + 0.05, L2 + 0.78, 367.4, 368.2, { stop: "block" });
+      b.box(S.taupe, at(4.1), at(3.2), L2 + 0.05, L2 + 0.42, 366.1, 367.2, { stop: "block" });
       seat(6.4, 366.4, 0.6);
       table(new Piece(b, at(7.4), L2, 369.2), S.tableTop, S.steel, 1.4, 0.7, 0.74);
       for (const s of [-0.4, 0.4]) chair(new Piece(b, at(7.4) + s, L2, 368.6, Math.PI), S.greyShell, S.steel);

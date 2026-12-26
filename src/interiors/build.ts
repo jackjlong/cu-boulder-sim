@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Matrix4, ShapeUtils, Sphere, Vector2, Vector3 } from "three";
 import { Shapes, type P3, type Stop } from "./collider.ts";
 import type { Space } from "./interior.ts";
-import { MOST_SKINS, type Skin } from "./skins.ts";
+import { MOST_SKINS, skinRow, type Skin } from "./skins.ts";
 
 export type Flat = readonly [u: number, v: number];
 /** A rectangle on a wall: along it from and to, height from and to. */
@@ -337,4 +337,14 @@ export function geometryOf({ position, normal, skin, uv }: Soup, withUv: boolean
   geometry.boundingSphere = new Sphere();
   geometry.computeBoundingSphere();
   return geometry;
+}
+
+/** A short name for everything the baked light depends on. The baker writes it beside its pictures. */
+export function bakeKey({ sections, lamps, skins }: Builder) {
+  let hash = 2166136261;
+  const add = (n: number) => (hash = Math.imul(hash ^ Math.round(n * 1000), 16777619));
+  for (const { lit, loose } of sections) for (const soup of [lit, loose]) for (const list of [soup.position, soup.uv, soup.skin]) for (const n of list) add(n);
+  for (const { middle, u, v, power, color } of lamps) for (const n of [...middle, ...u, ...v, power, ...color]) add(n);
+  for (const skin of skins) for (const row of skinRow(skin)) for (const n of row) add(n);
+  return (hash >>> 0).toString(16);
 }

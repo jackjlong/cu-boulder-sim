@@ -15,7 +15,7 @@ export const light = (b: Builder, x: number, y: number, z: number, power = 0.55)
 export const led = (b: Builder, x: number, y: number, z: number, long: number, way: "x" | "z", power = 0.9) => strip(b, S.tube, x, y, z, long, way, power);
 
 /** A shut wooden door with a lever, a frame and a number plate. It stands on the wall at `at`, toward `face`. */
-export function shutDoor(b: Builder, axis: "x" | "z", at: number, face: 1 | -1, middle: number, y: number, label?: string, { wide = 0.95, high = 2.13, skin = S.mapleUp as Skin, lite = false, frame = S.frameBlack as Skin } = {}) {
+export function shutDoor(b: Builder, axis: "x" | "z", at: number, face: 1 | -1, middle: number, y: number, label?: string, { wide = 0.95, high = 2.13, skin = S.mapleUp as Skin, lite = false, frame = S.frameBlack as Skin, glass = S.screen as Skin } = {}) {
   const box = (sk: Skin, s0: number, s1: number, y0: number, y1: number, d0: number, d1: number) => {
     const [a, c] = face > 0 ? [at + d0, at + d1] : [at - d1, at - d0];
     if (axis === "x") b.box(sk, a, c, y0, y1, s0, s1);
@@ -26,7 +26,7 @@ export function shutDoor(b: Builder, axis: "x" | "z", at: number, face: 1 | -1, 
   box(frame, middle + h, middle + h + 0.06, y, y + high + 0.06, 0, 0.05);
   box(frame, middle - h, middle + h, y + high, y + high + 0.06, 0, 0.05);
   box(skin, middle - h, middle + h, y + 0.01, y + high, 0, 0.03);
-  if (lite) box(S.screen, middle - h + 0.16, middle + h - 0.16, y + 0.3, y + high - 0.2, 0.03, 0.034);
+  if (lite) box(glass, middle - h + 0.16, middle + h - 0.16, y + 0.3, y + high - 0.2, 0.03, 0.034);
   box(S.steel, middle + h - 0.12, middle + h - 0.08, y + 0.95, y + 1.12, 0.03, 0.05);
   box(S.steel, middle + h - 0.22, middle + h - 0.08, y + 1.02, y + 1.045, 0.06, 0.08);
   if (label) plate(b, axis, at, face, middle + h + 0.3, y + 1.55, [label], 0.26, 0.16);

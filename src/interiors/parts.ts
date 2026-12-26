@@ -1,4 +1,4 @@
-import { BufferAttribute, BufferGeometry, CylinderGeometry, Matrix4, Quaternion, SphereGeometry, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, CircleGeometry, CylinderGeometry, Matrix4, Quaternion, SphereGeometry, Vector3 } from "three";
 import type { Builder, Flat } from "./build.ts";
 import type { P3 } from "./collider.ts";
 import type { Skin } from "./skins.ts";
@@ -265,6 +265,7 @@ export function pane(b: Builder, glass: Skin, axis: "x" | "z", at: number, from:
   if (stop) b.shapes.face("wall", c);
 }
 
+const disc = new CircleGeometry(1, 16).rotateX(Math.PI / 2).toNonIndexed();
 /** A lamp set flush in a ceiling. */
 export function strip(b: Builder, glow: Skin, x: number, y: number, z: number, long: number, way: "x" | "z", power = 1, wide = 0.09) {
   const u: P3 = way === "x" ? [long, 0, 0] : [0, 0, long];
@@ -272,9 +273,9 @@ export function strip(b: Builder, glow: Skin, x: number, y: number, z: number, l
   b.lamp(glow, [x, y - 0.006, z], u, v, power * long);
 }
 export function downlight(b: Builder, glow: Skin, ring: Skin, x: number, y: number, z: number, power = 0.5, size = 0.075) {
-  const m = new Matrix4().makeScale(size * 1.22, 0.01, size * 1.22).setPosition(x, y - 0.003, z);
-  b.add(ring, pipe(14, false), m);
-  b.add(glow, pipe(14, false), new Matrix4().makeScale(size, 0.01, size).setPosition(x, y - 0.007, z));
+  // Only the side that faces down is ever seen.
+  b.add(ring, disc, new Matrix4().makeScale(size * 1.22, 1, size * 1.22).setPosition(x, y - 0.007, z));
+  b.add(glow, disc, new Matrix4().makeScale(size, 1, size).setPosition(x, y - 0.012, z));
   b.lamp(glow, [x, y - 0.014, z], [size * 1.7, 0, 0], [0, 0, size * 1.7], power, [1, 0.93, 0.83], false);
 }
 

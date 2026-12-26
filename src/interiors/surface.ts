@@ -57,6 +57,8 @@ export const LIGHT_TOP = 4;
 /** One mirror picture's side, in pixels. */
 export const MIRROR = 256;
 export const MIRRORS_WIDE = 4;
+/** Contrast of carpet and cloth. */
+const PILE = 4;
 
 /** Where the light grid lies, in world metres. */
 export interface GridBox {
@@ -248,7 +250,7 @@ export function roomMaterials(skins: readonly Skin[], light: RoomLight, sections
     const thread = read(vec2(4.1, 4.1) as V2).b;
     const streak = read(vec2(0.31, 5.3) as V2).b.mul(0.6).add(read(vec2(2.3, 0.7) as V2).b.mul(0.4));
     const tuft = read(vec2(1.7, 9.7) as V2).b.mul(0.5).add(read(vec2(13, 17) as V2).b.mul(0.5));
-    const pile = mix(streak, thread.mul(0.45).add(tuft.mul(0.55)), smoothstep(0.02, 0.003, pixel)).sub(0.5).mul(weave.x).mul(1.7);
+    const pile = mix(streak, thread.mul(0.3).add(tuft.mul(0.35)).add(streak.mul(0.35)), smoothstep(0.02, 0.003, pixel)).sub(0.5).mul(weave.x).mul(PILE);
     // Wood: long figure along the grain, and each board a little different.
     const run = select(weave.y.lessThan(0), at.yx, at).toVar();
     const board = toss.mul(3.7);
@@ -267,7 +269,7 @@ export function roomMaterials(skins: readonly Skin[], light: RoomLight, sections
     const bump = weave.x.mul(0.5).mul(smoothstep(0.008, 0.002, pixel));
     const world = normalize(n.add(t.mul(packed.x.mul(bump))).add(b.mul(packed.y.mul(bump)))).toVar() as V3;
     const shadingNormal = normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz);
-    return { color, rough, metal: rest.x, glow: base.rgb.mul(rest.y), polish: rest.z, world, shadingNormal, seam };
+    return { color, rough, metal: rest.x, glow: base.rgb.mul(rest.y), polish: rest.z.mul(wear.mul(3).add(1)), world, flat: n, shadingNormal, seam };
   };
 
   /** What a polished floor mirrors: a picture of the room, moved to where this ray meets its walls. */
@@ -278,19 +280,25 @@ export function roomMaterials(skins: readonly Skin[], light: RoomLight, sections
     const eye = uniform(new Vector3(...section.eye));
     const tile = uniform(new Vector2(index % MIRRORS_WIDE, Math.floor(index / MIRRORS_WIDE)));
     const sheets = uniform(new Vector2(MIRRORS_WIDE, Math.ceil(sections.length / MIRRORS_WIDE)));
-    const ray = reflect(positionWorld.sub(cameraPosition).normalize(), normal).toVar() as V3;
-    const ahead = step(vec3(0), ray);
-    const far = mix(low, top, ahead).sub(positionWorld).div(ray.abs().max(1e-4).mul(ahead.mul(2).sub(1)));
-    const hit = positionWorld.add(ray.mul(far.x.min(far.y).min(far.z).max(0)));
-    const d = hit.sub(eye).toVar();
-    // The octahedral map: all directions on one square.
-    const e = d.div(d.x.abs().add(d.y.abs()).add(d.z.abs()).max(1e-4)).toVar();
-    const fold = vec2(e.z.abs().oneMinus(), e.x.abs().oneMinus()).mul(vec2(e.x.greaterThanEqual(0).select(float(1), float(-1)), e.z.greaterThanEqual(0).select(float(1), float(-1))));
-    const o = select(e.y.lessThan(0), fold, vec2(e.x, e.z)).mul(0.5).add(0.5);
-    const edge = 1.5 / MIRROR;
-    const spot = o.mul(1 - 2 * edge).add(edge).add(tile).div(sheets);
-    const seen = (texture(light.mirrors, spot as never) as unknown as V4).rgb;
-    return seen.mul(seen).mul(LIGHT_TOP) as V3;
+    const away = positionWorld.sub(cameraPosition).normalize().toVar() as V3;
+    // A waxed floor is not flat: it smears what it mirrors toward the eye. Four looks along that line do the same.
+    const lengthwise = away.sub(normal.mul(dot(away, normal))).toVar() as V3;
+    const look = (tilt: number) => {
+      const ray = reflect(away, normalize(normal.add(lengthwise.mul(tilt)))).toVar() as V3;
+      const ahead = step(vec3(0), ray);
+      const far = mix(low, top, ahead).sub(positionWorld).div(ray.abs().max(1e-4).mul(ahead.mul(2).sub(1)));
+      const hit = positionWorld.add(ray.mul(far.x.min(far.y).min(far.z).max(0)));
+      const d = hit.sub(eye).toVar();
+      // The octahedral map: all directions on one square.
+      const e = d.div(d.x.abs().add(d.y.abs()).add(d.z.abs()).max(1e-4)).toVar();
+      const fold = vec2(e.z.abs().oneMinus(), e.x.abs().oneMinus()).mul(vec2(e.x.greaterThanEqual(0).select(float(1), float(-1)), e.z.greaterThanEqual(0).select(float(1), float(-1))));
+      const o = select(e.y.lessThan(0), fold, vec2(e.x, e.z)).mul(0.5).add(0.5);
+      const edge = 1.5 / MIRROR;
+      const spot = o.mul(1 - 2 * edge).add(edge).add(tile).div(sheets);
+      const seen = (texture(light.mirrors, spot as never) as unknown as V4).rgb;
+      return seen.mul(seen) as unknown as V3;
+    };
+    return look(-0.045).add(look(-0.015)).add(look(0.015)).add(look(0.045)).mul(LIGHT_TOP / 4) as unknown as V3;
   };
 
   const make = (name: string, nodes: Record<string, unknown>, extra: object = {}) =>
@@ -301,9 +309,9 @@ export function roomMaterials(skins: readonly Skin[], light: RoomLight, sections
     const s = look();
     const stored = (texture(light.map, uv()) as unknown as V4).rgb;
     const card = stored.mul(stored).mul(LIGHT_TOP);
-    const facing = dot(s.world, cameraPosition.sub(positionWorld).normalize()).clamp(0, 1);
+    const facing = dot(s.flat, cameraPosition.sub(positionWorld).normalize()).clamp(0, 1);
     const share = s.polish.add(s.polish.oneMinus().mul(facing.oneMinus().pow(5)).mul(s.rough.oneMinus().pow(2)));
-    const shine = reflection(section, index, s.world).mul(share).mul(s.seam.mul(0.8).oneMinus()).mul(select(s.polish.greaterThan(0), float(1), float(0)));
+    const shine = reflection(section, index, s.flat).mul(share).mul(s.seam.mul(0.8).oneMinus()).mul(select(s.polish.greaterThan(0), float(1), float(0)));
     return make("room", {
       colorNode: s.color,
       roughnessNode: s.rough,

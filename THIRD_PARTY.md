@@ -48,8 +48,9 @@ files are not in this repository. The figures, clothes and other poses are made 
 ## Rendering
 
 [Three.js](https://github.com/mrdoob/three.js) powers the renderer.
+[three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) finds walls and floors for walking indoors.
 The static JavaScript bundle and standalone HTML include these credits and
-the MIT license from the installed Three.js package.
+the MIT licenses from both installed packages.
 
 ## Additional districts
 

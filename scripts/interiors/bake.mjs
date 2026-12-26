@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
 import { BufferAttribute, BufferGeometry, DoubleSide, Ray, Vector3 } from "three";
 import { MeshBVH } from "three-mesh-bvh";
-import { Builder, LIGHT_WIDTH } from "../../src/interiors/build.ts";
+import { bakeKey, Builder, LIGHT_WIDTH } from "../../src/interiors/build.ts";
 import { skinRow } from "../../src/interiors/skins.ts";
 
 /** Where each building's rooms and pictures are. */
@@ -74,6 +74,9 @@ const DAY = 2;
 /** Lamps shine this much stronger than their listed power, to sit well beside the daylight. */
 const LAMP = 5;
 const CEILING = 1.55;
+/** A camera indoors sets its white by the lamps, and strong carpet colors spread less than plain bounces would. */
+const WHITE = [0.95, 1, 1.09];
+const PALE = 0.45;
 function sky(x, y, z, out) {
   if (y < 0) {
     out[0] = 0.215;
@@ -170,7 +173,9 @@ function work() {
         for (let k = 0; k < 3; k++) bounce[k] = tone[g + k] * side;
       }
     }
-    for (let k = 0; k < 3; k++) out[k] = row[0][k] * bounce[k] + (lampsToo ? row[0][k] * row[3][1] : 0);
+    const grey = lampsToo ? 0 : row[0][0] * 0.3 + row[0][1] * 0.6 + row[0][2] * 0.1;
+    const keep = lampsToo ? 1 : 1 - PALE;
+    for (let k = 0; k < 3; k++) out[k] = (row[0][k] * keep + grey * (1 - keep)) * bounce[k] + (lampsToo ? row[0][k] * row[3][1] : 0);
     return false;
   }
 
@@ -460,7 +465,7 @@ async function main() {
       known[t] = 1;
       // Real ceilings are lit by lamps that stand a little below them. These lamps only shine down.
       const lift = charts[owner[t]].n[1] < -0.9 ? CEILING : 1;
-      for (let c = 0; c < 3; c++) light[t * 3 + c] = code((lamp[t * 3 + c] + rest[t * 3 + c]) * lift);
+      for (let c = 0; c < 3; c++) light[t * 3 + c] = code((lamp[t * 3 + c] + rest[t * 3 + c]) * lift * WHITE[c]);
       level.push(lamp[t * 3 + 1] + rest[t * 3 + 1]);
     }
     // Grow every surface outward, so that blending at its edge never reads black.
@@ -524,6 +529,8 @@ async function main() {
       const y = Math.floor(tile / MIRRORS_WIDE) * MIRROR + (Math.floor(m / MIRROR) % MIRROR);
       for (let k = 0; k < 3; k++) mirrors[(y * MIRRORS_WIDE * MIRROR + x) * 3 + k] = code(pictures[m * 3 + k]);
     }
+    // A test compares this with the rooms, so that nobody ships the light of older ones.
+    writeFileSync(building.out + ".json", JSON.stringify({ rooms: bakeKey(builder), draft }) + "\n");
     const folder = mkdtempSync(join(tmpdir(), "bake-"));
     const sheets = [["light", LIGHT_WIDTH, height, light, 90], ["grid", wide, nz * 3, gridPicture, 0], ["mirrors", MIRRORS_WIDE * MIRROR, mirrorRows * MIRROR, mirrors, 86]];
     for (const [key, w, h, bytes, quality] of sheets) {

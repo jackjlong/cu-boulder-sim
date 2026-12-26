@@ -88,13 +88,8 @@ export function library(b: Builder) {
   b.ceiling(S.ceilingTile, x0, x1, z0, z1, TOP, [well]);
   b.ceiling(S.ceilingTile, x0, x2, z1, z2, TOP);
   b.wall(S.white, "x", x0, 1, z0, z2, L1, TOP);
-  // High windows in the east wall. Outside they reach y -8.4, and the ceiling hides the upper part.
-  const lights = [[296.4, 0.8], [299.4, 0.8], [304.2, 2.1], [309.1, 0.8], [312.2, 0.8]].map(([z, w]) => [z - w / 2, z + w / 2, -9.85, TOP - 0.02] as const);
-  b.wall(S.white, "x", x1, -1, z0, z1, L1, TOP, lights);
-  for (const hole of lights) {
-    b.reveal(S.white, "x", x1, 652.3, hole);
-    glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "x", at: 652.25, from: hole[0], to: hole[1], low: hole[2], high: hole[3], cuts: hole[1] - hole[0] > 2 ? [304.2] : [], stop: false });
-  }
+  // No windows: two photos of the east side show plain concrete here.
+  b.wall(S.white, "x", x1, -1, z0, z1, L1, TOP);
   b.wall(S.white, "x", x2, -1, z1, z2, L1, TOP);
   b.wall(S.white, "z", z0, 1, x0, x1, L1, TOP);
   b.wall(S.white, "z", z2, -1, x0, x2, L1, TOP);
