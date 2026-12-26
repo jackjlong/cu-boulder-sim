@@ -19,9 +19,9 @@ export const leaves: Record<Species, Leaf> = {
   ash: { summer: [0.085, 0.150, 0.030], autumn: [0.66, 0.36, 0.030], through: 1.0, gloss: 0.8 },
   maple: { summer: [0.075, 0.135, 0.030], autumn: [0.52, 0.115, 0.022], through: 0.8, gloss: 0.8 },
   locust: { summer: [0.120, 0.185, 0.035], autumn: [0.74, 0.47, 0.045], through: 1.1, gloss: 0.8 },
-  lilac: { summer: [0.075, 0.140, 0.030], autumn: [0.24, 0.22, 0.05], through: 0.8, gloss: 0.7 },
+  lilac: { summer: [0.062, 0.114, 0.026], autumn: [0.24, 0.22, 0.05], through: 0.8, gloss: 0.7 },
   pine: { summer: [0.086, 0.136, 0.052], autumn: [0.22, 0.15, 0.05], through: 0.6, gloss: 0.85 },
-  spruce: { summer: [0.105, 0.155, 0.150], autumn: [0.15, 0.2, 0.18], through: 0.25, gloss: 0.7 },
+  spruce: { summer: [0.088, 0.132, 0.132], autumn: [0.15, 0.2, 0.18], through: 0.25, gloss: 0.7 },
 };
 
 const barks: Record<"pine" | "spruce" | "other", Tone> = { pine: [0.215, 0.135, 0.105], spruce: [0.19, 0.15, 0.125], other: [0.235, 0.205, 0.17] };

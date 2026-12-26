@@ -13,7 +13,7 @@ export const realFinishes = (): Finishes => ({
   concrete: concrete(),
   cast: concrete({ boards: false }),
   buff: concrete({ boards: false, color: 0xe6d3b6 }),
-  paving: walk({ joints: 1.8 }),
+  paving: walk({ joints: 1.8, color: 0xe2e2e2 }),
   mulch: mulch(),
   tile: tile(),
   dome: tile({ around: { x: axis, y: 13.85, z: 355.84, radius: 3.6 } }),

@@ -261,7 +261,7 @@ const added: Tree[] = [
   ...([
     [581, 333.6], [587.4, 333.6], [577.6, 341.8], [583.4, 338.4], [587, 295.2], [588.4, 301.2], [575.4, 292.2], [577, 285.6], [583, 284.8],
     [572.6, 288.2], [565.6, 258.4], [570.6, 260.6], [577.4, 268.6], [561, 268.6], [556.4, 292.6], [562.4, 290.6],
-  ] as const).map(([x, z], i): Tree => [i % 3 ? "locust" : "maple", x, z, 3.6 + (i % 4) * 0.4, 1.1 + (i % 3) * 0.15, 0.35]),
+  ] as const).map(([x, z], i): Tree => [i % 3 ? "locust" : "maple", x, z, 3.1 + (i % 4) * 0.3, 0.85 + (i % 3) * 0.12, 0.2]),
   // Beside the long walk to the east.
   ["ash", 709, 262.8, 8.6, 4.6], ["maple", 685.6, 268.4, 5.5, 2], ["maple", 690.4, 257.4, 4.2, 1.6], ["maple", 679.4, 257.6, 4, 1.5],
 ];
@@ -270,6 +270,11 @@ const gone = (x: number, z: number) =>
   (x > 588 && x < 670 && z < 279) || (x > 588 && x < 612 && z < 345) || (x > 670 && z > 255 && z < 272) || (x < 667 && x > 645 && z > 318 && z < 345) ||
   (x > 667 && x < 682 && z > 336 && z < 350) || (x > 606 && x < 656 && z > 374 && z < 390);
 
+/** Evergreens of the 2025 aerial among the scanned trees east of the wing. */
+const evergreens: [Species, number, number][] = [
+  ["pine", 670, 327.3], ["pine", 679.1, 333.3], ["pine", 672.8, 335.1], ["pine", 672.9, 277], ["pine", 676, 283.5], ["spruce", 658.8, 316.4], ["spruce", 667.2, 310.4],
+];
+
 /** Every tree and shrub on the measured ground. The scan gives place and size; for most the species is a guess. */
 export function leedsTrees(): TreeInstance[] {
   const named = [...known, ...added].map(([species, x, z, height, crown, turned = 0.06]) => ({
@@ -277,10 +282,11 @@ export function leedsTrees(): TreeInstance[] {
     form: species === "pine" || species === "spruce" ? "conifer" as const : "broadleaf" as const,
   }));
   const scanned = (site.trees as [number, number, number, number, string, number][]).filter(([x, z]) => !gone(x, z)).map(([x, z, height, crown, , chance]) => {
-    const form = chance > 0.33 ? "conifer" as const : "broadleaf" as const;
+    const seen = evergreens.find(([, a, b]) => a === x && b === z)?.[0];
+    const form = seen || chance > 0.33 ? "conifer" as const : "broadleaf" as const;
     // Low and wide is a shrub, not a small tree.
     const shrub = form === "broadleaf" && height < 5.5 && crown > height * 0.38;
-    return { x, z, height, crown, trunk: height * 0.018, mapped: true, form, ...(shrub && { species: "lilac" as const }) };
+    return { x, z, height, crown, trunk: height * 0.018, mapped: true, form, ...(seen ? { species: seen } : shrub && { species: "lilac" as const }) };
   });
   return [...named, ...scanned];
 }
