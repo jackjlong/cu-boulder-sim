@@ -82,6 +82,9 @@ function save(cv, file, ss = 2) {
 }
 const grid = (cols, rows, w, h, cell) => { const cv = canvas(cols * w * 2, rows * h * 2); for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) cell(cv, [i * w * 2, j * h * 2, w * 2, h * 2], j * cols + i); return cv; };
 
+import * as po from "../../src/people/postures.ts";
+const held = [["stand", () => po.stand(1)], ["talk", () => po.talk(2)], ["phone", () => po.phone(1)], ["sit", () => po.sit(1)], ["phone seat", () => po.sit(1, { doing: "phone", legs: "ahead" })], ["crossed", () => po.sit(1, { legs: "crossed", doing: "read" })], ["wheel", () => po.sit(1, { doing: "wheel" })], ["lawn", () => po.lawn(1)],
+  ["lounge", () => po.lawn(1, { doing: "lounge" })], ["read", () => po.lawn(1, { doing: "read" })], ["board", () => po.hoverboard({ crouch: 0.5 })], ["scooter", () => po.scooter()], ["rail", () => po.holdRail()], ["cheer", () => po.cheer(0.2)], ["clap", () => po.cheer(0, { doing: "clap" })], ["cycle", () => po.cycle(0.1)]];
 const calm = sk.newPose();
 const sheets = {
   turn: () => grid(5, 1, 320, 620, (cv, r, i) => draw(cv, r, outfit.you, 0, gaitPose(0.1, 0.01), { yaw: [0, 0.8, 1.57, 2.4, Math.PI][i], pitch: 0.08 })),
@@ -92,6 +95,9 @@ const sheets = {
   back: () => grid(3, 1, 520, 620, (cv, r, i) => draw(cv, r, outfit.you, 0, gaitPose(0.1, 0.01), { yaw: [0, 0.5, -0.9][i], pitch: 0.1, dist: 2.6, look: [0, 1.3, 0], fov: 0.38 })),
   walk: () => grid(8, 2, 230, 420, (cv, r, i) => draw(cv, r, outfit.you, 0, gaitPose((i % 8) / 8, 1.4), { yaw: i < 8 ? Math.PI / 2 : 0.35 })),
   run: () => grid(8, 2, 230, 420, (cv, r, i) => draw(cv, r, outfit.you, 0, gaitPose((i % 8) / 8, i < 8 ? 3 : 5.4), { yaw: Math.PI / 2 })),
+  held: () => grid(8, 2, 230, 420, (cv, r, i) => draw(cv, r, outfit.m, 0, held[i][1](), { yaw: 2.2, pitch: 0.12, look: [0, 0.9, 0], tint: { top: 0x8a7a4a } })),
+  held2: () => grid(8, 2, 230, 420, (cv, r, i) => draw(cv, r, outfit.you, 0, held[i][1](), { yaw: 0.9, pitch: 0.12, look: [0, 0.9, 0] })),
+  kick: () => grid(8, 1, 230, 420, (cv, r, i) => draw(cv, r, outfit.m, 0, po.kick([0, 0.2, 0.46, 0.62, 0.74, 0.94, 1.2, 1.5][i]), { yaw: 1.35, pitch: 0.1, look: [0, 0.9, 0.2] })),
   crowd: () => grid(6, 1, 260, 560, (cv, r, i) => draw(cv, r, outfit[["m", "f", "tee", "ftee", "m", "f"][i]], i > 3 ? 2 : 1, gaitPose(i / 6, 1.35), { yaw: i % 2 ? 0.4 : 2.6, tint: { top: [0x7d8f6a, 0xb7a58c, 0xc8c8c4, 0x8c3b34, 0x46607a, 0x55585c][i] } })),
 };
 const [out, ...names] = process.argv.slice(2);

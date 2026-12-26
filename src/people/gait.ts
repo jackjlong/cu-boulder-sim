@@ -57,7 +57,7 @@ export function roll(pitch: number): [ahead: number, up: number] {
   return pitch > 0 ? [HEEL * c - ANKLE * s - HEEL, HEEL * s + ANKLE * c] : [BALL - BALL * c - ANKLE * s, -BALL * s + ANKLE * c];
 }
 
-export type Step = { down: boolean; /** Ankle ahead of the hips' even motion. */ ahead: number; up: number; pitch: number; toes: number; part: number };
+export type Step = { down: boolean; /** Ankle ahead of the hips' even motion. */ ahead: number; /** The same for the sole laid flat. Even through a stance. */ flat: number; up: number; pitch: number; toes: number; part: number };
 
 /** One foot at `phase`, where 0 is its heel strike. Level ground, seen from a body moving at an even speed. */
 export function footAt(phase: number, speed: number): Step {
@@ -78,7 +78,7 @@ export function footAt(phase: number, speed: number): Step {
   const pitch = tilt(q);
   if (p < stance) {
     const [a, u] = roll(pitch);
-    return { down: true, ahead: front - stride * p + a, up: u, pitch, toes: Math.max(0, Math.min(0.85, -pitch)), part: p / stance };
+    return { down: true, ahead: front - stride * p + a, flat: front - stride * p, up: u, pitch, toes: Math.max(0, Math.min(0.85, -pitch)), part: p / stance };
   }
   const part = (p - stance) / (1 - stance);
   const scale = stride / lerp(gaits[i].stride, gaits[i + 1].stride, t);
@@ -91,7 +91,7 @@ export function footAt(phase: number, speed: number): Step {
   // The sole's lowest point clears the ground through the swing.
   const low = pitch > 0 ? HEEL * Math.sin(pitch) + ANKLE * Math.cos(pitch) : (BALL + 0.07) * -Math.sin(pitch) + ANKLE * Math.cos(pitch);
   up = Math.max(up, low * Math.min(1, 0.82 + part) + 0.014 * Math.sin(part * Math.PI));
-  return { down: false, ahead, up, pitch, toes: Math.max(0, Math.min(0.85, -tilt(own - 1e-4))) * (1 - ease(part * 3)), part };
+  return { down: false, ahead, flat: ahead, up, pitch, toes: Math.max(0, Math.min(0.85, -tilt(own - 1e-4))) * (1 - ease(part * 3)), part };
 }
 
 /** Half the gap between the feet. */
