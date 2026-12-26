@@ -1,5 +1,5 @@
 import { blocks, type Finish } from "../../kit/finish.ts";
-import { block, facing, type Part, type Pt } from "../../kit/index.ts";
+import { block, facing, type Part, type Pt, type Row, type ScanPlane } from "../../kit/index.ts";
 
 // Pieces that only the halls of the west side need.
 
@@ -120,4 +120,29 @@ export const strip = (o: { at: Pt; faces: number; wide: number; y: readonly [num
   if (sink.far) return;
   for (let y = y0 + 0.2; y + step * 0.5 < y1; y += step)
     for (const s of teeth === 0 ? [-1, 1] : [teeth]) block(sink, finish, f, s < 0 ? [-h - tooth, -h] : [h, h + tooth], [y, y + step * 0.48], [0, out], { left: s < 0, right: s > 0 });
+};
+
+/** A plan in its own axes for a house that stands turned: `u` to the right and `v` down from `from`, turned clockwise by `turn` degrees. */
+export const turned = (from: Pt, turn: number) => {
+  const c = Math.cos((turn * Math.PI) / 180), s = Math.sin((turn * Math.PI) / 180);
+  const at = (u: number, v: number): Pt => [from[0] + u * c - v * s, from[1] + u * s + v * c];
+  return {
+    at,
+    /** Sides 0 to 3 face up, right, down and left. */
+    part: (u0: number, u1: number, v0: number, v1: number): Pt[] => [at(u0, v0), at(u1, v0), at(u1, v1), at(u0, v1)],
+    bearing: (side: number) => (side * 90 + turn + 360) % 360,
+    /** Places along a side, from positions in `u` or `v`. */
+    us: (v: number, ...list: number[]): Row["at"] => (_, on) => list.map((u) => on(...at(u, v))),
+    vs: (u: number, ...list: number[]): Row["at"] => (_, on) => list.map((v) => on(...at(u, v))),
+    plane: (u: number, y: number, v: number, slope: number, side: number): ScanPlane => [at(u, v)[0], y, at(u, v)[1], slope, (side * 90 + turn + 360) % 360],
+  };
+};
+
+/** Half timber on a wall: posts, rails and braces, each brace as two points. Heights are scene heights. */
+export const halfTimber = (o: { at: Pt; faces: number; posts: readonly (readonly [u: number, y0: number, y1: number])[]; rails: readonly (readonly [y: number, u0: number, u1: number])[]; braces?: readonly (readonly [u0: number, y0: number, u1: number, y1: number])[]; wide?: number; finish: Finish }): Part => ({ sink }) => {
+  const f = facing(o.at[0], 0, o.at[1], o.faces), h = (o.wide ?? 0.2) / 2;
+  for (const [y, u0, u1] of o.rails) block(sink, o.finish, f, [u0, u1], [y - h, y + h], [0, 0.05]);
+  if (sink.far) return;
+  for (const [u, y0, y1] of o.posts) block(sink, o.finish, f, [u - h, u + h], [y0, y1], [0, 0.04], { top: false, bottom: false });
+  for (const [u0, y0, u1, y1] of o.braces ?? []) sink.face(o.finish, [f.at(u0 - h, y0, 0.03), f.at(u0 + h, y0, 0.03), f.at(u1 + h, y1, 0.03), f.at(u1 - h, y1, 0.03)], [f.nx, 0, f.nz]);
 };
