@@ -1,8 +1,8 @@
 import type { Finish } from "./finish.ts";
 import { Frame, type Sink, type Vec, block } from "./mesh.ts";
 import {
-  apart, area, bearingOf, falling, heightOn, lowest, pieces, ridgeline, rising, sideBearing, sidesOf, spread,
-  type Plane, type Profile, type Pt, type Side,
+  apart, area, bearingOf, falling, heightOn, lowest, matches, pieces, ridgeline, rising, sideBearing, sidesOf, spread,
+  type On, type Plane, type Profile, type Pt, type Side,
 } from "./plan.ts";
 
 // Roofs. Every roof is the lowest of a set of planes over an outline, so hips and ridges always close. Valleys come from
@@ -14,6 +14,8 @@ export type Edges = {
   /** Overhang where water runs off, and at gable ends. */
   over?: number;
   overRake?: number;
+  /** Sides with an overhang of their own: `[["s", 2.1], [3, 1.1]]`. The last entry that names a side wins. */
+  sideEaves?: readonly (readonly [on: On, over: number])[];
   /** Depth of the roof edge. */
   thick?: number;
   /** Finish of that edge and of its underside. */
@@ -21,6 +23,8 @@ export type Edges = {
   soffit?: Finish;
   /** Half-round gutters. A finish, or null for none. */
   gutter?: Finish | null;
+  /** Finish of the downpipes, where it is not that of the gutter. */
+  pipe?: Finish;
   /** Rafter ends under the eave, this far apart. */
   tails?: number;
   /** Ridge and hip caps. A finish, "tiles" for clay caps, or null. */
@@ -41,7 +45,7 @@ export type Roof = Edges &
     | { kind: "hip"; eave: number; pitch: number; /** Cut the top off level at this height. */ flatAt?: number; flatCover?: Finish }
     | { kind: "gable"; eave: number; pitch?: number; ridge?: number; /** Way the ridge runs. */ along: number | string }
     | { kind: "shed"; eave: number; pitch: number; /** Way the water runs. */ falls: number | string }
-    | { kind: "planes"; planes: readonly ScanPlane[]; flatAt?: number; flatCover?: Finish }
+    | { kind: "planes"; planes: readonly ScanPlane[]; flatAt?: number; /** Finish of the level top, and of planes flatter than 3 degrees. */ flatCover?: Finish }
     | { kind: "flat"; y: number; parapet?: number; coping?: Finish; copingHigh?: number; copingOut?: number; wall?: number }
     | { kind: "open"; y: number }
   );
@@ -76,7 +80,7 @@ function planesOf(roof: Roof, sides: readonly Side[]): Plane[] {
   const level = (y: number, cover?: Finish): Plane => ({ a: y, b: 0, c: 0, cover: cover as string | undefined });
   if (roof.kind === "flat" || roof.kind === "open") return [level(roof.y)];
   let planes: Plane[];
-  if (roof.kind === "planes") planes = roof.planes.map(([x, y, z, slope, fall]) => falling(x, y, z, slope, fall));
+  if (roof.kind === "planes") planes = roof.planes.map(([x, y, z, slope, fall]) => ({ ...falling(x, y, z, slope, fall), ...(roof.flatCover && slope < 3 ? { cover: roof.flatCover as string } : {}) }));
   else if (roof.kind === "hip") planes = sides.map((side) => rising(side, roof.eave, roof.pitch));
   else if (roof.kind === "shed") {
     const way = bearingOf(roof.falls), a = (way * Math.PI) / 180;
@@ -100,6 +104,9 @@ function planesOf(roof: Roof, sides: readonly Side[]): Plane[] {
   return planes;
 }
 
+const ownEave = (roof: Edges, side: Side) => [...(roof.sideEaves ?? [])].reverse().find(([on]) => matches(on, side))?.[1];
+const eaveOf = (roof: Edges, side: Side) => ownEave(roof, side) ?? roof.over ?? 0.4;
+
 /** Work out the walls' top line and the roof's edges for one mass. */
 export function shellOf(outline: readonly Pt[], roof: Roof): Shell {
   const sides = sidesOf(outline);
@@ -119,7 +126,7 @@ export function shellOf(outline: readonly Pt[], roof: Roof): Shell {
   const over = (side: Side) => {
     const i = sides.indexOf(side);
     if (flatTop || lift[i]) return 0;
-    return ends[i] === "eave" ? (roof.over ?? 0.4) : (roof.overRake ?? 0.1);
+    return ends[i] === "eave" ? eaveOf(roof, side) : ownEave(roof, side) ?? roof.overRake ?? 0.1;
   };
   return { sides, planes, roof, tops, ends, lift, inner, outer: spread(sides, over), over: sides.map(over) };
 }
@@ -141,7 +148,7 @@ const normalOf = (p: Plane): Vec => {
 };
 const mixPoint = (a: Vec, b: Vec, t: number): Vec => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const move = (a: Vec, d: Vec, t: number): Vec => [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t];
-const isTile = (finish: Finish) => finish === "tile";
+const isTile = (finish: Finish) => finish === "tile" || finish === "tileMixed";
 
 /** Tiles repeat every 0.23 m along the eave and every 0.36 m up the slope, as drawn by src/surfaces/roof.ts. */
 const COVER = 0.23;
@@ -168,7 +175,7 @@ export function drawRoof(sink: Sink, shell: Shell, clear: Clear, ground: (x: num
         // A flat top on a steep roof ends in a low metal curb, not a ridge.
         const curb = !!twin.cover !== !!plane.cover;
         if (curb) capRow(sink, a, b, up, normalOf(twin), 0.07, "metal", Infinity);
-        else if (ridge === "tiles") for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.115, "clay", 0.5);
+        else if (ridge === "tiles") for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.115, "clay", 0.5, cover === "tileMixed");
         else for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.06, ridge, Infinity);
         continue;
       }
@@ -189,7 +196,7 @@ export function drawRoof(sink: Sink, shell: Shell, clear: Clear, ground: (x: num
         sink.face(edgeFinish, [down(p), down(q), q, p], outward);
         if (!sink.far) sink.face(soffit, [down(p), down(q), mixPoint(ua, ub, e), mixPoint(ua, ub, s)], [0, -1, 0]);
         if (sink.far || shell.ends[k] !== "eave") continue;
-        if (isTile(own)) eaveRow(sink, p, q, plane, up, outward);
+        if (isTile(own)) eaveRow(sink, own, p, q, plane, up, outward);
         if (gutter) drawGutter(sink, gutter, p, q, side, thick);
         if (roof.tails) {
           const run = Math.hypot(q[0] - p[0], q[2] - p[2]), n = Math.floor(run / roof.tails);
@@ -215,16 +222,16 @@ export function drawRoof(sink: Sink, shell: Shell, clear: Clear, ground: (x: num
     for (const [index, u, short] of [...(roof.pipes ?? []).map(([k, u]) => [k, u, false] as const), ...(roof.spouts ?? []).map(([k, u]) => [k, u, true] as const)]) {
       const k = sides.findIndex((s) => s.index === index), side = sides[k];
       if (!side) continue;
-      const over = roof.over ?? 0.4;
+      const over = eaveOf(roof, side);
       const at: Pt = [side.a[0] + ((side.b[0] - side.a[0]) * u) / side.length, side.a[1] + ((side.b[1] - side.a[1]) * u) / side.length];
       const top = lowest(planes, at[0] + side.nx * over, at[1] + side.nz * over) - thick;
       if (short) spout(sink, gutter ?? "metal", at, side, over, top);
-      else pipe(sink, gutter ?? "metal", at, side, over, top, ground(at[0] + side.nx * 0.2, at[1] + side.nz * 0.2));
+      else pipe(sink, roof.pipe ?? gutter ?? "metal", at, side, over, top, ground(at[0] + side.nx * 0.2, at[1] + side.nz * 0.2));
     }
 }
 
 /** One row of tile ends along an eave. They sit exactly on the tiles drawn on the slope behind them. */
-function eaveRow(sink: Sink, a: Vec, b: Vec, plane: Plane, up: Vec, outward: Vec) {
+function eaveRow(sink: Sink, finish: Finish, a: Vec, b: Vec, plane: Plane, up: Vec, outward: Vec) {
   const flat = Math.hypot(up[2], up[0]);
   if (flat < 1e-3) return;
   const t: Vec = [up[2] / flat, 0, -up[0] / flat];
@@ -246,14 +253,14 @@ function eaveRow(sink: Sink, a: Vec, b: Vec, plane: Plane, up: Vec, outward: Vec
     for (const [x, y] of [[r * 0.84, 0], [0, r * 0.84], [-r * 0.84, 0]]) mouth.push(move(move(move(foot, t, x), up, y), s, -0.052 * rise));
     // The tile runs out into the slope. Its own shader draws the round, so these faces keep the normal of the slope.
     const tip = move(move(foot, up, 0.012), s, COURSE * 1.25 * rise);
-    for (let i = 0; i < steps; i++) sink.face("tile", [near[i], near[i + 1], tip], up, up);
+    for (let i = 0; i < steps; i++) sink.face(finish, [near[i], near[i + 1], tip], up, up);
     sink.face("clay", near, outward);
     sink.face("clayDark", mouth, outward);
   }
 }
 
 /** A row of half-round caps from `a` to `b`, or one long roll. */
-function capRow(sink: Sink, a: Vec, b: Vec, n0: Vec, n1: Vec, radius: number, finish: Finish, piece: number) {
+function capRow(sink: Sink, a: Vec, b: Vec, n0: Vec, n1: Vec, radius: number, finish: Finish, piece: number, mixed = false) {
   const length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   if (length < 0.1) return;
   // Lay the caps from the low end, so each covers the one below it.
@@ -270,7 +277,8 @@ function capRow(sink: Sink, a: Vec, b: Vec, n0: Vec, n1: Vec, radius: number, fi
     const s = (length * i) / count, e = (length * (i + 1)) / count;
     const seed = Math.round(a[0] * 13 + a[2] * 7) + i;
     const k = Math.abs(Math.sin(seed * 91.7) * 43758.5453) % 1, h = Math.abs(Math.sin(seed * 37.1) * 9631.7) % 1;
-    if (finish === "clay") sink.tone = h < 0.14 ? [0.42, 0.62, 0.8] : [0.8 + k * 0.42, 0.72 + k * 0.6, 0.72 + k * 0.6];
+    if (mixed) sink.tone = h < 0.1 ? [0.24, 0.45, 1] : h < 0.26 ? [0.6, 0.62, 0.8] : h < 0.45 ? [1.27, 1.27, 1.27] : [0.9 + k * 0.3, 0.85 + k * 0.42, 0.9 + k * 0.35];
+    else if (finish === "clay") sink.tone = h < 0.14 ? [0.42, 0.62, 0.8] : [0.8 + k * 0.42, 0.72 + k * 0.6, 0.72 + k * 0.6];
     const rowA: Vec[] = [], rowB: Vec[] = [], out: Vec[] = [];
     for (let j = 0; j <= steps; j++) {
       const angle = (j / steps) * Math.PI, c = Math.cos(angle), z = Math.sin(angle);

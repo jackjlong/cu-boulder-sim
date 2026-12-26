@@ -1,4 +1,4 @@
-import { concrete, glass, koelbelMix, limestone, metal, mulch, sandstone, stonePanels, tile, walk } from "../surfaces/index.ts";
+import { concrete, glass, koelbelMix, limestone, metal, mulch, redBlend, sandstone, stonePanels, tile, walk } from "../surfaces/index.ts";
 import { plainFinishes, type Finishes } from "./materials.ts";
 import { axis } from "./openings.ts";
 
@@ -15,7 +15,7 @@ export const realFinishes = (): Finishes => ({
   buff: concrete({ boards: false, color: 0xe6d3b6 }),
   paving: walk({ joints: 1.8, color: 0xe2e2e2 }),
   mulch: mulch(),
-  tile: tile(),
-  dome: tile({ around: { x: axis, y: 13.85, z: 355.84, radius: 3.6 } }),
+  tile: tile({ blend: redBlend }),
+  dome: tile({ blend: redBlend, around: { x: axis, y: 13.85, z: 355.84, radius: 3.6 } }),
   glass: glass({ room: { wide: 3.1, high: 4.05, deep: 5.5, floor: -8.05 } }),
 });
