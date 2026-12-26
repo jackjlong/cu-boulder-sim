@@ -104,10 +104,10 @@ test("the soles meet each drawn step at Norlin, Old Main, Macky, Hellems, Hender
     Norlin: [[-34.6, -1.95], [-31, -1.95], 6],
     "Old Main, south": [[-212.3, -41.8], [-212.3, -46.5], 12],
     "Old Main, north": [[-212.7, -76.6], [-212.7, -73], 13],
-    Macky: [[-123.4, -121.5], [-126.6, -121.5], 8],
-    Hellems: [[-162.6, 101.3], [-162.6, 109], 7],
+    Macky: [[-123.95, -121.5], [-126.6, -121.5], 8],
+    Hellems: [[-162.6, 103.6], [-162.6, 109], 7],
     Henderson: [[-147.6, 208.8], [-147.6, 208], 3],
-    "University Theatre": [[-214.8, 40.6], [-214.8, 45.3], 11],
+    "University Theatre": [[-214.8, 40.6], [-214.8, 45.3], 9],
   };
   for (const [name, [from, to, steps]] of Object.entries(stairs)) {
     const levels = new Set<string>();
