@@ -294,6 +294,10 @@ export function underTier(kit: Kit) {
         const [p, q] = [spotAt(list[i - 1], r), spotAt(list[i], r)];
         if (away) kit.wall("hall", p, q, y - 0.05, top(r));
         else kit.wall("hall", q, p, y - 0.05, top(r));
+        // A hidden sheet inside the wall. The wall itself is too close to its base course to keep the sun off it.
+        const [h, k] = [spotAt(list[i - 1], r + (away ? -0.24 : 0.3)), spotAt(list[i], r + (away ? -0.24 : 0.3))];
+        if (away) kit.wall("hall", h, k, y - 0.05, y + 0.8);
+        else kit.wall("hall", k, h, y - 0.05, y + 0.8);
         // A base course covers the joint with the floor.
         const s = r + (away ? 0.07 : -0.07);
         const c = [at(list[i - 1], s, y - 0.02), at(list[i], s, y - 0.02), at(list[i], s, y + 0.16), at(list[i - 1], s, y + 0.16)] as const;

@@ -1,3 +1,4 @@
+import { createTrail } from "./props.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fly, goal, kickOff, net, powerFor, spotFor, straightAt, type Flight, type Hit } from "./ball.ts";
@@ -178,4 +179,9 @@ test("the ground has 43,282 seats", () => {
   let n = 0;
   for (const _ of seats()) n++;
   assert.equal(n, 43282);
+});
+
+test("the trail behind the ball starts afresh for every kick", () => {
+  const trail = createTrail();
+  for (let kick = 0; kick < 3; kick++) { for (let i = 0; i < 5; i++) trail.follow(i, 2, 0, 20, 0.016); assert.ok(trail.mesh.visible); trail.clear(); assert.ok(!trail.mesh.visible); }
 });

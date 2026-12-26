@@ -181,11 +181,11 @@ export function createTrail(count = 16) {
   let wait = 0;
   return {
     mesh,
-    clear() { past.length = 0; mesh.visible = false; },
+    clear() { past.length = wait = 0; mesh.visible = false; },
     /** Call each frame with the ball in the air. `far` is metres to the eye: dots keep about the same size on the screen. */
     follow(x: number, y: number, z: number, far: number, dt: number) {
       if ((wait -= dt) <= 0) { wait = 0.035; past.unshift(new Vector3(x, y, z)); past.length = Math.min(past.length, count); }
-      for (let i = 0; i < count; i++) mesh.setMatrixAt(i, m.compose(past[i] ?? past.at(-1)!, q, size.setScalar(past[i] ? (1 - i / count) * Math.max(0.5, far / 26) : 0)));
+      for (let i = 0; i < count; i++) mesh.setMatrixAt(i, m.compose(past[i] ?? past[0], q, size.setScalar(past[i] ? (1 - i / count) * Math.max(0.5, far / 26) : 0)));
       mesh.instanceMatrix.needsUpdate = true;
       mesh.visible = true;
     },

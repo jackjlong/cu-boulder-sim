@@ -24,7 +24,7 @@ export type Member = {
 
 const CAP = wearing("cap");
 /** Metres from the eye at which people get simpler. */
-const FINE = 8, FAIR = 26;
+const FINE = 5, FAIR = 22;
 
 export function createCompany(people: Member[]) {
   // Caps come from the gear.
