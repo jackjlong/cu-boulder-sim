@@ -15,13 +15,15 @@ export interface Plans {
   doors?: readonly { spec: DoorSpec; leaf(b: Builder, width: number): void }[];
   /** Sections that can be seen from a point. Without it, all are drawn. */
   sees?: (x: number, y: number, z: number) => ReadonlySet<string> | undefined;
+  /** Called with the eye before each frame. */
+  show?: Rooms["show"];
   animate?: Rooms["animate"];
   /** Extra moving things, such as people. */
   extras?: readonly Object3D[];
 }
 
 /** Turn collected surfaces into meshes: a handful of draws for each part of the building. */
-export function* assemble({ builder, grid, light, doors = [], sees, animate, extras = [] }: Plans): Generator<void, Rooms> {
+export function* assemble({ builder, grid, light, doors = [], sees, show, animate, extras = [] }: Plans): Generator<void, Rooms> {
   const group = new Group();
   // Doors are drawn like furniture, but each leaf keeps its own mesh.
   const leaves = doors.map(({ spec, leaf }) => {
@@ -116,6 +118,7 @@ export function* assemble({ builder, grid, light, doors = [], sees, animate, ext
     shapes: builder.shapes,
     light: () => useGrid(room),
     show(x, y, z) {
+      show?.(x, y, z);
       const seen = sees?.(x, y, z);
       for (const [name, meshes] of parts) for (const mesh of meshes) mesh.visible = !seen || seen.has(name);
     },

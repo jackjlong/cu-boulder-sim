@@ -10,6 +10,7 @@ import { glassLeaf } from "./common.ts";
 import { entryHall, SOUTH_DOOR } from "./hall.ts";
 import { LIB, library, LIBRARY_DOOR, lowerCorridor, LOWER, spine, VOID } from "./library.ts";
 import { DOOR, LIGHTS, OLSON, olson } from "./olson.ts";
+import { createSitters } from "./people.ts";
 import { AXIS, CEILING, DOME_Z, HALL, L1, L2, L3, S } from "./plan.ts";
 
 /** The light grid covers every room that is walked in, up to the lounge ceiling. */
@@ -141,6 +142,8 @@ export const leeds: Interior = {
   *build() {
     const builder = new Builder();
     yield* collect(builder);
+    const people = createSitters(sees);
+    yield;
     return yield* assemble({
       builder,
       grid,
@@ -151,6 +154,9 @@ export const leeds: Interior = {
       },
       doors,
       sees,
+      extras: [people.group],
+      show: people.show,
+      animate: (_seconds, dt, feet) => people.update(feet, dt),
     });
   },
 };
