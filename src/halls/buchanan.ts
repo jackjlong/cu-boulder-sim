@@ -26,7 +26,7 @@ const wingE = -209.5, wall = -225.9;
 const west: ScanPlane = [-236.35, 19.74, 141.31, 22.5, 270];
 
 const loggia = 126.85;
-const stack = (z: number) => chimney({ at: [-227.75, z], size: [3.7, 2.2], foot: 20, top: 24.95, openings: [3, 1] });
+const stack = (z: number) => chimney({ at: [-227.4, z], size: [3.0, 1.4], foot: 20, top: 24.95, openings: [3, 1] });
 
 export const buchanan = hallSite(
   {
@@ -69,10 +69,10 @@ export const buchanan = hallSite(
           { on: "e", rows: [row([up(11.17), up(7.75)], zs(111.22, 113.94, 119.62, 121.67), punched({ ...pane, w: 1.22 })), row(up(11.17), zs(116.89), pane), row(0.05, zs(116.89), glassDoors({ w: 1.9, h: 2.9, surround: { wide: 0.22 } }))] },
         ],
       },
-      stack(119.3),
-      stack(129.6),
+      stack(119.3), // the scan's cells make stacks look about a metre wider than the photograph shows them
+      stack(129.75),
       // Scan: 23.3 at the top, standing on the south gable.
-      chimney({ at: [-232.8, 176.65], size: [3.9, 1.9], foot: 18, top: 23.35, openings: [4, 1] }),
+      chimney({ at: [-232.8, 176.65], size: [3.2, 1.2], foot: 18, top: 23.35, openings: [3, 1] }),
       {
         // Scan: a small roof from 10.65 at the wall down to 9.8. Photo: tiles on brackets, open at the sides.
         name: "porch roof", outline: box(wall - 0.1, -223.45, 163.25, 167.95), foot: 9.55, soffit: "wood", walls: "wood", roof: shed({ eave: 9.8, pitch: 19, falls: "e", over: 0.12, overRake: 0.1, caps: null, edge: "wood", gutter: null }),

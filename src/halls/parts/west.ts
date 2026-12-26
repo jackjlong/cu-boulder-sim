@@ -112,3 +112,12 @@ export const gableBoards = (o: { at: Pt; faces: number; foot: number; apex: numb
     block(sink, o.frame, f, [s * (half - 0.15) - 0.05, s * (half - 0.15) + 0.05], [foot - 0.95, foot - 0.16], [0, out * 0.45]);
   }
 };
+
+/** A flat stone strip up a wall, with teeth on one or both sides. `teeth` is -1 for the left, 1 for the right, 0 for both. */
+export const strip = (o: { at: Pt; faces: number; wide: number; y: readonly [number, number]; teeth?: -1 | 0 | 1; step?: number; tooth?: number; out?: number; finish?: Finish }): Part => ({ sink }) => {
+  const f = facing(o.at[0], 0, o.at[1], o.faces), { teeth = 0, step = 0.95, tooth = 0.24, out = 0.03, finish = "limestone" } = o, h = o.wide / 2, [y0, y1] = o.y;
+  block(sink, finish, f, [-h, h], [y0, y1], [0, out], { bottom: false });
+  if (sink.far) return;
+  for (let y = y0 + 0.2; y + step * 0.5 < y1; y += step)
+    for (const s of teeth === 0 ? [-1, 1] : [teeth]) block(sink, finish, f, s < 0 ? [-h - tooth, -h] : [h, h + tooth], [y, y + step * 0.48], [0, out], { left: s < 0, right: s > 0 });
+};
