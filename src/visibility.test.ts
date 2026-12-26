@@ -378,13 +378,13 @@ test("wrapped grass retains every blade in view across grid seams, slopes and tu
   assert(saved);
 });
 
-test("mobile turf retains three tapered blades per root with packed, unclipped colors", () => {
+test("turf retains three tapered blades per root with packed, unclipped colors", () => {
   const plane = new Mesh(new PlaneGeometry(6, 6, 2, 2), new MeshStandardMaterial());
-  const { geometry } = lawnBlades(plane, true).mesh;
+  const { geometry } = lawnBlades(plane).mesh;
   const color = geometry.getAttribute("color");
   const center = geometry.getAttribute("center");
   const position = geometry.getAttribute("position");
-  assert.equal(position.count, 9000 * 9);
+  assert.equal(position.count, 20000 * 9);
   assert.equal(color.count, position.count);
   assert(color.normalized && color.array instanceof Uint8Array);
   assert.equal(color.array.byteLength, position.count * 3);

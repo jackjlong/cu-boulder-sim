@@ -48,7 +48,7 @@ async function playable(page) {
 
 // A slow image must not cause a forced reload or leave a retry button over play.
 async function slowLoad(browser, url, output) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   let release;
   const held = new Promise((resolve) => (release = resolve));
   await page.route(missing.asset, async (route) => {
@@ -105,14 +105,37 @@ async function openingFrame(browser, url, output) {
   }
 }
 
+// The campus is for computers. A device with only a touchscreen gets a short
+// note and must not fetch or run the game.
+async function touchOnly(browser, url, output) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const requests = [];
+  page.on("request", (request) => requests.push(request.url()));
+  try {
+    await page.goto(url + "?inspect", { waitUntil: "load" });
+    assert(await page.isVisible("#computerOnly"));
+    assert.match(await page.textContent("#computerOnly"), /on a computer/);
+    // Nothing else may be on the page, not even hidden behind the note.
+    const game = await page.evaluate(() => [
+      document.querySelectorAll("canvas, dialog, #loading").length,
+      "campusSnapshot" in window,
+      document.documentElement.scrollWidth > innerWidth,
+    ]);
+    assert.deepEqual(game, [0, false, false]);
+    await page.screenshot({ path: path.join(output, "computer-only.jpg"), quality: 95 });
+    const fetched = requests.filter((address) => /\.(js|css|webp|png|svg)$/.test(address));
+    assert.deepEqual(fetched, [], "The game was fetched on a touch-only device");
+    console.log("Touch-only device shown the note, game not loaded.", new URL(url).protocol);
+  } finally {
+    await page.close();
+  }
+}
+
 module.exports = async function recovery(browser, url, output, snapshot, together) {
   const failure = async (kind) => {
-    const phone = kind === "context";
-    const page = await browser.newPage(
-      phone
-        ? { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true }
-        : { viewport: { width: 1280, height: 800 } },
-    );
+    // This case runs in the standalone file, with the map open and the mouse in use.
+    const offline = kind === "context";
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     page.setDefaultTimeout(60000);
     const errors = [];
     let retrying = false;
@@ -129,10 +152,10 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
     });
     try {
       await inject(page, kind, errors);
-      await page.goto((phone ? pathToFileURL(path.resolve(snapshot)).href : url) + "?inspect");
-      if (phone) {
+      await page.goto((offline ? pathToFileURL(path.resolve(snapshot)).href : url) + "?inspect");
+      if (offline) {
         await playable(page);
-        await page.tap("#map");
+        await page.click("#map");
         await page.waitForSelector("#panel[open]");
         // Exercise the loss handler without interfering with the host GPU.
         await page.dispatchEvent("#view", "webglcontextlost", { cancelable: true });
@@ -152,13 +175,13 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
       await page.screenshot({ path: path.join(output, "recovery-" + kind + ".jpg"), quality: 95 });
 
       retrying = true;
-      if (!phone) assert.equal(await page.evaluate(() => document.activeElement.id), "retry");
+      if (!offline) assert.equal(await page.evaluate(() => document.activeElement.id), "retry");
       await Promise.all([
         page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame()),
-        phone ? page.tap("#retry") : page.keyboard.press("Enter"),
+        offline ? page.click("#retry") : page.keyboard.press("Enter"),
       ]);
       await playable(page);
-      if (phone) await page.tap("#map");
+      if (offline) await page.click("#map");
       else await page.keyboard.press("m");
       await page.waitForSelector("#panel[open] #plan");
       assert.deepEqual(errors, []);
@@ -171,6 +194,8 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
   await together([
     () => slowLoad(browser, url, output),
     () => openingFrame(browser, url, output),
+    () => touchOnly(browser, url, output),
+    () => touchOnly(browser, pathToFileURL(path.resolve(snapshot)).href, output),
     ...["style", "script", "webgl", "asset", "context"].map((kind) => () => failure(kind)),
   ]);
 };

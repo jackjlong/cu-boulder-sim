@@ -121,6 +121,10 @@ Import the shared contract from `facade.ts` in district modules. Append geometry
 
 Check the doorway both from the path and while jumping away from the wall. The camera, player and visible trim need to agree. Verify from ground level before relying on a map outline.
 
+### Computers only
+
+The campus always runs at one quality level, for a keyboard and a mouse or trackpad. The script at the top of `index.html` decides who gets it. A device whose only pointer is a touchscreen gets a short note, and nothing after the open `<template>` loads. A touchscreen laptop or a tablet with a mouse still plays. Keep the script and template ahead of every tag that fetches a file. The narrow rules in `src/style.css` are for small windows and zoomed pages.
+
 ## Verification sequence
 
 Run from the repository root with the locked dependencies installed.
@@ -133,7 +137,7 @@ Run from the repository root with the locked dependencies installed.
 npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"
 ```
 
-The runner serves the production build on loopback, checks keyboard pinning, turning, walking to Norlin, arrival, cancellation, resets, map stops, doors and postcards, then opens the standalone file in a portrait touch viewport with HTTP requests blocked. Use `GUIDE_ONLY=1` for the desktop walk from the quad to the library, `SKIP_TOUR=1` to omit the extra stills, `PHONE_ONLY=1` for the portable view or `PROFILE=1` for six short route samples. Each map stop must show its own name and place. The default run uses up to four pages at once, so take the frame intervals it prints from `GUIDE_ONLY=1` instead. Run timings sequentially. Callback intervals alone cannot establish sustained frame rate on a physical device.
+The runner serves the production build on loopback, checks keyboard pinning, turning, walking to Norlin, arrival, cancellation, resets, map stops, doors and postcards, then opens the standalone file in a 1280 × 800 window with HTTP requests blocked. Use `GUIDE_ONLY=1` for the desktop walk from the quad to the library, `SKIP_TOUR=1` to omit the extra stills, `PORTABLE_ONLY=1` for the standalone file or `PROFILE=1` for six short route samples. Each map stop must show its own name and place. The default run uses up to four pages at once, so take the frame intervals it prints from `GUIDE_ONLY=1` instead. Run timings sequentially. Callback intervals alone cannot establish sustained frame rate on a physical device.
 
 The runner stops if `dist/` is older than the source it was built from. A portable file from another path skips this check. The runner serves on port 5187, or the next free port when another run has it.
 
@@ -147,7 +151,7 @@ DISTRICTS=1 npm run check:browser -- "$PWD/checks.local/districts" "dist/CU Boul
 BENCHMARK=districts npm run check:browser -- "$PWD/checks.local/timing" "dist/CU Boulder Sim.html"
 ```
 
-The district run captures two map scales, every numbered stop and seven extra views on desktop and portrait. For timings, the runner drives one eastbound sprint in each of four districts per viewport, with a 10 m warmup followed by 32 m of sampling. Keep timing runs separate from other graphics workloads. Use multiple matched rounds in both orders for comparisons.
+The district run captures two map scales, every numbered stop and seven extra views at 1440 × 900. For timings, the runner drives one eastbound sprint in each of four districts, with a 10 m warmup followed by 32 m of sampling. Keep timing runs separate from other graphics workloads. Use multiple matched rounds in both orders for comparisons.
 
 ### Comparing Norlin Quad rendering
 
@@ -158,7 +162,7 @@ BENCHMARK=1 npm run check:browser -- "$PWD/checks.local/before" "$BASELINE_HTML"
 BENCHMARK=1 npm run check:browser -- "$PWD/checks.local/after" "dist/CU Boulder Sim.html"
 ```
 
-Each profile starts a fresh page. The portrait viewport is 390 × 844 with touch enabled and device pixel ratio 2. The app caps its drawing ratio at 1.65. Desktop uses 1440 × 900 at ratio 1. Both profiles exercise the same Shift + W input across the lawn, starting at x = −100.75 m and z = −1.12 m facing east. Each of three runs discards 10 m of acceleration and warmup, then samples the next 32 m. The student and pedestrians keep animating. A tap starts portrait play and the runner checks for the Jump button. Movement timing uses keyboard events on both profiles.
+The run starts a fresh page at 1440 × 900 and device pixel ratio 1. The app caps its drawing ratio at 2. It holds Shift + W across the lawn, starting at x = −100.75 m and z = −1.12 m facing east. Each of three runs discards 10 m of acceleration and warmup, then samples the next 32 m. The student and pedestrians keep animating.
 
 - `benchmark.json` contains the actual canvas sizes, raw animation callback intervals, positions, main draw counts and triangles. Compare median, 95th percentile and the fractions over 33 and 50 ms. Check the endpoints and variation across trials.
 - A fourth run measures WebGL calls separately to keep instrumentation out of timing. Divide the submitted totals by its own frame count. On this path the offscreen draws are sun shadows. Startup totals also include the library reflection. Buffer updates measure bytes submitted through WebGL, excluding textures. Allocation, memory residency, power and GPU time require different measurements.
@@ -174,7 +178,7 @@ Run this separately after the production build using the same WebKit installatio
 RECOVERY_ONLY=1 npm run check:browser -- "$PWD/checks.local/recovery" "dist/CU Boulder Sim.html"
 ```
 
-The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each case checks disabled gameplay, a retry, a rendered avatar and a working map. The last case holds the terrain request past the retry prompt and then lets it finish. The event test leaves the host graphics device alone. GitHub Actions runs the source and packaging checks. These browser checks run locally.
+The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each case checks disabled gameplay, a retry, a rendered avatar and a working map. The last case holds the terrain request past the retry prompt and then lets it finish. The event test leaves the host graphics device alone. Two more pages imitate a phone, one for the site and one for the standalone file. They must show the note about using a computer without requesting any game file. GitHub Actions runs the source and packaging checks. These browser checks run locally.
 
 ## Coordinating a change
 

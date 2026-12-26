@@ -5,19 +5,9 @@ type Point = { x: number; z: number };
 
 export const WALK = 1.95;
 export const RUN = 5.4;
-export const STICK_RADIUS = 48;
 export const BODY_RADIUS = 0.42;
 // Keep the camera and the moving grass patch on the surveyed mesh.
 export const WALK_LIMITS = { left: -505, right: 2720, top: -1100, bottom: 1740 } as const;
-
-export function thumbstick(dx: number, dy: number) {
-  const travel = Math.hypot(dx, dy);
-  const pressure = Math.max(0, Math.min(1, (travel - 5) / (STICK_RADIUS - 5)));
-  const sprint = Math.max(0, Math.min(1, (travel - STICK_RADIUS) / 36));
-  const pace = WALK + (RUN - WALK) * sprint * sprint * (3 - 2 * sprint);
-  const scale = pressure / (travel || 1);
-  return { x: dx * scale, y: dy * scale, pace };
-}
 
 export function stepLength(speed: number): number {
   return 0.82 + 0.77 * Math.max(0, Math.min(1, (speed - WALK) / (RUN - WALK)));
@@ -280,8 +270,8 @@ export function followCamera(distance: number, tilt: number, clearance: number, 
   // sweep at the transition between the normal and close-quarters views.
   const lift = Math.max(0, 1 - (back / 3.5) ** 2) ** 2;
   const up = Math.max(0.52, height + lift * (3.85 - height));
-  // Portrait uses a wider vertical FOV and a stacked HUD below the player.
-  const feetRow = fovDegrees > 60 ? 0.71 : 0.86;
+  // The feet stand this far down the picture.
+  const feetRow = 0.86;
   const angle = Math.atan(Math.tan((fovDegrees * Math.PI) / 360) * (2 * feetRow - 1));
   const framing = angle * (1 - 0.87 * lift);
   return { back, up, pitch: framing - Math.atan2(up, back) };

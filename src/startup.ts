@@ -2,7 +2,7 @@ const offline = location.protocol === "file:";
 const failures = {
   webgl: [
     "WebGL 2 unavailable",
-    "The campus needs WebGL 2 to draw the scene. Close other graphics-heavy tabs or try a device with WebGL 2 support.",
+    "The campus needs WebGL 2 to draw the scene. Close other graphics-heavy tabs or try a computer with WebGL 2 support.",
   ],
   asset: [
     "Missing campus image",
