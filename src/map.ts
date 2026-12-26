@@ -1,5 +1,5 @@
 import buildingCodes from "../data/processed/boulder/codes.json" with { type: "json" };
-import { sites as districts, surfaces, works, extent, width, depth } from "./districts.ts";
+import { sites as districts, surfaces, works, extent, width, depth, continuationTails, osmNumber, pathLength } from "./districts.ts";
 import { basinRing } from "./trumbo.ts";
 import { historicRings } from "./historic.ts";
 import { northRings } from "./north.ts";
@@ -18,7 +18,6 @@ import type { createGuide } from "./wayfinding/guide.ts";
 import { doorsOf } from "./interiors/guide.ts";
 import { interiors, roomName } from "./interiors/list.ts";
 import type { Walker } from "./walk.ts";
-import { continuationTails, osmNumber, pathLength } from "./terrain.ts";
 import { WALK_LIMITS } from "./motion.ts";
 
 export const stops = [

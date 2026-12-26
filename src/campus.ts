@@ -10,8 +10,6 @@ import {
   type LoadingManager,
 } from "three";
 import type { WebGPURenderer } from "three/webgpu";
-import greensRaw from "../data/processed/boulder/main-campus/grounds/greens.geojson?raw";
-import plazasRaw from "../data/processed/boulder/main-campus/grounds/plazas.geojson?raw";
 import roadsRaw from "../data/processed/boulder/main-campus/grounds/roads.geojson?raw";
 import { surfaces } from "./districts.ts";
 import { addFoothills } from "./foothills.ts";
@@ -26,7 +24,9 @@ import type { Model } from "./site.ts";
 import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
 import { underRoof } from "./interiors/list.ts";
 import { layLand, measured } from "./ground/land.ts";
-import { campusSurface, groundsMap, leedsSurface } from "./terrain.ts";
+import { turfMap } from "./ground/paint.ts";
+import { createStreets } from "./ground/street.ts";
+import { campusSurface, leedsSurface } from "./terrain.ts";
 import { umcScreen } from "./umc.ts";
 import {
   cameraVolumes,
@@ -37,12 +37,7 @@ import {
 } from "./visibility.ts";
 import { createCoreBuildings } from "./worlds/boulder/main-campus/core/buildings.ts";
 import { norlinScreens } from "./worlds/boulder/main-campus/core/norlin.ts";
-import type {
-  GeoCollection,
-  GreenProps,
-  LineProps,
-  PlazaProps,
-} from "./worlds/boulder/main-campus/grounds/types.ts";
+import type { GeoCollection, LineProps } from "./worlds/boulder/main-campus/grounds/types.ts";
 import { clearView } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 import { asPlanting } from "./worlds/boulder/main-campus/landscape/species.ts";
 
@@ -56,7 +51,6 @@ const DETAIL_RADIUS_M = 720;
 export const SPAWN = { x: -100.75, z: -1.12 };
 
 export const roads = JSON.parse(roadsRaw) as GeoCollection<LineProps>;
-const greens = JSON.parse(greensRaw) as GeoCollection<GreenProps>;
 
 interface NearTrunk {
   x: number;
@@ -102,16 +96,16 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const outdoors = buildProps(elevationAt);
   const props = outdoors.flatMap((built) => built.props ?? []);
   const collision = collisionRings(outdoors);
-  const fields = campusSites.flatMap((site) => (site.field ? [site.field] : []));
-  const ground = groundsMap(roads, JSON.parse(plazasRaw) as GeoCollection<PlazaProps>, greens, fields);
-  const trees = plantCampus(campusSites, collision.planting, ground).trees.filter(clearOfBuses);
+  const trees = plantCampus(campusSites, collision.planting).trees.filter(clearOfBuses);
   const forest = createForest(trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z))), { mask: clearView as never });
   scene.add(forest.group);
-  const field = campusSurface(land, ground.finish(trees, collision.shade), ground.outer);
-  const leeds = leedsSurface(elevationAt, ground.patch);
+  const field = campusSurface(land);
+  const leeds = leedsSurface(elevationAt);
+  const streets = createStreets(elevationAt);
+  const turf = turfMap();
   // No blades inside buildings that can be entered.
-  const grass = createGrass({ height: elevationAt, cover: (x, z) => (underRoof(x, z) ? 0 : ground.turf(x, z)) });
-  scene.add(field, leeds, grass.group);
+  const grass = createGrass({ height: elevationAt, cover: (x, z) => (underRoof(x, z) ? 0 : turf(x, z)) });
+  scene.add(field, leeds, streets.group, grass.group);
 
   const buildings = createCoreBuildings(elevationAt);
   for (const model of props) model.finish?.(buildings);
@@ -172,6 +166,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     forest.update(camera, breezeTime.value, view);
     if (settled) return view;
     settled = true;
+    streets.update(camera);
     cullWhole(view, view);
     terrainInView(view);
     hillsInView(view);
@@ -194,7 +189,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   return {
     scene,
     light,
-    solids: [field, leeds, buildings, ...groups],
+    solids: [field, leeds, streets.group, buildings, ...groups],
     elevationAt: walkingSurface(elevationAt, outdoors),
     treadAt: drawnTreads(elevationAt, outdoors),
     cameraRings: collision.camera,
