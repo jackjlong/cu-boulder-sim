@@ -47,6 +47,8 @@ export type StandOptions = {
   seed?: number;
   /** Height of the bench above the floor. */ seatHeight?: number;
   /** Metres within which fans are whole figures. */ near?: number;
+  /** Clothes for the seat at this place in the list. Without it `someone` makes a fan up. */ look?: (seat: number) => Look;
+  /** Whether this seat's fan is on their feet all the time. Without it `standing` decides. */ upright?: (seat: number) => boolean;
 };
 
 const WIDE = 2048;
@@ -129,7 +131,7 @@ const drawnOn = Fn(() => {
  * feet, not the bench. `x, z` is where the hips rest on the bench. `yaw` is the way they look: 0 toward -z, 1.57 toward -x.
  * Add `group` to a group that does not move, and call `update` every frame.
  */
-export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed = 1, seatHeight = 0.43, near = 26 }: StandOptions = {}) {
+export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed = 1, seatHeight = 0.43, near = 26, look: chosen, upright: up }: StandOptions = {}) {
   const given = seats instanceof Float32Array ? seats : Float32Array.from(seats.flatMap(({ x, y, z, yaw }) => [x, y, z, yaw]));
   const taken: number[] = [], roll = dice(seed * 7919 + 3);
   for (let i = 0; i < given.length / 4; i++) if (roll() < filled) taken.push(i);
@@ -140,10 +142,10 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
   const cells = new Map<string, { list: number[]; ball: Sphere }>(), SIZE = 7;
   const count = taken.length, table = numbers(WIDE, Math.max(1, Math.ceil((count * 2) / WIDE))), rows = table.image.data as Float32Array;
   const luck = new Float32Array(count), taste = new Float32Array(count), angle = new Float32Array(count), stands = new Uint8Array(count);
-  const look = (i: number): Look => someone(seed * 1000003 + taken[i], { bag: false, fan: true });
+  const look = (i: number): Look => chosen?.(taken[i]) ?? someone(seed * 1000003 + taken[i], { bag: false, fan: true });
   for (let i = 0; i < count; i++) {
     const [x, y, z, yaw] = given.subarray(taken[i] * 4, taken[i] * 4 + 4), l = look(i);
-    luck[i] = Math.fround(roll()); taste[i] = Math.fround(roll()); stands[i] = roll() < standing ? 1 : 0;
+    luck[i] = Math.fround(roll()); taste[i] = Math.fround(roll()); stands[i] = (up?.(taken[i]) ?? roll() < standing) ? 1 : 0;
     angle[i] = Math.atan2(z - cz, x - cx) / (Math.PI * 2) + 0.5;
     const sort = Math.floor(luck[i] * 997) % sorts.length;
     rows.set([x, y, z, yaw, pack(l.top), pack(l.hair) , pack(l.skin), pack(l.bottom)], i * 8);
