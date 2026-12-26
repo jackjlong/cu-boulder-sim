@@ -18,7 +18,7 @@ export function createFigures() {
       hair = hairs[(who * 5) % hairs.length];
     const ball = (tint: number, at: XYZ, size: XYZ) => s.add("plain", new SphereGeometry(1, 16, 12).scale(...size), tint, at);
     // Trunk, a turned shape flattened front to back and leaning on the seat
-    const trunk = ([[0.0001, 0], [0.13, 0.005], [0.165, 0.06], [0.155, 0.18], [0.165, 0.32], [0.18, 0.42], [0.165, 0.48], [0.1, 0.525], [0.055, 0.54]] as const).map(([r, y]) => new Vector2(r, y));
+    const trunk = ([[0.0001, 0], [0.13, 0.005], [0.165, 0.06], [0.155, 0.18], [0.172, 0.32], [0.19, 0.41], [0.176, 0.475], [0.105, 0.525], [0.055, 0.54]] as const).map(([r, y]) => new Vector2(r, y));
     s.add("plain", new LatheGeometry(trunk, 20).scale(1.06, 1, 0.68), top, [0, 0.45, 0.03], [0.1, 0, 0]);
     s.bar("plain", skin, [0, 0.96, 0.075], [0, 1.07, 0.06], 0.052, 0.048, 12);
     ball(skin, [0, 1.15, 0.035], [0.074, 0.108, 0.09]);
@@ -34,11 +34,11 @@ export function createFigures() {
       ball(legs, [x * 0.105, 0.5, -0.41], [0.068, 0.07, 0.068]);
       s.bar("plain", legs, [x * 0.105, 0.49, -0.415], [x * 0.11, 0.1, -0.43], 0.06, 0.05, 12);
       s.box("plain", who % 2 ? 0xd9d6cc : 0x26282b, [x * 0.112, 0.048, -0.475], [0.092, 0.085, 0.26], 0.036);
-      const shoulder: XYZ = [x * 0.185, 0.9, 0.07];
+      const shoulder: XYZ = [x * 0.178, 0.89, 0.07];
       const hand: XYZ =
         doing === "wheel" ? [x * 0.185, 0.79, -0.44] : doing === "phone" && x > 0 ? [0.05, 0.8, -0.25] : [x * 0.1, 0.615, -0.24];
       const elbow: XYZ = doing === "wheel" ? [x * 0.27, 0.72, -0.13] : [x * 0.25, 0.66, 0.02];
-      ball(top, shoulder, [0.06, 0.062, 0.06]);
+      ball(top, shoulder, [0.052, 0.054, 0.052]);
       s.bar("plain", top, shoulder, elbow, 0.052, 0.044, 10);
       ball(top, elbow, [0.045, 0.045, 0.045]);
       s.bar("plain", top, elbow, hand, 0.043, 0.031, 10);
