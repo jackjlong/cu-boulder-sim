@@ -7,13 +7,10 @@ import {
   Matrix4,
   Mesh,
   SphereGeometry,
-  Color,
   Vector3,
 } from "three";
-import { glassMaterial, palette } from "./look.ts";
+import * as surfaces from "./surfaces/index.ts";
 import {
-  campusMaterial,
-  finish,
   blockOf,
   crossSection,
   extruded,
@@ -104,25 +101,18 @@ export function createKoelbel(elevationAt: Elevation, buildings: Group) {
   group.name = "leeds-koelbel";
   group.position.y = datum;
   const ground: Elevation = (x, z) => elevationAt(x, z) - datum;
-  const stone = campusMaterial(buildings, "sandstone-walls").clone();
-  stone.side = DoubleSide;
-  // Koelbel's 2007 stone is a cool mauve; the shared campus mix is browner.
-  stone.color.setRGB(0.86, 0.83, 0.98);
-  // The 1970 wing and Rustandy use a more golden mix than the 2007 front.
-  const goldStone = stone.clone();
-  goldStone.color.setRGB(0.97, 0.88, 0.82);
-  const tile = campusMaterial(buildings, "terracotta-roofs").clone();
-  tile.side = DoubleSide;
-  tile.color.setRGB(0.82, 0.84, 0.96);
-  const limestone = campusMaterial(buildings, "limestone-trim").clone();
-  limestone.color.multiply(new Color().setRGB(0.88, 0.96, 1.16));
-  const concrete = finish(0xbdb3a3, 0.9);
-  const glass = glassMaterial();
-  const metal = finish(palette.ink, 0.6);
-  const gutter = finish(0x33291f, 0.62, 0.2);
-  const roofing = finish(0x55565a, 0.95);
-  const stucco = finish(0xcfa884, 0.94);
-  const lobby = finish(0x7a4335, 0.86);
+  // Koelbel's 2007 stone is a cool rose. The 1970 wing and Rustandy use the golden campus mix.
+  const stone = surfaces.sandstone({ mix: surfaces.koelbelMix, side: DoubleSide });
+  const goldStone = surfaces.sandstone({ side: DoubleSide });
+  const tile = surfaces.tile({ side: DoubleSide });
+  const limestone = surfaces.limestone();
+  const concrete = surfaces.limestone({ color: 0xbfb5a2 });
+  const glass = surfaces.glass();
+  const metal = surfaces.metal();
+  const gutter = surfaces.metal({ color: 0x4a3228, roughness: 0.55, metalness: 0.1 });
+  const roofing = surfaces.plain({ color: 0x5f605f });
+  const stucco = surfaces.plain({ color: 0xcfa884 });
+  const lobby = surfaces.stonePanels();
 
   const { add, push, box, bar, onWall, opening, course, rail, flush } = masonryKit(group, {
     glass,
@@ -876,7 +866,7 @@ export function createKoelbel(elevationAt: Elevation, buildings: Group) {
   for (const geometry of front) add(geometry, stone, "koelbel-walls");
   for (const geometry of old) add(geometry, goldStone, "rustandy-walls");
   add(surface(roofs, "tile"), tile, "koelbel-roof");
-  add(plain, tile, "koelbel-roof");
+  add(plain, surfaces.tile({ around: { x: axisX, y: 13.86 + datum, z: dome.z, radius: 3.72 } }), "koelbel-roof");
   flush();
   return group;
 }

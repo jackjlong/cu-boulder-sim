@@ -3,8 +3,8 @@ import { Color, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMa
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { roads, SPAWN, type CampusWorld } from "./campus.ts";
 import { bool } from "three/tsl";
-import { withNodes } from "./surfaces.ts";
-import { clearView } from "./worlds/boulder/main-campus/landscape/createLandscape.ts";
+import { withNodes } from "./surfaces/index.ts";
+import { clearView } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 import { dynamicVisibility } from "./visibility.ts";
 import { cameraReach } from "./motion.ts";
 
