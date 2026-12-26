@@ -1,5 +1,5 @@
 import { footTurn, gaitPose } from "./gait.ts";
-import { ANKLE, bone, flip, mul, newPlaced, newPose, place, reach, rest, spin, turn, type Pose, type Quat, type Vec } from "./skeleton.ts";
+import { ANKLE, bone, flip, LEG, mul, newPlaced, newPose, place, reach, rest, spin, turn, type Pose, type Quat, type Vec } from "./skeleton.ts";
 
 // Held poses: standing about, sitting, riding, holding on, kicking and cheering. Each call returns a fresh Pose, so poses can
 // be blended or changed. Everything is in metres and radians around an origin the notes name, with the figure facing -z.
@@ -28,13 +28,15 @@ export type Shape = {
   /** Which way each knee points. */
   knees?: [Vec, Vec];
   shrug?: number;
+  /** Raise or lower the hips until the straighter leg is this share of its full length. */
+  straight?: number;
 };
 
 const lean = ([x, y, z]: Vec, share = 1): Quat => mul(turn(0, 1, 0, y * share), mul(turn(1, 0, 0, -x * share), turn(0, 0, 1, -z * share)));
 const scratch = newPlaced();
 
 /** Build a pose from where hips, feet and hands are. Left comes first in every pair. */
-export function shape({ hips = [0, 0.93, 0], pelvis = [0, 0, 0], trunk = [0, 0, 0], head = [0, 0, 0], feet, hands, knees, shrug = 0 }: Shape): Pose {
+export function shape({ hips = [0, 0.93, 0], pelvis = [0, 0, 0], trunk = [0, 0, 0], head = [0, 0, 0], feet, hands, knees, shrug = 0, straight }: Shape): Pose {
   const pose = newPose();
   pose.pelvis = [...hips];
   pose.turns[bone.pelvis] = lean(pelvis);
@@ -54,6 +56,16 @@ export function shape({ hips = [0, 0.93, 0], pelvis = [0, 0, 0], trunk = [0, 0, 
     pose.turns[arm + 4] = turn(0, 1, 0, -k * curl * 0.35);
   }
   place(pose, scratch);
+  if (straight) {
+    let rise = 9;
+    for (const s of [0, 1]) {
+      const from = scratch.at[s ? bone.thighR : bone.thighL], foot = feet[s];
+      const aside = Math.hypot(foot.x - from[0], foot.z + rest[bone.footL * 3 + 2] - from[2]);
+      rise = Math.min(rise, (foot.y ?? 0) + ANKLE + Math.sqrt((LEG * straight) ** 2 - aside * aside) - from[1]);
+    }
+    pose.pelvis[1] += rise;
+    place(pose, scratch);
+  }
   for (const s of [0, 1]) {
     const k = s ? 1 : -1, foot = feet[s], thigh = s ? bone.thighR : bone.thighL;
     const pitch = foot.pitch ?? 0, y = (foot.y ?? 0) + ANKLE * Math.cos(pitch) + (pitch < 0 ? 0.125 * Math.sin(-pitch) : 0.056 * Math.sin(pitch));
@@ -116,11 +128,12 @@ const breath = (t: number) => 0.012 * sin(t, 4);
 export function stand(t = 0, { hip = 1, look = 0 } = {}): Pose {
   const sway = sin(t, 8), w = hip * (0.75 + 0.25 * sway);
   return shape({
-    hips: [0.022 * w, 0.938 - 0.004 * Math.abs(w), 0.006],
+    hips: [0.022 * w, 0.95, 0.006],
+    straight: 0.996,
     pelvis: [-0.02, 0.05 * hip, -0.05 * w],
     trunk: [0.03 + breath(t), -0.05 * hip, 0.055 * w],
     head: [0.05 - breath(t), look + 0.1 * sin(t, 16, 0.2), -0.02 * w],
-    feet: [{ x: -0.115, z: hip > 0 ? -0.05 : 0.02, out: 0.2 }, { x: 0.115, z: hip > 0 ? 0.02 : -0.05, out: 0.2 }],
+    feet: [{ x: -0.115, z: hip > 0 ? -0.05 : 0.02, out: 0.15 }, { x: 0.115, z: hip > 0 ? 0.02 : -0.05, out: 0.15 }],
     hands: [{ swing: 0.05 + 0.02 * sway, out: 0.13, bend: 0.24 }, { swing: 0.02 - 0.02 * sway, out: 0.13, bend: 0.28 }],
   });
 }
@@ -276,7 +289,7 @@ export function cheer(t = 0, { doing = "arms" as "arms" | "clap" | "fist" | "jum
   const beat = 0.5 + 0.5 * sin(t, 1), hop = doing === "jump" ? Math.max(0, sin(t, 1)) * 0.13 : 0, dip = doing === "jump" ? Math.max(0, -sin(t, 1)) * 0.07 : 0.012 * beat;
   const heel = hop > 0 ? -0.6 * Math.min(1, hop * 9) : 0;
   const pose = shape({
-    hips: [0.01 * sin(t, 2), 0.932 + hop - dip, 0.02], pelvis: [0.02, 0, 0], trunk: [0.0 - 0.05 * beat, 0.05 * sin(t, 2), 0.03 * sin(t, 2)], head: [-0.12, 0.06 * sin(t, 2), 0],
+    hips: [0.01 * sin(t, 2), 0.946 + hop - dip, 0.02], pelvis: [0.02, 0, 0], trunk: [0.0 - 0.05 * beat, 0.05 * sin(t, 2), 0.03 * sin(t, 2)], head: [-0.12, 0.06 * sin(t, 2), 0],
     feet: [{ x: -0.13, z: 0, out: 0.2, y: hop, pitch: heel }, { x: 0.13, z: -0.02, out: 0.2, y: hop, pitch: heel }], hands: [{ swing: 0.3, bend: 0.5 }, { swing: 0.3, bend: 0.5 }], shrug: doing === "clap" ? 0 : 0.28,
   });
   if (doing === "clap") {

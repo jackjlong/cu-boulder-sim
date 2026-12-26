@@ -23,6 +23,7 @@ const holds = {
   hood: (x, y) => { const a = smooth(1.44, 1.52, y) * 0.35; return [[R("chest"), 1 - a], [R("neck"), a]]; },
   bag: () => [[R("bag"), 1]],
   strap: (x, y, z) => { const a = smooth(0.02, 0.15, z) * 0.85; const c = smooth(0.07, 0.15, Math.abs(x)) * smooth(1.3, 1.42, y) * 0.35; return [[R("bag"), a], [R("clav" + side(x)), (1 - a) * c], ...share(chain(y), (1 - a) * (1 - c))]; },
+  palm: () => [[R("handR"), 1]],
   hand: (x, y, z, f) => {
     const s = side(x), [w0, f0, t0] = ["handR", "fingersR", "thumbR"].map((n) => place(n));
     const p = [Math.abs(x), y, z], d = [f0[0] - w0[0], f0[1] - w0[1], f0[2] - w0[2]], l = Math.hypot(...d);
@@ -90,6 +91,7 @@ export function pieces() {
     add("straps", "strap", "strap", body.pack("strap", k), PACK, 3.2, [420, 130, 0]);
   }
   list.tote = ["bag", "strap", body.tote(), [[0.15, 0.7, -0.2], [0.34, 1.45, 0.24]], 4, [300, 100, 24]];
+  list.phone = ["strap", "palm", body.phone(), [[0.44, 0.76, -0.12], [0.62, 0.98, 0.1]], 2, [60, 12, 12]];
   list.shoes = ["shoe", "shoe", S.shoe("upper"), FEET, 3, [460, 140, 36]];
   list.soles = ["sole", "shoe", S.shoe("sole"), FEET, 3, [260, 90, 20]];
   // The player is seen close and from behind, so gets finer pieces of its own.

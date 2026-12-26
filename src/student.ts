@@ -173,7 +173,7 @@ export function createStudent(grade: (x: number, z: number) => number) {
       const wx = x - group.position.x, wz = z - group.position.z, ground = y - floor;
       ankles.push([wx * cos - wz * sin, ground + up, wx * sin + wz * cos + HIP]);
       const lean = foot.mode === "down" ? ramp : ramp * 0.5;
-      turns.push(footTurn(wrap(yaw - facing) - foot.side * (moving ? 0.1 : 0.2), pitch + Math.atan(lean)));
+      turns.push(footTurn(wrap(yaw - facing) - foot.side * (moving ? 0.1 : 0.15), pitch + Math.atan(lean)));
       toes.push(toe);
       low = Math.min(low, ground);
     }

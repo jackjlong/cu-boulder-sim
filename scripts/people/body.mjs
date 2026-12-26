@@ -120,6 +120,8 @@ function hair(kind, style) {
     const up = y - line(x, z);
     const grow = smooth(-0.006, z > 0.03 ? 0.016 : 0.008, up);
     let d = h - lerp(-0.006, pulled ? base(x, y, z, up) * 0.62 : base(x, y, z, up), grow);
+    // Below the hairline there is nothing, or it would show at the throat when the head tips.
+    d += 0.075 * smooth(-0.012, -0.045, up);
     if (style === "long" || style === "bob") {
       const end = style === "long" ? 1.35 : 1.5;
       // A curtain behind the ears: it follows the head, draws in at the neck and spreads over the shoulders.
@@ -329,7 +331,7 @@ export function top(kind, kindOf) {
     const t = Math.atan2(x, z);
     const drape = smooth(1.4, 1.2, y) * 0.0042 * crease(t * 2.3, y * 4.2 + ax * 3, 4) + 0.0058 * bump(y, rib ? 1.0 : 0.98, 0.055) * crease(t * 4.6, y * 13 + 0.6 * Math.sin(t * 3), 9);
     const pit = Math.hypot(ax - 0.172, (y - 1.31) * 0.8);
-    const pull = 0.0052 * bump(pit, 0.05, 0.06) * crease(Math.atan2(y - 1.31, ax - 0.172) * 2.6 + seed, pit * 9, z * 5);
+    const pull = 0.0052 * bump(pit, 0.05, 0.06) * smooth(0.012, 0.045, pit) * crease(Math.atan2(y - 1.31, ax - 0.172) * 2.6 + seed, pit * 9, z * 5);
     d -= (drape + pull) * smooth(0.02, 0.0, b - a) * smooth(hem + 0.045, hem + 0.06, y) + pull * smooth(0, 0.02, b - a);
     if (rib) d += 0.004 * smooth(hem + 0.052, hem + 0.044, y) + 0.0008 * smooth(hem + 0.05, hem + 0.044, y) * Math.cos(t * 90);
     // Shoulder seam
@@ -447,6 +449,14 @@ export const tote = () => (x, y, z) => {
   return Math.min(d, strap);
 };
 
+/** A phone in the right hand, or nothing much smaller than one: a flat box along the palm. */
+export function phone() {
+  const F = J("fingersR"), a = [F[0] - W[0], F[1] - W[1], F[2] - W[2]], l = Math.hypot(...a), along = a.map((v) => v / l);
+  // The palm faces the body.
+  const wide = [0, 0, 1], d = wide[2] * along[2], w = wide.map((v, i) => v - along[i] * d), wl = Math.hypot(...w), side = w.map((v) => v / wl);
+  const palm = [along[1] * side[2] - along[2] * side[1], along[2] * side[0] - along[0] * side[2], along[0] * side[1] - along[1] * side[0]], flip = palm[0] > 0 ? -1 : 1;
+  return (x, y, z) => { const p = [x - W[0], y - W[1], z - W[2]], dot = (v) => p[0] * v[0] + p[1] * v[1] + p[2] * v[2]; return box(dot(palm) * flip - 0.021, dot(along) - 0.098, dot(side) + 0.004, 0.0042, 0.073, 0.036, 0.004); };
+}
 export const shapes = { skull, neckShape, hair, beanie, cap, hand, shoe, arm, leg, trunk, thick };
 /** Bare arms for short sleeves. */
 export const bareArms = (kind) => { const k = thick[kind].arm; const f = arm([[-0.02, 0.03 * k, 0.045 * k, 0.045 * k, -0.014], [0.04, 0.049 * k, 0.058 * k, 0.058 * k, -0.004], [0.12, 0.049 * k, 0.056 * k], [0.2, 0.042 * k, 0.048 * k], [0.29, 0.038 * k, 0.041 * k]], [[-0.02, 0.038 * k, 0.041 * k], [0.05, 0.042 * k, 0.045 * k], [0.13, 0.036 * k, 0.038 * k], [0.22, 0.026 * k, 0.029 * k], [0.262, 0.024 * k, 0.029 * k]]); return mirror((x, y, z) => f(x, y, z)); };
