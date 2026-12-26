@@ -6,7 +6,7 @@ Sources are Wikimedia Commons and official CU pages. Campus materials follow the
 
 Priority order: Koelbel/Leeds, UMC, Folsom, Engineering, Dal Ward, Champions, Kittredge, Fiske, Wolf Law, Events Center, then other Main Campus halls.
 
-This brief was rechecked on December 24, 2026 against `feat/m1-preview`. Every dedicated builder is now live. `src/campus.ts` calls `koelbel.ts`, `umc.ts`, `folsom.ts`, `engineering.ts`, `dalWard.ts` (Dal Ward and Champions), `kittredge.ts`, `fiske.ts`, `wolfLaw.ts`, `eventsCenter.ts`, `arts.ts`, `north.ts` and `south.ts`. `src/worlds/boulder/main-campus/core/buildings.ts` calls `southern.ts` and `halls.ts`. Live does not mean matched: the [status table](#builder-status) says which buildings were measured from photographs.
+This brief was rechecked on December 24, 2026 against `feat/m1-preview`. Every dedicated builder is now live. `src/campus.ts` calls `leeds/`, `umc.ts`, `folsom.ts`, `engineering.ts`, `dalWard.ts` (Dal Ward and Champions), `kittredge.ts`, `fiske.ts`, `wolfLaw.ts`, `eventsCenter.ts`, `arts.ts`, `north.ts` and `south.ts`. `src/worlds/boulder/main-campus/core/buildings.ts` calls `southern.ts` and `halls.ts`. Live does not mean matched: the [status table](#builder-status) says which buildings were measured from photographs.
 
 ---
 

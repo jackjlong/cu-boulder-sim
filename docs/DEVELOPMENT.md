@@ -50,6 +50,7 @@ export const exampleHallSite: Site = {
 | `props` | Makes outdoor pieces that need only the ground, before trees are placed. It can return its own rings, a walking surface and an `animate` step. |
 | `facade` | Draws a claimed core footprint into the shared batches instead. See below. |
 | `rings`, `low`, `high` | Outlines that stop walker and camera, walker only, camera only. Trees keep off `rings`. |
+| `ownWalls` | Set it when `rings` holds every wall of the building. The mapped outlines of its `footprints` then stop nobody, so porches and passages stay open. |
 | `shade` | Outlines with soft shade at the ground. The same as `rings` unless given. |
 | `grade`, `walk` | Wrap the ground height, or only the walker's height. |
 | `field` | Sports turf. |
@@ -107,7 +108,7 @@ The outer mesh, routes and collision code use the same east-positive x and south
 | Core buildings | `src/worlds/boulder/main-campus/core/` owns the footprint catalogue, district builders, shared facade parts and render batches. |
 | Grounds, trees | The sibling `grounds/` and `landscape/` directories own generation and validation. |
 | The list of sites, tree openings, collision | `src/sites.ts`, `src/site.ts`, `src/planting.ts` and `core/hallsSite.ts`. See [Sites](#sites). |
-| Measured landmarks | `src/leeds/` (Koelbel and Rustandy) with the ground around it in `src/leedsGround.ts` and `src/leedsStreet.ts`, `src/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
+| Measured landmarks | `src/leeds/` (Koelbel and Rustandy) with the ground around it in `src/leedsGround.ts`, `src/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
 | Other landmarks | `src/varsitySite.ts` defines the lake and crossing. `src/varsity.ts`, `src/sewall.ts`, `src/arts.ts` and `src/historic.ts` build individual sites. |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
 | Environment | `src/surfaces/`, `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
