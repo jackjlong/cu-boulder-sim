@@ -27,7 +27,7 @@ export const zoneNames = zones;
 export const fanPiece = pieces.get("fan")!;
 
 /** Things a person can wear, one bit each. Pieces without a bit are always there. */
-export const wearables = ["short", "neat", "buzz", "curls", "afro", "long", "bob", "bun", "tail", "beanie", "cap", "pack", "tote", "hood", "collar", "tee", "sweater", "hoodie", "jacket", "jeans", "slim", "shorts"] as const;
+export const wearables = ["short", "neat", "buzz", "curls", "afro", "long", "bob", "bun", "tail", "beanie", "cap", "pack", "tote", "hood", "collar", "tee", "sweater", "hoodie", "jacket", "jeans", "slim", "shorts", "phone"] as const;
 export type Wearable = (typeof wearables)[number];
 export const wearing = (...items: Wearable[]) => items.reduce((bits, item) => bits | (1 << wearables.indexOf(item)), 0);
 const extras: Record<string, Wearable> = { straps: "pack", arms: "tee", legs: "shorts", socks: "shorts" };

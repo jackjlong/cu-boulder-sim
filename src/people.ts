@@ -5,6 +5,7 @@ import greensRaw from "../data/processed/boulder/main-campus/grounds/greens.geoj
 import { SPAWN, type CampusWorld } from "./campus.ts";
 import { createRiddenBicycles } from "./people/bicycle.ts";
 import { createCast, createClips } from "./people/cast.ts";
+import { wearing } from "./people/figure.ts";
 import { gaitPose, strideAt } from "./people/gait.ts";
 import { dice } from "./people/dice.ts";
 import { someone } from "./people/look.ts";
@@ -81,6 +82,7 @@ export function createPeople(world: CampusWorld) {
 
   function dress(i: number, seed: number, options: Parameters<typeof someone>[1]) {
     const look = someone(seed, options);
+    if (/^(phone|check|sit1)$/.test(people[i].clip)) look.wears |= wearing("phone");
     cast.dress(i, look);
     people[i].build = look.build === "m" ? 0 : 1;
     people[i].tall = look.tall;
@@ -136,12 +138,12 @@ export function createPeople(world: CampusWorld) {
       const fresh = p.trips !== w.trips;
       if (fresh) {
         const d = dice(i * 131 + w.trips * 7919);
-        dress(i, i * 1009 + w.trips * 31 + 17, { bag: w.kind === "walk" || d() < 0.6 });
         p.trips = w.trips;
         p.phase = d();
         const habit = d();
         p.clip = w.kind === "ride" ? "ride" : w.kind === "run" ? "run" : habit < 0.13 ? "phone" : habit < 0.22 ? "strap" : `walk${w.pace < 1.25 ? 0 : w.pace < 1.48 ? 1 : 2}`;
         p.idle = 0;
+        dress(i, i * 1009 + w.trips * 31 + 17, { bag: w.kind === "walk" || d() < 0.6 });
       }
       // Feet follow the ground a few people at a time. Heights are asked for every frame.
       if (fresh || (tick + i) % 5 === 0) slopes(p, w.x, w.z, w.yaw);
@@ -189,5 +191,14 @@ export function createPeople(world: CampusWorld) {
   // For checks and pictures: everyone now near the player.
   if (new URLSearchParams(location.search).has("inspect"))
     Object.assign(window, { campusPeople: () => people.flatMap((p, i) => (p.on ? [{ x: p.x, y: p.y, z: p.z, clip: p.clip, kind: i < first ? walkers.people[i].kind : "still" }] : [])) });
-  return { update, cull };
+  return {
+    update,
+    cull,
+    /** Where the people now near the player stand, for buses and riders to keep clear of. Fills and returns `into`. */
+    places(into: { x: number; z: number }[]) {
+      into.length = 0;
+      for (const p of people) if (p.on) into.push(p);
+      return into;
+    },
+  };
 }
