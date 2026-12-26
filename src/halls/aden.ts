@@ -1,5 +1,5 @@
-import { beside, box, hallSite, middle, punched, row, serviceDoor, steps, vents, type Pt } from "../kit/index.ts";
-import { attic, atticLight, bedroom, board, cellar, flights, frontDoor, ledge, lounge, narrow, pipe, serviceEntry, serviceRows, sills, slopes, stack, underEave } from "./parts/housing.ts";
+import { beside, box, middle, punched, row, serviceDoor, steps, vents, type Pt } from "../kit/index.ts";
+import { attic, atticLight, bedroom, board, cellar, flights, frontDoor, ledge, lounge, narrow, pipe, serviceEntry, serviceRows, sills, slopes, stack, underEave, openHall } from "./parts/housing.ts";
 
 // Aden Hall, 1957. One of five small halls that share a plan, explained in parts/housing.ts.
 // Outline: survey. Roofs: laser scan, 2020. Windows: photographs "Aden hall" and ADEN-aden-cu, both from the south-east.
@@ -11,7 +11,7 @@ const low = -2.97; // scan: eave of the lounge
 const [west, east, north] = [459.2, 472.87, 180.66];
 const rooms = Array.from({ length: 12 }, (_, i) => [0, 221.6 - 3.57 * i] as Pt); // photo: 3.57 m apart, over 12 windows
 
-export const aden = hallSite(
+export const aden = openHall(
   {
     name: "Aden Hall",
     floor,

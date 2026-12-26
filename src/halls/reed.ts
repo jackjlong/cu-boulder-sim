@@ -1,5 +1,5 @@
-import { beside, hallSite, lamp, middle, box, punched, row, serviceDoor, steps, wall, type Pt } from "../kit/index.ts";
-import { attic, bedroom, board, cellar, flights, frontDoor, ledge, lounge, narrow, service, serviceEntry, serviceRows, sills, slopes, stack, underEave } from "./parts/housing.ts";
+import { beside, lamp, middle, box, punched, row, serviceDoor, steps, wall, type Pt } from "../kit/index.ts";
+import { attic, bedroom, board, cellar, flights, frontDoor, ledge, lounge, narrow, service, serviceEntry, serviceRows, sills, slopes, stack, underEave, openHall } from "./parts/housing.ts";
 
 // Reed Hall, 1957. The plan it shares with Aden and the others is explained in parts/housing.ts. It is Crosman turned end for end,
 // on higher ground, with a bump at the south that is narrower than the bar.
@@ -12,7 +12,7 @@ const low = -2.86; // scan: eave of the lounge
 const [west, east, north, south] = [512.34, 526.9, 300.95, 357.76];
 const front = (d: number): Pt => [0, 313.45 + d];
 
-export const reed = hallSite(
+export const reed = openHall(
   {
     name: "Reed Hall",
     floor,

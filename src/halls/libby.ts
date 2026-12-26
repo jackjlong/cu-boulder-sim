@@ -1,7 +1,8 @@
 import {
-  beside, block, blocks, box, columns, curtain, even, facing, flat, from, gable, glassDoors, hallSite, middle, plant, punched, row, scanned, steps, vent,
+  beside, block, blocks, box, columns, curtain, even, facing, flat, from, gable, glassDoors, middle, plant, punched, row, scanned, steps, vent,
   type Base, type Edges, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
+import { openHall } from "./parts/housing.ts";
 
 // Libby Hall, 1957. Two long residence blocks with a low middle between them. On the north the middle is a tall porch of square
 // limestone columns under a tile roof, with a limestone screen behind it that hides the roof plant.
@@ -115,7 +116,7 @@ const capitals: Part = ({ sink }) => {
 };
 const glassWall = curtain({ w: 2.9, h: 5.15, deep: 0.12, cols: 2, rows: [1, 1, 1, 1, 1.2], stone: 0.07, stoneFinish: "steel", surround: null });
 
-export const libby = hallSite(
+export const libby = openHall(
   {
     name: "Libby Hall",
     floor,
@@ -171,5 +172,5 @@ export const libby = hallSite(
       steps({ at: [380.3, 191.2], faces: "n", wide: 2.4, top: -4.1, landing: 1.2, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Libby Hall"] },
+  { footprints: ["Libby Hall"], clear: [[372, 394, 156, 188], [365, 388, 215, 255]] },
 );

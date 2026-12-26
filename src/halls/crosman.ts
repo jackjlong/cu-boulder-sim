@@ -1,5 +1,5 @@
-import { beside, hallSite, lamp, middle, box, punched, row, serviceDoor, steps, wall, type Pt } from "../kit/index.ts";
-import { attic, bedroom, board, cellar, flights, frontDoor, ledge, lounge, narrow, pipe, service, serviceEntry, serviceRows, sills, slopes, stack, underEave } from "./parts/housing.ts";
+import { beside, lamp, middle, box, punched, row, serviceDoor, steps, wall, type Pt } from "../kit/index.ts";
+import { attic, bedroom, board, cellar, flights, frontDoor, ledge, lounge, narrow, pipe, service, serviceEntry, serviceRows, sills, slopes, stack, underEave, openHall } from "./parts/housing.ts";
 
 // Crosman Hall, 1957. The plan it shares with Aden and the others is explained in parts/housing.ts. Here the lounge ends in a gable.
 // Outline: survey. Roofs: laser scan, 2020. Windows: photographs "Cockerell Hall, East side" (it shows Crosman),
@@ -12,7 +12,7 @@ const [west, east, north, south] = [512.5, 527.05, 237.68, 294.9];
 const eastSlope = east + 0.6; // scan: the east slopes sit 0.26 m higher than the west ones
 const front = (d: number): Pt => [0, 283.25 - d]; // photo: the service side's pattern, 0.55 m further south
 
-export const crosman = hallSite(
+export const crosman = openHall(
   {
     name: "Crosman Hall",
     floor,

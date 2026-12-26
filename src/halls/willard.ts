@@ -1,8 +1,8 @@
 import {
-  beside, block, blocks, box, even, facing, from, gable, glassDoors, hallSite, middle, panel, punched, ramp, row, scanned, serviceDoor, steps, vent, wall,
+  beside, block, blocks, box, even, facing, from, gable, glassDoors, middle, panel, punched, ramp, row, scanned, serviceDoor, steps, vent, wall,
   type Base, type Edges, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane,
 } from "../kit/index.ts";
-import { rose } from "./parts/housing.ts";
+import { rose, openHall } from "./parts/housing.ts";
 
 // Willard Hall, 1954. An H like its neighbours, but plainer: a concrete base, two storeys of small windows in split stone,
 // and a limestone top storey with wide windows and red panels between them.
@@ -100,7 +100,7 @@ const portalPanels: Part = ({ sink }) => {
 };
 
 const spineTop = [378.85, 382.1, 396.72, 399.95].map((z) => [385.4, z] as Pt);
-export const willard = hallSite(
+export const willard = openHall(
   {
     name: "Willard Hall",
     floor,
@@ -162,5 +162,5 @@ export const willard = hallSite(
       steps({ at: [401.12, 389.1], faces: "e", wide: 3, top: -2.9, landing: 1.4, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Willard Hall"] },
+  { footprints: ["Willard Hall"], clear: [[360, 386, 377, 401]] },
 );

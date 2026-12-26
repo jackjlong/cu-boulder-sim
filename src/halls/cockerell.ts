@@ -1,5 +1,5 @@
-import { beside, hallSite, middle, box, punched, row, serviceDoor, steps, type Pt } from "../kit/index.ts";
-import { attic, bedroom, board, cellar, flights, frontDoor, ledge, lounge, narrow, sills, slopes, stack, underEave } from "./parts/housing.ts";
+import { beside, middle, box, punched, row, serviceDoor, steps, type Pt } from "../kit/index.ts";
+import { attic, bedroom, board, cellar, flights, frontDoor, ledge, lounge, narrow, sills, slopes, stack, underEave, openHall } from "./parts/housing.ts";
 
 // Cockerell Hall, 1957. The plan it shares with Aden and the others is explained in parts/housing.ts. It is the lowest of the five:
 // the ground falls east, so its east side shows three full storeys and the west side two.
@@ -13,7 +13,7 @@ const [west, east, north] = [535.45, 549.09, 180.84];
 const front = [225.9, 222.2, 218.6, 215.1, 211.6, 208, 204.4, 200.8, 197.5, 193.6, 190.2, 186.6, 183.1].map((z) => [0, z] as Pt); // photo
 const back = Array.from({ length: 13 }, (_, i) => [0, 225 - 3.6 * i] as Pt); // photo: 3.6 m apart, the last four are out of the picture
 
-export const cockerell = hallSite(
+export const cockerell = openHall(
   {
     name: "Cockerell Hall",
     floor,

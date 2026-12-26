@@ -1,8 +1,8 @@
 import {
-  beside, block, blocks, box, even, facing, from, gable, glassDoors, hallSite, middle, punched, row, scanned, serviceDoor, steps, vent,
+  beside, block, blocks, box, even, facing, from, gable, glassDoors, middle, punched, row, scanned, serviceDoor, steps, vent,
   type Band, type Base, type Edges, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { rose } from "./parts/housing.ts";
+import { rose, openHall } from "./parts/housing.ts";
 
 // Hallett Hall, 1954. A U open to the north: a high middle with a long tiled pent roof over its wide ground floor windows,
 // two lower wings with raised attics at the south corners, and a gabled bay with two dovecote stacks on the south side.
@@ -123,7 +123,7 @@ const planters: Part = ({ sink, ground, wall }) => {
   }
 };
 
-export const hallett = hallSite(
+export const hallett = openHall(
   {
     name: "Hallett Hall",
     floor,
@@ -199,5 +199,5 @@ export const hallett = hallSite(
       steps({ at: [538.75, 367.9], faces: "n", wide: 1.7, top: -5.9, landing: 1.1, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Hallett Hall"] },
+  { footprints: ["Hallett Hall"], clear: [[492, 513, 367, 402]] },
 );

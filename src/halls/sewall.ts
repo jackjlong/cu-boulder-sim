@@ -1,7 +1,8 @@
 import {
-  arched, beside, block, blocks, box, columns, even, facing, flat, from, gable, glassDoors, hallSite, lamp, loggia, middle, punched, row, scanned, steps, vent,
+  arched, beside, block, blocks, box, columns, even, facing, flat, from, gable, glassDoors, lamp, loggia, middle, punched, row, scanned, steps, vent,
   type Band, type Edges, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane,
 } from "../kit/index.ts";
+import { openHall } from "./parts/housing.ts";
 
 // Sewall Hall, 1934, the oldest and richest of the residence halls. A ring around a west court: four gabled towers with
 // triple loggias and dovecote stacks, two central bars between them, low bars to the west and east, and a curved front with
@@ -289,7 +290,7 @@ const central = (side: "n" | "s", outline: [number, number, number, number], pla
   };
 };
 
-export const sewall = hallSite(
+export const sewall = openHall(
   {
     name: "Sewall Hall",
     floor,
@@ -342,19 +343,6 @@ export const sewall = hallSite(
       balcony(5.5, -179.1, "s"), balcony(-51.1, -178.95, "s"),
       ...([-1.95, 1.95] as const).map((d) => { const [x, z] = side(front, d, porchDeep + 0.02); return lamp({ at: [x, z], style: "wall", faces: 270 + axis, y: -2.3 }); }),
       steps({ at: [-27.8, -202.27], faces: "w", wide: 2.8, top: -3.95, landing: 1.4, cheeks: null, rails: null }),
-    ],
-  },
-  {
-    // The survey's ring, cut open along the west passage so that the walker and the camera reach the court. The porch is hollow.
-    rings: [
-      ([
-        [-64.74, -204.4], [-62.9, -204.35], [-63.85, -206.95], [-65.75, -207.6], [-68.02, -211.65], [-70.84, -214.67], [-71.01, -221.18], [-62.74, -220.93], [-62.8, -223.88], [-43.54, -224.05], [-43.51, -228.76], [-33.47, -228.74], [-33.53, -220.67],
-        [-22.23, -220.65], [-12.36, -220.64], [-12.55, -228.88], [-3.04, -228.9], [-2.84, -224.16], [16.62, -224.06], [16.85, -214.05], [-2.47, -213.9], [-2.3, -209], [-17.53, -208.89], [-17.49, -193.83], [-9.14, -193.86], [-2.23, -193.87],
-        [-2.13, -189.36], [14.52, -189.3], [16.89, -189.29], [17.09, -179.2], [8.78, -179.13], [-2.6, -179.04], [-2.56, -176.89], [-2.54, -174.22], [-3.76, -174.21], [-12.1, -174.18], [-12.39, -182.17], [-33.24, -182.21], [-33.24, -173.92], [-42.91, -173.79],
-        [-42.99, -178.89], [-62.4, -178.98], [-62.4, -181.63], [-70.77, -181.82], [-70.66, -188.46], [-66.31, -192.57], [-65.13, -197.4], [-63.2, -197.9], [-62.75, -200.75], [-64.47, -200.77],
-        [-58.86, -200.27], [-59.04, -197.46], [-59.89, -192.91], [-62.32, -189.2], [-43.55, -188.95], [-43.37, -193.76], [-37.59, -193.76], [-27.89, -193.76], [-27.83, -202.27], [-27.77, -208.79], [-37.71, -208.99], [-43.46, -209.11], [-43.66, -213.52],
-        [-62.65, -213.35], [-60.33, -208.45], [-59.38, -205.85], [-59.1, -204.22],
-      ] as const).map(([x, z]) => ({ x, z })),
     ],
   },
 );

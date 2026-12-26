@@ -1,7 +1,8 @@
 import {
-  arched, beside, block, blocks, box, even, facing, from, gable, middle, punched, row, scanned, serviceDoor, steps, vent, woodDoors,
-  type Edges, type Mass, type Opening, type Part, type Pt, type Roof, type Row,
+  arched, beside, block, blocks, box, even, facing, from, gable, hallSite, punched, row, scanned, serviceDoor, steps, vent, woodDoors,
+  type Edges, type HallPlan, type Mass, type Opening, type Part, type Pt, type Roof, type Row,
 } from "../../kit/index.ts";
+import { area, inside, sidesOf } from "../../kit/plan.ts";
 
 // Shared by Aden, Brackett, Cockerell, Crosman and Reed, 1957. They share a plan: a long bar of bedrooms, a low lounge across one
 // end, a raised attic and dovecote chimneys where they meet, and a low bump at the far end. Each hall keeps its own measurements.
@@ -100,4 +101,59 @@ export function flights(o: { at: Pt; faces: Way; wide: number; top: number; land
     steps({ ...look, at: [x, z], top: o.top, landing: o.landing, bottom: o.top - drop }),
     steps({ ...look, at: [x + dx * run, z + dz * run], top: o.top - drop, landing: o.between ?? 1.3 }),
   ];
+}
+
+/** The outer edges of several outlines laid over each other. Holes are filled, because nobody can get into them. */
+export function joined(outlines: readonly (readonly Pt[])[]): Pt[][] {
+  const eps = 0.002;
+  const key = ([x, z]: Pt) => `${Math.round(x * 200)},${Math.round(z * 200)}`;
+  const sides = outlines.flatMap(sidesOf);
+  const next = new Map<string, Pt[]>();
+  for (const { a, b, length, nx, nz } of sides) {
+    const ux = (b[0] - a[0]) / length, uz = (b[1] - a[1]) / length;
+    // Cut the side wherever another one crosses or touches it.
+    const cuts = [0, length];
+    for (const o of sides) {
+      const du = (o.b[0] - o.a[0]) * nx + (o.b[1] - o.a[1]) * nz, from = (o.a[0] - a[0]) * nx + (o.a[1] - a[1]) * nz;
+      for (const p of [o.a, o.b]) if (Math.abs((p[0] - a[0]) * nx + (p[1] - a[1]) * nz) < eps) cuts.push((p[0] - a[0]) * ux + (p[1] - a[1]) * uz);
+      const t = -from / du;
+      if (Math.abs(du) > eps && t > 0 && t < 1) cuts.push((o.a[0] + (o.b[0] - o.a[0]) * t - a[0]) * ux + (o.a[1] + (o.b[1] - o.a[1]) * t - a[1]) * uz);
+    }
+    const at = cuts.filter((d) => d >= 0 && d <= length).sort((p, q) => p - q).filter((d, i, all) => !i || d - all[i - 1] > eps * 2);
+    for (let i = 1; i < at.length; i++) {
+      const middle = (at[i - 1] + at[i]) / 2, out: Pt = [a[0] + ux * middle + nx * eps, a[1] + uz * middle + nz * eps];
+      if (outlines.some((o) => inside(o, out[0], out[1]))) continue;
+      const [p, q] = [at[i - 1], at[i]].map((d): Pt => [a[0] + ux * d, a[1] + uz * d]);
+      const known = next.get(key(p)) ?? [];
+      if (!known.some((k) => key(k) === key(q))) next.set(key(p), [...known, q]);
+    }
+  }
+  const rings: Pt[][] = [];
+  while (next.size) {
+    const first = next.keys().next().value!, ring: Pt[] = [];
+    for (let k = first; ; ) {
+      const ways = next.get(k);
+      if (!ways) throw new Error("The outline of a hall does not close at " + k);
+      const to = ways.pop()!;
+      if (!ways.length) next.delete(k);
+      ring.push(to);
+      k = key(to);
+      if (k === first) break;
+    }
+    rings.push(ring);
+  }
+  const straight = (ring: Pt[]) => ring.filter((p, i) => {
+    const o = ring.at(i - 1)!, q = ring[(i + 1) % ring.length];
+    return Math.abs((p[0] - o[0]) * (q[1] - p[1]) - (p[1] - o[1]) * (q[0] - p[0])) > 0.001;
+  });
+  // Outer edges run the way of `sidesOf`, against the clock. Edges of holes run the other way.
+  return rings.filter((ring) => area(ring) < 0).map(straight);
+}
+/**
+ * A hall whose walls stop people only where they stand on the ground, so that they can walk under porches, hoods and arches.
+ * `decks` names masses that people walk on top of: they do not stop anyone, and `rings` should hold the parapets on them.
+ */
+export function openHall(plan: HallPlan, rest: Parameters<typeof hallSite>[1] = {}, decks: readonly string[] = []) {
+  const standing = plan.masses.filter((m) => m.foot === undefined && !decks.includes(m.name ?? "")).map((m) => m.outline);
+  return hallSite(plan, { ...rest, ownWalls: true, rings: [...joined(standing).map((ring) => ring.map(([x, z]) => ({ x, z }))), ...(rest.rings ?? [])] });
 }

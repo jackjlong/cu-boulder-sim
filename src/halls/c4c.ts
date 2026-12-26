@@ -1,7 +1,8 @@
 import {
-  arc, arched, balcony, beside, block, blocks, box, curtain, facing, flat, gable, glassDoors, hallSite, lamp, paired, panel, plant, punched, row, scanned, serviceDoor, steps, storefront, turnedShaft, vent, wall,
-  type Base, type Edges, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane,
+  arc, arched, balcony, beside, block, blocks, box, curtain, facing, flat, gable, glassDoors, lamp, open, paired, panel, plant, punched, row, scanned, serviceDoor, steps, storefront, turnedShaft, vent, wall,
+  type Base, type Edges, type FaceSpec, type Finish, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane,
 } from "../kit/index.ts";
+import { openHall } from "./parts/housing.ts";
 
 // Center for Community, 2010. Four wings with pent roofs round a core of four long gables, a campanile where the north-east wing
 // meets the core, two round bays on the east court and a round pergola at the end of that wing.
@@ -93,6 +94,33 @@ const upperZ = [482.45, 479.3, 476.15, 473, 469.85, 466.65];
 /** Photographs: tall bays of the north front, doors under a bronze panel under glass. */
 const entry = [499.5, 502.5, 505.5], NW = 447.05;
 const stoneFoot: Base[] = [{ to: up(-2.35), finish: slabs }, { to: up(-1.62), finish: rose }];
+
+/** The terraces, and the parapets on their open sides. West of the wing a passage 2 m wide leads up to them, between its wall and a cover over the drive that is not drawn. */
+const southEast: Pt[] = [[516.5, 503.9], [544.2, 503.9], [544.2, 499], [548.7, 499], [548.7, 515.4], [519, 515.4], [516.5, 507.9]];
+const southWest: Pt[] = [[462.4, 500.9], [464.9, 500.9], [464.9, 503.4], [491.3, 503.4], [491.3, 511.6], [462.4, 511.6]];
+const guards: { from: Pt; to: Pt; top: number; cap: Finish; finish: Finish }[] = [
+  ...([[[548.45, 499.4], [548.45, 515.4]], [[548.7, 515.15], [519, 515.15]], [[519.2, 515.32], [516.7, 507.82]]] as [Pt, Pt][]).map(([from, to]) => ({ from, to, top: -1.35, cap: rose, finish: rose })),
+  { from: [516.7, 507.65], to: [491.3, 507.65], top: -1.4, cap: "limestone", finish: slabs },
+  ...([[[491.05, 507.9], [491.05, 511.6]], [[491.3, 511.35], [462.4, 511.35]], [[462.65, 511.6], [462.65, 500.9]]] as [Pt, Pt][]).map(([from, to]) => ({ from, to, top: -1.25, cap: "limestone" as const, finish: "concrete" as const })), // the west side is a GUESS
+];
+const terraces: Part[] = [
+  ...guards.map((g): Part => (o) => wall({ ...g, cap: o.sink.far ? null : g.cap, thick: 0.5, foot: -2.5 })(o)),
+  ({ sink, step }) => {
+    const decks: [Pt[], number][] = [
+      [[[516.5, 503.9], [544.2, 503.9], [544.2, 515.4], [519, 515.4], [516.5, 507.9]], -2.05], [box(544.2, 548.7, 499, 515.4), -2.05],
+      [box(491.3, 516.5, 503.5, 507.9), -2.2], [box(462.4, 464.9, 500.9, 503.4), -2.45], [box(462.4, 491.3, 503.4, 511.6), -2.45],
+    ];
+    for (const [deck, y] of decks) {
+      sink.face("concrete", deck.map(([x, z]) => [x, y, z]), [0, 1, 0]);
+      step(deck, () => y);
+    }
+  },
+];
+/** The parapets stop the camera too, because the ground outside them is up to 6 m lower. */
+const guardRings = guards.map(({ from: [x0, z0], to: [x1, z1] }) => {
+  const long = Math.hypot(x1 - x0, z1 - z0), u = ((z1 - z0) / long) * 0.25, v = (-(x1 - x0) / long) * 0.25;
+  return [[x0 - u, z0 - v], [x1 - u, z1 - v], [x1 + u, z1 + v], [x0 + u, z0 + v]].map(([x, z]) => ({ x, z }));
+});
 
 const masses: Mass[] = [
   // The long west and east ranges of the core, in three lengths each. Their middles are one slope that stops at the flat roof.
@@ -213,10 +241,11 @@ const masses: Mass[] = [
   ]),
   turret("south-west turret", 466.35, 495.95, 3.5, 6.2, 12.0),
 
-  // Terraces on the south side. Scan: decks at -2.1 to -2.45 behind parapets, over ground at -5 to -8.
-  { name: "south-east terrace", outline: [[516.5, 503.9], [544.2, 503.9], [544.2, 499], [548.7, 499], [548.7, 515.4], [519, 515.4], [516.5, 507.9]], roof: flat({ y: -2.05, parapet: 0.7, coping: rose, wall: 0.5 }), bases: [{ to: up(-3.6), finish: slabs }, { to: up(0), finish: rose }], faces: [none] },
-  { name: "south terrace", outline: box(491.3, 516.5, 503.5, 507.9), roof: flat({ y: -2.2, parapet: 0.8, coping: "limestone", wall: 0.5 }), faces: [none, rows("s", R(-7.76, xs(507.9, 504), serviceDoor({ w: 3.6, h: 3.86, surround: { wide: 0.2 } })), near(R(-7.3, xs(507.9, 498, 510), punched({ w: 2.4, h: 2.4, surround: null, fill: { kind: "louvre" } }))))] }, // service openings GUESS, the survey marks a service door here
-  { name: "south-west terrace", outline: box(466.5, 491.3, 503.4, 511.6), roof: flat({ y: -2.45, parapet: 1.2, coping: "limestone", wall: 0.5 }), walls: "concrete", faces: [none] },
+  // Terraces on the south side. Scan: decks at -2.05 to -2.5 over ground at -5 to -8. The western one reaches past the wing to the
+  // walk from the west court, which is as high, so people can walk onto all three. Their parapets are parts of their own.
+  { name: "south-east terrace", outline: southEast, roof: open(-2.05), bases: [{ to: up(-3.6), finish: slabs }, { to: up(0), finish: rose }], faces: [none] },
+  { name: "south terrace", outline: box(491.3, 516.5, 503.5, 507.9), roof: open(-2.2), faces: [none, rows("s", R(-7.76, xs(507.9, 504), serviceDoor({ w: 3.6, h: 3.86, surround: { wide: 0.2 } })), near(R(-7.3, xs(507.9, 498, 510), punched({ w: 2.4, h: 2.4, surround: null, fill: { kind: "louvre" } }))))] }, // service openings GUESS, the survey marks a service do
+  { name: "south-west terrace", outline: southWest, roof: open(-2.45), walls: "concrete", faces: [none] },
 ];
 
 /** Round limestone emblems, the wings beside the ones on the campanile, court lanterns and the piers of the porch. */
@@ -298,21 +327,22 @@ const lights: Part[] = [
   ...[498, 501, 504, 507].map((x) => lamp({ at: [x, NW], faces: "n", style: "wall", y: 0.1 })),
 ];
 
-export const c4c = hallSite(
+export const c4c = openHall(
   {
     name: "Center for Community",
     floor,
     walls: slabs,
     masses,
     parts: [
-      trim, sunk, pergola, plaza, ...lights,
+      trim, sunk, pergola, plaza, ...lights, ...terraces,
       balcony({ at: [549, 494.1], faces: "e", wide: 2.4, deep: 0.75, y: 2.5, high: 1.0 }),
       parapet([484.6, 441.6], [498.2, 441.6]), parapet([506.8, 441.6], [517.5, 441.6]), parapet([517.5, 441.6], [521.7, 443.3], 0.6), parapet([521.7, 443.3], [521.7, 444.3], 0.6),
       parapet([498.2, 441.2], [498.2, 443.6], 0.6), parapet([506.8, 441.2], [506.8, 443.6], 0.6),
       steps({ at: [502.5, 443.2], faces: "n", wide: 7.9, top: -2.47, landing: 0.3, cheeks: null, rails: "sides" }),
       parapet([571.2, 452], [571.2, 458.7], 0.5, -5.85),
-units,
+      units,
     ],
   },
-  { footprints: ["Center for Community (C4C)"] },
+  { footprints: ["Center for Community (C4C)"], rings: guardRings },
+  ["south-east terrace", "south terrace", "south-west terrace"],
 );

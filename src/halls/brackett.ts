@@ -1,5 +1,5 @@
-import { beside, hallSite, middle, box, punched, row, serviceDoor, steps, type Pt } from "../kit/index.ts";
-import { attic, bedroom, board, cellar, flights, frontDoor, ledge, lounge, narrow, pipe, serviceEntry, serviceRows, sills, slopes, stack, underEave } from "./parts/housing.ts";
+import { beside, middle, box, punched, row, serviceDoor, steps, type Pt } from "../kit/index.ts";
+import { attic, bedroom, board, cellar, flights, frontDoor, ledge, lounge, narrow, pipe, serviceEntry, serviceRows, sills, slopes, stack, underEave, openHall } from "./parts/housing.ts";
 
 // Brackett Hall, 1957. The plan it shares with Aden and the others is explained in parts/housing.ts. It is the one that lies east to
 // west, on ground that falls 1.4 m along its front, and its front door is a double one.
@@ -12,7 +12,7 @@ const low = -3.72; // scan: eave of the lounge
 const [north, south, east] = [164.2, 177.87, 532.45];
 const rooms = Array.from({ length: 12 }, (_, i) => [493.05 + 3.45 * i, 0] as Pt); // photo: 3.45 m apart
 
-export const brackett = hallSite(
+export const brackett = openHall(
   {
     name: "Brackett Hall",
     floor,

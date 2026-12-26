@@ -1,7 +1,8 @@
 import {
-  beside, block, blocks, box, columns, curtain, even, facing, flat, from, gable, glassDoors, hallSite, middle, plant, punched, row, scanned, serviceDoor, steps, vent, wall,
+  beside, block, blocks, box, columns, curtain, even, facing, flat, from, gable, glassDoors, middle, plant, punched, row, scanned, serviceDoor, steps, vent, wall,
   type Band, type Base, type Edges, type FaceSpec, type Mass, type Part, type Pt, type Row,
 } from "../kit/index.ts";
+import { openHall } from "./parts/housing.ts";
 
 // Cheyenne Arapaho Hall, 1954. The plan of Libby next door: two long blocks with arms, and a low middle behind a porch of square
 // limestone columns. This one stands higher, has a top storey of orange brick over a limestone course, and concrete at its foot.
@@ -135,7 +136,7 @@ const trim: Part = ({ sink }) => {
 };
 
 const pane = curtain({ w: 2.75, h: 5.3, deep: 0.12, cols: 2, rows: [1, 1, 1, 1], stone: 0.07, stoneFinish: "steel", surround: null });
-export const cheyenne = hallSite(
+export const cheyenne = openHall(
   {
     name: "Cheyenne Arapaho Hall",
     floor,
@@ -207,5 +208,5 @@ export const cheyenne = hallSite(
       steps({ at: [258.33, 408.95], faces: "s", wide: 9.4, top: 1.75, landing: 2.2, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Cheyenne Arapaho Hall"] },
+  { footprints: ["Cheyenne Arapaho Hall"], clear: [[247, 270, 340, 374]] },
 );
