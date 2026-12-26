@@ -94,3 +94,21 @@ export const cornice = (o: { at: Pt; faces: number; u: readonly [number, number]
     block(sink, finish, f, [u - 0.1, u + 0.1], [y + high * 0.45, y + high * 0.7], [0, out * 0.82], { top: false });
   }
 };
+
+/** One flat colour of paint, in linear reflectance. */
+export const paint = (r: number, g: number, b: number): Finish => blocks({ high: 60, long: 90, gap: 0.001, rough: 0, vary: 0, joint: [r, g, b], mix: [{ color: [r, g, b], share: 1 }] });
+
+/** Boards in the point of a gable, with a tie beam, a post and two braces, as on the Victorian houses. `half` is half the width at its foot. */
+export const gableBoards = (o: { at: Pt; faces: number; foot: number; apex: number; half: number; out: number; panel: Finish; frame: Finish }): Part => ({ sink }) => {
+  const f = facing(o.at[0], 0, o.at[1], o.faces), { foot, apex, half, out } = o;
+  sink.face(o.panel, [f.at(-half, foot, out), f.at(half, foot, out), f.at(0, apex, out)], [f.nx, 0, f.nz]);
+  if (sink.far) return;
+  block(sink, o.frame, f, [-half + 0.05, half - 0.05], [foot - 0.16, foot], [0, out + 0.05]);
+  block(sink, o.frame, f, [-0.06, 0.06], [foot - 0.45, apex - 0.08], [out - 0.02, out + 0.06], { back: true });
+  for (const s of [-1, 1]) {
+    const p = (u: number, v: number) => f.at(u * s, v, out + 0.02);
+    sink.face(o.frame, [p(half - 0.02, foot), p(half - 0.24, foot), p(0.04, apex - 0.34), p(0.04, apex - 0.08)], [f.nx, 0, f.nz]);
+    // Braces from the wall to the beam.
+    block(sink, o.frame, f, [s * (half - 0.15) - 0.05, s * (half - 0.15) + 0.05], [foot - 0.95, foot - 0.16], [0, out * 0.45]);
+  }
+};
