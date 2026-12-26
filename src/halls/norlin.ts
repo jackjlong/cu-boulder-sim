@@ -303,10 +303,13 @@ const masses: Mass[] = [...old, ...wings(-1), ...wings(1), ...east];
 /** West, east, north and south of the windows that look at the quad. They mirror it, see src/reflections.ts. */
 export const quadGlass = [-33, -22, -47, 43.5] as const;
 
-/** Solid sections behind the west front, below every roof. What they hide from the quad is not drawn. */
+/**
+ * Solid sections behind the west front, below every roof. What they hide from the quad is not drawn. They go down into
+ * the ground, because the campus falls away to the east: what stands there has its foot below the lawn of the quad.
+ */
 export const norlinScreens = [
-  new Box3(new Vector3(-22.5, 1, -22), new Vector3(-22.3, 19, 22)),
-  new Box3(new Vector3(-22.5, 1, -46), new Vector3(-22.3, 13.6, 42)),
+  new Box3(new Vector3(-22.5, -3, -22), new Vector3(-22.3, 19, 22)),
+  new Box3(new Vector3(-22.5, -3, -46), new Vector3(-22.3, 13.6, 42)),
 ];
 
 export const norlin = hallSite(

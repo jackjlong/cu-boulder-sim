@@ -1,9 +1,12 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Box3, PerspectiveCamera, Vector3 } from "three";
 import { layLand, measured } from "./ground/land.ts";
 import { advance, cameraReach, CHASE, RUN } from "./motion.ts";
-import { buildProps, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
+import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
 import { withBlankCanvas } from "./testWorld.ts";
+import { cameraVolumes } from "./visibility.ts";
+import { norlinScreens } from "./halls/norlin.ts";
 
 // Doors, stairs and porches of the halls round the Norlin Quad, walked on the ground of the game.
 
@@ -126,4 +129,21 @@ test("the soles meet each drawn step at Norlin, Old Main, Macky, Hellems, Hender
     }
     assert(levels.size >= steps, `${name} has ${levels.size} levels: ${[...levels].join(" ")}`);
   }
+});
+
+test("Norlin hides the stadium from the start screen, and nothing once the camera is beside it", () => {
+  const ring = campusSites.find(({ name }) => name === "Folsom Field")!.rings!.flat();
+  const xs = ring.map(({ x }) => x), zs = ring.map(({ z }) => z);
+  const feet = ring.map(({ x, z }) => ground(x, z));
+  const stadium = new Box3(new Vector3(Math.min(...xs), Math.min(...feet) - 1, Math.min(...zs)), new Vector3(Math.max(...xs), Math.max(...feet) + 30, Math.max(...zs)));
+  const shows = (x: number, z: number) => {
+    const eye = new PerspectiveCamera(60, 16 / 9, 0.1, 5000), view = cameraVolumes(undefined, norlinScreens);
+    eye.position.set(x, ground(x, z) + 2, z);
+    eye.rotation.y = -Math.PI / 2;
+    view.update(eye);
+    return view.box(stadium);
+  };
+  // The camera of the start screen stands 6.2 m behind the walker.
+  assert(!shows(-106.95, -1.12));
+  assert(shows(100, -1.12));
 });
