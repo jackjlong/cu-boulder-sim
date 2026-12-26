@@ -92,7 +92,18 @@ const flights: Flight[] = [
 /** Bare ground that meets the lowest of the south steps. */
 const southFoot: Paved = { outline: box(axis - steps.half, axis + steps.half, steps.top + (steps.count - 1) * steps.tread, 385.6), y: steps.foot + 0.04, ease: 2.5 };
 
+/** Boxes round the outlines, since most points are far from most of them. */
+const boxes = new WeakMap<P2[], [number, number, number, number]>();
+function reaches(outline: P2[], x: number, z: number, by = 0) {
+  let b = boxes.get(outline);
+  if (!b) {
+    const [xs, zs] = [outline.map((p) => p[0]), outline.map((p) => p[1])];
+    boxes.set(outline, (b = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)]));
+  }
+  return x >= b[0] - by && x <= b[1] + by && z >= b[2] - by && z <= b[3] + by;
+}
 function inside(outline: P2[], x: number, z: number) {
+  if (!reaches(outline, x, z)) return false;
   let odd = false;
   for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
     const [ax, az] = outline[i];
@@ -151,7 +162,7 @@ export const gradeLeeds = (base: Elevation): Elevation => (x, z) => {
   let covered: number | undefined;
   // The ground is a coarse net, so close to an edge it stays under the lower side as well.
   if (paved.some((p) => inside(p.outline, x, z)))
-    for (const p of paved) if (inside(p.outline, x, z) || away(p.outline, x, z) < 0.75) covered = Math.min(covered ?? Infinity, level(p, x, z) - 0.14);
+    for (const p of paved) if (inside(p.outline, x, z) || (reaches(p.outline, x, z, 0.75) && away(p.outline, x, z) < 0.75)) covered = Math.min(covered ?? Infinity, level(p, x, z) - 0.14);
   // Steps and the sloped stones beside them sit on ground that is lower than every tread.
   for (const f of flights) if (inside(f.outline, x, z)) covered = f.low - 0.14;
   for (const [x0, x1, z0, z1, , foot] of planters) if (x > x0 && x < x1 && z > z0 && z < z1) covered = Math.min(covered ?? foot, foot);
@@ -159,6 +170,7 @@ export const gradeLeeds = (base: Elevation): Elevation => (x, z) => {
   let pull = 0;
   for (const p of [...paved, southFoot]) {
     const ease = p.ease ?? 2;
+    if (!reaches(p.outline, x, z, ease)) continue;
     const d = p === southFoot && inside(p.outline, x, z) ? 0 : away(p.outline, x, z);
     if (d >= ease) continue;
     const t = 1 - d / ease;
