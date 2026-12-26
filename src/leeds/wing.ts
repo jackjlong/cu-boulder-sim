@@ -7,13 +7,13 @@ import { floors, wing } from "./openings.ts";
 
 const [west, east, north, south] = [610.65, 653.45, 281, 339.93];
 const [lowWest, lowEast, lowNorth, lowSouth] = [611.8, 652.4, 282.1, 338.6];
-const over = 0.45;
+const over = 0.5;
 const band = { top: -3.9, foot: -4.32 };
 const soffit = -5.02;
-const slopeW = (x: number) => 2.92 + 0.501 * (x - 615.9);
-const slopeE = (x: number) => 3.218 - 0.4955 * (x - 647.37);
+const slopeW = (x: number) => 2.86 + 0.501 * (x - 615.9);
+const slopeE = (x: number) => 3.16 - 0.4955 * (x - 647.37);
 const slopeS = (z: number) => 5.17 - 0.5019 * (z - 330.21);
-const slopeN = (z: number) => 4.85 + 0.5006 * (z - 290.23);
+const slopeN = (z: number) => 4.79 + 0.5006 * (z - 290.23);
 const ridge = { w: 623, e: 641, y: 6.45 };
 const wedge = { w: 622, e: 642, n: 298.5, s: 322.5, top: 9.04, foot: 5.98 };
 const court = { x0: 627.2, x1: 636.8, z0: 302.6, z1: 318.9, deck: 0.03 };
@@ -22,7 +22,7 @@ const porch = { x: 605.04, z0: 293.9, z1: 301.35 };
 const linkW = (x: number) => 2.405 + 0.66 * (x - 618.63);
 const linkE = (x: number) => 2.652 - 0.657 * (x - 644.62);
 export const link = { west: 615.45, east: 648.3, top: 4.32 };
-export const arch = { x: 608.6, z0: 344.33, z1: 350.63, north: 343.55, middle: 347.15 };
+export const arch = { x: 608.45, north: 343.9, south: 350.55, middle: 347.65 };
 const archRoof = (z: number) => -2.5 + 0.6636 * (z - 346.96);
 
 export function buildWing(k: Kit) {
@@ -85,9 +85,10 @@ function roofs(k: Kit) {
   }
   // Eaves. The west porch and the links break the line.
   const top = slopeW(west);
-  k.eave([[west, porch.z0 - 0.35], [west, north], [621.4, north]], top, 0.501, over, { ends: true });
-  k.eave([[638, north], [east, north], [east, south], [link.east + 0.35, south]], top - 0.02, 0.5, over);
-  k.eave([[link.west - 0.35, south], [west, south], [west, porch.z1 + 0.35]], top, 0.501, over, { ends: true });
+  const drip = (line: P2[], at: number) => k.eave(line, ...k.kick(line, at, 0.5, over, 0.23, 0.7), over, { ends: true, band: 0.2 });
+  drip([[west, porch.z0 - 0.35], [west, north], [617.2, north]], top);
+  drip([[641.3, north], [east, north], [east, south], [link.east + 0.35, south]], top - 0.02);
+  drip([[link.west - 0.35, south], [west, south], [west, porch.z1 + 0.35]], top);
 
   // Strips of low windows sunk in the outer slopes.
   for (const [list, plane, face, s] of [[channelsW, slopeW, facing.W, 1], [channelsE, slopeE, facing.E, -1]] as const)
@@ -222,13 +223,13 @@ function westPorch(k: Kit) {
   const { x, z0, z1 } = porch;
   const edge = x - 0.4;
   k.floor("tile", [[edge, z0 - 0.25], [west - over + 0.02, z0 - 0.25], [west - over + 0.02, z1 + 0.25], [edge, z1 + 0.25]], (px) => slopeW(px));
-  k.eave([[x, z1 + 0.1], [x, z0 - 0.1]], slopeW(x), 0.501, 0.4, { ends: true, band: 0.12 });
+  k.eave([[x, z1 + 0.1], [x, z0 - 0.1]], slopeW(x), 0.501, 0.4, { ends: true, band: 0.14 });
   const beam = -5.02;
   const pierX: P2 = [606.15, 607.55];
   for (const [face, s] of [[facing.N(z0), -1], [facing.S(z1), 1]] as const) {
     const openings: Opening[] = [{ a: 608.55, w: 0.62, y0: -3.35, y1: -1.62, set: 0.45, cols: 1, rows: 1, trim: null }];
     k.wall("stone", face, [[x, band.top], [west, band.top], [west, slopeW(west) - 0.1], [x, slopeW(x) - 0.1]], openings);
-    k.rake(face, [edge, slopeW(edge)], [west, slopeW(west)], 0.22, 0.16);
+    k.rake(face, [edge, slopeW(edge)], [west, slopeW(west)], 0.2, 0.16);
     // Concrete frame: a beam with a sloped nose, and a pier.
     const outline: P2[] = [[x, band.top], [x, band.foot], [pierX[0], beam], [pierX[0], -10], [pierX[1], -10], [pierX[1], beam], [lowWest, beam], [lowWest, band.top]];
     k.slab("concrete", face, outline, -0.62, 0.05, [], true);
@@ -271,8 +272,9 @@ function links(k: Kit) {
   k.floor("membrane", [[re, valley(link.top)], [641.2, valley(4.55)], [641.2, 343.95], [re, 343.95]], (x) => link.top + 0.26 * (re - x));
   k.caps([rw, link.top, valley(link.top)], [rw, link.top, 343.9]);
   k.caps([re, link.top, valley(link.top)], [re, link.top, 343.9]);
-  k.eave([[link.west, 350.24], [link.west, south]], linkW(link.west), 0.66, 0.35);
-  k.eave([[link.east, south], [link.east, 350.24]], linkE(link.east), 0.657, 0.35);
+  const drip = (line: P2[], at: number) => k.eave(line, ...k.kick(line, at, 0.66, 0.35, 0.2, 0.6), 0.35, { band: 0.2 });
+  drip([[link.west, 350.24], [link.west, south]], linkW(link.west));
+  drip([[link.east, south], [link.east, 350.24]], linkE(link.east));
   k.wall("front", facing.W(link.west), rect(lowSouth, 350.24, -9.4, 0.2), [...wing.linkWest, ...wing.northWest]);
   k.wall("front", facing.E(link.east), rect(lowSouth, 350.24, -13.6, 0.1), [...wing.linkEast, { a: 342, w: 3, y0: -12.35, y1: -9.8, set: 0.25, clear: true, trim: { mat: "lime", side: 0.25, head: 0.25, proud: 0.12, foot: 0 } }, { a: 348.1, w: 1.05, y0: -12.35, y1: -10.15, set: 0.2, clear: true, trim: { mat: "lime", side: 0.2, head: 0.2, proud: 0.1, foot: 0 } }]);
   // A roll-up door and a plain steel door to the service yard.
@@ -289,51 +291,56 @@ function links(k: Kit) {
 
 /** The arched north-west porch under a lean-to roof that climbs the end of the main block. */
 function archedPorch(k: Kit) {
-  const { x, z0, z1, north: n, middle } = arch;
-  const [eaveZ, topZ] = [n - 0.35, 350.24];
-  k.tiles([[x - 0.45, archRoof(eaveZ), eaveZ], [link.west, archRoof(eaveZ), eaveZ], [link.west, archRoof(topZ), topZ], [x - 0.45, archRoof(topZ), topZ]]);
-  k.eave([[x - 0.35, n], [link.west, n]], archRoof(n), 0.6636, 0.35);
+  const { x, north: n, south: end, middle } = arch;
+  const [edge, topZ] = [n - 0.3, 350.24];
+  const roof = (z: number) => archRoof(z);
+  k.tiles([[x - 0.14, roof(edge), edge], [link.west, roof(edge), edge], [link.west, roof(topZ), topZ], [x - 0.14, roof(topZ), topZ]]);
+  const line: P2[] = [[x - 0.12, n], [link.west, n]];
+  k.eave(line, ...k.kick(line, roof(n), 0.6636, 0.3, 0.2, 0.5), 0.3, { ends: true, band: 0.18 });
   const face = facing.W(x);
-  const gable: P2[] = [[n, -9.4], [n, archRoof(n) - 0.05], [topZ, archRoof(topZ) - 0.05], [topZ, -9.4]];
-  // The arch springs from limestone blocks that sit on two round columns.
-  const [r, spring] = [1.42, -4.8];
-  const jamb = 0.62;
-  const cut: P2[] = [[middle - r - jamb, floors.two], [middle + r + jamb, floors.two], [middle + r + jamb, spring - 0.3], [middle + r, spring - 0.3], ...Array.from({ length: 21 }, (_, i): P2 => [middle + Math.cos((Math.PI * i) / 20) * r, spring + Math.sin((Math.PI * i) / 20) * r]), [middle - r, spring - 0.3], [middle - r - jamb, spring - 0.3]];
+  const gable: P2[] = [[n, -9.4], [n, roof(n) - 0.05], [end, roof(end) - 0.05], [end, -9.4]];
+  k.sheet("front", facing.S(end), rect(x, 608.2, -4.2, roof(end) - 0.05));
+  // The arch springs from long limestone blocks that sit on two round columns and run back into the wall.
+  const [r, spring, under] = [1.05, -5.08, -5.43];
+  const [a0, a1] = [345, 350.24];
+  const arc = (steps: number, from = 0): P2[] => Array.from({ length: steps + 1 }, (_, i) => [middle + Math.cos((Math.PI * i) / steps) * r, spring + from + Math.sin((Math.PI * i) / steps) * r]);
+  const cut: P2[] = [[a0, floors.two], [a1, floors.two], [a1, under], [middle + r, under], ...arc(20), [middle - r, under], [a0, under]];
   k.sheet("front", face, gable, [cut]);
-  k.rake(face, [n - 0.4, archRoof(n - 0.4)], [topZ, archRoof(topZ)], 0.42, 0.26);
-  const inside = facing.E(x + 0.55);
-  k.sheet("front", inside, [[n, -9.4], [n, -3.6], [topZ, -3.6], [topZ, -9.4]], [cut]);
-  const steps = k.fine ? 24 : 8;
-  const ring = Array.from({ length: steps + 1 }, (_, i): P2 => [middle + Math.cos((Math.PI * i) / steps) * r, spring + Math.sin((Math.PI * i) / steps) * r]);
-  k.frame("lime", face, ring, [[0, -0.55], [0, 0.03], [0.1, 0.05], [0.12, 0.09], [0.24, 0.09], [0.27, 0.13], [0.36, 0.13], [0.36, 0]]);
+  k.rake(face, [n - 0.34, roof(n - 0.34)], [topZ, roof(topZ)], 0.13, 0.28);
+  const deep = 0.55;
+  // The ceiling follows the slope near the eave and is level beyond it.
+  const lid = (z: number) => Math.min(-3.5, roof(z) - 0.14);
+  const bend = 346.96 + (-3.5 + 2.5 + 0.14) / 0.6636;
+  k.sheet("front", facing.E(x + deep), [[n, -9.4], [n, lid(n)], [bend, -3.5], [topZ, -3.5], [topZ, -9.4]], [cut]);
+  k.frame("lime", face, arc(k.fine ? 24 : 8), [[0, -deep], [0, 0.03], [0.09, 0.05], [0.11, 0.09], [0.24, 0.09], [0.27, 0.13], [0.4, 0.13], [0.4, 0]]);
   for (const s of [-1, 1]) {
-    const [a, b] = [middle + s * r, middle + s * (r + jamb + 0.45)];
-    k.block("lime", face, a, b, spring - 0.3, spring, -0.56, 0.14, "");
-    const cz = middle + s * (r + 0.32);
+    const [near, far] = [middle + s * r, s < 0 ? 344.77 : 350.42];
+    k.block("lime", face, near, far, under, spring - 0.09, -deep, 0.09, "");
+    k.block("lime", face, near, far, spring - 0.09, spring, -deep, 0.14, "");
+    const cz = middle + s * (r + 0.46);
     const y = floors.two;
-    k.turn("lime", x + 0.22, cz, [[0.37, y], [0.37, y + 0.14], [0.33, y + 0.2], [0.29, y + 0.24], [0.265, spring - 0.62], [0.31, spring - 0.58], [0.31, spring - 0.52], [0.27, spring - 0.5], [0.27, spring - 0.42], [0.36, spring - 0.32], [0.36, spring - 0.3]], k.fine ? 20 : 6);
-    k.sheet("front", facing[s < 0 ? "S" : "N"](middle + s * (r + jamb)), rect(x, x + 0.55, y, spring - 0.3));
+    k.turn("lime", x + 0.24, cz, [[0.38, y], [0.38, y + 0.16], [0.36, y + 0.18], [0.355, y + 0.24], [0.31, y + 0.27], [0.295, y + 0.32], [0.265, under - 0.3], [0.3, under - 0.28], [0.3, under - 0.23], [0.265, under - 0.21], [0.265, under - 0.12], [0.33, under - 0.04], [0.33, under]], k.fine ? 24 : 6);
+    k.sheet("front", facing[s < 0 ? "S" : "N"](s < 0 ? a0 : a1), rect(x, x + deep, y, under));
   }
   // North wall: a window and an open doorway.
   const side = facing.N(n);
-  k.wall("front", side, rect(x, link.west, -9.4, archRoof(n) - 0.08), [
-    { a: 613.55, w: 1.35, y0: -7.35, y1: -5.55, set: 0.2, cols: 4, rows: 4, trim: { mat: "lime", side: 0.24, head: 0.24, proud: 0.1 } },
-    { a: 611, w: 1.35, y0: floors.two, y1: -5.5, set: 0.5, clear: true, trim: { mat: "lime", side: 0.26, head: 0.26, proud: 0.12, foot: 0 } },
+  k.wall("front", side, rect(x, link.west, -9.4, roof(n) - 0.06), [
+    { a: 612.45, w: 1.25, y0: -7.45, y1: -5.72, set: 0.2, cols: 4, rows: 4, trim: { mat: "lime", side: 0.22, head: 0.22, proud: 0.1 } },
+    { a: 609.95, w: 1.55, y0: floors.two, y1: -5.66, set: 0.5, clear: true, trim: { mat: "lime", side: 0.24, head: 0.24, proud: 0.12, foot: 0 } },
   ]);
-  k.sheet("front", facing.S(n + 0.5), rect(x, link.west, -9.4, -3.6), [rect(611 - 0.675, 611 + 0.675, floors.two, -5.5)]);
-  k.floor("cast", rect(x, link.west, n, topZ), -3.62, [], true);
+  k.sheet("front", facing.S(n + 0.5), rect(x, link.west, -9.4, lid(n + 0.5)), [rect(609.175, 610.725, floors.two, -5.66)]);
+  k.quad("lime", [x, lid(n), n], [link.west, lid(n), n], [link.west, -3.5, bend], [x, -3.5, bend], [0, -1, 0]);
+  k.floor("lime", rect(x, link.west, bend, topZ), -3.5, [], true);
   k.floor("paving", rect(x - 0.1, link.west, n, topZ), floors.two);
   // The wall of the main block closes the south side.
-  k.sheet("front", facing.N(topZ - 0.02), rect(x, link.west, -9.4, -3.6));
+  k.sheet("front", facing.N(topZ - 0.02), rect(x, link.west, -9.4, -3.5));
   if (!k.fine) return;
-  k.block("lime", facing.N(topZ - 0.02), x + 0.6, link.west, floors.two, floors.two + 0.42, 0, 0.05);
-  k.rod("iron", [[x + 1.7, -3.62, middle], [x + 1.7, -4.35, middle]], 0.015, 5);
-  k.turn("lamp", x + 1.7, middle, [[0.14, -4.85], [0.14, -4.42]], 8);
-  k.turn("iron", x + 1.7, middle, [[0.16, -4.42], [0.16, -4.36], [0.03, -4.24], [0, -4.23]], 8);
-  k.turn("iron", x + 1.7, middle, [[0, -4.92], [0.15, -4.89], [0.155, -4.85]], 8);
-  wallLamp(k, facing.W(link.west), 344.75, -6.2);
-  wallLamp(k, facing.W(link.west), 349.55, -6.2);
-  // Pale handles on the inner doors.
+  k.block("lime", facing.N(topZ - 0.02), x + deep, link.west, floors.two, floors.two + 0.42, 0, 0.05);
+  k.rod("iron", [[x + 1.7, -3.5, middle], [x + 1.7, -4.25, middle]], 0.015, 5);
+  k.turn("lamp", x + 1.7, middle, [[0.14, -4.75], [0.14, -4.32]], 8);
+  k.turn("iron", x + 1.7, middle, [[0.16, -4.32], [0.16, -4.26], [0.03, -4.14], [0, -4.13]], 8);
+  k.turn("iron", x + 1.7, middle, [[0, -4.82], [0.15, -4.79], [0.155, -4.75]], 8);
   const doors = facing.W(link.west);
-  for (const a of [346.72, 347.58]) k.rod("steel", [doors.at(a, -7.25, -0.06), doors.at(a, -7.25, 0.02), doors.at(a, -6.8, 0.02), doors.at(a, -6.8, -0.06)], 0.013, 6);
+  for (const a of [344.72, 347.95, 350]) wallLamp(k, doors, a, -6.2);
+  for (const a of [346.03, 346.17, 349.4]) k.rod("steel", [doors.at(a, -7.25, -0.09), doors.at(a, -7.25, -0.01), doors.at(a, -6.8, -0.01), doors.at(a, -6.8, -0.09)], 0.013, 6);
 }
