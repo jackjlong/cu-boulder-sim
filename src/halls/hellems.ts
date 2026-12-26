@@ -304,7 +304,7 @@ export const hellems = hallSite(
     ],
   },
   { footprints: ["Hellems Arts and Sciences"], clearPlanted: [[-175, -151, 71, 110]], ...ownWalls, rings: standing(masses),
-    // Brings the ground just under the terrace.
-    grade: (base) => (x, z) => (x > -167.4 && x < -156.6 && z > 104.8 && z < 110 ? Math.min(base(x, z), 6.3) : base(x, z)),
+    // Brings the ground just under the terrace and its steps.
+    grade: (base) => (x, z) => (x > -167.4 && x < -156.6 && z > 103.2 && z < 110 ? Math.min(base(x, z), z < 105.4 ? 5.5 + (z - 104) * 0.3 : 6.1) : base(x, z)),
   },
 );

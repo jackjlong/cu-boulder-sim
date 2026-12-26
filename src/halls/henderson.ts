@@ -164,6 +164,11 @@ export const henderson = hallSite(
   },
   { footprints: ["Museum of Natural History - Henderson Building"], clear: [[-174, -151, 205, 234]], ...ownWalls, rings: standing(masses),
     // The paving falls from the street to the door between the two walls. Scan: 5.0 at the door, 5.35 and 5.6 at the street.
-    grade: (base) => (px, z) => (Math.abs(px - axis) < 2.6 && z > south - 1 && z < 210.6 ? Math.min(base(px, z), 5.02 + Math.max(0, Math.min(1, (z - 207.8) / 2.6)) * 0.58) : base(px, z)),
+    grade: (base) => (px, z) => {
+      const side = Math.abs(px - axis);
+      if (side > 4 || z < south - 1 || z > 210.6) return base(px, z);
+      // Rises again under the walls, so no grass climbs them on the inside.
+      return Math.min(base(px, z), 5.02 + Math.max(0, Math.min(1, (z - 207.8) / 2.6)) * 0.58 + Math.max(0, side - 2.6) * 0.8);
+    },
   },
 );
