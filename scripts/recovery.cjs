@@ -61,7 +61,11 @@ async function slowLoad(browser, url, output) {
     await page.goto(url + "?inspect", { waitUntil: "domcontentloaded" });
     // WebKit waits for all resources before screenshots. Inspect the live
     // status instead while the terrain request is deliberately pending.
-    await page.waitForFunction(() => document.querySelector("#loadingMessage").textContent.includes("2 of 3"));
+    // Every image arrives except the one held back.
+    await page.waitForFunction(() => {
+      const [, loaded, total] = document.querySelector("#loadingMessage").textContent.match(/(\d+) of (\d+)$/) ?? [];
+      return total > 2 && Number(loaded) === total - 1;
+    });
     assert(await page.isHidden("#retry"));
     await page.keyboard.press("m");
     assert(!(await page.isVisible("#panel")));

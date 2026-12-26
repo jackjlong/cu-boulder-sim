@@ -8,7 +8,6 @@ import {
   DoubleSide,
   Float32BufferAttribute,
   Mesh,
-  MeshLambertMaterial,
   Uint8BufferAttribute,
   ShapeUtils,
   Vector2,
@@ -19,27 +18,19 @@ import {
   abs,
   attribute,
   color,
-  cross,
-  dFdx,
-  dFdy,
   diffuseColor,
-  dot,
   float,
-  floor,
-  fract,
   length,
   max,
   mix,
-  positionGeometry,
-  positionView,
-  select,
-  sin,
+  normalWorldGeometry,
   smoothstep,
   step,
-  vec2,
   vec3,
 } from "three/tsl";
-import { withNodes } from "./surfaces.ts";
+import type { V3 } from "./surfaces/frame.ts";
+import { sandstone, SurfaceMaterial, tile, type Nodes } from "./surfaces/index.ts";
+import { plainNodes, REAL } from "./surfaces/plain.ts";
 import type { TreeInstance } from "./worlds/boulder/main-campus/landscape/types.ts";
 import neighbors from "../data/processed/boulder/main-campus/core/neighbors.json" with { type: "json" };
 import perimeter from "../data/processed/boulder/main-campus/core/perimeter.json" with { type: "json" };
@@ -1055,33 +1046,34 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
   geometry.setIndex(indices);
   geometry.userData.buildingEnds = ends;
   vertexNormals(geometry);
-  const mesh = new Mesh(geometry, new MeshLambertMaterial({ side: DoubleSide }));
-  districtStone(mesh.material);
+  const mesh = new Mesh(geometry, districtSurface());
   mesh.name = "Campus districts";
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }
 
+/** Average colors of the campus stone and tile, so a face can be tinted toward the color it was given. */
+const STONE = vec3(0.47, 0.30, 0.19);
+const CLAY = vec3(0.38, 0.105, 0.055);
+
 // Kept outside eastSkyline. A callback made in there would hold its build arrays, 59 MB, for good.
-function districtStone(material: MeshLambertMaterial) {
+function districtSurface() {
   const sash = attribute<"vec2">("pane", "vec2");
   const window = step(0.0001, sash.x.add(sash.y));
+  const base = attribute<"vec3">("color", "vec3");
+  // Upright faces in a warm color are masonry. They get the campus stone, tinted half way to their own color.
+  const warm = step(base.g.mul(1.25), base.r).mul(window.oneMinus());
+  const up = normalWorldGeometry.y.abs();
+  const masonry = warm.mul(step(up, 0.18));
+  // Red slopes are clay tile. Brown ones are shingle, and flat ones are ledges and decks.
+  const clay = step(base.g.mul(2.2), base.r).mul(window.oneMinus()).mul(step(0.18, up)).mul(step(up, 0.985));
+  const stone = sandstone() as Nodes;
+  const roof = tile() as Nodes;
+  const coat = plainNodes();
+  const own = base.mul(REAL);
+  const laid = mix(own, mix(own.div(STONE), float(1), 0.5).mul(stone.colorNode as V3), masonry);
+  const wall = mix(laid, mix(own.div(CLAY), float(1), 0.6).mul(roof.colorNode as V3), clay);
   const colorNode = Fn(() => {
-    const at = positionGeometry;
-    const base = attribute<"vec3">("color", "vec3").toVar();
-    // Vary courses at metre scale and fade joints in the distance.
-    const facing = abs(cross(dFdx(at), dFdy(at)).normalize()).toVar();
-    const h = at.y.mul(3.7);
-    const u = select(facing.x.greaterThan(facing.z), at.z, at.x).mul(1.48);
-    const stone = vec2(u.add(floor(h).mul(0.41)), h).toVar();
-    const edge = abs(fract(stone).sub(0.5));
-    const nearby = float(1).sub(smoothstep(42, 135, length(positionView)));
-    const seed = fract(sin(dot(floor(stone), vec2(12.9898, 78.233))).mul(4375.54));
-    const joint = smoothstep(0.446, 0.5, max(edge.x, edge.y));
-    const coursed = facing.y.lessThan(0.18).and(base.r.greaterThan(base.g.mul(1.25)));
-    const wall = base.mul(
-      select(coursed, nearby.mul(seed.sub(0.5).mul(0.4).sub(joint.mul(0.34))).add(1), float(1)),
-    );
     const frame = abs(sash.sub(0.5));
     const bars = max(
       smoothstep(0.445, 0.49, max(frame.x, frame.y)),
@@ -1090,7 +1082,13 @@ function districtStone(material: MeshLambertMaterial) {
     const sky = vec3(0.11, 0.17, 0.25).mul(sash.y.mul(0.7).add(0.6));
     return mix(wall, mix(base.mul(0.3).add(sky), color(palette.ink), bars), window);
   })();
-  withNodes(material, { colorNode, emissiveNode: diffuseColor.rgb.mul(window).mul(0.31) });
+  const material = new SurfaceMaterial("plain", { name: "districts", side: DoubleSide, roughness: 0.85 }, {
+    colorNode,
+    emissiveNode: diffuseColor.rgb.mul(window).mul(0.31),
+    normalNode: mix(mix(coat.normalNode as V3, stone.normalNode as V3, masonry), roof.normalNode as V3, clay),
+    bumpShadeNode: mix(mix(float(1), stone.bumpShadeNode!, masonry), roof.bumpShadeNode!, clay),
+  });
   // The shader reads the vertex colors itself, and `applyLook` still settles them.
   material.userData.painted = true;
+  return material;
 }

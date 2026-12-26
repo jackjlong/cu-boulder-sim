@@ -7,13 +7,10 @@ import {
   Matrix4,
   Mesh,
   SphereGeometry,
-  Color,
   Vector3,
 } from "three";
-import { glassMaterial, palette } from "./look.ts";
+import * as surfaces from "./surfaces/index.ts";
 import {
-  campusMaterial,
-  finish,
   blockOf,
   crossSection,
   extruded,
@@ -28,6 +25,8 @@ import {
 } from "./masonry.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import type { Site } from "./site.ts";
+import { gradeLeeds } from "./leedsGround.ts";
+import { leedsStreet } from "./leedsStreet.ts";
 
 export const koelbelId = 136249436;
 export const rustandyId = 1000962570;
@@ -74,55 +73,44 @@ const wing = {
 const porch = { west: 605.05, north: 294, south: 301.2 };
 const tower = { west: 610.6, east: 653.35, north: 266, south: 280.6, top: 9.6 };
 
-/** The 12 m ground grid predates the Rustandy court and smooths out the drop
- * below the south steps. Both levels are read from the same photo solve. */
-export function gradeLeeds(base: Elevation): Elevation {
-  const pads = [
-    { x0: 653, x1: 662, z0: 266, z1: 281, y: datum + floor - 0.05, ease: 10 },
-    { x0: 619, x1: 645, z0: 386, z1: 397, y: datum - 10.1, ease: 7 },
-    // The walk up to the arched north-west entrance is lower than the lawn.
-    { x0: 574, x1: 606, z0: 328, z1: 350, y: datum + floor - 0.1, ease: 14 },
-  ];
-  return (x, z) => {
-    let y = base(x, z);
-    for (const pad of pads) {
-      const dx = Math.max(pad.x0 - x, 0, x - pad.x1),
-        dz = Math.max(pad.z0 - z, 0, z - pad.z1);
-      // Nearly every query is far from the pads, and hypot is slow.
-      if (dx >= pad.ease || dz >= pad.ease) continue;
-      const away = Math.hypot(dx, dz);
-      if (away >= pad.ease) continue;
-      const t = 1 - away / pad.ease;
-      y += (pad.y - y) * t * t * (3 - 2 * t);
-    }
-    return y;
-  };
+// The round porch and the stair in front of it.
+const hub = { x: axisX, z: 376.6 };
+const stairTop = hub.z + 4.55;
+function stairAt(ground: Elevation) {
+  const drop = Math.max(0.5, floor - ground(axisX, stairTop + 3.4));
+  const count = Math.max(3, Math.round(drop / 0.165));
+  return { drop, count, rise: drop / count, foot: stairTop + count * 0.36 };
 }
+
+/** The walker climbs the south stair onto the porch. */
+export const leedsWalk = (base: Elevation): Elevation => {
+  const { drop, foot } = stairAt((x, z) => base(x, z) - datum);
+  const porch = floor + datum;
+  return (x, z) => {
+    if (z < southWall || z > foot || Math.abs(x - axisX) > 4.75) return base(x, z);
+    if (z <= stairTop) return Math.hypot(x - axisX, z - hub.z) < 4.75 || z < hub.z ? Math.max(porch, base(x, z)) : base(x, z);
+    if (Math.abs(x - axisX) > 2.05) return base(x, z);
+    return porch - (drop * (z - stairTop)) / (foot - stairTop);
+  };
+};
 
 export function createKoelbel(elevationAt: Elevation, buildings: Group) {
   const group = new Group();
   group.name = "leeds-koelbel";
   group.position.y = datum;
   const ground: Elevation = (x, z) => elevationAt(x, z) - datum;
-  const stone = campusMaterial(buildings, "sandstone-walls").clone();
-  stone.side = DoubleSide;
-  // Koelbel's 2007 stone is a cool mauve; the shared campus mix is browner.
-  stone.color.setRGB(0.86, 0.83, 0.98);
-  // The 1970 wing and Rustandy use a more golden mix than the 2007 front.
-  const goldStone = stone.clone();
-  goldStone.color.setRGB(0.97, 0.88, 0.82);
-  const tile = campusMaterial(buildings, "terracotta-roofs").clone();
-  tile.side = DoubleSide;
-  tile.color.setRGB(0.82, 0.84, 0.96);
-  const limestone = campusMaterial(buildings, "limestone-trim").clone();
-  limestone.color.multiply(new Color().setRGB(0.88, 0.96, 1.16));
-  const concrete = finish(0xbdb3a3, 0.9);
-  const glass = glassMaterial();
-  const metal = finish(palette.ink, 0.6);
-  const gutter = finish(0x33291f, 0.62, 0.2);
-  const roofing = finish(0x55565a, 0.95);
-  const stucco = finish(0xcfa884, 0.94);
-  const lobby = finish(0x7a4335, 0.86);
+  // Koelbel's 2007 stone is a cool rose. The 1970 wing and Rustandy use the golden campus mix.
+  const stone = surfaces.sandstone({ mix: surfaces.koelbelMix, side: DoubleSide });
+  const goldStone = surfaces.sandstone({ side: DoubleSide });
+  const tile = surfaces.tile({ side: DoubleSide });
+  const limestone = surfaces.limestone();
+  const concrete = surfaces.limestone({ color: 0xbfb5a2 });
+  const glass = surfaces.glass();
+  const metal = surfaces.metal();
+  const gutter = surfaces.metal({ color: 0x4a3228, roughness: 0.55, metalness: 0.1 });
+  const roofing = surfaces.plain({ color: 0x5f605f });
+  const stucco = surfaces.plain({ color: 0xcfa884 });
+  const lobby = surfaces.stonePanels();
 
   const { add, push, box, bar, onWall, opening, course, rail, flush } = masonryKit(group, {
     glass,
@@ -384,7 +372,6 @@ export function createKoelbel(elevationAt: Elevation, buildings: Group) {
   for (const x of [-0.45, 0, 0.45]) back3(metal, axisX + x - 0.025, axisX + x + 0.025, 0, 3.95, 0.03, 0.1);
 
   // ---- Portico --------------------------------------------------------------
-  const hub = { x: axisX, z: 376.6 };
   const ringPart = (r: number, y0: number, y1: number, open = false) =>
     new CylinderGeometry(r, r, y1 - y0, 48, 1, open, -Math.PI / 2 - 0.14, Math.PI + 0.28).translate(
       hub.x,
@@ -445,13 +432,10 @@ export function createKoelbel(elevationAt: Elevation, buildings: Group) {
   add(ringPart(4.75, footing, floor), stone);
   add(ringPart(4.8, floor - 0.14, floor), limestone);
   box(concrete, bay.inner, mirror(bay.inner), floor - 0.12, floor, recess.z, hub.z + 0.3);
-  const top = hub.z + 4.55;
-  const drop = Math.max(0.5, floor - ground(axisX, top + 3.4));
-  const count = Math.max(3, Math.round(drop / 0.165));
-  const rise = drop / count;
+  const top = stairTop;
+  const { drop, count, rise, foot } = stairAt(ground);
   for (let i = 0; i < count; i++)
     box(concrete, axisX - 2.05, axisX + 2.05, footing, floor - rise * (i + 1), top + i * 0.36, top + (i + 1) * 0.36);
-  const foot = top + count * 0.36;
   for (const side of [-1, 1]) {
     const x = axisX + side * 2.42;
     add(
@@ -532,8 +516,9 @@ export function createKoelbel(elevationAt: Elevation, buildings: Group) {
   const upperProfile: P2[] = [
     [wing.west, -4.35],
     [wing.east, -4.65],
-    [wing.east, -0.9],
-    [wing.ridge, wing.crown - 0.06],
+    // Well below the tiles, or the two flicker through each other from far away.
+    [wing.east, -1.25],
+    [wing.ridge, wing.crown - 0.4],
     [613.3, 1.75],
     [613.3, 0.9],
     [wing.west, -0.12],
@@ -876,7 +861,7 @@ export function createKoelbel(elevationAt: Elevation, buildings: Group) {
   for (const geometry of front) add(geometry, stone, "koelbel-walls");
   for (const geometry of old) add(geometry, goldStone, "rustandy-walls");
   add(surface(roofs, "tile"), tile, "koelbel-roof");
-  add(plain, tile, "koelbel-roof");
+  add(plain, surfaces.tile({ around: { x: axisX, y: 13.86 + datum, z: dome.z, radius: 3.72 } }), "koelbel-roof");
   flush();
   return group;
 }
@@ -885,6 +870,8 @@ export const leedsSite: Site = {
   name: "Leeds School of Business",
   footprints: [...leedsIds],
   grade: gradeLeeds,
+  walk: leedsWalk,
+  props: leedsStreet,
   // The south steps. The photographed spruces stand to either side.
   clear: [[627.26, 636.46, 376, 404]],
   clearPlanted: [

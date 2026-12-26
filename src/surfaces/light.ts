@@ -5,15 +5,16 @@ import {
   Mesh,
   MeshBasicNodeMaterial,
   PMREMGenerator,
+  Quaternion,
   Scene,
   SphereGeometry,
   Vector3,
   type Object3D,
-  type PerspectiveCamera,
+  PerspectiveCamera,
   type WebGPURenderer,
 } from "three/webgpu";
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
-import { SHADE_LAYER } from "./trees/forest.ts";
+import { SHADE } from "./trees/forest.ts";
 import { sunDirection, type V3 } from "./frame.ts";
 import { skyOpen, surveySky } from "./shelter.ts";
 import { frameTick, softShadow } from "./softShadow.ts";
@@ -44,6 +45,20 @@ export const fillStrength = uniform(0.85);
 /** Late September, 2:40 in the afternoon: the campus standard. */
 export const campusTime = new Date("2025-09-26T20:40:00Z");
 
+/** Cascades fitted to a lens of our own. The game widens its view a little at a run, and refitting the shadow maps
+ * for that would make every edge crawl. */
+class SteadyCascades extends CSMShadowNode {
+  lens = new PerspectiveCamera(60, 16 / 9, 0.1, 14500);
+  _init(builder: { renderer: unknown }) {
+    // @ts-expect-error three keeps this method out of its types
+    super._init({ camera: this.lens, renderer: builder.renderer });
+  }
+}
+/** Fields of view, in degrees, that the shadow maps are fitted to. */
+const LENSES = [24, 40, 60, 90, 120];
+/** The tree shadows that can fall in each shadow map. */
+const CASTERS = [[SHADE.near], [SHADE.near, SHADE.middle, SHADE.far], [SHADE.middle, SHADE.far]];
+
 export type LightOptions = {
   when?: Date;
   /** Sun shadows reach this far from the eye, in metres. */
@@ -66,8 +81,7 @@ export function createLight(
   sun.shadow.radius = 2.4;
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 700;
-  sun.shadow.camera.layers.enable(SHADE_LAYER);
-  const cascades = new CSMShadowNode(sun, {
+  const cascades = new SteadyCascades(sun, {
     cascades: 3,
     maxFar: shadowRange,
     mode: "custom",
@@ -86,6 +100,7 @@ export function createLight(
   const dome = new Mesh(new SphereGeometry(1, 48, 24), backdrop);
   dome.name = "sky";
   dome.frustumCulled = false;
+  // Keep the sky first. With anything else first the shadow maps cost the GPU about 4 ms more, measured on an M3 Pro.
   dome.renderOrder = -10;
   scene.add(dome);
 
@@ -107,6 +122,7 @@ export function createLight(
     sun.position.copy(sunDirection.value).multiplyScalar(300);
     fill?.dispose();
     fill = blur.fromScene(small, 0, 0.1, 100);
+    for (const { shadow } of cascades.lights) shadow!.needsUpdate = true;
     if (fillNode) fillNode.value = fill.texture;
     else {
       fillNode = pmremTexture(fill.texture);
@@ -114,21 +130,52 @@ export function createLight(
     }
   };
   setTime(when);
+  const placed = new Vector3(1e6);
+  const facing = new Quaternion();
 
   return {
     sun,
     cascades,
     setTime,
     /** Record what covers the ground, so porches and courts lose sky light. `solids` are children of the scene. */
-    survey: (solids: Object3D[], centre: { x: number; z: number }, span?: number) => surveySky(renderer, scene, solids, centre, span),
+    survey: (solids: Object3D[], centre: { x: number; z: number }, span?: number, size?: number) => surveySky(renderer, scene, solids, centre, span, size),
     /** Call each frame before drawing. */
     update() {
+      const { lens } = cascades;
+      const fov = LENSES.find((wide) => wide >= camera.fov + 0.01) ?? 150;
+      const aspect = Math.max(camera.aspect, 1.2);
+      if (lens.fov !== fov || Math.abs(lens.aspect - aspect) > 0.01) {
+        lens.fov = fov;
+        lens.aspect = aspect;
+        lens.updateProjectionMatrix();
+        cascades.updateFrustums();
+      }
+      lens.position.copy(camera.position);
+      lens.quaternion.copy(camera.quaternion);
+      lens.updateMatrixWorld();
       frameTick.value = (frameTick.value + 1) % 64;
+      // The nearest shadow map is drawn every frame and the two wider ones take turns. The lens they are fitted to is
+      // wider than the view, so what a turn brings in is already covered. A jump draws them all.
+      const jumped = placed.distanceToSquared(lens.position) > 4 || facing.angleTo(lens.quaternion) > 0.2;
+      placed.copy(lens.position);
+      facing.copy(lens.quaternion);
+      cascades.lights.forEach(({ shadow }, i) => {
+        shadow!.camera.layers.mask = 1;
+        for (const layer of CASTERS[i]) shadow!.camera.layers.enable(layer);
+        shadow!.autoUpdate = i === 0;
+        if (jumped || frameTick.value % 2 === i % 2) shadow!.needsUpdate = true;
+      });
       dome.position.copy(camera.position);
       dome.scale.setScalar(camera.far * 0.9);
       dome.updateMatrixWorld();
     },
-    /** Call after the camera's field of view or shape changes. */
-    reshape: () => cascades.updateFrustums(),
+    /** Draw something else, such as a reflection, with the shadow maps left as they are. */
+    hold(draw: () => void) {
+      const maps = cascades.lights.map((light) => light.shadow!);
+      const before = maps.map((map) => [map.autoUpdate, map.needsUpdate]);
+      for (const map of maps) map.autoUpdate = map.needsUpdate = false;
+      draw();
+      maps.forEach((map, i) => ([map.autoUpdate, map.needsUpdate] = before[i]));
+    },
   };
 }

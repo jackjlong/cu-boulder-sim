@@ -1,12 +1,12 @@
 import { dot, exp, float, Fn, luminance, mix, mrt, output, pass, screenUV, smoothstep, step, uniform, vec3, vec4, velocity } from "three/tsl";
-import { HalfFloatType, NoToneMapping, RenderPipeline, type PerspectiveCamera, type Scene, type WebGPURenderer } from "three/webgpu";
+import { HalfFloatType, NoToneMapping, RenderPipeline, RenderTarget, type Camera, type PerspectiveCamera, type Scene, type WebGPURenderer } from "three/webgpu";
 import { ao } from "three/addons/tsl/display/GTAONode.js";
 import { sharpen } from "three/addons/tsl/display/SharpenNode.js";
 import { traa } from "three/addons/tsl/display/TRAANode.js";
 import type { V3 } from "./frame.ts";
 
-/** Brightness of the picture. 1.45 puts sunlit stone and walks where a phone camera puts them. */
-export const exposure = uniform(1.5);
+/** Brightness of the picture. Set by eye beside phone pictures, so that a wall facing the sun keeps its color. */
+export const exposure = uniform(1.35);
 
 /** Hajime Uchimura's film curve: true mid tones, a soft shoulder for bright clouds and a short toe. */
 export const filmCurve = Fn(([x]: [V3]) => {
@@ -27,6 +27,24 @@ export const filmCurve = Fn(([x]: [V3]) => {
 
 export type PipelineOptions = { contact?: boolean; smooth?: boolean; crisp?: number };
 
+/** A second view of the scene, such as a reflection. It has the same layout as the main one, so no shader is built twice. */
+function sideView(renderer: WebGPURenderer, scene: Scene, layout: ReturnType<typeof mrt>) {
+  return (target: RenderTarget, camera: Camera) => {
+    const before = renderer.getMRT();
+    renderer.setMRT(layout);
+    renderer.setRenderTarget(target);
+    renderer.render(scene, camera);
+    renderer.setRenderTarget(null);
+    renderer.setMRT(before);
+  };
+}
+export function sideTarget(width: number, height: number) {
+  const target = new RenderTarget(width, height, { count: 2, type: HalfFloatType });
+  target.textures[0].name = "output";
+  target.textures[1].name = "velocity";
+  return target;
+}
+
 /** Scene, contact shade, temporal smoothing, film curve and a light sharpen. */
 export function createPipeline(
   renderer: WebGPURenderer,
@@ -37,7 +55,8 @@ export function createPipeline(
   renderer.toneMapping = NoToneMapping;
   const pipeline = new RenderPipeline(renderer);
   const main = pass(scene, camera, { type: HalfFloatType, samples: 0 });
-  main.setMRT(mrt({ output, velocity }));
+  const layout = mrt({ output, velocity });
+  main.setMRT(layout);
   const colour = main.getTextureNode("output");
   const depth = main.getTextureNode("depth");
 
@@ -65,5 +84,5 @@ export function createPipeline(
     return vec4(mix(toned, vec3(grey), smoothstep(0.75, 1.0, grey).mul(0.35)), 1);
   })();
   pipeline.outputNode = crisp < 2 ? (sharpen(graded as never, crisp) as never) : graded;
-  return { pipeline, main, shade, render: () => pipeline.render() };
+  return { pipeline, main, shade, render: () => pipeline.render(), drawTo: sideView(renderer, scene, layout) };
 }

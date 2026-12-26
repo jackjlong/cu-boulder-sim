@@ -3,6 +3,7 @@ import {
   cameraViewMatrix,
   cross,
   dot,
+  faceDirection,
   float,
   Fn,
   hash,
@@ -37,9 +38,12 @@ export const sunDirection = uniform(new Vector3(0.5, 0.7, 0.4).normalize());
 /** `around` wraps a surface about an upright axis, for drums, apses and domes. */
 export type Around = { x: number; z: number; radius: number; y?: number };
 
+/** The geometry's normal, turned to the side that is seen, as three does for its own double-sided materials. */
+const seenNormal = () => normalWorldGeometry.mul(faceDirection).toVar() as V3;
+
 /** Metres along the wall and up it. Works at any wall angle and on roof slopes, where `v` runs up the slope. */
 export function wallFrame(around?: Around) {
-  const n = normalWorldGeometry.toVar();
+  const n = seenNormal();
   const flat = n.y.abs().greaterThan(0.94);
   const t = select(flat, vec3(1, 0, 0), normalize(vec3(n.z, 0, n.x.negate().add(1e-6)))).toVar() as V3;
   const b = cross(n, t).toVar() as V3;
@@ -56,7 +60,7 @@ export function wallFrame(around?: Around) {
 
 /** Like `wallFrame` but by the nearest axis, for fine grain on round or odd shapes where joints do not matter. */
 export function boxFrame() {
-  const n = normalWorldGeometry.toVar();
+  const n = seenNormal();
   const a = n.abs();
   const p = positionWorld;
   const up = a.y.greaterThan(0.75);
@@ -68,7 +72,7 @@ export function boxFrame() {
 
 /** Level ground: x east and z south, in metres. */
 export function groundFrame() {
-  const n = normalWorldGeometry.toVar();
+  const n = seenNormal();
   return frame(n, vec3(1, 0, 0) as V3, vec3(0, 0, -1) as V3, vec2(positionWorld.x, positionWorld.z.negate()).toVar() as V2);
 }
 

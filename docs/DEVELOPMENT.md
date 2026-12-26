@@ -14,7 +14,7 @@ Vite replaces `dist/` on each build. Never use a generated HTML file as source.
 
 ### One look
 
-`src/look.ts` owns the palette, light, haze and drawing distances. `installLook()` changes the shared shader parts before anything compiles, and `applyLook()` pulls each material toward its palette family before the first frame. The [style guide](STYLE.md) has the rules.
+`src/surfaces/` owns the light, sky, haze, film tone, materials, trees and grass. Its [README](../src/surfaces/README.md) lists the calls, and `lab.html` shows them alone. `src/palette.ts` owns the paint colors. Before the first frame `applyLook()` in `src/look.ts` pulls bare materials toward their palette family and gives them light wear. The [style guide](STYLE.md) has the rules.
 
 ### Sites
 
@@ -74,13 +74,13 @@ Then delete its `case` in the old file and move its rows from `core/hallsSite.ts
 
 ### Digging into the ground
 
-The survey grid is smooth: 3 m apart near the quad and 9 m farther out. To dig a hole such as the Folsom bowl or the Engineering court, give the site a `grade` that wraps the elevation function, as `gradeFolsom` and `gradeEngineering` do. The drawn ground and the walker then share one surface. Never delete terrain triangles, because `terrainVisibility()` needs the full grid. Stairs and decks go in `walk`, as `courtWalk` does. Walls that should stop only the walker go in `low`.
+The survey grid is smooth: 3 m apart near the quad and 9 m farther out. Around Leeds, `src/leedsGround.ts` lays a measured 1 m grid over it. To dig a hole such as the Folsom bowl or the Engineering court, give the site a `grade` that wraps the elevation function, as `gradeFolsom` and `gradeEngineering` do. The drawn ground and the walker then share one surface. Never delete terrain triangles, because `terrainVisibility()` needs the full grid. Stairs and decks go in `walk`, as `courtWalk` does. Walls that should stop only the walker go in `low`.
 
 ### Daylight and sky
 
-`src/daylight.ts` sets one sun, one fill light and one haze for the whole campus from the values in `src/look.ts`. Nothing changes as the student walks. The direction of the sun is fixed so the moving shadow camera, the painted sky, the lake and the reflected view agree. `src/terrain.ts` takes its grass, path and road colors from the same palette.
+`createLight()` sets one sun, one sky, its fill light and one haze for the whole campus. The sun stands where the almanac puts it at `campusTime`. Three shadow maps cover 16, 70 and 260 m. The nearest is drawn every frame and the two wider ones take turns. During startup `light.survey()` looks down on the campus once and records what covers the ground, so porches and courts lose sky light.
 
-During startup `prepareSky()` paints the clouds once on a canvas. No sky image is downloaded. A single sky box draws the gradient and clouds at the far plane after opaque geometry. Prepare the sky before `captureQuad()` in `src/reflections.ts` takes the library reflection, or the glass will miss it. There is no separate color grade: `installLook()` puts the tone curve and haze in the shared shader parts and stops with an error if Three.js has changed one it edits. Check this when upgrading Three.js.
+`createPipeline()` draws the scene, adds contact shade, smooths it over time, applies the film curve and sharpens a little. Smoothing needs to know where every point was in the last frame. Anything drawn to a side picture must use `drawTo`, so its shaders are shared with the main view.
 
 ### Startup and recovery
 
@@ -107,10 +107,10 @@ The outer mesh, routes and collision code use the same east-positive x and south
 | Core buildings | `src/worlds/boulder/main-campus/core/` owns the footprint catalogue, district builders, shared facade parts and render batches. |
 | Grounds, trees | The sibling `grounds/` and `landscape/` directories own generation and validation. |
 | The list of sites, tree openings, collision | `src/sites.ts`, `src/site.ts`, `src/planting.ts` and `core/hallsSite.ts`. See [Sites](#sites). |
-| Measured landmarks | `src/koelbel.ts`, `src/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
+| Measured landmarks | `src/koelbel.ts` with its grounds in `src/leedsGround.ts` and `src/leedsStreet.ts`, `src/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
 | Other landmarks | `src/varsitySite.ts` defines the lake and crossing. `src/varsity.ts`, `src/sewall.ts`, `src/arts.ts` and `src/historic.ts` build individual sites. |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
-| Environment | `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
+| Environment | `src/surfaces/`, `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
 | Browser and offline builds | `vite.config.ts`, `scripts/offline.mjs`, `public/` and `THIRD_PARTY.md` |
 
 ### Changing a facade
@@ -168,7 +168,7 @@ The run starts a fresh page at 1440 × 900 and device pixel ratio 1. The app cap
 - A fourth run measures WebGL calls separately to keep instrumentation out of timing. Divide the submitted totals by its own frame count. On this path the offscreen draws are sun shadows. Startup totals also include the library reflection. Buffer updates measure bytes submitted through WebGL, excluding textures. Allocation, memory residency, power and GPU time require different measurements.
 - `BENCHMARK=stills` captures controls and four frozen views without the sprints. `BENCHMARK=shadows` instead advances the scene clock by 50 ms at each of twelve poses, then holds it for a screenshot. This exercises the live shadow pass after turns, a return view, an oblique approach and the lake mirror. The final five views cross the west end of the quad and return. Compare `approach` with `leaving` for a consistent halfway blend and `east` with `reentry` for the restored sky. Leaves and people can move between captures. Compare each PNG with its counterpart at the same viewport. Never use the controlled clock for timing.
 
-For trees and pedestrians, `dynamicVisibility` puts visible instances first, followed by any others that can cast into the view. Sweeping their bounding spheres along the sunlight preserves shadows from behind the camera. The extra metre covers filtering and normal bias. Uploads include the complete populated portion of each buffer so a turn can expose an already sorted instance. A camera change refreshes the shadow map immediately, which can increase work during stationary turns. The reflection probe and lake retain all local casters.
+For pedestrians, `dynamicVisibility` puts visible instances first, followed by any others that can cast into the view. Sweeping their bounding spheres along the sunlight preserves shadows from behind the camera. The extra metre covers filtering and normal bias. Uploads include the complete populated portion of each buffer so a turn can expose an already sorted instance. A camera change refreshes the shadow map immediately, which can increase work during stationary turns. The reflection probe and lake retain all local casters.
 
 ### Checking startup failures
 

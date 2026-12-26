@@ -1,24 +1,53 @@
 import {
   ClampToEdgeWrapping,
   DataTexture,
+  ImageBitmapLoader,
   LinearFilter,
   LinearMipmapLinearFilter,
   NoColorSpace,
   RepeatWrapping,
   SRGBColorSpace,
   Texture,
+  type LoadingManager,
 } from "three/webgpu";
 
-// Every picture is loaded once and shared. Await `surfacesReady()` before the first frame.
+// Every picture is loaded once and shared. Nothing is fetched until a page calls `loadSurfaces`, so tests can build
+// materials without a network.
 const loaded = new Map<string, Texture>();
 const pending: Promise<unknown>[] = [];
+const waiting: ((loader: ImageBitmapLoader) => void)[] = [];
+let loader: ImageBitmapLoader | undefined;
 
+/** Start loading every picture asked for so far, and those asked for later. The manager reports progress and errors. */
+export function loadSurfaces(manager: LoadingManager) {
+  loader = new ImageBitmapLoader(manager);
+  // The channels hold numbers, so the browser must not adjust them.
+  loader.setOptions({ colorSpaceConversion: "none", premultiplyAlpha: "none", imageOrientation: "flipY" });
+  for (const start of waiting.splice(0)) start(loader);
+}
+
+/** All pictures asked for so far are ready. */
 export const surfacesReady = () => Promise.all(pending);
 
-async function decode(url: string) {
-  const blob = await (await fetch(url)).blob();
-  // The channels hold numbers, so the browser must not adjust them.
-  return createImageBitmap(blob, { colorSpaceConversion: "none", premultiplyAlpha: "none", imageOrientation: "flipY" });
+function picture(url: string, use: (image: ImageBitmap) => void) {
+  pending.push(
+    new Promise<void>((resolve, reject) => {
+      const start = (from: ImageBitmapLoader) =>
+        from.load(
+          url,
+          (image) => {
+            use(image);
+            resolve();
+          },
+          undefined,
+          reject,
+        );
+      if (loader) start(loader);
+      else waiting.push(start);
+    }),
+  );
+  // The manager already reports a failure. This only keeps the console quiet about the same one.
+  pending.at(-1)!.catch(() => {});
 }
 
 export function surfaceMap(url: string, { srgb = false, anisotropy = 8 } = {}) {
@@ -32,12 +61,10 @@ export function surfaceMap(url: string, { srgb = false, anisotropy = 8 } = {}) {
   map.anisotropy = anisotropy;
   map.flipY = false;
   loaded.set(url, map);
-  pending.push(
-    decode(url).then((image) => {
-      map.image = image;
-      map.needsUpdate = true;
-    }),
-  );
+  picture(url, (image) => {
+    map.image = image;
+    map.needsUpdate = true;
+  });
   return map;
 }
 
@@ -53,8 +80,7 @@ export function cutoutMap(url: string, cells: number) {
   map.anisotropy = 4;
   map.generateMipmaps = false;
   loaded.set(url, map);
-  pending.push(
-    decode(url).then((image) => {
+  picture(url, (image) => {
       const size = image.width;
       const canvas = new OffscreenCanvas(size, size);
       const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
@@ -63,8 +89,7 @@ export function cutoutMap(url: string, cells: number) {
       map.image = { data: levels[0].data, width: size, height: size };
       map.mipmaps = levels as never;
       map.needsUpdate = true;
-    }),
-  );
+  });
   return map;
 }
 

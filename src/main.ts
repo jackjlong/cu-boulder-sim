@@ -1,11 +1,12 @@
-import { sunOffset } from "./daylight.ts";
-import { canopyFocus } from "./worlds/boulder/main-campus/landscape/createLandscape.ts";
+import { canopyFocus } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 import { breezeTime } from "./breeze.ts";
 import { addSwifts } from "./air.ts";
 import { createPeople } from "./people.ts";
-import { linkPrograms } from "./programs.ts";
+import { drawMirror } from "./mirror.ts";
+import { linkPrograms, showAll } from "./programs.ts";
 import { quadView } from "./reflections.ts";
-import { type FogExp2, LoadingManager, PerspectiveCamera } from "three";
+import { LoadingManager, PerspectiveCamera } from "three";
+import { campusTime, createPipeline, exposure, hazeRange } from "./surfaces/index.ts";
 import { WebGPURenderer } from "three/webgpu";
 import { createCampus } from "./campus.ts";
 import { createWalker } from "./walk.ts";
@@ -15,6 +16,9 @@ import { setupNavigation } from "./navigation.ts";
 
 /** Height of the walking view, in degrees. */
 const FOV = 52;
+
+/** The most pixels drawn for one frame. A dense display shows them scaled up, which the smoothing pass hides well. */
+const MAX_PIXELS = 2.4e6;
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
 const startup = startupScreen(canvas);
@@ -32,7 +36,8 @@ async function start() {
   // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that.
   const renderer = new WebGPURenderer({
     canvas,
-    antialias: true,
+    // The smoothing pass in the picture pipeline does this better.
+    antialias: false,
     powerPreference: "high-performance",
     forceWebGL: query.has("webgl"),
   });
@@ -50,22 +55,25 @@ async function start() {
   const embedded = document.getElementById("local-assets")?.textContent;
   if (embedded) {
     const assets: Record<string, string> = JSON.parse(embedded);
-    manager.setURLModifier((url) => assets[url] ?? url);
+    // Bundled pictures go by file name, because their folder depends on how the page was opened.
+    manager.setURLModifier((url) => assets[url] ?? assets[url.slice(url.lastIndexOf("/") + 1)] ?? url);
   }
-  const world = createCampus(renderer, manager);
   const camera = new PerspectiveCamera(FOV, 1, 0.1, 14500);
+  const world = createCampus(renderer, manager, camera);
   const walker = createWalker(canvas, world);
   const navigation = setupNavigation(canvas, walker, shot, world);
   const student = createStudent(world.elevationAt);
   world.scene.add(student.group);
   const people = createPeople(world);
-  const view = quadView(renderer, world);
+  const picture = createPipeline(renderer, world.scene, camera);
+  const view = quadView(world, picture.drawTo);
+  const lake = world.scene.getObjectByName("varsity-lake")!;
 
   function resize() {
     if (startup.failed) return;
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(MAX_PIXELS / (innerWidth * innerHeight))));
     renderer.setSize(innerWidth, innerHeight);
   }
   window.addEventListener("resize", resize);
@@ -77,11 +85,10 @@ async function start() {
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const flight = addSwifts(world.scene);
   let strideZoom = 0;
-  let shadowAge = 0;
 
   let treeX = Infinity,
     treeZ = Infinity;
-  const { sun, scene } = world;
+  const { light, scene } = world;
 
   // Inspection can hold the camera where a reference photo was taken, so a
   // facade is compared from the same spot through the same lens. `shift` moves
@@ -89,11 +96,21 @@ async function start() {
   type Lens = { x: number; y: number; z: number; yaw: number; pitch: number; fov: number; shift?: number; clear?: boolean };
   let pinned: Lens | undefined;
   let shifted = 0;
-  let haze = 0;
+  const clearAir = hazeRange.value;
+  let hour = campusTime.getTime();
   if (query.has("inspect")) {
     Object.assign(window, {
+      /** For measuring what each part of the picture costs. */
+      campusParts: { world, picture, renderer },
       campusVisit: walker.teleport,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
+      /** The sun and camera exposure of a reference photo, or the campus standard. */
+      campusLight: (when?: string, gain = 1.35) => {
+        const moment = when ? new Date(when) : campusTime;
+        if (moment.getTime() !== hour) light.setTime(moment);
+        hour = moment.getTime();
+        exposure.value = gain;
+      },
       campusGround: () => ({ rings: world.rings, trunks: world.trunks, walks: world.walks }),
       campusSnapshot: () => ({
         headNdc: walker.position
@@ -119,6 +136,7 @@ async function start() {
     navigation.update(dt, performance.now());
     const feet = walker.position;
     if (!shot && !reduced.matches) breezeTime.value += dt;
+
     flight(breezeTime.value);
     world.animate();
     // A subtle widening at a sprint eases back out as the runner coasts.
@@ -136,17 +154,11 @@ async function start() {
       }
     }
     people.update(dt, feet.x, feet.z);
-    // Fix the light projection between tree batches to avoid shimmering.
     const moved = (feet.x - treeX) ** 2 + (feet.z - treeZ) ** 2 > 36;
     if (moved) {
       treeX = feet.x;
       treeZ = feet.z;
       world.compact(treeX, treeZ);
-      sun.target.position.set(treeX, feet.y - walker.jumpHeight + 6, treeZ);
-      sun.position.copy(sun.target.position).add(sunOffset);
-      sun.target.updateMatrixWorld();
-      sun.updateMatrixWorld();
-      sun.shadow.updateMatrices(sun);
     }
     walker.placeCamera(camera);
     if (pinned) {
@@ -159,28 +171,22 @@ async function start() {
     student.group.position.copy(feet);
     student.group.rotation.y = walker.yaw;
     student.animate(dt, walker.speed, walker.jumpHeight);
-    // A stationary avatar only needs occasional leaf and pedestrian
-    // shadow refreshes. Keep the runner, takeoff and landing in sync.
-    shadowAge += dt;
-    sun.shadow.needsUpdate = moved || walker.airborne || walker.speed > 0.02 || shadowAge >= 1 / 24;
-    if (sun.shadow.needsUpdate) shadowAge = 0;
-    const fog = scene.fog as FogExp2;
-    if (pinned?.clear) {
-      haze = fog.density || haze;
-      fog.density = 0;
-    } else fog.density ||= haze;
+    hazeRange.value = pinned?.clear ? 1e7 : clearAir;
+    light.update();
     if (!startup.ready) {
       // Uploads the trees and people that the library windows look at.
       people.cull(world.cull(view.probe));
-      view.capture();
+      light.hold(view.capture);
     }
     people.cull(world.cull(camera, pinned?.clear));
-    renderer.render(scene, camera);
+    light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
+    picture.render();
     drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
     if (!startup.ready) startup.reveal();
     navigation.afterRender();
   }
 
+  let stills = 0;
   function frame() {
     if (startup.failed) return;
     try {
@@ -192,13 +198,21 @@ async function start() {
       broken(cause);
       return;
     }
-    if (!shot) requestAnimationFrame(frame);
+    // A still needs some frames for the smoothing pass to settle.
+    if (!shot || ++stills < 48) requestAnimationFrame(frame);
   }
   // Hold the first draw until every shader is built. The clock starts after
   // the wait, so stills and the opening frame begin at zero.
   async function open() {
-    world.daylight.prepareSky();
-    await linkPrograms(renderer, scene, camera, view);
+    world.paintTrees(renderer);
+    // Before anything is hidden, because the picture covers the whole core campus.
+    light.survey(world.solids, { x: 200, z: 140 }, 1400, 4096);
+    await linkPrograms(renderer, scene, picture.main);
+    // One hidden frame with everything in it builds the shadow shaders too.
+    const restore = showAll(scene);
+    light.update();
+    picture.render();
+    restore();
     requestAnimationFrame(frame);
   }
   manager.onLoad = () => {

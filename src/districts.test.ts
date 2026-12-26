@@ -1,32 +1,46 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Texture, TextureLoader } from "three";
+import { Texture, type Mesh, type PlaneGeometry } from "three";
 import { banks, districtWalls, rails, ringOf, sites, surfaces } from "./districts.ts";
 import { advance, landingPoint, RUN } from "./motion.ts";
-import { campusSurface, continuousHeight } from "./terrain.ts";
+import { gradeLeeds, leedsPatch } from "./leedsGround.ts";
+import { campusSurface, continuousHeight, leedsSurface } from "./terrain.ts";
 import { destination } from "./wayfinding/destination.ts";
 
-test("turf and outer grade stay on the same finite triangle mesh through all seams", () => {
-  const height = continuousHeight((x, z) => 0.002 * x + 0.004 * z, 12);
-  const loader = Object.assign(new TextureLoader(), { load: () => new Texture() });
-  const ground = campusSurface(height, new Texture(), loader, new Texture());
-  const { geometry } = ground;
-  const points = geometry.getAttribute("position");
-  const { widthSegments: w, heightSegments: h } = geometry.parameters;
-  assert(Number.isInteger(w) && Number.isInteger(h));
-  assert(points.array.every(Number.isFinite));
-  for (let j = 9; j < h - 9; j += 7)
-    for (let i = 9; i < w - 9; i += 7) {
-      const a = j * (w + 1) + i;
-      for (const indices of [
-        [a, a + 1, a + w + 1],
-        [a + 1, a + w + 1, a + w + 2],
-      ]) {
-        const mean = (axis: number) =>
-          indices.reduce((v, index) => v + points.getComponent(index, axis), 0) / 3;
-        assert(Math.abs(height(mean(0), mean(2)) - mean(1)) < 1e-4);
+test("turf, outer grade and the Leeds ground are drawn on the triangles the walker stands on", () => {
+  const height = gradeLeeds(continuousHeight((x, z) => 0.002 * x + 0.004 * z, 12));
+  const { x0, z0, x1, z1 } = leedsPatch;
+  const check = ({ geometry }: Mesh<PlaneGeometry>, edge: number, stride: number, covered: (x: number, z: number) => boolean) => {
+    const points = geometry.getAttribute("position");
+    const { widthSegments: w, heightSegments: h } = geometry.parameters;
+    assert(Number.isInteger(w) && Number.isInteger(h));
+    assert(points.array.every(Number.isFinite));
+    for (let j = edge; j < h - edge; j += stride)
+      for (let i = edge; i < w - edge; i += stride) {
+        const a = j * (w + 1) + i;
+        for (const indices of [
+          [a, a + 1, a + w + 1],
+          [a + 1, a + w + 1, a + w + 2],
+        ]) {
+          const mean = (axis: number) =>
+            indices.reduce((v, index) => v + points.getComponent(index, axis), 0) / 3;
+          const off = mean(1) - height(mean(0), mean(2));
+          // Where the finer ground lies on top, this one must stay out of sight below it.
+          if (indices.some((k) => covered(points.getX(k), points.getZ(k)))) assert(off < -0.05, "old ground shows through");
+          else assert(Math.abs(off) < 1e-4);
+        }
       }
-    }
+  };
+  check(campusSurface(height, new Texture(), new Texture()), 9, 7, (x, z) => x > x0 && z > z0 && x < x1 && z < z1);
+  const leeds = leedsSurface(height, new Texture());
+  check(leeds, 0, 1, () => false);
+  // Its border lies on the older ground, so there is no gap between them.
+  const edge = leeds.geometry.getAttribute("position");
+  const base = continuousHeight((x, z) => 0.002 * x + 0.004 * z, 12);
+  for (let i = 0; i < edge.count; i++) {
+    const [x, y, z] = [edge.getX(i), edge.getY(i), edge.getZ(i)];
+    if (x === x0 || z === z0 || x === x1 || z === z1) assert(Math.abs(y - base(x, z)) < 1e-4);
+  }
 });
 
 const world = { rings: [...districtWalls, ...banks, ...rails.map(ringOf)], nearTrunks: [] };

@@ -1,13 +1,13 @@
 import { cameraPosition, cos, float, Fn, fract, interleavedGradientNoise, mix, normalWorldGeometry, positionWorld, screenCoordinate, sin, smoothstep, texture, uniform, vec2 } from "three/tsl";
-import { Color, DoubleSide, HalfFloatType, LinearFilter, MeshBasicNodeMaterial, OrthographicCamera, RenderTarget, Vector3, type Object3D, type Scene, type WebGPURenderer } from "three/webgpu";
+import { Color, DoubleSide, RedFormat, HalfFloatType, LinearFilter, MeshBasicNodeMaterial, NoBlending, OrthographicCamera, RenderTarget, Vector3, type NodeBuilder, type Object3D, type Scene, type WebGPURenderer } from "three/webgpu";
 import type { F } from "./frame.ts";
+import { isLeafy } from "./material.ts";
 import { frameTick } from "./softShadow.ts";
 
 // How much open sky a point sees. A height picture taken once from straight above is enough to dim the fill light under
 // porches, along the foot of walls and in narrow courts, where screen space shade cannot reach.
 
-const SIZE = 1024;
-export const target = new RenderTarget(SIZE, SIZE, { type: HalfFloatType, depthBuffer: true });
+export const target = new RenderTarget(1, 1, { type: HalfFloatType, format: RedFormat, depthBuffer: true });
 target.texture.minFilter = target.texture.magFilter = LinearFilter;
 const corner = uniform(new Vector3(0, 0, 1));
 const ready = uniform(0);
@@ -18,7 +18,9 @@ const DIRECTIONS = 4;
 const RINGS = [0.9, 2.6, 7.5];
 
 /** 1 in the open, falling to about 0.15 deep under cover. */
-export const skyOpen = Fn(() => {
+export const skyOpen = Fn((_none: unknown, builder: NodeBuilder) => {
+  // Leaves carry the shade of their own crown, and they cover a pixel many times over.
+  if (isLeafy(builder.material)) return float(1);
   const n = normalWorldGeometry;
   const p = positionWorld.add(n.mul(0.3)).toVar();
   const upright = smoothstep(0.8, 0.3, n.y.abs());
@@ -42,17 +44,21 @@ export const skyOpen = Fn(() => {
     open.addAssign(float(1).sub(blocked.mul(mix(blocked, float(1), upright))));
   }
   const far = smoothstep(260, 160, positionWorld.sub(cameraPosition).length());
-  return mix(1, mix(0.15, 1, open.div(DIRECTIONS)), far.mul(ready));
+  // Past the edge of the picture everything counts as open.
+  const inside = positionWorld.xz.sub(corner.xy).div(corner.z).sub(0.5).abs();
+  const known = smoothstep(0.5, 0.49, inside.x.max(inside.y));
+  return mix(1, mix(0.15, 1, open.div(DIRECTIONS)), far.mul(ready).mul(known));
 })() as F;
 
 /** Take the height picture. `solids` are the buildings and ground; leave trees out. Call again after moving `centre`. */
-export function surveySky(renderer: WebGPURenderer, scene: Scene, solids: Object3D[], centre: { x: number; z: number }, span = 400) {
+export function surveySky(renderer: WebGPURenderer, scene: Scene, solids: Object3D[], centre: { x: number; z: number }, span = 400, size = 1024) {
+  target.setSize(size, size);
   const camera = new OrthographicCamera(-span / 2, span / 2, span / 2, -span / 2, 1, 900);
   camera.position.set(centre.x, 500, centre.z);
   camera.up.set(0, 0, -1);
   camera.lookAt(centre.x, 0, centre.z);
   camera.updateMatrixWorld();
-  const height = new MeshBasicNodeMaterial({ side: DoubleSide, fog: false });
+  const height = new MeshBasicNodeMaterial({ side: DoubleSide, fog: false, blending: NoBlending });
   height.colorNode = positionWorld.yyy.add(LIFT);
   const shown = scene.children.map((child) => child.visible);
   for (const child of scene.children) child.visible = solids.includes(child);

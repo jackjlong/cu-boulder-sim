@@ -1,17 +1,17 @@
 # Style guide
 
-One look covers the whole campus: a painterly Boulder in late afternoon. `src/look.ts` holds every shared color, light and distance. This page explains the rules behind those numbers.
+One look covers the whole campus: Boulder as a camera would show it on a clear late September afternoon. `src/surfaces/` holds the light, sky, film tone, materials and plants. `src/palette.ts` holds the paint colors. This page explains the rules behind the numbers.
 
 ## Rules
 
 - **Photographs measure, they never decorate.** Read sizes, positions and colors from them. No part of a photograph goes into the game as a texture, sign or model.
 - **One palette.** Start from a color in `palette`. A builder may mix a close variant when a photograph shows one, as Champions Center does with its buff stone. `applyLook` pulls strays toward their family before the first frame.
-- **No pure black.** The darkest value is `ink`. Open shade leans blue-violet and gets a warm bounce from the ground.
-- **One sun.** It sits low in the west-southwest. The light, the sky and the lake use the same direction.
-- **Haze separates, it does not erase.** Distance fades toward the lowest sky color, so far hills end in the sky.
+- **Real light.** A white card facing the sun measures 1. Shade gets its light from the sky and the ground, so it is blue and soft, and no wall is ever black. Do not brighten a material to fix a dark picture.
+- **One sun.** `campusTime` places it from the almanac: 2:40 pm in late September. The light, the sky and the lake use the same direction.
+- **Haze separates, it does not erase.** Distance fades toward the sky just above the horizon, so far hills end in the sky.
+- **Measured colors for materials.** Stone, tile, limestone and ground come from `src/surfaces/` with their own color. Pass `color` only to tint them.
 - **Stone keeps its courses.** Sandstone, tile and board-formed concrete stay readable from across a quad and calm down far away.
-- **Glass is a simple mirror of the painted sky** with a dim interior, so windows read as openings.
-- **Walks are warm tan** (`palette.path`), measured from photographs. Roads are grey (`palette.asphalt`).
+- **Glass mirrors the sky** over a dim room, so windows read as openings.
 - **Plain where unknown.** If no photograph shows a side, continue the known pattern simply and say in a comment that it is a guess.
 - **No sponsor boards or team artwork** beyond the CU buffalo at midfield and on the south scoreboard.
 
@@ -19,5 +19,5 @@ One look covers the whole campus: a painterly Boulder in late afternoon. `src/lo
 
 1. Find where the photographer stood. Use surveyed corners or painted field lines, and let two photographs share one solve when you can.
 2. Measure massing and roofs first, then heights, window rhythm, entrances and color.
-3. Render from the same camera and put the two pictures side by side. Passing checks is not a match.
+3. Render from the same camera, with the sun of the hour the photograph was taken, and put the two pictures side by side. With `?inspect`, `campusLight(when, exposure)` sets both. Passing checks is not a match.
 4. Look from two or three other places for floating parts, holes, and surfaces that flicker because they share a plane.

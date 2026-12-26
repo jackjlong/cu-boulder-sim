@@ -8,6 +8,7 @@ import {
   mix,
   mx_fractal_noise_float,
   mx_noise_float,
+  output,
   positionWorld,
   cameraPosition,
   smoothstep,
@@ -69,7 +70,8 @@ const clouds = Fn(([direction]: [V3]) => {
 
 /** The whole sky with clouds, and the sun's disc when asked. */
 export const fullSky = (direction: V3, disc = false) => {
-  const base = clearSky(direction).mul(skyGain).toVar();
+  // Phone cameras deepen the blue. The fill light stays neutral.
+  const base = clearSky(direction).mul(skyGain).mul(vec3(1.05, 1.15, 1.26)).toVar();
   const c = clouds(direction).toVar();
   const sun = disc ? smoothstep(0.99996, 0.99999, dot(direction, sunDirection)).mul(40) : float(0);
   return mix(base.add(sun), c.rgb, c.a) as V3;
@@ -96,10 +98,22 @@ export const skyline = (direction: V3) => {
 /** Distance over which clear air hides about two thirds of what lies behind it, in metres. */
 export const hazeRange = uniform(5200);
 
+/** Share of a thing `metres` away that the air hides. The shader below draws the same curve. */
+export const hazeShare = (metres: number) => 1 - Math.exp(-metres / hazeRange.value);
+
 export const haze = () => {
   const ray = positionWorld.sub(cameraPosition).toVar();
   const far = ray.length().toVar();
   const direction = ray.div(far.max(1e-3));
   const toward = vec3(direction.x, direction.y.abs().mul(0.2).add(0.05), direction.z).normalize() as V3;
   return { tone: clearSky(toward).mul(skyGain), amount: float(1).sub(exp(far.div(hazeRange).negate())) };
+};
+
+/** Brightness on screen of a color picked by eye, for things that are drawn without light. */
+export const UNLIT = 0.62;
+
+/** Haze over a surface that carries its own light. `share` thins the air, as on high ground. */
+export const inHaze = (share: F | number = 1) => {
+  const air = haze();
+  return vec4(mix(output.rgb, air.tone, air.amount.mul(share)), output.a);
 };

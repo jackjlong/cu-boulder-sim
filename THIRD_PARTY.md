@@ -32,10 +32,13 @@ courtesy of the U.S. Geological Survey. See [terrain credits](https://github.com
 
 ## Materials
 
-The two WebP textures are compressed versions of [Poly Haven CC0 assets](https://polyhaven.com/license).
+Tree bark uses strips of two [Poly Haven CC0 assets](https://polyhaven.com/license),
+repacked by `scripts/surfaces/bark.py`.
 
-- [Leafy Grass](https://polyhaven.com/a/leafy_grass) covers lawns.
-- [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) covers walks.
+- [Pine Bark](https://polyhaven.com/a/pine_bark) by Dimitrios Savva covers pines.
+- [Tree Bark 03](https://polyhaven.com/a/tree_bark_03) by Rob Tuytel covers the other trees.
+
+All other surface textures are drawn from random numbers by the scripts in `scripts/surfaces/`.
 
 ## Rendering
 

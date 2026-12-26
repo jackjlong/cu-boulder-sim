@@ -1,20 +1,18 @@
 import {
-  CanvasTexture,
   Color,
   InstancedMesh,
   Mesh,
-  MeshLambertMaterial,
   MeshStandardMaterial,
-  RepeatWrapping,
   type BufferAttribute,
   type Material,
   type Object3D,
 } from "three";
 import { palette } from "./palette.ts";
-import { isGlass, isPainted, paintFinish } from "./surfaces.ts";
+import { SurfaceMaterial, isPainted, standingStill, withNodes, type Nodes } from "./surfaces/material.ts";
+import { REAL, plainNodes } from "./surfaces/plain.ts";
 
 export * from "./palette.ts";
-export { glassMaterial } from "./surfaces.ts";
+export { glass as glassMaterial } from "./surfaces/glass.ts";
 
 /** The multiplier that turns a finish painted as `from` into `to`. */
 export function tint(to: number, from: number = palette.sandstone) {
@@ -129,9 +127,10 @@ function harmonizeAttribute(attribute: BufferAttribute) {
 }
 
 /**
- * Bring everything a builder produced into the shared look. Repeating
- * textures are finishes and get the distance treatment. One-off textures are
- * signs, whose printed colors stay as drawn.
+ * Bring everything a builder produced into the shared look. Shared surfaces
+ * already carry measured colors. What a builder mixed itself moves toward the
+ * palette, reflects as much light as real paint does, and gets a little wear.
+ * One-off textures are signs, whose printed colors stay as drawn.
  */
 export function applyLook(...roots: Object3D[]) {
   const materials = new Set<Material>();
@@ -139,21 +138,26 @@ export function applyLook(...roots: Object3D[]) {
   for (const root of roots)
     root.traverse((object) => {
       if (!(object instanceof Mesh) || Array.isArray(object.material)) return;
-      const material = object.material as MeshStandardMaterial;
-      const lit = [MeshStandardMaterial, MeshLambertMaterial].some((kind) => object.material instanceof kind);
+      const material = object.material as MeshStandardMaterial & Nodes;
+      const lit = object.material instanceof MeshStandardMaterial;
       if (!lit && !isPainted(material)) return;
-      const glass = isGlass(material);
-      if (!materials.has(material)) {
+      if (object instanceof InstancedMesh && !material.positionNode && !object.userData.moves) withNodes(material, standingStill());
+      const surface = material instanceof SurfaceMaterial;
+      // The colors of the other shared surfaces are tints, not paint.
+      const own = !surface || material.kind === "plain";
+      if (own && !materials.has(material)) {
         materials.add(material);
-        if (material.map) {
-          if (!glass && material.map instanceof CanvasTexture && material.map.wrapS === RepeatWrapping) {
-            paintFinish(material);
-            material.bumpScale *= 0.8;
+        if (!material.userData.settled) {
+          material.userData.settled = true;
+          if (material.map) material.color.multiplyScalar(REAL);
+          else {
+            harmonize(material.color);
+            if (!surface && !material.colorNode) withNodes(material, plainNodes());
           }
-        } else if (!glass) harmonize(material.color);
+        }
       }
-      // Tints over a texture or over glass are multipliers, not colors.
-      if (material.map || glass) return;
+      // Tints over a texture or over a shared surface are multipliers, not colors.
+      if (material.map || !own) return;
       const instanced = object instanceof InstancedMesh ? object.instanceColor : null;
       const painted = material.vertexColors || isPainted(material) ? object.geometry.getAttribute("color") : null;
       for (const attribute of [instanced, painted]) {
