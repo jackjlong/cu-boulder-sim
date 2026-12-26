@@ -355,10 +355,10 @@ async function verify(browser, url, output) {
     }
     async function approaches(districtsOnly) {
       const doors = [
-        ["university-theatre", -215.49, 32, Math.PI, 45.06],
+        ["university-theatre", -215.49, 32, Math.PI, 45.33],
         ["ekeley", -80.47, 101, 0, 90.37],
         ["ketchum", 105, 69.03, Math.PI / 2, 92.04, "x"],
-        ["mckenna", -204, -101.44, Math.PI / 2, -216.89, "x"],
+        ["mckenna", -204, -101.44, Math.PI / 2, -216.78, "x"],
         ["buchanan", -214, 164.88, Math.PI / 2, -225.75, "x"],
         ["muenzinger", 164.87, 44, 0, 30.99],
         ["benson", 441.05, 105, 0, 92.21],
@@ -367,7 +367,7 @@ async function verify(browser, url, output) {
         ["jila", 172, 221.73, -Math.PI / 2, 184.53, "x"],
         ["hale", -350.17, -34, 0, -44.17],
         ["ramaley", 84, -2.58, -Math.PI / 2, 94.47, "x"],
-        ["henderson", -163.04, 219, 0, 205.61],
+        ["henderson", -162.3, 219, 0, 205.14],
         ["cristol", -79.96, 96, Math.PI, 107.99],
         ["libby", 383.15, 173, Math.PI, 187.01],
         ["willard", 373, 388.54, -Math.PI / 2, 384.99, "x"],
