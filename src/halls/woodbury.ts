@@ -299,5 +299,7 @@ export const woodbury = hallSite(
       steps({ at: [axis, back], faces: "n", wide: 1.94, top: floor, landing: 0.45, bottom: 0.9, tread: 0.3, riser: 0.145, finish: "concrete", cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Woodbury Arts and Sciences"], clearPlanted: [[-135, -116, -52, -28]], ...ownWalls, rings: standing(masses) },
+  { footprints: ["Woodbury Arts and Sciences"], clearPlanted: [[-135, -116, -52, -28]],
+    // The walk to the north door is open in the photographs of 2013 and 2025.
+    clear: [[-128, -121, -82, -67]], ...ownWalls, rings: standing(masses) },
 );
