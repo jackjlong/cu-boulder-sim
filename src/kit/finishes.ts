@@ -134,8 +134,8 @@ const buffAshlar = blocks({
 });
 // Hue from two photographs of the Visual Arts Complex: green 0.70 and blue 0.52 of red in the sun.
 const thinSlabs = blocks({
-  high: 0.078, long: 0.5, gap: 0.009, rough: 0.6, vary: 0.17, broken: true, joint: [0.15, 0.10, 0.08],
-  mix: [{ color: [0.37, 0.21, 0.155], share: 5 }, { color: [0.24, 0.13, 0.10], share: 2.5 }, { color: [0.52, 0.39, 0.235], share: 1.5 }, { color: [0.62, 0.53, 0.42], share: 1.2 }],
+  high: 0.078, long: 0.4, gap: 0.009, rough: 0.6, vary: 0.17, broken: true, joint: [0.15, 0.10, 0.08],
+  mix: [{ color: [0.38, 0.225, 0.155], share: 5 }, { color: [0.27, 0.155, 0.11], share: 2.5 }, { color: [0.52, 0.39, 0.235], share: 1.5 }, { color: [0.62, 0.53, 0.42], share: 1.2 }],
 });
 const brick = blocks({
   high: 0.068, long: 0.21, gap: 0.01, rough: 0, vary: 0.16, joint: [0.42, 0.38, 0.33],

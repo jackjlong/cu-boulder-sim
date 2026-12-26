@@ -224,7 +224,8 @@ export function drawHall(plan: HallPlan, sink: Sink, ground: Site["ground"], col
       const zones: Zone[] = [];
       let from = -Infinity;
       for (const base of spec?.bases ?? mass.bases ?? []) {
-        zones.push({ from, finish: base.finish, out: base.out ?? 0 });
+        // The far version is one plane, or a slanted look would pass between a proud base and its flat windows.
+        zones.push({ from, finish: base.finish, out: far ? 0 : (base.out ?? 0) });
         from = plan.floor + base.to;
       }
       zones.push({ from, finish: wall, out: 0 });

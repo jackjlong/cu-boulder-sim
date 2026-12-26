@@ -96,7 +96,7 @@ const strip = (name: string, a: number, y0: number, y1: number, put: Opening, si
         rows: [
           row(up(sill), [wide - 0.1 - put.w / 2], put),
           // Photo: upright ribs in the stone over each group of lights.
-          { ...row(up(sill) + put.h + 0.12, [wide / 2], paired({ w: wide - 0.2, h: y1 - sill - put.h - 0.3, cols: Math.round(wide / 0.4), stone: 0.05, deep: 0.045, surround: null, fill: { kind: "blind", finish: "limestone" } })), far: false },
+          { ...row(up(sill) + put.h + 0.12, [wide / 2], paired({ w: wide - 0.2, h: y1 - sill - put.h - 0.3, cols: Math.round(wide / 0.4), stone: 0.06, deep: 0.1, surround: null, fill: { kind: "blind", finish: "limestone" } })), far: false },
         ],
       },
       { on: 1, rows: [row(up(sill), [0.1 + side / 2], { ...put, w: side, cols: 2 })] },
