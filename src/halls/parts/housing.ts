@@ -86,7 +86,7 @@ export const serviceRows = (point: (d: number) => Pt): Row[] => [
 /** The service door under a relieving arch, with a window over it. */
 export const serviceEntry = (at: Pt, foot: number): Row[] => [
   row(foot, beside(at), serviceDoor({ w: 1.0, h: 2.14, surround: { wide: 0.16, out: 0.03 } })),
-  row(foot, beside(at), arched({ w: 1.5, h: 3.0, relief: true, sill: null, surround: { finish: ledge, wide: 0.4, out: 0.05, stones: 11 } })),
+  row(foot, beside(at), arched({ w: 1.5, h: 3.0, relief: true, sill: null, surround: { finish: ledge, wide: 0.4, out: 0.02, stones: 11 } })),
   row(2.37, beside(at), punched({ w: 1.0, h: 1.36, surround: { wide: 0.12, out: 0.025 } })),
 ];
 /** The front door under the porch, panelled in red stone. */

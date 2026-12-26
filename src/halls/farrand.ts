@@ -112,7 +112,7 @@ function corner(o: Corner): Mass[] {
     },
     {
       // Scan: a lean-to end that falls away from the wing, from 6.55 to 5.
-      name: o.side + o.end + " tip", outline: rect(o.tipOut, o.inner, o.tip, o.wing - s), roof: scanned([[0, 5.02, o.tip, 21.3, s > 0 ? 180 : 0]], edges), bands: [],
+      name: o.side + o.end + " tip", outline: rect(o.tipOut, o.inner, o.tip, o.wing - s), roof: scanned([[0, s > 0 ? 5.45 : 5.15, o.tip, 21.3, s > 0 ? 180 : 0]], edges), bands: [],
       faces: [{ on: "all", rows: [] }, { on: street, rows: [{ at: even(2, 0.6, 0.6), sill: outer.slice(2, 4), put: room, far: false }] }],
     },
     {
@@ -273,7 +273,7 @@ export const farrand = hallSite(
       {
         name: "curved bay",
         outline: [[430, 292.75], [430, 302.95], [427.3, 302.95], [426.85, 301.4], [bayX, 300.35], [bayX, 295.35], [426.85, 294.3], [427.3, 292.75]],
-        roof: scanned([[bayX, 10.72, 0, tilt, 270]], edges),
+        roof: scanned([[bayX, 10.88, 0, 1, 270]], { cover: "gravel", over: 0.06, overRake: 0.06, thick: 0.2, edge: "limestone", gutter: null }),
         bands: [{ y: up(9.62), high: 0.95, out: 0.03 }, { y: up(8.0), high: 0.2, out: 0.04 }],
         faces: [
           { on: "all", rows: [] },

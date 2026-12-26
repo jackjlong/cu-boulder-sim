@@ -9,6 +9,7 @@ const eave = -0.06, floor = eave - underEave; // scan: eave -0.06
 const up = (y: number) => y - floor;
 const low = -2.81; // scan: eave of the lounge
 const [west, east, north, south] = [512.5, 527.05, 237.68, 294.9];
+const eastSlope = east + 0.6; // scan: the east slopes sit 0.26 m higher than the west ones
 const front = (d: number): Pt => [0, 283.25 - d]; // photo: the service side's pattern, 0.55 m further south
 
 export const crosman = hallSite(
@@ -20,7 +21,7 @@ export const crosman = hallSite(
       {
         name: "bar",
         outline: [[west, north], [516.99, north], [516.99, 235.02], [east, 235.02], [east, 284.45], [522.3, 284.45], [522.3, 282.5], [517.8, 282.5], [517.8, 281.9], [west, 281.9]],
-        roof: slopes(eave, { w: west, e: east, n: north }),
+        roof: slopes(eave, { w: west, e: eastSlope, n: north }),
         faces: [
           { on: "all", rows: [] },
           { on: 3, rows: [...serviceRows((d) => [0, 282.7 - d]), ...serviceEntry([0, 282.7], up(-7.2))] },
@@ -38,18 +39,18 @@ export const crosman = hallSite(
       },
       {
         name: "lounge",
-        outline: [[west, 284.5], [513.9, 284.5], [513.9, 280], [east, 280], [east, south], [west, south]],
-        roof: slopes(low, { w: west, e: east }),
+        outline: [[west, 284.5], [513.9, 284.5], [513.9, 280], [521.5, 280], [521.5, 284.45], [east, 284.45], [east, south], [west, south]],
+        roof: slopes(low, { w: west, e: eastSlope }),
         faces: [
           { on: "all", rows: [] },
           { on: 1, rows: [row(up(-5.25), beside([0, 283.4]), frontDoor(1.45))] },
-          { on: 3, rows: [row(up(-5.05), beside([0, 293], [0, 289.65], [0, 286.2]), lounge()), { ...row(up(-6.78), beside([0, 293.2], [0, 288.9], [0, 286.2]), cellar(0.95, 0.4)), far: false }] },
-          { on: 4, rows: [row(up(-5.23), beside([519.95, 0]), lounge(1.5, 2.0)), { ...row(up(-6.9), beside([519.95, 0]), cellar(0.95, 0.4)), far: false }] },
-          { on: 5, rows: [row(up(-5.2), beside([0, 286.7], [0, 289.6], [0, 293.1]), lounge(1.45, 2.0))] },
+          { on: 5, rows: [row(up(-5.05), beside([0, 293], [0, 289.65], [0, 286.2]), lounge()), { ...row(up(-6.78), beside([0, 293.2], [0, 288.9], [0, 286.2]), cellar(0.95, 0.4)), far: false }] },
+          { on: 6, rows: [row(up(-5.23), beside([519.95, 0]), lounge(1.5, 2.0)), { ...row(up(-6.9), beside([519.95, 0]), cellar(0.95, 0.4)), far: false }] },
+          { on: 7, rows: [row(up(-5.2), beside([0, 286.7], [0, 289.6], [0, 293.1]), lounge(1.45, 2.0))] },
         ],
       },
-      { name: "porch", outline: box(west, 515, 281.7, 284.7), foot: low - 0.32, soffit: "boarding", walls: "limestone", roof: slopes(low, { w: west }) },
-      attic({ outline: [[517.6, 273.3], [522.5, 273.3], [522.5, 283.15], [518.5, 283.15], [518.5, 284.4], [517.6, 284.4]], along: "n", eave: eave + 3.5, foot: low - 0.5, on: "e", windows: [282.45, 279.1, 275.6], more: [{ on: "w", rows: [row(up(2.5), beside([0, 282.45], [0, 279.1], [0, 275.6]), punched({ w: 0.62, h: 0.66, surround: { wide: 0.09, out: 0.02 } }))] }] }),
+      { name: "porch", outline: box(west, 513.9, 281.7, 284.5), foot: low - 0.32, soffit: "boarding", walls: "limestone", roof: slopes(low, { w: west }) },
+      attic({ outline: [[517.6, 273.3], [522.5, 273.3], [522.5, 283.15], [518.5, 283.15], [518.5, 284.4], [517.6, 284.4]], along: "n", eave: eave + 3.77, foot: low - 0.5, on: "e", windows: [282.45, 279.1, 275.6], more: [{ on: "w", rows: [row(up(2.5), beside([0, 282.45], [0, 279.1], [0, 275.6]), punched({ w: 0.62, h: 0.66, surround: { wide: 0.09, out: 0.02 } }))] }] }),
       stack({ at: [520.5, 283.76], size: [4, 1.28], foot: low - 0.5, top: 6.25, holes: [5, 1] }),
       stack({ at: [519.2, 274.25], size: [2.4, 1.25], foot: eave, top: 6.25, holes: [2, 1] }),
       stack({ at: [520.3, 243.9], size: [4.2, 1.3], foot: eave, top: 4.75, holes: [4, 1] }),
