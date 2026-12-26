@@ -20,6 +20,8 @@ async function inject(page, kind, errors) {
     await page.addInitScript(() => {
       if (sessionStorage.getItem("testedWebGL")) return;
       sessionStorage.setItem("testedWebGL", "yes");
+      // WebGPU is tried first and WebGL 2 stands in, so hide both.
+      Object.defineProperty(navigator, "gpu", { value: undefined });
       const getContext = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function (type, ...args) {
         return type === "webgl2" ? null : getContext.call(this, type, ...args);

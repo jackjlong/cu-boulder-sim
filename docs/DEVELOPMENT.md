@@ -88,7 +88,7 @@ The small script in `index.html` runs independently of the application bundle. I
 
 `src/startup.ts` controls the status text, retry focus and whether the campus can receive input. The canvas, controls and dialog start inert. The window keyboard handlers also check this state. `src/main.ts` counts completed image requests, then has `src/programs.ts` start every shader program together and holds the opening draw until they are built. It releases the controls after that draw and its one-time redraw. The library reflection uses a wider set of tree instances than the player sees. The redraw lets Three.js upload the filtered instance buffers, including for stills. A 15-second delay offers a choice to wait or reload. It does not cancel pending requests.
 
-A failed image can still trigger the loading manager’s completion callback. Preserve the first error and prevent both late completion and queued animation callbacks from revealing a broken scene. Losing the WebGL context also closes the dialog. Retry reloads the same URL and creates a fresh renderer and walk.
+A failed image can still trigger the loading manager’s completion callback. Preserve the first error and prevent both late completion and queued animation callbacks from revealing a broken scene. Losing the graphics device also closes the dialog. Retry reloads the same URL and creates a fresh renderer and walk.
 
 ### Walking destinations
 

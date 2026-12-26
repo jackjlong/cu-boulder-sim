@@ -8,7 +8,7 @@ Explore the University of Colorado Boulder in a third-person simulator by Jack L
 
 ## Open the campus
 
-**With the standalone file**, open **CU Boulder Sim.html** in Safari with WebGL 2 enabled. The campus works offline.
+**With the standalone file**, open **CU Boulder Sim.html** in a current version of Chrome, Edge or Safari. The campus works offline.
 
 **From source**, follow the [build steps](#develop-locally). On macOS, **Play CU Boulder Sim.command** also builds the site and prints a local URL to paste into Safari. It leaves browser choice to you.
 
@@ -18,7 +18,7 @@ Choose **Explore campus** to begin. The campus is made for computers, with a key
 
 During a slow start you can wait for the remaining images. After 15 seconds the screen also offers **Try again**. It reloads the page and starts a new walk. Your current position and walking pin will be lost.
 
-- **WebGL 2 unavailable** means the browser could not start 3D graphics. Close other graphics-heavy tabs or try a computer with WebGL 2 support.
+- **3D graphics unavailable** means the browser could not start WebGPU or WebGL 2. Close other graphics-heavy tabs or try a current version of Chrome, Edge or Safari.
 - **Missing campus image** means a terrain or texture file did not load. Check the connection for the hosted version. For offline play, reopen an intact standalone file.
 - **[Graphics interrupted](docs/recovery.jpg)** can appear during a walk. Press **Enter** or choose **Try again** to restart.
 
