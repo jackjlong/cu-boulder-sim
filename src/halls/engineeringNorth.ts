@@ -1,9 +1,10 @@
-import { beside, box, hallSite, railing, row, serviceDoor, vents, type Mass } from "../kit/index.ts";
+import { beside, box, glassDoors, hallSite, railing, row, serviceDoor, vents, type Mass } from "../kit/index.ts";
 import { deck, dresser, duct, grille, joints, pane, run, stack, stone, tiles } from "./parts/engineering.ts";
 
 // Engineering Center, north of the tower: the Mechanical, Electrical and Aerospace wings and the North Tower. Outlines:
 // survey ways 205668778, 205668776, 205668771 and 205668779. Roofs: laser scan, 2020. The aerial of 2019 shows the south and
-// east sides of the Electrical Wing. No photograph shows the street fronts: they carry the same windows on, a GUESS.
+// east sides of the Electrical Wing. The Aerospace Wing and the North Tower were rebuilt in 2020 to 2023: their north and east fronts
+// follow the drawing published by the university (August 2022), camera solved to 0.4 m. Hidden walls carry on, a GUESS.
 
 const floor = -14;
 const own = dresser(floor);
@@ -13,12 +14,16 @@ const upper = -3.9, storey = 3.7; // aerial: the heads of three rows of glass on
 const rows = [upper, upper - storey, upper - 2 * storey];
 const tall = { glass: 2, foot: 2.7, stone: [0.45, 2.85] as const };
 const slope = 26.5;
+const rebuilt = { glass: 1.85, foot: 2.35, stone: null };
 
 const masses: Mass[] = [
   {
     name: "North Tower", outline: box(647.3, 680.9, 101.1, 110.4), roof: tiles([664.2, 3.65, 105.6, slope, 180]), bands: joints(floor, -2.6),
     faces: [
-      { on: "n", bands: joints(floor, 2.6, -0.4, -3.5), rows: [grille(floor, ["n", 101.1, 652, 655], 1.8, 4.2), grille(floor, ["n", 101.1, 672, 675], 1.8, 4.2)] },
+      { on: "n", bands: joints(floor, -0.15), rows: [
+        ...dress(["n", 101.1, 647.3, 680.9], [3.45], [670.9, 650.9], rebuilt), ...dress(["n", 101.1, 647.3, 680.9], [-0.2], [679.2, 668.4, 666.88, 653.4], rebuilt),
+        pane(floor, ["n", 101.1, 664.3, 667.6], 0.95, 3.6, 3), pane(floor, ["n", 101.1, 657, 662.6], 0.9, 3.6, 5), pane(floor, ["n", 101.1, 653, 655.2], 0.8, 3.6, 2), pane(floor, ["n", 101.1, 657, 662.6], -2.5, 0.05, 5),
+      ] },
       { on: "s", bands: joints(floor, -2.6), rows: [pane(floor, ["s", 110.4, 650, 651.4], -2.2, -0.2), pane(floor, ["s", 110.4, 657.5, 658.9], -2.2, -0.2), pane(floor, ["s", 110.4, 665, 666.4], -2.2, -0.2), ...dress(["s", 110.4, 647.3, 671.5], [-5.5, -9.2], [651, 652.52, 657.8, 659.32, 664.6, 666.12])] },
       { on: "e", bands: joints(floor, -2.6), rows: [grille(floor, ["e", 680.9, 104.6, 105.6], -1.2, -0.3)] },
     ],
@@ -62,14 +67,29 @@ const masses: Mass[] = [
     ],
   },
   // Aerospace.
-  { name: "west aerospace shed", outline: box(628, 642, 76.31, 89.3), foot: -6.7, roof: tiles([635, 2.7, 88, slope, 0]), bands: joints(floor, -3.4) },
+  {
+    name: "west aerospace shed", outline: box(628, 642, 76.31, 89.3), foot: -6.7, roof: tiles([635, 2.7, 88, slope, 0]), bands: joints(floor, -3.4),
+    faces: [{ on: "n", rows: [pane(floor, ["n", 76.31, 638.2, 641.4], -5.75, -3.9, 2), pane(floor, ["n", 76.31, 629.9, 633.6], -5.75, -3.9, 2)] }],
+  },
   { name: "east aerospace shed", outline: box(689.7, 696.1, 88.3, 95.5), foot: -6.7, roof: tiles([692.9, -0.6, 88.6, 17, 180]) },
   {
     name: "Aerospace Wing", outline: box(622.7, 696.1, 76.33, 101.6), roof: deck(-6.25),
     faces: [
-      { on: "n", rows: [...dress(["n", 76.33, 622.7, 657.8], [-7.4, -11.1], [627, 628.52, 630.04, 640, 641.52, 652, 653.52, 655.04], tall), ...dress(["n", 76.33, 660.6, 696.1], [-7.4, -11.1], [666, 667.52, 678, 679.52, 681.04, 690.4, 691.92], tall), pane(floor, ["n", 76.33, 658.2, 660.2], -10, -7, 1), row(-13.6 - floor, beside([659.2, 76.33]), serviceDoor({ w: 1.9, h: 2.4, doors: { leaves: 2, style: "glazed", finish: "metal" } }))] },
+      { on: "n", rows: [
+        ...dress(["n", 76.33, 676.6, 694.05], [-7.3], [691.1, 689.58, 685.5, 683.98, 679.8, 678.28], { glass: 1.8, foot: 2.35, stone: [0.4, 2.3], ends: [0.2, 0.2] }),
+        ...dress(["n", 76.33, 622.7, 643.9], [-7.3], [642.4, 640.88, 636.2, 634.68, 629.6, 628.08], { glass: 1.8, foot: 2.35, stone: [0.4, 2.3], ends: [0.3, 0.1] }),
+        ...([[695.32, 695.68, -12.9, 1], [694.25, 694.95, -12.9, 1], [675.17, 675.53, -12, 1], [673.7, 674.9, -12, 1]] as const).map(([p, q, y, n]) => pane(floor, ["n", 76.33, p, q], y, -6.9, n)),
+        ...([[670.5, 673.3, 2], [669.33, 670.18, 1], [666.81, 667.46, 1], [665.7, 666.42, 1], [663.87, 665.36, 2], [662.61, 663.53, 1], [661.54, 662.26, 1], [657.93, 659.84, 2], [655.62, 657.46, 2], [649.31, 653.54, 4], [645.11, 646.29, 1]] as const).map(([p, q, n]) => pane(floor, ["n", 76.33, p, q], -9.68, -6.9, n)),
+        ...([[667.84, 668.84], [660.22, 661.1], [653.97, 655.21], [647.25, 648.38]] as const).map(([p, q]) => stone(floor, ["n", 76.33, p, q], -9.62, -6.9)),
+        ...[691.15, 689.74, 685.6, 684.17, 679.9, 678.48].map((x) => pane(floor, ["n", 76.33, x - 0.42, x + 0.42], -11.85, -10.98)),
+        ...[669.73, 666.1, 662.1, 655.9, 651.3].map((x) => pane(floor, ["n", 76.33, x - 0.43, x + 0.43], -11.93, -10.2)),
+        row(-12.88 - floor, beside([647.35, 76.33]), serviceDoor({ w: 1.15, h: 2.4, doors: { style: "glazed", finish: "metal" } })),
+      ] },
       { on: "w", rows: dress(["w", 622.7, 76.33, 100.8], [-7.4, -11.1], [82, 83.52, 92, 93.52], tall) },
-      { on: "e", rows: dress(["e", 696.1, 76.33, 101.6], [-7.4, -11.1], [81, 82.52, 93.6, 95.12], tall) },
+      { on: "e", rows: [
+        stone(floor, ["e", 696.1, 76.9, 81.4], -13.6, -7.1), stone(floor, ["e", 696.1, 87.4, 96.6], -13.6, -7.1),
+        row(-13.05 - floor, beside([696.1, 84.35]), glassDoors({ w: 5.4, h: 5.75, deep: 0.2, surround: null, doors: { leaves: 2, leaf: 2.3, upper: [5, 2], finish: "metal" } })),
+      ] },
     ],
   },
 ];
@@ -80,7 +100,7 @@ export const engineeringNorth = hallSite(
     parts: [
       own.hoods,
       duct(720.5, 726.5, 122.3, 125.8, roof, 0.9), duct(706.4, 709.2, 131, 133.8, roof, -1.2), duct(700, 704, 139.5, 141.5, roof, -0.6), duct(699.2, 702.6, 143.6, 145.4, roof, -0.2),
-      stack(710.5, 139.5, roof, 1, 0.45, "steel"), stack(729.5, 119, roof, 0.4, 0.3), stack(666, 96, -6.25, -3, 0.35), stack(672, 94, -6.25, -3.4, 0.3), stack(677, 92, -6.25, -3, 0.5),
+      stack(710.5, 139.5, roof, 1, 0.45, "steel"), stack(729.5, 119, roof, 0.4, 0.3), stack(632.1, 91.5, -6.25, 6.6, 0.36, "steel"), stack(629.4, 91.5, -6.25, 6.6, 0.36, "steel"), stack(626.7, 91.5, -6.25, 6.6, 0.36, "steel"), stack(666, 96, -6.25, -3, 0.35), stack(672, 94, -6.25, -3.4, 0.3), stack(677, 92, -6.25, -3, 0.5),
       duct(603, 640, 117, 118.6, -2.5, -1.4), duct(603, 640, 119.3, 120.6, -2.5, -1.6), duct(633.4, 636.6, 111.5, 114.5, -2.56, 0.2), duct(633.4, 636.6, 123.4, 126.4, -2.56, 0.2),
       duct(667.5, 670.5, 84, 87, -6.25, -4), duct(650, 653, 90, 93, -6.25, -4.4),
       railing({ path: [[691, 0.5, 122.2], [696.3, 0.5, 122.2], [696.3, 0.5, 136.3], [691.2, 0.5, 136.3]], stops: false, gap: 1.2 }),

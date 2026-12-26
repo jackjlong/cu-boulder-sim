@@ -52,7 +52,7 @@ const masses: Mass[] = [
       { on: 2, rows: [
         ...dress(["s", 254.37, 653.32, 699.3], [-7.23], [654.9, 656.42, ...run(663.7, 10), ...run(681.5, 4), 689.05, 690.57, 696.1, 697.62], { ...hooded, ends: 0.4 }),
         row(up(-12.95), beside([690.8, 254.37]), serviceDoor({ w: 0.95, h: 2.1 })),
-        row(up(-12.95), beside([667.52, 254.37]), plainDoors(1.8, 2.15)),
+        row(up(-13.42), beside([667.52, 254.37]), plainDoors(1.8, 2.15)),
       ] },
     ],
   },
@@ -65,13 +65,13 @@ const masses: Mass[] = [
   {
     name: "yard shed", outline: box(701, 708.2, 235.2, 242.3), roof: tiles([705, -5.81, 239.2, 26.4, 0]),
     faces: [
-      { on: "e", rows: [grille(floor, ["e", 708.2, 237.6, 240.2], -10, -7.4), row(up(-14.2), beside([708.2, 238.85]), shutter(3.1, 2.95)), row(up(-14.2), beside([708.2, 236.3]), serviceDoor({ w: 0.95, h: 2.2 }))] },
+      { on: "e", rows: [grille(floor, ["e", 708.2, 237.6, 240.2], -10, -7.4), row(up(-14.7), beside([708.2, 238.85]), shutter(3.1, 2.95)), row(up(-14.65), beside([708.2, 236.3]), serviceDoor({ w: 0.95, h: 2.2 }))] },
       { on: "s", rows: [stone(floor, ["s", 242.3, 701.3, 707.9], -15.4, -10.9)] },
     ],
   },
   {
     name: "stores", outline: box(698.5, 708.2, 217, 242), roof: deck(-9.87),
-    faces: [{ on: "e", rows: [stone(floor, ["e", 708.2, 218.3, 226.3], -15.6, -10.6), stone(floor, ["e", 708.2, 227.7, 234.9], -15.6, -10.6), row(up(-14.1), beside([708.2, 227.05]), serviceDoor({ w: 0.95, h: 2.15 }))] }, { on: "s", rows: [stone(floor, ["s", 242, 699.8, 700.8], -15.4, -10.6)] }],
+    faces: [{ on: "e", rows: [stone(floor, ["e", 708.2, 218.3, 226.3], -15.6, -10.6), stone(floor, ["e", 708.2, 227.7, 234.9], -15.6, -10.6), row(up(-14.5), beside([708.2, 227.05]), serviceDoor({ w: 0.95, h: 2.15 }))] }, { on: "s", rows: [stone(floor, ["s", 242, 699.8, 700.8], -15.4, -10.6)] }],
   },
   // Civil and Environmental.
   { name: "west civil shed", outline: box(665.3, 690.3, 189.6, 202.3), foot: -6.7, roof: tiles([678.4, -0.04, 196, slope, 180]), bands: joints(floor, -3.4), faces: [{ on: "e", rows: [grille(floor, ["e", 690.3, 194.6, 195.6], -5.7, -4.6)], bands: joints(floor, -3.4) }] },
