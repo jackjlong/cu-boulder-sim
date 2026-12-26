@@ -1,8 +1,8 @@
 import { terrainVisibility, type Volumes } from "./visibility.ts";
 import { extent } from "./districts.ts";
-import { MeshBasicNodeMaterial } from "three/webgpu";
-import { attribute, color, float, mix, positionWorld, smoothstep, vec3 } from "three/tsl";
-import { inHaze, lumps } from "./atmosphere.ts";
+import { MeshBasicNodeMaterial, type Node } from "three/webgpu";
+import { attribute, color, float, mix, mx_noise_float, positionWorld, smoothstep, vec3 } from "three/tsl";
+import { UNLIT, inHaze } from "./surfaces/index.ts";
 import {
   BufferGeometry,
   Color,
@@ -103,6 +103,7 @@ const peaks = [
  * the campus haze, eased on high ground, because in every photograph the
  * mountains stay crisp and dark behind the town.
  */
+const lumps = (p: Node<"vec3">) => mx_noise_float(p).mul(0.5).add(0.5);
 function countryMaterial(rock = false) {
   const material = new MeshBasicNodeMaterial({ side: rock ? DoubleSide : FrontSide, fog: false });
   const at = positionWorld;
@@ -113,7 +114,7 @@ function countryMaterial(rock = false) {
     const stain = lumps(vec3(at.z.mul(0.075), along.mul(0.009), 3))
       .mul(0.6)
       .add(lumps(vec3(at.z.mul(0.21), along.mul(0.03), 8)).mul(0.4));
-    material.colorNode = shape.mul(stain.mul(0.4).add(0.8));
+    material.colorNode = shape.mul(stain.mul(0.4).add(0.8)).mul(UNLIT);
   } else {
     const land = attribute<"vec2">("land", "vec2");
     const clump = lumps(vec3(at.xz.mul(0.011), 2)).mul(0.55).add(lumps(vec3(at.xz.mul(0.045), 5)).mul(0.45));
@@ -121,7 +122,7 @@ function countryMaterial(rock = false) {
     const wooded = smoothstep(-0.07, 0.07, land.x.add(clump.sub(0.5).mul(0.9)).sub(0.5));
     const trees = mix(color(pine), color(town), land.y).mul(crown.mul(0.68).add(0.66));
     const grass = color(meadow).mul(clump.mul(0.28).add(0.86));
-    material.colorNode = mix(grass, trees, wooded).mul(shape);
+    material.colorNode = mix(grass, trees, wooded).mul(shape).mul(UNLIT);
   }
   material.outputNode = inHaze(mix(float(1), 0.5, smoothstep(60, 260, at.y)));
   return material;

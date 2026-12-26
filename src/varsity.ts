@@ -4,21 +4,18 @@ import {
   Color,
   DoubleSide,
   CylinderGeometry,
-  Vector3,
-  Quaternion,
   ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
   Matrix4,
   Mesh,
-  MeshLambertMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
   Shape,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { MeshBasicNodeMaterial, type NodeFrame } from "three/webgpu";
+import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
   Fn,
   cameraPosition,
@@ -33,18 +30,17 @@ import {
   positionWorld,
   pow,
   reflect,
-  reflector,
   sin,
   smoothstep,
-  uniform,
+  texture,
   vec2,
   vec3,
   vec4,
 } from "three/tsl";
 import { breezeTime, campusBreeze } from "./breeze.ts";
-import { fixed, paintedSky, sunward } from "./atmosphere.ts";
+import { mirrorStrength, mirrorTarget, mirrorView } from "./mirror.ts";
 import { palette } from "./look.ts";
-import { withNodes } from "./surfaces.ts";
+import { UNLIT, clearSky, sandstone as sandstoneFinish, skyGain, sunDirection, withNodes } from "./surfaces/index.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import {
   bridgeAngle,
@@ -67,10 +63,6 @@ function water() {
   lake.name = "varsity-lake";
   lake.rotation.x = -Math.PI / 2;
   lake.position.set(-295, waterLevel, -115);
-  const mirror = reflector({ target: lake, resolutionScale: 0.35, bounces: false });
-  const strength = uniform(0);
-  /** World to picture, for the view the mirror last drew. */
-  const pictured = uniform(new Matrix4());
   const p = positionWorld.xz,
     t = breezeTime;
   const w = sin(dot(p, vec2(2.9, 4.7)).add(t.mul(1.6)));
@@ -81,54 +73,20 @@ function water() {
   // become sub-pixel. Distant trees and arches stay legible.
   const detail = float(1).sub(smoothstep(7, 39, length(cameraPosition.sub(positionWorld))));
   const wave = vec2(a.add(w.mul(0.57)), b.add(c.mul(0.62)).add(w.mul(0.5))).mul(detail.mul(0.8).add(0.2));
-  const at = pictured.mul(vec4(positionWorld, 1));
+  const at = mirrorView.mul(vec4(positionWorld, 1));
   // Row zero of a drawn picture is its top.
   const uv = at.xy.div(at.w).mul(vec2(0.5, -0.5)).add(0.5);
-  mirror.uvNode = clamp(uv.add(wave.mul(vec2(0.0035, -0.006))), 0.002, 0.998);
+  const mirror = texture(mirrorTarget.texture, clamp(uv.add(wave.mul(vec2(0.0035, -0.006))), 0.002, 0.998));
   material.colorNode = Fn(() => {
     const view = cameraPosition.sub(positionWorld).normalize();
     const normal = vec3(wave.x.mul(0.039), 1, wave.y.mul(0.047)).normalize().toVar();
     const ray = reflect(view.negate(), normal).toVar();
     const fresnel = pow(float(1).sub(max(0, dot(normal, view))), 3).mul(0.55).add(0.29);
-    const reflected = mix(paintedSky(ray), mirror.rgb, strength);
-    const pool = color(palette.water).mul(0.62).mul(a.mul(0.065).add(w.mul(0.05)).add(0.94));
-    const sparkle = pow(max(0, dot(ray, fixed(sunward))), 210);
+    const reflected = mix(clearSky(ray).mul(skyGain), mirror.rgb, mirrorStrength);
+    const pool = color(palette.water).mul(0.62 * UNLIT).mul(a.mul(0.065).add(w.mul(0.05)).add(0.94));
+    const sparkle = pow(max(0, dot(ray, sunDirection)), 210);
     return mix(pool, reflected, fresnel).add(vec3(2.7, 2.4, 1.9).mul(sparkle));
   })();
-  const base = mirror.reflector;
-  const draw = base.updateBefore.bind(base);
-  // Keep the last projected view between updates. The surface still ripples
-  // every frame. Skip the second render when the camera is settled.
-  const previousPosition = new Vector3(),
-    previousRotation = new Quaternion();
-  let last = -Infinity,
-    aspect = 0;
-  base.updateBefore = (frame: NodeFrame) => {
-    const camera = frame.camera!;
-    const d = camera.position.distanceTo(lake.position);
-    strength.value = Math.min(1, Math.max(0, (89 - d) / 20));
-    if (d >= 89) return;
-    const now = performance.now(),
-      elapsed = now - last;
-    const moved = camera.position.distanceToSquared(previousPosition);
-    const turned = camera.quaternion.angleTo(previousRotation);
-    const resized = Math.abs(aspect - camera.projectionMatrix.elements[0]) > 0.02;
-    // Reproject immediately after a teleport or fast turn.
-    if (
-      !resized &&
-      moved < 1 &&
-      turned < 0.16 &&
-      (elapsed < 50 || (elapsed < 480 && moved < 0.0064 && turned < 0.014))
-    )
-      return;
-    previousPosition.copy(camera.position);
-    previousRotation.copy(camera.quaternion);
-    last = now;
-    aspect = camera.projectionMatrix.elements[0];
-    draw(frame);
-    const seen = base.getVirtualCamera(camera);
-    pictured.value.multiplyMatrices(seen.projectionMatrix, seen.matrixWorldInverse);
-  };
   return lake;
 }
 
@@ -221,7 +179,7 @@ function bridge() {
   block(lamp - 0.44, 3.79, 1.64, 0.65, 1.44, 0.025, 0xd9bb79);
   const shell = mergeGeometries(stones).applyMatrix4(grade);
   projectFinish(shell, "sandstone");
-  const sandstone = new Mesh(shell, new MeshStandardMaterial({ color: 0xb48667 }));
+  const sandstone = new Mesh<BufferGeometry, MeshStandardMaterial>(shell, sandstoneFinish());
   const trim = new Mesh(
     mergeGeometries(accents).applyMatrix4(grade),
     new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
@@ -292,11 +250,11 @@ function shoreline() {
   reeds.setAttribute("position", new Float32BufferAttribute(stalks, 3));
   reeds.setAttribute("color", new Float32BufferAttribute(colors, 3));
   reeds.computeVertexNormals();
-  const grass = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
+  const grass = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.7 });
   // Bend from the root, which stays under the water.
   const bend = campusBreeze(positionLocal.xz).mul(max(0, positionLocal.y.add(1.55))).mul(0.1);
   withNodes(grass, { positionNode: positionLocal.add(vec3(bend.x, 0, bend.y)) });
-  const bed = new Mesh(mergeGeometries(rocks), new MeshLambertMaterial({ vertexColors: true }));
+  const bed = new Mesh(mergeGeometries(rocks), new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   const sedges = new Mesh(reeds, grass);
   bed.receiveShadow = sedges.receiveShadow = true;
   bed.castShadow = true;

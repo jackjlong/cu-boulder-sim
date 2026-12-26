@@ -1,13 +1,14 @@
 import { float, floor, fract, mix, mx_noise_float, sin, smoothstep, texture, vec2, vec3 } from "three/tsl";
-import asphaltUrl from "./tex/asphalt.jpg";
-import chipsUrl from "./tex/chips.jpg";
-import grainUrl from "./tex/grain.jpg";
-import lawnColourUrl from "./tex/lawn-c.jpg";
-import lawnReliefUrl from "./tex/lawn-n.jpg";
-import walkUrl from "./tex/walk.jpg";
 import { cellHash, groundFrame, near, slope, tilted, type F, type Frame, type V2 } from "./frame.ts";
 import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
 import { surfaceMap } from "./textures.ts";
+
+const asphaltUrl = new URL("./tex/asphalt.jpg", import.meta.url).href;
+const chipsUrl = new URL("./tex/chips.jpg", import.meta.url).href;
+const grainUrl = new URL("./tex/grain.jpg", import.meta.url).href;
+const lawnColourUrl = new URL("./tex/lawn-c.jpg", import.meta.url).href;
+const lawnReliefUrl = new URL("./tex/lawn-n.jpg", import.meta.url).href;
+const walkUrl = new URL("./tex/walk.jpg", import.meta.url).href;
 
 const turned = (uv: V2, angle: number) => {
   const c = Math.cos(angle);
@@ -35,7 +36,7 @@ export function walk({ joints = 1.5, angle = 0, ...look }: Look & { joints?: num
   return new SurfaceMaterial("ground", { name: "walk", ...look }, shared("walk", [joints, angle], () => walkNodes(joints, angle)));
 }
 
-function walkNodes(joints: number, angle: number) {
+export function walkNodes(joints: number, angle: number) {
   const map = surfaceMap(walkUrl);
   const f = groundFrame();
   const p = turned(f.uv, angle);
@@ -59,7 +60,7 @@ function walkNodes(joints: number, angle: number) {
 /** Sun-bleached asphalt with cracks and sealed seams. */
 export const asphalt = (look: Look = {}) => new SurfaceMaterial("ground", { name: "asphalt", ...look }, shared("asphalt", 0, asphaltNodes));
 
-function asphaltNodes() {
+export function asphaltNodes() {
   const map = surfaceMap(asphaltUrl);
   const f = groundFrame();
   const a = texture(map, f.uv.div(2)).toVar();
@@ -97,7 +98,7 @@ export function lawnTint(p: V2) {
 /** Mown bluegrass lawn. Add `createGrass` for blades near the eye. */
 export const lawn = (look: Look = {}) => new SurfaceMaterial("ground", { name: "lawn", ...look }, shared("lawn", 0, lawnNodes));
 
-function lawnNodes() {
+export function lawnNodes() {
   const map = surfaceMap(lawnColourUrl, { srgb: true, anisotropy: 12 });
   const relief = surfaceMap(lawnReliefUrl);
   const f = groundFrame();
@@ -115,7 +116,7 @@ function lawnNodes() {
 /** Shredded bark around shrubs. A plain guess in texture: no photo shows it close. */
 export const mulch = (look: Look = {}) => new SurfaceMaterial("ground", { name: "mulch", ...look }, shared("mulch", 0, mulchNodes));
 
-function mulchNodes() {
+export function mulchNodes() {
   const map = surfaceMap(chipsUrl);
   const f = groundFrame();
   // Two turned readings swap in patches, which hides the tile.

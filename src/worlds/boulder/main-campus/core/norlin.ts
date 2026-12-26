@@ -18,7 +18,8 @@ import {
   Vector3,
 } from "three";
 import { carvedEntrance } from "./entrance.ts";
-import { glassMaterial, palette, settle } from "../../../../look.ts";
+import { glassMaterial } from "../../../../look.ts";
+import { sandstone, stonePanels, tile } from "../../../../surfaces/index.ts";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import type { Site } from "../../../../site.ts";
 
@@ -96,161 +97,6 @@ function mineralField(width: number, height: number, random: () => number) {
 
 type Finish = "sandstone" | "panels" | "tile";
 
-// Lyons sandstone is split along its bedding and laid in thin, broken courses.
-// Buff, tan, and rose strips in 3:1+ aspect ratios match the UMC west front and
-// Recreation Center, with scattered cream and brown accents and dark ledge shadows.
-const ledgeStones: [number, string][] = [
-  [0.2, "#b98f6c"],
-  [0.17, "#a87a63"],
-  [0.18, "#c5a07a"],
-  [0.1, "#8f6450"],
-  [0.13, "#b48471"],
-  [0.12, "#dcc09b"],
-  [0.05, "#d5cbb9"],
-  [0.05, "#a27a4c"],
-];
-
-function ledgestone(ctx: CanvasRenderingContext2D, size: number, random: () => number) {
-  ctx.fillStyle = "#5d4239";
-  ctx.fillRect(0, 0, size, size);
-  const pick = () => {
-    let r = random();
-    for (const [share, color] of ledgeStones) if ((r -= share) < 0) return color;
-    return ledgeStones[0][1];
-  };
-  const stone = (x: number, y: number, w: number, h: number) => {
-    const color = pick();
-    const slant = (random() - 0.5) * h * 0.7;
-    const sag = random() * 1.6;
-    // Draw a piece that crosses the seam on both sides so the texture tiles.
-    for (const x0 of x + w > size ? [x, x - size] : [x]) {
-      ctx.beginPath();
-      ctx.moveTo(x0 + Math.max(0, slant), y + random() * 1.4);
-      ctx.lineTo(x0 + w - 1.6, y + sag);
-      ctx.lineTo(x0 + w - 1.6 - Math.max(0, -slant), y + h - 1.8);
-      ctx.lineTo(x0 + 0.6, y + h - 1.4 - sag);
-      ctx.closePath();
-      ctx.fillStyle = color;
-      ctx.fill();
-      const shade = ctx.createLinearGradient(0, y, 0, y + h);
-      shade.addColorStop(0, "#fff3dc4d");
-      shade.addColorStop(0.3, "#ffeedd00");
-      shade.addColorStop(0.72, "#2a120a14");
-      shade.addColorStop(1, "#24100aa8");
-      ctx.fillStyle = shade;
-      ctx.fill();
-    }
-  };
-  for (let y = 0; y < size;) {
-    const h = size - y < 34 ? size - y : 13 + Math.floor(random() ** 1.5 * 17);
-    const first = Math.floor(random() * size);
-    for (let done = 0; done < size;) {
-      const rest = size - done;
-      const w = rest < 170 ? rest : Math.min(rest - 60, 68 + Math.floor(random() ** 1.7 * 260));
-      const x = (first + done) % size;
-      // Many positions hold two thin slabs instead of one full-height block.
-      if (h > 16 && random() < 0.5) {
-        const split = Math.round(h * (0.36 + random() * 0.3));
-        stone(x, y, w, split);
-        const cut = w > 160 && random() < 0.5 ? Math.round(w * (0.34 + random() * 0.32)) : 0;
-        if (cut) stone(x, y + split, cut, h - split);
-        stone((x + cut) % size, y + split, w - cut, h - split);
-      } else stone(x, y, w, h);
-      done += w;
-    }
-    y += h;
-  }
-}
-
-function finishMap(finish: Finish) {
-  let state = 1927;
-  const random = () => (state = (Math.imul(1664525, state) + 1013904223) >>> 0) / 4294967296;
-  const size = 1024;
-  const ctx = raster(size, size);
-  const tile = finish === "tile";
-  const panels = finish === "panels";
-  const tones = tile
-    ? ["#ba5132", "#a1442e", "#cd623c", "#b95338", "#c05b3e", "#a7482e", "#df8a58"]
-    : ["#d7a686", "#e0b48d", "#e0af89", "#e3b992", "#ccaa94", "#dda57d"];
-  ctx.fillStyle = tile ? "#67372b" : "#e6c6ab";
-  ctx.fillRect(0, 0, size, size);
-  function panelWidth(remaining: number) {
-    // Leave room for a full block at the end of the row.
-    return remaining < 370 ? remaining : Math.min(remaining - 160, 180 + Math.floor(random() * 130));
-  }
-  if (finish === "sandstone") ledgestone(ctx, size, random);
-  else
-    for (let y = 0; y < size;) {
-      const h = tile ? 64 : 128;
-      // Stagger the panel joints and end each course exactly where its wrapped block starts.
-      const first = tile ? 0 : -Math.floor(random() * 180);
-      const end = size + first;
-      for (let x = first; x < end;) {
-        const w = tile ? 32 : panelWidth(end - x);
-        const color = tones[Math.floor(random() * tones.length)];
-        const gap = tile ? 0 : 1.4;
-        // Wrap cut blocks across the seam.
-        for (const start of x < 0 ? [x, x + size] : [x]) {
-          ctx.fillStyle = color;
-          ctx.fillRect(start, y, w - gap, h - gap);
-          const shade = tile
-            ? ctx.createLinearGradient(start, y, start + w, y)
-            : ctx.createLinearGradient(start, y, start, y + h);
-          if (tile) {
-            shade.addColorStop(0, "#260500a0");
-            shade.addColorStop(0.34, "#ffdc9c55");
-            shade.addColorStop(0.68, "#56160055");
-            shade.addColorStop(1, "#230b0399");
-          } else {
-            shade.addColorStop(0, "#fff5d611");
-            shade.addColorStop(0.34, "#ffead300");
-            shade.addColorStop(1, "#482f2211");
-          }
-          ctx.fillStyle = shade;
-          ctx.fillRect(start, y, w - gap, h - gap);
-          if (tile) {
-            ctx.fillStyle = "#2e0a0866";
-            ctx.fillRect(start, y, w, 6);
-          }
-        }
-        x += w;
-      }
-      y += h;
-    }
-  // Fracture and sediment patterns soften the ashlar courses at eye level.
-  if (!tile) {
-    const flecks = panels ? 2400 : 5200;
-    for (let i = 0; i < flecks; i++) {
-      ctx.fillStyle = random() < 0.58 ? "#220a0314" : "#fff3db24";
-      ctx.fillRect(random() * size, random() * size, 2 + random() * 47, 1 + random() * 4);
-    }
-  }
-  const data = ctx.getImageData(0, 0, size, size);
-  // Layers of low-contrast aggregate at different physical scales soften
-  // the machine-straight edges of the irregular sandstone courses.
-  const clouds = mineralField(size, size, random);
-  const original = data.data.slice();
-  // The next numbers of random(), written out because a call per draw is slow here.
-  let s = state;
-  for (let i = 0; i < data.data.length; i += 4) {
-    const mineral = clouds[i] - 128;
-    s = (Math.imul(1664525, s) + 1013904223) | 0;
-    const grain = ((s >>> 0) / 4294967296 - 0.5) * (panels ? 19 : 26) + mineral * (panels ? 0.15 : 0.22);
-    let displacement = 0;
-    if (!tile && !panels) {
-      s = (Math.imul(1664525, s) + 1013904223) | 0;
-      displacement = Math.round(mineral * 0.03 + ((s >>> 0) / 4294967296 - 0.5) * 0.6);
-    }
-    const j = (i + displacement * size * 4 + original.length) % original.length;
-    for (let c = 0; c < 3; c++) data.data[i + c] = original[j + c] + grain;
-  }
-  ctx.putImageData(data, 0, 0);
-  if (finish === "sandstone") settle(ctx, palette.sandstone, 1.05);
-  else if (tile) settle(ctx, palette.tile, 0.85);
-  else settle(ctx, 0xcfb79a, 0.9);
-  return texture(ctx);
-}
-
 // Project stone in meters, including along the returns. Roof tiles follow the fall line.
 export function projectFinish(geometry: BufferGeometry, finish: Finish) {
   const p = geometry.getAttribute("position");
@@ -268,18 +114,11 @@ export function projectFinish(geometry: BufferGeometry, finish: Finish) {
   geometry.setAttribute("uv", new Float32BufferAttribute(uv, 2));
 }
 
-export function norlinFinishes() {
-  const make = (finish: Finish) => {
-    const map = finishMap(finish);
-    return new MeshStandardMaterial({
-      map,
-      bumpMap: map,
-      bumpScale: finish === "panels" ? 0.04 : 0.095,
-      roughness: finish === "tile" ? 0.78 : 0.94,
-    });
-  };
-  return { sandstone: make("sandstone"), tile: make("tile"), panels: make("panels") };
-}
+export const norlinFinishes = () => ({
+  sandstone: sandstone(),
+  tile: tile(),
+  panels: stonePanels({ wide: 1.4, high: 0.93, color: 0xbfa88e }),
+});
 
 // West elevation, based on CU's full-width norlin_quad353_0 and close-up
 // norlin_whoknows photographs. Local Z is measured from the door, Y from the plaza.

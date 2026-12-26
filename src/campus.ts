@@ -1,15 +1,11 @@
 import {
-  Color,
-  DirectionalLight,
   InstancedMesh,
-  Matrix4,
   Mesh,
+  type Object3D,
   PCFShadowMap,
   Scene,
-  TextureLoader,
   Vector3,
-  type Camera,
-  type Frustum,
+  type PerspectiveCamera,
   type Group,
   type LoadingManager,
 } from "three";
@@ -17,11 +13,12 @@ import type { WebGPURenderer } from "three/webgpu";
 import greensRaw from "../data/processed/boulder/main-campus/grounds/greens.geojson?raw";
 import plazasRaw from "../data/processed/boulder/main-campus/grounds/plazas.geojson?raw";
 import roadsRaw from "../data/processed/boulder/main-campus/grounds/roads.geojson?raw";
-import { campusDaylight, outdoorEnvironment } from "./daylight.ts";
 import { surfaces } from "./districts.ts";
 import { addFoothills } from "./foothills.ts";
 import { mergeStatic } from "./landmarkMesh.ts";
 import { applyLook, massingReach } from "./look.ts";
+import { breezeTime } from "./breeze.ts";
+import { createForest, createLight, loadSurfaces, sunDirection } from "./surfaces/index.ts";
 import { plantCampus } from "./planting.ts";
 import type { Model } from "./site.ts";
 import { buildProps, campusSites, collisionRings, gradedGround, walkingSurface } from "./sites.ts";
@@ -33,7 +30,6 @@ import {
   buildingVisibility,
   landmarkVisibility,
   terrainVisibility,
-  dynamicVisibility,
   instanceVisibility,
 } from "./visibility.ts";
 import { createCoreBuildings } from "./worlds/boulder/main-campus/core/buildings.ts";
@@ -45,18 +41,12 @@ import type {
   LineProps,
   PlazaProps,
 } from "./worlds/boulder/main-campus/grounds/types.ts";
-import {
-  createMainCampusLandscape,
-  type CanopyTier,
-} from "./worlds/boulder/main-campus/landscape/createLandscape.ts";
-import { farCanopy } from "./worlds/boulder/main-campus/landscape/farCanopy.ts";
-import type { TreeInstance } from "./worlds/boulder/main-campus/landscape/types.ts";
+import { clearView } from "./worlds/boulder/main-campus/landscape/clearView.ts";
+import { asPlanting } from "./worlds/boulder/main-campus/landscape/species.ts";
 
 // This file only assembles. What each building adds is in its own module, and
 // the list is in sites.ts.
 
-/** Full population radius. Selected distant crowns frame the longer sightlines. */
-const TREE_RADIUS_M = 190;
 /** How far windows and small building parts are drawn, in metres. */
 const DETAIL_RADIUS_M = 720;
 
@@ -74,13 +64,17 @@ interface NearTrunk {
 
 export interface CampusWorld {
   scene: Scene;
-  sun: DirectionalLight;
-  daylight: ReturnType<typeof campusDaylight>;
+  light: ReturnType<typeof createLight>;
+  /** Buildings and ground, which take light from the sky. Trees are left out. */
+  solids: Object3D[];
   elevationAt: (x: number, z: number) => number;
   rings: { x: number; z: number }[][];
   cameraRings: { x: number; z: number }[][];
-  cull: (camera: Camera, clear?: boolean) => Volumes;
+  cull: (camera: PerspectiveCamera, clear?: boolean) => Volumes;
+  /** Notes the trunks near the walker. */
   compact: (x: number, z: number) => void;
+  /** Draws the pictures that stand in for distant trees. Call once, when the textures are ready. */
+  paintTrees: (renderer: WebGPURenderer) => void;
   /** Moves flags and the like. Call it before each frame. */
   animate: () => void;
   nearTrunks: NearTrunk[];
@@ -88,34 +82,13 @@ export interface CampusWorld {
   walks: number[][][];
 }
 
-export function createCampus(renderer: WebGPURenderer, manager: LoadingManager): CampusWorld {
+export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, camera: PerspectiveCamera): CampusWorld {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
   const scene = new Scene();
   const hillsInView = addFoothills(scene, manager, (x, z) => elevationAt(x, z));
-  const loader = new TextureLoader(manager);
-  scene.environment = outdoorEnvironment(renderer);
-  scene.environmentIntensity = 0.46;
-
-  const sun = new DirectionalLight(0xffdfb5, 3.5);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(3072, 3072);
-  sun.shadow.camera.near = 10;
-  sun.shadow.camera.far = 340;
-  sun.shadow.camera.left = -94;
-  sun.shadow.camera.right = 94;
-  sun.shadow.camera.top = 94;
-  sun.shadow.camera.bottom = -94;
-  sun.shadow.camera.updateProjectionMatrix();
-  sun.shadow.bias = -0.00014;
-  sun.shadow.normalBias = 0.035;
-  sun.shadow.autoUpdate = false;
-  sun.shadow.needsUpdate = true;
-  scene.add(sun);
-  scene.add(sun.target);
-
-  const daylight = campusDaylight(scene, renderer, sun);
+  const light = createLight(scene, camera, renderer);
 
   const elevationAt = gradedGround(buildElevation());
   const outdoors = buildProps(elevationAt);
@@ -123,13 +96,12 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager):
   const collision = collisionRings(outdoors);
   const fields = campusSites.flatMap((site) => (site.field ? [site.field] : []));
   const ground = groundsMap(roads, JSON.parse(plazasRaw) as GeoCollection<PlazaProps>, greens, fields);
-  const { trees, detailed } = plantCampus(campusSites, collision.planting, ground);
-  // The same continuous surface carries both lawns and paths here.
-  const landscape = createMainCampusLandscape({ trees });
-  scene.add(landscape);
-  const field = campusSurface(elevationAt, ground.finish(trees, collision.shade), loader, ground.outer);
-  const grass = lawnBlades(field, ground.outer);
-  scene.add(field, grass.mesh);
+  const { trees } = plantCampus(campusSites, collision.planting, ground);
+  const forest = createForest(trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z))), { mask: clearView as never });
+  scene.add(forest.group);
+  const field = campusSurface(elevationAt, ground.finish(trees, collision.shade), ground.outer);
+  const grass = lawnBlades(field, ground.turf);
+  scene.add(field, grass.group);
 
   const buildings = createCoreBuildings(elevationAt);
   for (const model of props) model.finish?.(buildings);
@@ -148,11 +120,6 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager):
 
   const nearTrunks: NearTrunk[] = [];
 
-  const tiers = landscape.userData.tiers as CanopyTier[];
-  const treesInView = tiers.flatMap(({ mesh }) => [
-    dynamicVisibility(mesh, 0.6),
-    dynamicVisibility(mesh.userData.far as InstancedMesh, 0.6),
-  ]);
   const terrainInView = terrainVisibility(field.geometry);
   const masonry = [...buildings.children, ...field.children].flatMap((child) => {
     if (!(child instanceof Mesh)) return [];
@@ -160,8 +127,8 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager):
     if (!ends?.length) return [];
     const filter = buildingVisibility(child.geometry, ends);
     return [
-      (view: Volumes, light: Frustum) => {
-        filter(view, child.castShadow ? light : undefined);
+      (view: Volumes) => {
+        filter(view, child.castShadow ? view : undefined);
         child.visible = child.geometry.drawRange.count !== 0;
       },
     ];
@@ -184,104 +151,45 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager):
   const sunlight = new Vector3();
   // True while the camera, trees and light stay where the last pass saw them.
   let settled = false;
-  function cull(camera: Camera, clear = false) {
+  function cull(camera: PerspectiveCamera, clear = false) {
     // Ground and buildings run out into the haze.
     const limit = clear ? Infinity : massingReach;
     if (limit !== view.reach) settled = false;
     view.reach = limit;
-    // Turning or resizing while standing still can reveal new shadows
-    // before the next scheduled refresh. The initial probe keeps all casters.
-    sunlight.subVectors(sun.target.position, sun.position);
-    if (view.update(camera, sunlight)) {
-      sun.shadow.needsUpdate = true;
-      settled = false;
-    }
+    sunlight.copy(sunDirection.value).negate();
+    grass.update(camera);
+    if (view.update(camera, sunlight)) settled = false;
+    forest.update(camera, breezeTime.value, view);
     if (settled) return view;
     settled = true;
-    cullWhole(view, sun.shadow.getFrustum());
-    for (const batch of treesInView) batch.cull(view);
-    grass.update(view, camera.position);
+    cullWhole(view, view);
     terrainInView(view);
     hillsInView(view);
-    for (const cullStone of masonry) cullStone(view, sun.shadow.getFrustum());
-    for (const cullInstances of instanceBatches) cullInstances(view, sun.shadow.getFrustum());
+    for (const cullStone of masonry) cullStone(view);
+    for (const cullInstances of instanceBatches) cullInstances(view, view);
     return view;
   }
-  // Hold the west stand and scattered tall specimens through the outer haze.
-  const range = new Map<TreeInstance, number>();
-  for (const tree of trees) {
-    const west = tree.x < -220 && tree.x > -348 && Math.abs(tree.z) < 32;
-    const specimen = tree.height > 14 && Math.floor(tree.x * 31 + tree.z * 17) % 4 === 0;
-    range.set(tree, west || specimen ? 340 : TREE_RADIUS_M);
-  }
-  // Simple crowns take over where the detailed trees fade out.
-  const horizonTrees = farCanopy(trees, elevationAt, (tree) => range.get(tree)!, massingReach);
-  scene.add(horizonTrees.group);
-  instanceBatches.push(...horizonTrees.filters);
-  // Trees never move, so keep the place and tint of each one near the walker.
-  // x, z and range for each tree, flat so the scan of all of them is quick.
-  const spots = new Float64Array(trees.flatMap((tree) => [tree.x, tree.z, range.get(tree)!]));
-  type Pose = { matrix: Matrix4; tint: Color } | null;
-  const poses: (Pose[] | undefined)[] = trees.map(() => undefined);
-  const poseOf = (tree: TreeInstance): Pose[] =>
-    tiers.map(({ accepts, place, tint }) => {
-      if (!accepts(tree)) return null;
-      const matrix = new Matrix4();
-      place(tree, matrix, elevationAt(tree.x, tree.z) + 0.03);
-      return { matrix, tint: new Color(tint(tree)) };
-    });
+  // x and z for each tree, flat so the scan of all of them is quick.
+  const spots = new Float64Array(trees.flatMap((tree) => [tree.x, tree.z]));
   const compact = (x: number, z: number) => {
-    settled = false;
-    horizonTrees.compact(x, z);
-    const near: number[] = [];
-    for (let i = 0; i < trees.length; i++) {
-      const dx = spots[i * 3] - x;
-      const dz = spots[i * 3 + 1] - z;
-      if (dx * dx + dz * dz <= spots[i * 3 + 2] ** 2) {
-        near.push(i);
-        poses[i] ??= poseOf(trees[i]);
-      } else poses[i] = undefined;
-    }
     nearTrunks.length = 0;
-    const shadow2 = 72 * 72;
-    for (const [t, tier] of tiers.entries()) {
-      const far = tier.mesh.userData.far as InstancedMesh;
-      let nearCount = 0;
-      let farCount = 0;
-      for (const i of near) {
-        const pose = poses[i]![t];
-        if (!pose) continue;
-        const tree = trees[i];
-        const dx = tree.x - x;
-        const dz = tree.z - z;
-        const casting = dx * dx + dz * dz <= shadow2 || detailed.has(tree);
-        const mesh = casting ? tier.mesh : far;
-        const index = casting ? nearCount : farCount;
-        mesh.setMatrixAt(index, pose.matrix);
-        mesh.geometry.getAttribute("treeRange").setX(index, spots[i * 3 + 2]);
-        mesh.setColorAt(index, pose.tint);
-        if (casting) nearCount += 1;
-        else farCount += 1;
-      }
-      tier.mesh.count = nearCount;
-      far.count = farCount;
-    }
-    for (const batch of treesInView) batch.refresh();
-    for (const i of near) {
-      const tree = trees[i];
-      if ((tree.x - x) ** 2 + (tree.z - z) ** 2 > 32 * 32) continue;
-      nearTrunks.push({ x: tree.x, z: tree.z, r: Math.max(0.18, tree.trunk) });
-    }
+    for (let i = 0; i < trees.length; i++)
+      if ((spots[i * 2] - x) ** 2 + (spots[i * 2 + 1] - z) ** 2 <= 32 * 32)
+        nearTrunks.push({ x: spots[i * 2], z: spots[i * 2 + 1], r: Math.max(0.18, trees[i].trunk) });
   };
+
+  // Every picture has been asked for by now.
+  loadSurfaces(manager);
 
   return {
     scene,
-    sun,
-    daylight,
+    light,
+    solids: [field, buildings, ...groups],
     elevationAt: walkingSurface(elevationAt, outdoors),
     cameraRings: collision.camera,
     rings: collision.walker,
     compact,
+    paintTrees: forest.prepare,
     cull,
     nearTrunks,
     trunks: trees

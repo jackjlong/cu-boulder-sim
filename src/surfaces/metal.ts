@@ -1,8 +1,9 @@
 import { float, texture, vec2 } from "three/tsl";
-import grainUrl from "./tex/grain.jpg";
 import { boxFrame, near, slope, tilted } from "./frame.ts";
 import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
 import { surfaceMap } from "./textures.ts";
+
+const grainUrl = new URL("./tex/grain.jpg", import.meta.url).href;
 
 /** Painted or bronze metal: window bars, gutters, rails, lamp posts and benches. `color`, `roughness` and `metalness` count. */
 export function metal(look: Look = {}) {

@@ -1,10 +1,11 @@
 import { float, floor, materialReference, mix, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
 import type { Node } from "three/webgpu";
-import boardsUrl from "./tex/boards.jpg";
-import grainUrl from "./tex/grain.jpg";
 import { boxFrame, near, slope, tilted, wallFrame, type V2, type V3 } from "./frame.ts";
 import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
 import { surfaceMap } from "./textures.ts";
+
+const boardsUrl = new URL("./tex/boards.jpg", import.meta.url).href;
+const grainUrl = new URL("./tex/grain.jpg", import.meta.url).href;
 
 /** Rain leaves grey streaks and dust. Shared by the smooth cast and cut surfaces. */
 const stains = (uv: V2) => {

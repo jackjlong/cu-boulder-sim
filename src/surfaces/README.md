@@ -23,7 +23,7 @@ Import everything from `src/surfaces/index.ts`. See it at `lab.html` with `npm r
 | `glass({ room, through, mirror })` | Windows with a dim room behind. A `map` is kept as a painted sash. |
 | `metal({ color, roughness, metalness })` | Frames, rails, gutters, posts. |
 | `walk({ joints, angle })`, `asphalt()`, `lawn()`, `mulch()` | Ground. To blend by a mask, mix their `colorNode`. |
-| `createForest(plantings)` | Ash, maple, locust, pine, spruce, lilac. Call `update(camera, seconds)`. |
+| `createForest(plantings)` | Ash, maple, locust, pine, spruce, lilac. Call `prepare(renderer)` once, then `update(camera, seconds)`. |
 | `createGrass({ height, cover })` | Blades near the eye over `lawn()`. Call `update(camera)`. |
 | `createLight(scene, camera, renderer)` | Sun, shadows, sky, clouds, fill and haze. Call `update()` each frame, `reshape()` after a resize, and `survey(solids, centre, span)` once the buildings are in the scene. |
 | `createPipeline(renderer, scene, camera)` | Contact shade, smoothing, tone, sharpening. Call `render()` in place of `renderer.render`. |
