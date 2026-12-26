@@ -242,7 +242,14 @@ const coloured = Fn(() => {
       out.assign(base.mul(grid.add(mx_noise_float(p.mul(14)).mul(0.07)).add(1)));
     })
     .ElseIf(z.equal(zone("strap")), () => { out.assign(base.mul(0.62)); })
-    .ElseIf(z.equal(zone("shoe")), () => { out.assign(mix(base, base.mul(0.72), smoothstep(0.085, 0.095, p.y))); })
+    .ElseIf(z.equal(zone("shoe")), () => {
+      out.assign(mix(base, base.mul(0.72), smoothstep(0.085, 0.095, p.y)));
+      // Laces over the tongue and the seam of a toe cap.
+      const across = ax.sub(0.107).abs(), top = smoothstep(0.045, 0.055, p.y);
+      const bars = smoothstep(0.15, 0.35, sin(p.z.mul(420))).mul(smoothstep(0.021, 0.018, across)).mul(smoothstep(-0.115, -0.11, p.z)).mul(smoothstep(-0.02, -0.03, p.z)).mul(top).mul(near(0.006, pixel));
+      out.assign(mix(out, vec3(0.74, 0.73, 0.7), bars.mul(0.85)));
+      out.mulAssign(float(1).sub(spot(p.z.add(0.142) as unknown as F, 0.0022).mul(near(0.006, pixel)).mul(0.4)));
+    })
     .ElseIf(z.equal(zone("sole")), () => { out.assign(select(p.y.greaterThan(0.045), vec3(0.72), mix(vec3(0.3, 0.29, 0.27), vec3(0.78, 0.76, 0.71), smoothstep(0.004, 0.012, p.y)))); })
     .ElseIf(z.equal(zone("metal")), () => { out.assign(vec3(0.62, 0.42, 0.12)); })
     .ElseIf(z.equal(zone("lace")), () => { out.assign(vec3(0.8, 0.79, 0.76)); })
