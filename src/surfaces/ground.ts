@@ -1,5 +1,6 @@
 import { float, floor, fract, mix, mx_noise_float, sin, smoothstep, texture, vec2, vec3 } from "three/tsl";
 import asphaltUrl from "./tex/asphalt.jpg";
+import chipsUrl from "./tex/chips.jpg";
 import grainUrl from "./tex/grain.jpg";
 import lawnColourUrl from "./tex/lawn-c.jpg";
 import lawnReliefUrl from "./tex/lawn-n.jpg";
@@ -115,12 +116,12 @@ function lawnNodes() {
 export const mulch = (look: Look = {}) => new SurfaceMaterial("ground", { name: "mulch", ...look }, shared("mulch", 0, mulchNodes));
 
 function mulchNodes() {
-  const map = surfaceMap(asphaltUrl);
+  const map = surfaceMap(chipsUrl);
   const f = groundFrame();
-  const a = texture(map, f.uv.div(vec2(3.2, 5.1))).toVar();
-  const b = texture(map, turned(f.uv, 1.2).div(vec2(2.3, 6))).b;
-  const colorNode = mix(vec3(0.10, 0.055, 0.035), vec3(0.24, 0.135, 0.09), a.b.mul(b).mul(2.6).clamp(0, 1)).mul(drift(f).add(1));
-  const roughnessNode = float(1);
-  const normalNode = tilted(f, slope(a, 2));
-  return { colorNode, roughnessNode, normalNode };
+  // Two turned readings swap in patches, which hides the tile.
+  const swap = smoothstep(-0.1, 0.1, mx_noise_float(f.uv.div(0.7)));
+  const a = mix(texture(map, f.uv.div(1.5)), texture(map, turned(f.uv, 1.9).div(1.62)), swap).toVar();
+  const own = a.b.mul(1.5).clamp(0, 1);
+  const colorNode = mix(vec3(0.030, 0.017, 0.012), vec3(0.30, 0.185, 0.130), own.mul(own).mul(0.55).add(own.mul(0.45))).mul(drift(f).mul(0.8).add(1)).mul(tint());
+  return { colorNode, roughnessNode: float(1), normalNode: tilted(f, slope(a as never, near(f, 0.02).mul(0.9).add(0.1))) };
 }

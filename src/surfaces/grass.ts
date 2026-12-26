@@ -12,6 +12,7 @@ import {
   NearestFilter,
   RGFormat,
   Vector2,
+  Vector3,
   type PerspectiveCamera,
 } from "three/webgpu";
 import { lawnTint } from "./ground.ts";
@@ -24,7 +25,7 @@ const SPAN = 64;
 const CELLS = 256;
 
 /** One tuft: `blades` bent blades around a point, 1 unit tall. */
-function tuft(blades: number, spread: number, width: number) {
+function tuft(blades: number, spread: number, width: number, plain: boolean) {
   const random = randomFrom(blades * 31 + 7);
   const position: number[] = [];
   const blade: number[] = [];
@@ -41,14 +42,15 @@ function tuft(blades: number, spread: number, width: number) {
     const row = position.length / 3;
     const cx = Math.cos(facing);
     const cz = Math.sin(facing);
-    for (const [t, w] of [[0, 1], [0.55, 0.8], [1, 0]]) {
+    for (const [t, w] of plain ? [[0, 1], [1, 0]] : [[0, 1], [0.55, 0.8], [1, 0]]) {
       const bend = lean * t * t * 0.055;
       for (const s of w ? [-1, 1] : [0]) {
         position.push(x + cz * s * w * width * 0.5 + cx * bend, t * tall * (1 - 0.18 * lean * t), z - cx * s * w * width * 0.5 + cz * bend);
         blade.push(t, tone, cx * lean, cz * lean);
       }
     }
-    index.push(row, row + 1, row + 2, row + 2, row + 1, row + 3, row + 2, row + 3, row + 4);
+    if (plain) index.push(row, row + 1, row + 2);
+    else index.push(row, row + 1, row + 2, row + 2, row + 1, row + 3, row + 2, row + 3, row + 4);
   }
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(position, 3));
@@ -80,9 +82,13 @@ export function createGrass({ height, cover }: GrassOptions) {
   const corner = uniform(new Vector2(1e6, 1e6));
   const want = new Vector2(1e6, 1e6);
   let row = CELLS;
+  // The patch lies ahead of the eye, so few blades are spent behind it.
+  const ahead = uniform(new Vector2());
+  const forward = new Vector3();
 
   const layer = (cell: number, count: number, blades: number, width: number, from: number, to: number, tall: number) => {
-    const source = tuft(blades, cell * 0.75, width);
+    const plain = from > 0;
+    const source = tuft(blades, cell * 0.75, width, plain);
     const geometry = new InstancedBufferGeometry();
     geometry.index = source.index;
     for (const name of ["position", "blade"]) geometry.setAttribute(name, source.getAttribute(name));
@@ -90,7 +96,7 @@ export function createGrass({ height, cover }: GrassOptions) {
     const shape = attribute<"vec4">("blade", "vec4");
     const local = attribute<"vec3">("position", "vec3");
     // The grid slides with the eye in whole cells, so every tuft keeps its place in the world.
-    const home = floor(cameraPosition.xz.div(cell)).sub(count / 2);
+    const home = floor(cameraPosition.xz.add(ahead.mul((count * cell) / 2 - 0.8)).div(cell)).sub(count / 2);
     const id = vec2(float(instanceIndex.mod(count)), floor(float(instanceIndex).div(count))).add(home).toVar();
     const seed = id.x.add(8192).mul(7.31).add(id.y.add(8192).mul(311.7)).toVar();
     const at = id.add(vec2(hash(seed), hash(seed.add(0.37)))).mul(cell).toVar() as V2;
@@ -134,14 +140,17 @@ export function createGrass({ height, cover }: GrassOptions) {
     mesh.receiveShadow = true;
     group.add(mesh);
   };
-  layer(0.06, 240, 11, 0.0040, 0, 7.2, 0.058);
-  layer(0.13, 330, 12, 0.0085, 5.6, 21, 0.055);
+  layer(0.06, 150, 11, 0.0040, 0, 7.6, 0.058);
+  layer(0.13, 200, 13, 0.0100, 5.4, 21, 0.056);
 
   return {
     group,
     /** Call each frame. Height and cover refresh a few rows at a time. */
     update(camera: PerspectiveCamera) {
       const { x, z } = camera.position;
+      camera.getWorldDirection(forward);
+      const level = Math.hypot(forward.x, forward.z) || 1;
+      ahead.value.set(forward.x / level, forward.z / level);
       const unit = SPAN / CELLS;
       const far = Math.max(Math.abs(want.x + SPAN / 2 - x), Math.abs(want.y + SPAN / 2 - z));
       if (row >= CELLS && far > 8) {

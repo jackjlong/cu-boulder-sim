@@ -1,4 +1,4 @@
-"""Walk concrete, asphalt, board-formed concrete, lawn and a fine mineral grain.
+"""Walk concrete, asphalt, board-formed concrete, lawn, bark chips and a fine mineral grain.
 
 Each surface makes one packed picture: normal x, normal y and brightness. Lawn also has a colour picture."""
 import numpy as np
@@ -84,6 +84,29 @@ def boards(rng, w=1024, h=1024, wide=2.24, tall=2.24, count=16):
     packed("boards.jpg", blur(height, 0.5), value, m)
 
 
+def chips(rng, n=1024, size=1.5):
+    """Shredded bark: slivers 2 to 9 cm long lying every way over each other. Sizes are a guess, no photo shows them close."""
+    m = size / n
+    value = np.full((n, n), 0.12, np.float32)
+    height = np.zeros((n, n), np.float32)
+    for level in np.sort(rng.random(9000)):
+        long, wide = rng.uniform(0.010, 0.042) / m, rng.uniform(0.0025, 0.0085) / m
+        k = int(long + 2)
+        d = np.arange(-k, k + 1)
+        a = rng.uniform(0, np.pi)
+        along = d[None] * np.cos(a) + d[:, None] * np.sin(a)
+        side = d[:, None] * np.cos(a) - d[None] * np.sin(a) + rng.normal(0, 0.12) * along**2 / long
+        taper = wide * np.clip(1.15 - (np.abs(along) / long) ** 3, 0, 1)
+        on = np.clip(taper - np.abs(side), 0, 1) * (np.abs(along) < long)
+        at = np.ix_((rng.integers(n) + d) % n, (rng.integers(n) + d) % n)
+        grain = 0.05 * np.sin(side * rng.uniform(1.2, 2.4) + rng.uniform(0, 6))
+        tone = np.clip(0.22 + 0.42 * level + rng.normal(0, 0.11), 0.1, 0.95)
+        value[at] = value[at] * (1 - on) + (tone + grain) * on
+        top = 0.004 + 0.010 * level + rng.normal(0, 0.12) * along * m + 0.0015 * np.clip(1 - (side / (wide + 0.1)) ** 2, 0, 1)
+        height[at] = height[at] * (1 - on) + top * on
+    packed("chips.jpg", blur(height, 0.7), value * (0.45 + 0.55 * cavity(height, (4, 10), 220)), m, 82)
+
+
 def lawn(rng, n=1024, size=1.6):
     """Kentucky bluegrass cut at 7 cm, seen from above: blades leaning every way over dark thatch."""
     m = size / n
@@ -124,7 +147,7 @@ def lawn(rng, n=1024, size=1.6):
     packed("lawn-n.jpg", height * 0.35, height / height.max(), m, 74)
 
 
-MAKERS = {"grain": (grain, 1), "walk": (walk, 2), "asphalt": (asphalt, 3), "boards": (boards, 4), "lawn": (lawn, 5)}
+MAKERS = {"grain": (grain, 1), "walk": (walk, 2), "asphalt": (asphalt, 3), "boards": (boards, 4), "lawn": (lawn, 5), "chips": (chips, 6)}
 
 if __name__ == "__main__":
     import sys

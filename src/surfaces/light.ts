@@ -13,6 +13,7 @@ import {
   type WebGPURenderer,
 } from "three/webgpu";
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
+import { SHADE_LAYER } from "./trees/forest.ts";
 import { sunDirection, type V3 } from "./frame.ts";
 import { skyOpen, surveySky } from "./shelter.ts";
 import { frameTick, softShadow } from "./softShadow.ts";
@@ -65,6 +66,7 @@ export function createLight(
   sun.shadow.radius = 2.4;
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 700;
+  sun.shadow.camera.layers.enable(SHADE_LAYER);
   const cascades = new CSMShadowNode(sun, {
     cascades: 3,
     maxFar: shadowRange,
