@@ -57,24 +57,26 @@ export const koelbel = {
 
 const slot = (a: number, w: number, y0: number, y1: number): Opening => ({ a, w, y0, y1, set: 0.45, cols: 1, rows: 1, trim: null, sash: 0.05 });
 export const wing = {
-  westUpper: [282.5, 285.7, 289.2, 292.5].map((a) => slot(a, 0.85, -3.28, -1.42)),
-  westWide: [304.7, 311.1, 317.5, 323.9, 330.3].map((a): Opening => ({ ...slot(a, 3.1, -3.28, -1.45), cols: 3 })),
-  westLower: [283.2, 286.5, 289.9, ...Array.from({ length: 11 }, (_, i) => 302.9 + 3.2 * i)].map((a) => ({ ...slot(a, 0.85, -7.27, -5.62), set: 0.3 })),
-  eastUpper: [283.2, 286.3, 289.6, 292.7, 302.5, 305.5, 308.9, 311.8, 315.3, 318.3, 321.8, 324.9, 328.2, 331.35, 334.7, 337.95].map((a) => slot(a, 0.75, -3.05, -1.5)),
+  /** Glass only: `splayed` in wing.ts cuts the wider hole in the wall. Four photographs agree on a 3.15 m module. */
+  westUpper: [282.95, 286.05, 289.5, 292.6].map((a) => slot(a, 0.8, -3.5, -1.62)),
+  westWide: [0, 1, 2, 3, 4].map((i): Opening => ({ ...slot(304.78 + 6.3 * i, 2.95, -3.53, -1.62), cols: 3 })),
+  westLower: [282.85, 285.9, 289.27, ...Array.from({ length: 12 }, (_, i) => 302.86 + 3.13 * i)].map((a) => ({ ...slot(a, 0.92, -7.5, -5.88), set: 0.3 })),
+  eastUpper: [283.2, 286.3, 289.6, 292.7, ...Array.from({ length: 12 }, (_, i) => 303.1 + 3.12 * i)].map((a) => slot(a, 0.8, -3.5, -1.62)),
   eastLower: [
-    ...[283.5, 286.7, 296.4, 299.4, 309.1, 312.2, 322, 325.2, 335, 338.2].map((a) => ({ ...slot(a, 0.8, -6.55, -5.13), set: 0.3 })),
-    ...[291.5, 304.2, 317.1, 330.1].map((a): Opening => ({ ...slot(a, 3.9, -6.55, -5.13), set: 0.3, cols: 4 })),
-  ],
-  eastBase: [
-    ...[283.5, 286.7, 296.4, 299.4, 309.1, 312.2, 322, 325.2, 335, 338.2].map((a) => ({ ...slot(a, 0.8, -9.85, -8.4), set: 0.3 })),
-    ...[291.5, 304.2, 317.1, 330.1].map((a): Opening => ({ ...slot(a, 2.1, -9.85, -8.4), set: 0.3, cols: 2 })),
+    ...[283.5, 286.7, 296.4, 299.4, 309.1, 312.2, 321.8, 324.9, 334.6, 337.8].map((a) => ({ ...slot(a, 0.9, -7.5, -5.88), set: 0.3 })),
+    ...[291.5, 304.2, 316.9, 329.8].map((a): Opening => ({ ...slot(a, 3.9, -7.5, -5.88), set: 0.3, cols: 3 })),
   ],
   /** Glass doors under the west canopy: two pairs with fixed lights between and beside them. */
-  westDoors: [{ a: 297.7, w: 5.6, y0: floors.two, y1: -5.1, set: 0.12, cols: 6, rows: [-5.75], trim: null, lining: "frame", sash: 0.07 }] as Opening[],
-  northWest: [[346.1, 2], [349.1, 1]].map(([a, w]): Opening => ({ a, w, y0: floors.two, y1: -5.65, set: 0.16, cols: w * 1, rows: [-6.05], trim: { mat: "lime", side: 0.24, head: 0.26, proud: 0.1, foot: 0 }, sash: 0.1 })),
+  westDoors: [{ a: 297.65, w: 5.5, y0: floors.two, y1: -5.32, set: 0.12, cols: 6, rows: [-5.75], trim: null, lining: "frame", sash: 0.07 }] as Opening[],
+  /** Doors at the back of the arched porch: a pair with a glazed grid, and one narrow leaf. */
+  northWest: [
+    { a: 347.4, w: 1.9, y0: floors.two, y1: -5.4, set: 0.16, cols: 4, rows: [-6.05, -6.7, -7.35], trim: { mat: "lime", side: 0.24, head: 0.24, proud: 0.1, foot: 0 }, sash: 0.08 },
+    { a: 349.45, w: 0.8, y0: floors.two, y1: -5.4, set: 0.16, cols: 2, rows: [-6.05, -6.7, -7.35], trim: { mat: "lime", side: 0.24, head: 0.24, proud: 0.1, foot: 0 }, sash: 0.08 },
+  ] as Opening[],
+  /** Each has a dark panel in the middle, drawn in wing.ts. */
   linkWest: [
-    { a: 341.7, w: 2.7, y0: -3.35, y1: -1.5, cols: 4, rows: 3, trim: lowTrim },
-    { a: 341.7, w: 2.7, y0: -7.4, y1: -5.7, cols: 4, rows: 3, trim: lowTrim },
+    { a: 341.7, w: 3.05, y0: -3.62, y1: -1.76, cols: 1, rows: 3, trim: lowTrim },
+    { a: 341.7, w: 3.05, y0: -7.75, y1: -6, cols: 1, rows: 3, trim: lowTrim },
   ] as Opening[],
   linkEast: [
     { a: 342, w: 3, y0: -3.1, y1: -1.45, cols: 4, rows: 3, trim: lowTrim },

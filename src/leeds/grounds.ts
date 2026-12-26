@@ -1,7 +1,8 @@
 import type { Elevation, Ring } from "../site.ts";
-import { facing, rect, type Kit, type P2, type P3 } from "./kit.ts";
+import { facing, type Kit, type P2, type P3 } from "./kit.ts";
 import { steps } from "./koelbel.ts";
 import { axis, floors } from "./openings.ts";
+import { lowWest } from "./wing.ts";
 
 // Paving, steps, low walls and furniture. Levels come from the door sills, the 2020 scan and the 2021 to 2026
 // photographs. The layout of the west court is fitted by eye.
@@ -10,6 +11,8 @@ const plaza = -8.5;
 const mid = -9.4;
 const court = floors.rustandy - 0.02;
 const two = floors.two;
+/** Just inside the lower west wall of the wing. */
+const reach = lowWest + 0.1;
 
 interface Paved {
   outline: P2[];
@@ -39,16 +42,17 @@ const paved: Paved[] = [
   { outline: box(587, 598, 266.5, 273.5), y: (x) => between(-8.95, court, (x - 587) / 11), ease: 2.5 },
   { outline: box(606, 645.4, 252, 263), y: (x) => between(-9.72, -10.15, (x - 606) / 39), ease: 1.5 },
   // East side: the court before the doors, its ramp, and the walk that runs east past the playing field.
-  { outline: box(645.3, 657, 266, 278.4), y: court, ease: 0.8 },
+  { outline: [[657, 266.6], [657, 278.4], [645.3, 278.4], [645.3, 267.95]], y: court, ease: 0.8 },
   { outline: [[645.4, 257.9], [648.5, 258.5], [662, 258.8], [674, 258.7], [696, 259.7], [712, 260], [712, 262.3], [695, 262.9], [682, 263.1], [665.5, 266.2], [664.3, 269.6], [660, 268.7], [659.6, 264.1], [655.5, 263.5], [645.4, 263]], y: eastFall, ease: 2.5 },
   { outline: [[665.5, 266.2], [677.2, 264], [677.2, 268.9], [664.3, 269.6]], y: (x) => eastFall(x) + 0.01, ease: 2, mat: "gravel" },
   { outline: [[645.4, 266], [660.2, 264.3], [660.2, 266.2], [657, 266.7], [645.4, 268]], y: (x) => between(court, -10.93, (x - 646.5) / 13.7) + 0.005, ease: 0.3 },
-  { outline: box(598, 611.9, 278, 284.6), y: mid, ease: 1.2 },
-  { outline: [[591, 286.4], [611.9, 286.4], [611.9, 294], [600.7, 294], [600.7, 304], [601.6, 304], [601.6, 338], [611.9, 338], [611.9, 339.6], [604.2, 341.7], [597.4, 347.3], [594.4, 349.7], [594.4, 350], [591, 350]], y: plaza, ease: 3.5 },
+  { outline: box(598, reach, 278, 284.6), y: mid, ease: 1.2 },
+  { outline: [[591, 286.4], [reach, 286.4], [reach, 294], [600.7, 294], [600.7, 304], [601.6, 304], [601.6, 338], [reach, 338], [reach, 339.6], [604.2, 341.7], [597.4, 347.3], [594.4, 349.7], [594.4, 350], [591, 350]], y: plaza, ease: 3.5 },
   // West canopy, with its way in between two beds.
-  { outline: [[604.4, 294], [611.9, 294], [611.9, 302], [604.4, 302], [604.4, 299.7], [601.4, 299.7], [601.4, 297.5], [604.4, 297.5]], y: two, ease: 0.3 },
+  { outline: [[604.4, 294], [reach, 294], [reach, 302], [604.4, 302], [604.4, 299.7], [601.4, 299.7], [601.4, 297.5], [604.4, 297.5]], y: two, ease: 0.3 },
   // The landing by the arched door slopes west to the lawn walk.
-  { outline: [[611.8, 339.4], [611.8, 338.6], [615.5, 338.6], [615.5, 350.5], [602, 350.5], [600, 352], [594.4, 352.6], [594.4, 349.8], [597.5, 347.2], [604.3, 341.6]], y: landingFall, ease: 0.8 },
+  { outline: [[reach, 339.4], [reach, 338.6], [615.5, 338.6], [615.5, 350.5], [602, 350.5], [600, 352], [599, 352.1], [599, 345.97], [604.3, 341.6]], y: two - 0.02, ease: 0.8 },
+  { outline: [[599, 352.1], [594.4, 352.6], [594.4, 349.8], [597.5, 347.2], [599, 345.97]], y: landingFall, ease: 0.8 },
   { outline: [[588.9, 350], [594.4, 350], [594.4, 356], [594.9, 366], [597.5, 374], [594.8, 375.4], [591.8, 367], [591, 356]], y: (_x, z) => between(-8.5, -8.42, (z - 350) / 24), ease: 2.5 },
   { outline: box(axis - 5, axis + 5, 371.4, 381.4), y: two, ease: 0.6, drawn: true },
   // The level way up to the porch from the west.
@@ -105,12 +109,12 @@ const treadAt = (f: Flight, x: number, z: number) => {
 const planters: [number, number, number, number, number, number][] = [
   [591.4, 600.2, 274.4, 278, -9.02, -10.4],
   [591.4, 598.4, 281.6, 286.4, -8.1, -9.9],
-  [605.8, 611.7, 284.6, 286.6, -8.05, -9.8],
+  [605.8, reach, 284.6, 286.6, -8.05, -9.8],
   [589, 597.6, 262.6, 266.1, -9.0, -10.4],
   [611.9, 617.1, 278.5, 282, -9.35, -10.6],
   [600.7, 604.4, 293.85, 297.5, -7.98, -8.9],
   [600.7, 604.4, 299.7, 303.65, -7.98, -8.9],
-  [601.4, 611.75, 303.6, 337.9, -7.98, -8.9],
+  [601.4, reach, 303.6, 337.9, -7.98, -8.9],
 ];
 const grassBed = planters[7];
 const near = (x: number, z: number) => x > 580 && x < 716 && z > 246 && z < 392;
@@ -121,7 +125,9 @@ export const gradeLeeds = (base: Elevation): Elevation => (x, z) => {
   if (!near(x, z)) return own;
   let y = own;
   let covered: number | undefined;
-  for (const p of paved) if (inside(p.outline, x, z)) covered = Math.max(covered ?? -Infinity, level(p, x, z) - 0.14);
+  // The ground is a coarse net, so close to an edge it stays under the lower side as well.
+  if (paved.some((p) => inside(p.outline, x, z)))
+    for (const p of paved) if (inside(p.outline, x, z) || away(p.outline, x, z) < 0.75) covered = Math.min(covered ?? Infinity, level(p, x, z) - 0.14);
   // Steps and the sloped stones beside them sit on ground that is lower than every tread.
   for (const f of flights) if (inside(f.outline, x, z)) covered = f.low - 0.14;
   for (const [x0, x1, z0, z1, top] of planters) if (x > x0 && x < x1 && z > z0 && z < z1) covered = Math.min(covered ?? top, top - 0.6);
@@ -228,8 +234,8 @@ function lowWall(k: Kit, x0: number, x1: number, z0: number, z1: number, top: nu
   const long = x1 - x0 > z1 - z0;
   const [a, b] = long ? [x0, x1] : [z0, z1];
   for (let s = a + 2.4; s < b - 0.6; s += 2.4)
-    if (long) k.box("mouth", s, s + 0.012, foot, top + 0.001, z0 - 0.002, z1 + 0.002, "d");
-    else k.box("mouth", x0 - 0.002, x1 + 0.002, foot, top + 0.001, s, s + 0.012, "d");
+    if (long) k.box("joint", s, s + 0.008, foot, top + 0.001, z0 - 0.001, z1 + 0.001, "d");
+    else k.box("joint", x0 - 0.001, x1 + 0.001, foot, top + 0.001, s, s + 0.008, "d");
 }
 /** Four walls round a planting bed, with soil inside. */
 function planter(k: Kit, x0: number, x1: number, z0: number, z1: number, top: number, foot: number, low: Ring[], ring: RingOf, thick = 0.25) {
@@ -247,7 +253,7 @@ function court_(k: Kit, low: Ring[], ring: RingOf) {
   for (const [i, y] of [[0, court + 0.42], [1, mid + 0.02], [2, mid + 0.4]] as const) {
     const z = 276.35 + i * 0.75;
     k.box("cast", 604.6, 611.6, court - 0.4, y, z, z + 0.76, "d");
-    if (k.fine) for (let x = 606.9; x < 611.4; x += 2.3) k.box("mouth", x, x + 0.012, y - 0.4, y + 0.001, z - 0.002, z + 0.76, "d");
+    if (k.fine) for (let x = 606.9; x < 611.4; x += 2.3) k.box("joint", x, x + 0.008, y - 0.4, y + 0.001, z - 0.001, z + 0.76, "d");
   }
   low.push(ring(604.6, 611.6, 276.35, 278.6));
   // Planters step up with the stairs on the west side.
@@ -260,8 +266,8 @@ function court_(k: Kit, low: Ring[], ring: RingOf) {
   shrubs(k, 601.1, 604, 294.2, 297.1, -8.06, 9, 8);
   shrubs(k, 601.1, 604, 300, 303.3, -8.06, 9, 9);
   // The high wall along the north side of the canopy.
-  lowWall(k, 599.2, 611.75, 293.6, 293.86, -7.64, plaza - 0.4);
-  low.push(ring(599.2, 611.75, 293.6, 293.86));
+  lowWall(k, 599.2, reach, 293.6, 293.86, -7.64, plaza - 0.4);
+  low.push(ring(599.2, reach, 293.6, 293.86));
   // Steel rails beside each flight.
   const down = (x: number, z0: number, y0: number, z1: number, y1: number) => {
     k.handrail([[x, y0, z0 + 0.35], [x, y0, z0], [x, y1, z1], [x, y1, z1 - 0.35]]);
@@ -321,17 +327,27 @@ function shrubs(k: Kit, x0: number, x1: number, z0: number, z1: number, y: numbe
   for (let i = 0; i < count; i++) {
     const [x, z] = [x0 + (x1 - x0) * random(), z0 + (z1 - z0) * random()];
     const size = 0.2 + random() * 0.16;
-    for (let n = 0; n < 150; n++) {
+    // A dark heart keeps the soil from showing through.
+    for (let j = 0; j < 2; j++)
+      for (let n = 0; n < 7; n++) {
+        const p = (m: number, h: number): P3 => {
+          const [t, v] = [((n + m) * Math.PI * 2) / 7, ((j + h) * Math.PI) / 4];
+          return [x + Math.sin(t) * Math.cos(v) * size * 0.62, y + Math.sin(v) * size * 0.9, z + Math.cos(t) * Math.cos(v) * size * 0.62];
+        };
+        const t = ((n + 0.5) * Math.PI * 2) / 7;
+        k.quad("shade", p(0, 0), p(1, 0), p(1, 1), p(0, 1), [Math.sin(t), 0.6, Math.cos(t)]);
+      }
+    for (let n = 0; n < 210; n++) {
       const t = random() * Math.PI * 2;
       const lift = Math.asin(random());
       const c: P3 = [Math.sin(t) * Math.cos(lift), Math.sin(lift), Math.cos(t) * Math.cos(lift)];
-      const r = size * (0.55 + random() * 0.5);
+      const r = size * (0.6 + random() * 0.45);
       const p: P3 = [x + c[0] * r, y + c[1] * r * 1.35, z + c[2] * r];
-      const s = 0.022 + random() * 0.016;
+      const s = 0.013 + random() * 0.011;
       const u = random() * Math.PI * 2;
-      const side: P3 = [Math.cos(u) * s, 0, Math.sin(u) * s];
-      const tip: P3 = [p[0] + (c[0] * 1.4 - Math.sin(u)) * s, p[1] + s * 1.5, p[2] + (c[2] * 1.4 + Math.cos(u)) * s];
-      k.tri("leaf", [p[0] - side[0], p[1], p[2] - side[2]], [p[0] + side[0], p[1], p[2] + side[2]], tip, [c[0], c[1] + 0.4, c[2]]);
+      const side: P3 = [Math.cos(u) * s, (random() - 0.5) * s, Math.sin(u) * s];
+      const tip: P3 = [p[0] + (c[0] * 1.6 - Math.sin(u)) * s, p[1] + s * 2, p[2] + (c[2] * 1.6 + Math.cos(u)) * s];
+      k.blade("leaf", [p[0] - side[0], p[1] - side[1], p[2] - side[2]], [p[0] + side[0], p[1] + side[1], p[2] + side[2]], tip, [c[0], c[1] + 0.5, c[2]]);
     }
   }
 }
@@ -345,31 +361,52 @@ function dice(seed: number) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-/** Blue grama and bunch grass: low mounds with fine blades that arch out of them. */
+/** Bunch grass: soft tufts of fine blades that arch out of low rounded mounds. */
 function clumps(k: Kit, x0: number, x1: number, z0: number, z1: number, y: number, gap: number, seed: number, height: (z: number) => number) {
   const random = dice(seed);
+  if (!k.fine) {
+    // From far away the bed is one uneven sheet.
+    const step = 1.2;
+    const [nx, nz] = [Math.round((x1 - x0) / step), Math.round((z1 - z0) / step)];
+    const at = (i: number, j: number): P3 => {
+      const z = z0 + ((z1 - z0) * j) / nz;
+      const edge = i === 0 || j === 0 || i === nx || j === nz;
+      return [x0 + ((x1 - x0) * i) / nx, y + (edge ? 0 : height(z) * (0.55 + 0.4 * dice(i * 97 + j)())), z];
+    };
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) k.quad((i * 7 + j * 3) % 5 ? "straw" : "husk", at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), [0, 1, 0]);
+    return;
+  }
   for (let x = x0; x < x1; x += gap)
     for (let z = z0; z < z1; z += gap) {
-      const [cx, cz] = [x + random() * gap * 0.7, z + random() * gap * 0.7];
+      const [cx, cz] = [x + (random() - 0.5) * gap * 0.6, z + (random() - 0.5) * gap * 0.6];
       const tall = height(z) * (0.8 + random() * 0.4);
-      // The mound hides the soil and carries the color from far away.
-      const [r, h] = [gap * 0.72, tall * 0.5];
-      const rim = k.fine ? 6 : 4;
-      const turn = random() * 2;
+      const [r, h] = [gap * 0.66, tall * 0.62];
+      const rim = 7;
+      const spin = random() * 2;
+      const ring = (i: number, wide: number, up: number): P3 => {
+        const t = spin + (i * Math.PI * 2) / rim;
+        return [cx + Math.sin(t) * r * wide, y + h * up, cz + Math.cos(t) * r * wide];
+      };
       for (let i = 0; i < rim; i++) {
-        const [t, u] = [turn + (i * Math.PI * 2) / rim, turn + ((i + 1) * Math.PI * 2) / rim];
-        k.tri("straw", [cx + Math.sin(t) * r, y - 0.04, cz + Math.cos(t) * r], [cx + Math.sin(u) * r, y - 0.04, cz + Math.cos(u) * r], [cx, y + h, cz], [Math.sin(t), 1, Math.cos(t)]);
+        const t = spin + ((i + 0.5) * Math.PI * 2) / rim;
+        const out = (up: number): P3 => [Math.sin(t), up, Math.cos(t)];
+        const [a, b, c, d] = [ring(i, 1, -0.05), ring(i + 1, 1, -0.05), ring(i + 1, 0.72, 0.68), ring(i, 0.72, 0.68)];
+        k.blade("thatch", a, b, c, out(0.8));
+        k.blade("thatch", a, c, d, out(0.8));
+        k.blade("thatch", d, c, [cx, y + h, cz], out(2));
       }
-      const blades = k.fine ? 22 : 0;
+      const blades = 46;
+      const lean0 = random() * Math.PI * 2;
       for (let i = 0; i < blades; i++) {
         const t = random() * Math.PI * 2;
-        const lean = (0.15 + random() * 0.85) * gap;
-        const top = tall * (1.05 - 0.5 * (lean / gap) ** 2 * random());
-        const w = 0.008 + random() * 0.006;
-        const [sx, sz] = [Math.cos(t) * w, -Math.sin(t) * w];
-        const from = 0.12 + random() * 0.2;
-        const root: P3 = [cx + Math.sin(t) * lean * from, y + h * 0.35, cz + Math.cos(t) * lean * from];
-        k.tri(random() < 0.86 ? "straw" : "leaf", [root[0] - sx, root[1], root[2] - sz], [root[0] + sx, root[1], root[2] + sz], [cx + Math.sin(t) * lean, y + top, cz + Math.cos(t) * lean], [Math.sin(t) * 0.5, 1, Math.cos(t) * 0.5]);
+        // Roots spread over the mound, tips hang outward and a little with the wind.
+        const from = Math.sqrt(random()) * 0.85;
+        const root: P3 = [cx + Math.sin(t) * r * from, y + h * (1 - from * from * 0.75) - 0.04, cz + Math.cos(t) * r * from];
+        const long = tall * (0.38 + random() * 0.34);
+        const tip: P3 = [root[0] + (Math.sin(t) * (0.35 + from) + Math.sin(lean0) * 0.35) * long * 0.75, root[1] + long * (1 - from * 0.55), root[2] + (Math.cos(t) * (0.35 + from) + Math.cos(lean0) * 0.35) * long * 0.75];
+        const w = 0.007 + random() * 0.006;
+        const mat = random() < 0.12 ? "leaf" : random() < 0.45 ? "husk" : "straw";
+        k.blade(mat, [root[0] - Math.cos(t) * w, root[1], root[2] + Math.sin(t) * w], [root[0] + Math.cos(t) * w, root[1], root[2] - Math.sin(t) * w], tip, [Math.sin(t) * 0.8, 1, Math.cos(t) * 0.8]);
       }
     }
 }
@@ -379,32 +416,32 @@ function bed(k: Kit, low: Ring[], ring: RingOf) {
   const [x0, x1, z0, z1, top, foot] = grassBed;
   planter(k, x0, x1, z0, z1, top, foot, low, ring, 0.3);
   // Tall by the canopy and knee high toward the south, as in the photographs.
-  clumps(k, x0 + 0.45, x1 - 1.6, z0 + 0.4, z1 - 0.6, top - 0.09, 0.5, 11, (z) => between(0.78, 0.4, (z - 310) / 14));
+  clumps(k, x0 + 0.45, x1 - 1.6, z0 + 0.4, z1 - 0.6, top - 0.09, 0.55, 11, (z) => between(0.78, 0.42, (z - 310) / 14));
   shrubs(k, x1 - 1.3, x1 - 0.5, z0 + 0.8, z1 - 0.8, top - 0.09, 22, 12);
-  // Bench: dark steel box, slatted seat and a leaning slatted back.
+  // Bench: a charcoal steel box, a boarded seat and a leaning boarded back that is cut down at each end.
   const [b0, b1] = [309, 326.9];
   const y = plaza;
-  k.box("frame", 599.95, 601.32, y, y + 0.38, b0, b1, "d");
-  const back = (s: number, h: number): P3 => [601 + s * 0.42, y + 0.46 + h * 0.52, 0];
-  for (let z = b0 - 0.02; z < b1; z += 0.115) {
-    const w = 0.103;
-    if (!k.fine) break;
-    k.box("timber", 599.85, 601, y + 0.4, y + 0.45, z, z + w, "");
-    const [p, q] = [back(0, 0), back(1, 1)];
-    k.quad("timber", [p[0], p[1], z], [p[0], p[1], z + w], [q[0], q[1], z + w], [q[0], q[1], z], [-1, 0.6, 0]);
-    k.quad("timber", [q[0], q[1], z], [q[0], q[1], z + w], [q[0] + 0.42, q[1], z + w], [q[0] + 0.42, q[1], z], [0, 1, 0]);
+  k.box("charcoal", 599.95, 601.84, y, y + 0.39, b0, b1, "d");
+  const tallness = (z: number) => between(0.3, 1, Math.min(z - b0, b1 - z) / 1.15);
+  const back = (z: number, d = 0): P3 => [601 + tallness(z) * 0.36 + d, y + 0.46 + tallness(z) * 0.52, z];
+  const wide = k.fine ? 0.14 : (b1 - b0) / 8;
+  const count = Math.round((b1 - b0) / wide);
+  for (let i = 0; i < count; i++) {
+    const [p, q] = [b0 + i * wide, b0 + (i + 1) * wide - (k.fine ? 0.006 : 0)];
+    const seat = i % 3 === 1 ? "plank" : "timber";
+    k.box(k.fine ? seat : "timber", 599.85, 601.02, y + 0.4, y + 0.455, p, q, "");
+    const face = i % 4 === 2 ? "plank" : "board";
+    k.quad(face, [601, y + 0.455, p], [601, y + 0.455, q], back(q), back(p), [-1, 0.6, 0]);
+    k.quad(face, back(p), back(q), back(q, 0.36), back(p, 0.36), [0, 1, 0]);
+    k.quad("charcoal", back(p, 0.36), back(q, 0.36), [601.84, y, q], [601.84, y, p], [1, 0, 0]);
   }
-  if (!k.fine) k.box("timber", 599.85, 601, y + 0.38, y + 0.45, b0, b1, "d");
-  for (const face of [facing.N(b0), facing.S(b1)]) {
-    k.sheet("frame", face, [[601, y], [601.84, y], [601.84, y + 0.97], [601.42, y + 0.97], [601, y + 0.44]]);
-  }
-  k.sheet("frame", facing.E(601.84), rect(b0, b1, y, y + 0.97));
+  for (const [face, z] of [[facing.N(b0), b0], [facing.S(b1), b1]] as const) k.sheet("charcoal", face, [[601, y + 0.39], [601.84, y + 0.39], [back(z, 0.36)[0], back(z)[1]], [back(z)[0], back(z)[1]]]);
   low.push(ring(599.85, 601.85, b0, b1));
 }
 
 /** The raised landing by the arched door. A low wall holds it, with the black rail on the terrace side. */
 function landing(k: Kit, low: Ring[]) {
-  const line: P2[] = [[594.4, 349.75], [597.5, 347.15], [604.2, 341.6], [611.75, 339.55]];
+  const line: P2[] = [[594.4, 349.75], [597.5, 347.15], [604.2, 341.6], [reach, 339.35]];
   wallLine(k, low, line, two + 0.1, plaza - 0.4, 0.28);
   // The rail stands on brackets just off the face of the wall.
   const rail = line.map(([x, z], i): P3 => {
@@ -489,7 +526,7 @@ function furniture(k: Kit, low: Ring[], high: Ring[], ring: RingOf, surface: Ele
   // Strap benches on the south lawn.
   for (const [x, z] of [[614.6, 387.3], [625.2, 385.7], [644.3, 385.6]] as const) bench(k, low, ring, x, surface(x, z), z);
   // Area lights with flat heads.
-  for (const [x, z, h, turn] of [[606.5, 279.2, 6.2, -1.57], [598.6, 280.9, 6.2, -1.57], [590.4, 262, 6.2, 2.4], [592.4, 339.4, 6.2, -1.57], [650.3, 389.4, 7.6, 0], [610.4, 389.2, 7.6, 0], [658.4, 274.3, 6.2, -1.57], [675.4, 258.1, 6.2, 3.14], [694, 258.9, 6.2, 3.14]] as const) {
+  for (const [x, z, h, turn] of [[606.5, 279.2, 6.2, -1.57], [598.6, 280.9, 6.2, -1.57], [590.4, 262, 6.2, 2.4], [590.2, 332.6, 6.2, -1.57], [650.3, 389.4, 7.6, 0], [610.4, 389.2, 7.6, 0], [658.4, 274.3, 6.2, -1.57], [675.4, 258.1, 6.2, 3.14], [694, 258.9, 6.2, 3.14]] as const) {
     const y = surface(x, z);
     k.turn("cast", x, z, [[0.3, y - 0.3], [0.3, y + 0.12], [0.28, y + 0.14], [0, y + 0.14]], k.fine ? 18 : 6);
     k.box("iron", x - 0.065, x + 0.065, y + 0.14, y + h, z - 0.065, z + 0.065, "d");

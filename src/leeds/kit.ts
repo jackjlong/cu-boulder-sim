@@ -99,6 +99,14 @@ export class Kit {
     else position.push(...a, ...b, ...c);
     for (let i = 0; i < 3; i++) normal.push(n[0] * s, n[1] * s, n[2] * s);
   }
+  /** One triangle with a normal of its own, for leaves and grass. */
+  blade(mat: string, a: P3, b: P3, c: P3, normal: P3) {
+    const n = unit(normal);
+    const batch = this.batch(mat);
+    if (dot(cross(sub(b, a), sub(c, a)), n) < 0) batch.position.push(...a, ...c, ...b);
+    else batch.position.push(...a, ...b, ...c);
+    batch.normal.push(...n, ...n, ...n);
+  }
   /** Four corners in order round the edge. */
   quad(mat: string, a: P3, b: P3, c: P3, d: P3, out?: P3) {
     this.tri(mat, a, b, c, out);
@@ -471,15 +479,17 @@ export class Kit {
   /**
    * The edge of a tiled roof: a band against the wall, a boxed underside, a gutter and the ends of the tiles.
    * `line` runs along the wall, clockwise from above. `top` is where the tile meets the wall plane.
+   * `slim` leaves out the band and box, for roofs whose stone runs right up to the gutter.
    */
-  eave(line: P2[], top: number, pitch: number, over: number, { closed = false, band = 0.3, gutter = "copper", ends = false } = {}) {
+  eave(line: P2[], top: number, pitch: number, over: number, { closed = false, band = 0.3, gutter = "copper", ends = false, slim = false } = {}) {
     const edge = top - pitch * over;
+    if (slim && this.fine) this.run("soffit", line, [[0, top - 0.1], [over, edge - 0.04]], { closed, ends: false });
     if (!this.fine) {
-      this.run("fascia", line, [[0, top - band], [over, edge - 0.14], [over + 0.1, edge]], { closed, ends: false });
+      this.run(slim ? gutter : "fascia", line, [[0, top - band], [over, edge - 0.14], [over + 0.1, edge]], { closed, ends: false });
       return;
     }
     // Band, bed mould and boxed underside.
-    this.run("fascia", line, [[0, edge - band], [0.05, edge - band], [0.05, edge - 0.2], [0.1, edge - 0.16], [over - 0.02, edge - 0.16], [over - 0.02, edge - 0.02]], { closed, ends });
+    if (!slim) this.run("fascia", line, [[0, edge - band], [0.05, edge - band], [0.05, edge - 0.2], [0.1, edge - 0.16], [over - 0.02, edge - 0.16], [over - 0.02, edge - 0.02]], { closed, ends });
     // Half-round gutter with a rolled lip.
     const [c, y, r] = [over + 0.075, edge - 0.05, 0.085];
     const half = Array.from({ length: 6 }, (_, i): P2 => {
@@ -516,7 +526,7 @@ export class Kit {
     return [low + flat * over, flat];
   }
   /** A sloping gable edge: the band under it, the metal drip and a row of verge tiles. Faces `out` from the wall. */
-  rake(face: Face, a: P2, b: P2, over: number, band = 0.34) {
+  rake(face: Face, a: P2, b: P2, over: number, band = 0.34, board = "fascia") {
     const [l, h] = [Math.hypot(b[0] - a[0], b[1] - a[1]), 0.16];
     const n: P2 = [(-(b[1] - a[1]) / l) * Math.sign(b[0] - a[0]), (b[0] - a[0]) * Math.sign(b[0] - a[0]) / l];
     const at = ([p, y]: P2, s: number, d: number) => face.at(p + n[0] * s, y + n[1] * s, d);
@@ -528,9 +538,9 @@ export class Kit {
       this.quad(mat, at(b, s0, d0), at(b, s0, d1), at(b, s1, d1), at(b, s1, d0), along);
       this.quad(mat, at(a, s0, d0), at(a, s0, d1), at(a, s1, d1), at(a, s1, d0), [-along[0], -along[1], -along[2]]);
     };
-    strip("fascia", -band, -0.03, 0, over * 0.8);
+    strip(board, -band, -0.03, 0, over * 0.8);
     if (!this.fine) return;
-    if (over > 0.15) strip("fascia", -h, -0.03, over * 0.8, over * 0.92);
+    if (over > 0.15) strip(board, -h, -0.03, over * 0.8, over * 0.92);
     strip("copper", -0.045, 0.025, 0, over + 0.02);
   }
 

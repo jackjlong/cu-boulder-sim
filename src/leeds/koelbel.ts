@@ -48,6 +48,8 @@ function half(k: Kit, side: 1 | -1) {
   k.wall("front", facing.S(bay.front), bayWall(base), turn(koelbel.bay));
   k.wall("front", facing.S(south), rect(m(west), m(bay.outer), base, 4.4), turn(koelbel.wing));
   k.wall("front", outer(m(west)), rect(north, south, -4.2, 4.4), koelbel.flank);
+  // The end walls of the terrace meet the house a little inside its corners.
+  for (const [z0, z1] of [[south - 0.4, south], [north, north + 0.45]]) k.sheet("front", outer(m(west)), rect(z0, z1, base, -4.19));
   k.wall("front", facing.N(north), rect(m(west), m(block.west), base, 4.4), turn(koelbel.north));
   k.wall("front", outer(m(bay.outer)), rect(south, bay.front, base, bayTop(bay.outer)), koelbel.baySide);
   k.wall("front", inner(m(bay.inner)), rect(recess.z, bay.front, -0.1, bayTop(bay.inner)), koelbel.bayInner);
@@ -208,11 +210,14 @@ function lantern(k: Kit, cx: number) {
     fill(face, o);
     k.rake(face, [cx - 2.02, eave - 0.02], [cx, peak + 0.02], lip, 0.24);
     k.rake(face, [cx, peak + 0.02], [cx + 2.02, eave - 0.02], lip, 0.24);
+    k.block("blush", face, cx - half, cx + half, 11.1, 11.36, 0, 0.03);
+    for (const s of [-1, 1]) k.block("blush", face, cx + s * 1.13, cx + s * half, 11.0, 11.1, 0, 0.03);
   }
   for (const [s, face] of [[-1, facing.W(cx - half)], [1, facing.E(cx + half)]] as const) {
     const list = [0, 1, 2, 3, 4].map((i) => louvre(z0 + 0.61 + i * 1.02, 0.74, 10.95));
     k.wall("front", face, rect(z0, z1, foot, top(cx + half)), list);
     for (const o of list) fill(face, o);
+    k.block("blush", face, z0, z1, 10.95, 11.24, 0, 0.03);
     k.tiles([[cx, peak, z0 - lip], [cx, peak, z1 + lip], [cx + s * 2, eave, z1 + lip], [cx + s * 2, eave, z0 - lip]], 0.07);
     k.covers([cx + s * 2, eave, z0 - lip], [cx + s * 2, eave, z1 + lip], [-s, pitch, 0]);
     k.box("fascia", cx + s * half, cx + s * 1.98, eave - 0.24, eave - 0.05, z0 - lip + 0.02, z1 + lip - 0.02);
@@ -377,7 +382,7 @@ function middleRoof(k: Kit) {
   k.sheet("stucco", facing.N(z0 + 0.35), rect(w0, w1, 0, y0 + 0.1), koelbelWellWindows.map((o) => [[o - 0.55, 1.2], [o + 0.55, 1.2], [o + 0.55, 2.6], [o - 0.55, 2.6]] as P2[]));
   for (const o of koelbelWellWindows) k.window("stucco", facing.N(z0 + 0.35), { a: o, w: 1.1, y0: 1.2, y1: 2.6, set: 0.12, cols: 2, rows: 1, trim: null });
   for (const face of [facing.W(w0), facing.E(w1)])
-    k.sheet("front", face, [[z0 + 0.35, 4], [block.north + 0.1, 4], [block.north + 0.1, 7.45], [z0 + 0.35, 6.1]]);
+    k.sheet("front", face, [[z0 + 0.35, 4], [block.north + 0.1, 4], [block.north + 0.1, 7.62], [z0 + 0.35, 6.14]]);
   k.eave([[w0, z0 + 0.35], [w1, z0 + 0.35]], y0 + 0.21, 0.598, 0.35);
   k.caps([w0, y1, z1 - 0.05], [w1, y1, z1 - 0.05]);
   k.box("fascia", w0, w1, y1 - 0.3, y1, z1, z1 + 0.06);
@@ -421,12 +426,12 @@ function dome(k: Kit) {
     const t = (i * Math.PI) / 4;
     const face = turned(axis + Math.sin(t) * inset, z + Math.cos(t) * inset, t);
     const foot = Math.cos(t) < -0.3 ? well.deck : 9;
-    k.wall("front", face, rect(-half, half, foot, 13.2), [{ a: 0, w: 1, y0: 10.62, y1: 12.62, cols: 1, rows: 1, set: 0.2, trim: { mat: "lime", side: 0.27, head: 0.52, crown: true, proud: 0.1, foot: 0.2 } }]);
+    k.wall("front", face, rect(-half, half, foot, 13.2), [{ a: 0, w: 0.92, y0: 10.4, y1: 12.42, cols: 1, rows: 1, set: 0.2, trim: { mat: "lime", side: 0.2, head: 0.2, proud: 0.08, foot: 0.12 } }]);
   }
-  k.run("lime", plan, [[0, 9.55], [0.16, 9.6], [0.16, 10.1], [0.08, 10.2], [0, 10.22]], { closed: true });
-  k.run("lime", plan, [[0, 13.05], [0.1, 13.08], [0.1, 13.3], [0.16, 13.34], [0.16, 13.5], [0.3, 13.6], [0.4, 13.68], [0.4, 13.82], [0.3, 13.86], [-0.4, 13.9]], { closed: true });
+  k.run("lime", plan, [[0, 9.5], [0.1, 9.55], [0.1, 10.12], [0.05, 10.18], [0, 10.18]], { closed: true });
+  k.run("lime", plan, [[0, 13.12], [0.06, 13.12], [0.06, 13.5], [0.09, 13.53], [0.09, 13.66], [0.17, 13.7], [0.17, 13.86], [0.13, 13.89], [-0.4, 13.93]], { closed: true });
   // Eight curved segments. Distance from the middle of a side to the axis, and height, read from the scan.
-  const shell: P2[] = [[3.62, 13.85], [3.47, 14.25], [3.25, 14.75], [3.02, 15.2], [2.76, 15.65], [2.46, 16.1], [2.12, 16.5], [1.74, 16.85], [1.34, 17.13], [0.92, 17.36]];
+  const shell: P2[] = [[3.46, 13.86], [3.4, 14.25], [3.27, 14.62], [3.1, 15], [2.91, 15.35], [2.7, 15.7], [2.43, 16.05], [2.11, 16.38], [1.73, 16.72], [1.33, 17.02], [0.94, 17.3], [0.6, 17.5]];
   const [radius, base] = [shell[0][0], shell[0][1]];
   const pick = k.fine ? shell : shell.filter((_, i) => i % 3 === 0);
   const rows = pick.length - 1;
@@ -440,7 +445,7 @@ function dome(k: Kit) {
       const mid: P3 = [(a[0] + c[0]) / 2 - axis, 2, (a[2] + c[2]) / 2 - z];
       k.quad("dome", a, b, c, d, mid);
     }
-  for (let i = 0; i < 8; i++) for (let j = 0; j < rows; j++) k.bar("copper", at(i, j, 0.03), at(i, j + 1, 0.03), 0.27, 0.13, j === 0);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < rows; j++) k.bar("copper", at(i, j, 0.04), at(i, j + 1, 0.04), 0.3, 0.15, j === 0);
   if (k.fine) {
     k.run("frame", clockwise(Array.from({ length: 8 }, (_, i) => corner(i, radius - 0.02))), [[0, base - 0.02], [0.1, base], [0.1, base + 0.1], [0, base + 0.13]], { closed: true });
     // Rounded cover ends along the foot of each segment.
@@ -453,5 +458,5 @@ function dome(k: Kit) {
     }
   }
   const top = shell[shell.length - 1][1];
-  k.turn("copper", axis, z, [[1.02, top - 0.12], [1.02, top + 0.06], [0.9, top + 0.12], [0.72, top + 0.2], [0.72, top + 0.42], [0.8, top + 0.46], [0.8, top + 0.56], [0.55, top + 0.7], [0, top + 0.78]], k.fine ? 24 : 8);
+  k.turn("copper", axis, z, [[0.86, top - 0.12], [0.8, top + 0.04], [0.56, top + 0.16], [0.52, top + 0.3], [0.6, top + 0.33], [0.6, top + 0.41], [0.42, top + 0.5], [0, top + 0.54]], k.fine ? 24 : 8);
 }
