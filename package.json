@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "status": "node scripts/status.mjs",
+    "finish": "node scripts/status.mjs --complete",
+    "candidate": "python3 scripts/release.py",
+    "verify:release": "python3 scripts/release.py --verify",
     "dev": "vite",
     "build": "vite build",
     "offline": "npm run build && node scripts/offline.mjs",
