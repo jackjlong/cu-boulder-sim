@@ -1,5 +1,6 @@
 // Optional local checks using the separate Playwright WebKit installation.
-const { webkit } = require("playwright");
+const chrome = process.env.CHROME_PATH;
+const engine = chrome ? require("playwright-core").chromium : require("playwright").webkit;
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
@@ -39,7 +40,7 @@ async function together(jobs, most = 4) {
 async function verify(browser, url, output) {
   if (process.env.RECOVERY_ONLY) return require("./recovery.cjs")(browser, url, output, snapshot, together);
   const errors = [];
-  const ready = async (page, location) => {
+  const ready = async (page, location, backend) => {
     page.on("pageerror", (e) => {
       console.error(e);
       errors.push(e.message);
@@ -51,10 +52,10 @@ async function verify(browser, url, output) {
       }
     });
     page.setDefaultTimeout(60000);
-    await navigate(page, location);
+    await navigate(page, location, undefined, backend);
   };
-  const navigate = async (page, location, shot) => {
-    await page.goto(location + "?inspect" + (shot ? "&shot=" + shot : ""));
+  const navigate = async (page, location, shot, backend) => {
+    await page.goto(location + "?inspect" + (backend ? "&" + backend : "") + (shot ? "&shot=" + shot : ""));
     await page.waitForFunction(
       () =>
         window.__campusReady || document.querySelector("#loading")?.dataset.failure,
@@ -220,14 +221,7 @@ async function verify(browser, url, output) {
     await page.click('#pause [data-screen="settings"]');
   }
   // Pictures of the campus have no tips on them.
-  async function quiet(page) {
-    await openSettings(page);
-    await page.uncheck("#set-tips");
-    await page.click(".close");
-    // Nearby rides still offer actions when coaching tips are off.
-    assert.equal(await page.isChecked("#set-tips"), false);
-    await page.waitForSelector('#hint[data-rank="tip"]', { state: "hidden" });
-  }
+  const quiet = require("./quiet.cjs");
   if (process.env.CROSS_CAMPUS) {
     const page = await browser.newPage();
     await ready(page, pathToFileURL(path.resolve(snapshot)).href);
@@ -239,7 +233,7 @@ async function verify(browser, url, output) {
       fs.writeFileSync(path.join(output, name + ".json"), JSON.stringify(walks, null, 2));
     const jobs = [async () => write("walk", await loop(ground))];
     if (process.env.EVERY_BUILDING) jobs.push(async () => write("buildings", await everyBuilding(ground)));
-    await together(jobs);
+    await together(jobs, process.env.SERIAL ? 1 : 4);
     assert.deepEqual(errors, []);
     return;
   }
@@ -1012,7 +1006,7 @@ async function verify(browser, url, output) {
     if (!env.SKIP_TOUR) jobs.push(...quarters("tour"));
     jobs.push(portableCheck);
   }
-  await together(jobs);
+  await together(jobs, process.env.SERIAL ? 1 : 4);
   assert.deepEqual(errors, []);
 }
 
@@ -1025,9 +1019,12 @@ async function verify(browser, url, output) {
   const server = await preview({ preview: { host: "127.0.0.1", port: 5187, open: false } });
   let browser;
   try {
-    browser = await webkit.launch({ headless: true, timeout: 90000 });
+    browser = await engine.launch({
+      headless: true, timeout: 90000,
+      ...(chrome && { executablePath: chrome, args: ["--enable-gpu", "--allow-file-access-from-files"] }),
+    });
     await verify(browser, server.resolvedUrls.local[0], output);
-    console.log("No WebKit errors.", output);
+    console.log(engine.name(), browser.version(), "passed", output);
   } finally {
     await browser?.close();
     server.httpServer.closeAllConnections();
