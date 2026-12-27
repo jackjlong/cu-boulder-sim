@@ -1,7 +1,7 @@
 import type { Builder } from "../../interiors/build.ts";
 import type { P3 } from "../../interiors/collider.ts";
 import { glazing, lounger, Piece, plant, roundTable, chair, table } from "../../interiors/parts.ts";
-import { exitSign, light, led, plate, shutDoor, skirting } from "./common.ts";
+import { exitSign, framed, light, led, plate, shutDoor, skirting } from "./common.ts";
 import { AXIS, CEILING, L2, lettering, S } from "./plan.ts";
 
 // The entry hall of the Koelbel Building, solved from the 2025 photo that looks north from just inside the doors.
@@ -104,7 +104,7 @@ export function entryHall(b: Builder) {
   b.wall(S.white, "z", PIER_S + 0.02, 1, tray.x0, tray.x1, TOP, deep, [], { stop: null });
   const strips = [368.3, 367.26, 366.22, 365.2, 364.55, 369.35, 370.35];
   for (let z = PIER_S + 0.07; z < tray.z1 - 0.03; z += 0.105) b.box(S.slat, tray.x0 + 0.01, tray.x1 - 0.01, TOP + 0.035, TOP + 0.13, z, z + 0.046, { skip: "uwe" });
-  strips.forEach((z, i) => led(b, AXIS + (i === 0 || i === 2 || i === 4 || i === 6 ? -0.5 : 0.5), TOP + 0.03, z, 1.5, "x", 0.75));
+  strips.forEach((z, i) => led(b, AXIS + (i === 0 || i === 2 || i === 4 || i === 6 ? -0.5 : 0.5), TOP + 0.03, z, 1.5, "x", 1));
 
   // Glass walls with white posts, in front of the suites.
   for (const [x, side] of [[HALL_W, 1], [HALL_E, -1]] as const) {
@@ -168,7 +168,9 @@ function suites(b: Builder) {
     skirting(b, "z", PIER_S, 1, x0, x1, L2);
     // The blue wall. In the photo it starts just past the sign, on the north side.
     b.picture(S.ink, [at(7.3), L2 + 1.35, PIER_S + 0.015], [3.3, 0, 0], [0, 1.6, 0], 130, mural);
-    for (const x of [4.2, 6.1, 8]) for (const z of [365.6, 367.9, 370]) light(b, at(x), TOP, z, 0.5);
+    for (const x of [4.2, 6.1, 8]) for (const z of [365.6, 367.9, 370]) light(b, at(x), TOP, z, 0.7);
+    framed(b, "x", far, side < 0 ? 1 : -1, 367.7, L2 + 1.55, 1.6, 0.95, graduate ? 3 : 1);
+    framed(b, "z", SOUTH, -1, at(6), L2 + 1.55, 1.6, 0.95, graduate ? 0 : 2);
     led(b, at(6.3), TOP, 366.8, 1.5, "x", 0.8);
     led(b, at(5.4), TOP, 368.9, 1.5, "x", 0.8);
     const seat = (s: number, z: number, yaw: number) => lounger(new Piece(b, at(s), L2, z, yaw), graduate ? S.slate : S.taupe, S.steel);

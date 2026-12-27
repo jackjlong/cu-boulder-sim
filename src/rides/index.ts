@@ -20,14 +20,16 @@ import { type Coach, createFleet, doorway } from "./fleet.ts";
 import { type Crown, createRoofs, crownOf, pavedDepth } from "./ground.ts";
 import { board as pace, createHoverboard, type RideInput } from "./hoverboard.ts";
 import { parkingSpots } from "./parked.ts";
-import { atRail, footing, onBoard, onScooter, onSeat } from "./pose.ts";
+import { atRail, footing, onBoard, onScooter, onSeat, onSkateboard } from "./pose.ts";
 import { mappedRoads } from "./roads.ts";
 import { roofSurvey } from "./roofs.ts";
 import type { Point } from "./route.ts";
 import { createScooter, scooter as pedal } from "./scooter.ts";
 import { createScooterModel, footrest } from "./scooterModel.ts";
+import { createSkateboard, skate } from "./skateboard.ts";
+import { createSkateboardModel } from "./skateboardModel.ts";
 
-// Ways to get across campus faster than on foot: a hoverboard, scooters and
+// Ways to get across campus faster than on foot: boards, scooters and
 // the campus bus. This file joins them to the walker, the keys and the camera.
 // How each one moves is in its own module.
 
@@ -87,6 +89,11 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   boardModel.group.visible = false;
   scene.add(boardModel.group);
 
+  const skateboard = createSkateboard(ground);
+  const skateModel = createSkateboardModel();
+  skateModel.group.visible = false;
+  scene.add(skateModel.group);
+
   // Scooters: those parked about campus, and one more that comes when called.
   const scooter = createScooter(ground);
   const makeScooter = createScooterModel();
@@ -122,7 +129,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   const trunks: typeof world.trunks = [];
   const view = createRideCamera({ ...world, nearTrunks: trunks, elevationAt: height, topAt }, reduced);
 
-  let mode: "board" | "scooter" | "bus" | undefined;
+  let mode: "skateboard" | "board" | "scooter" | "bus" | undefined;
   let clock = 0;
   /** Seconds since getting on, for the hints and the first step up. */
   let since = 0;
@@ -176,8 +183,30 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     if (input.go <= 0) return input;
     return { ...input, ...courtesy(ride, crowd, input.steer, (x, z) => !landsClear(x, z)) };
   }
+  function rideSkateboard() {
+    if (mode === "board" && board.state.flying) return say("Come down first");
+    if (mode) stepOff();
+    skateboard.place(walker.position.x, walker.position.z, walker.yaw);
+    walker.ride = {
+      chase: CHASE,
+      grounded: true,
+      steer,
+      carry(dt) {
+        skateboard.update(dt, among(skateboard.state));
+        const { x, y, z, yaw, speed } = skateboard.state;
+        // Ease only the step up. An immediate pop still carries the camera with it.
+        const rise = reduced.matches ? 1 : MathUtils.smoothstep(since, 0, 0.2);
+        last.set(x, y + skate.deck * rise, z);
+        return { x, y: last.y, z, turn: follow(yaw, speed > 1.5, dt) };
+      },
+    };
+    if (!walker.ride) return;
+    begin("skateboard", walker.yaw);
+    skateModel.group.visible = true;
+  }
+
   function rideBoard() {
-    if (mode === "scooter") stepOff();
+    if (mode === "scooter" || mode === "skateboard") stepOff();
     if (mode) return;
     board.place(walker.position.x, walker.position.z, walker.yaw);
     walker.ride = {
@@ -218,6 +247,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   }
   /** Bring a scooter here, or take the one that is already beside the player. */
   function callScooter() {
+    if (mode === "skateboard") stepOff();
     if (mode === "board") {
       if (board.state.flying) return say("Come down first");
       stepOff();
@@ -266,6 +296,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     mode = undefined;
     leaving = dropping = false;
     boardModel.group.visible = false;
+    skateModel.group.visible = false;
     student.rotation.set(0, walker.yaw, 0);
     figure.hold(null);
     view.cut();
@@ -274,6 +305,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   /** How the player stands or sits on the ride. */
   function ridden(t: number) {
     if (reduced.matches) t = 0;
+    if (mode === "skateboard") return onSkateboard(skateboard.state, reduced.matches);
     if (mode === "board") {
       const s = board.state;
       const fast = Math.min(1, Math.abs(s.speed) / pace.boost);
@@ -468,7 +500,14 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       if (near) rideScooter(near);
     }
   }
+  function toggleSkateboard() {
+    if (mode === "bus") return;
+    if (mode === "skateboard") stepOff();
+    else if (walker.inside) say("Go outside to ride");
+    else rideSkateboard();
+  }
   const keys: Record<string, () => void> = {
+    KeyX: toggleSkateboard,
     KeyB() {
       if (mode === "bus") return;
       if (mode === "board") stepOff();
@@ -492,6 +531,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       space = true;
       spaceTime = clock;
       if (mode === "board") board.hop();
+      if (mode === "skateboard") skateboard.hop();
     },
   };
   const playing = () => document.body.classList.contains("playing") && !canvas.inert;
@@ -516,6 +556,9 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       else if (board.state.flying) list = early || board.state.y - height(x, z) < 6 ? [["Hold Space", "Climb"], ["C", "Come down"]] : [["C", "Come down"], ["B", "Land and step off"]];
       else if (door) list = [["B", "Step off to go inside"]];
       else if (early) list = [["Space", surveyed ? "Hop, hold to climb" : "Hop"], ["Shift", "Faster"], ["B", "Step off"]];
+    } else if (mode === "skateboard") {
+      if (door) list = [["X", "Step off to go inside"]];
+      else if (early) list = [["W", "Push"], ["S", "Brake"], ["Space", "Kickflip"], ["X", "Step off"]];
     } else if (mode === "scooter") {
       if (door) list = [["E", "Step off to go inside"]];
       else if (early) list = [["W", "Go"], ["S", "Brake"], ["Shift", "Faster"], ["E", "Step off"]];
@@ -562,12 +605,14 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       if (mode === "bus") return outside ? 0 : 12;
       if (reduced.matches) return 0;
       if (mode === "board") return 9 * Math.min(1, Math.max(0, board.state.speed) / pace.boost) ** 1.4;
+      if (mode === "skateboard") return 6 * Math.min(1, skateboard.state.speed / skate.fast) ** 1.4;
       return 5 * Math.min(1, Math.max(0, scooter.state.speed) / pedal.fast) ** 1.4;
     },
     /** For scripts and tests. */
     get state() {
-      return { mode, board: board.state, scooter: scooter.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
+      return { mode, skateboard: skateboard.state, board: board.state, scooter: scooter.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
     },
+    toggleSkateboard,
     route: fleet.route,
     topAt,
 
@@ -610,7 +655,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       fleet.still = reduced.matches;
       fleet.update(dt, mode === "bus" || !low ? crowd : [...crowd, position], position, coach, mode === "bus" && !outside);
       // Buses and people are obstacles, in the list that already holds the trees.
-      const riding = (mode === "board" || mode === "scooter") && low;
+      const riding = !!mode && mode !== "bus" && low;
       let used = 0;
       if (riding)
         for (const p of crowd) {
@@ -642,6 +687,11 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         if (since < 0.32) student.position.copy(position);
         else group.localToWorld(student.position.set(0, deckHeight, 0));
         student.rotation.set(s.pitch, s.yaw, s.lean * 0.85);
+      } else if (mode === "skateboard") {
+        const s = skateboard.state;
+        skateModel.pose(s);
+        student.position.copy(skateModel.group.position);
+        student.rotation.set(s.pitch + 0.35 * s.pop, s.yaw, s.lean * 0.65);
       } else if (mode === "scooter" && mount) {
         const s = scooter.state;
         const { group } = mount.model;
@@ -678,7 +728,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         tilt.multiply(flat.invert());
         view.eyes(camera, eye, tilt, walker.yaw, walker.pitch);
       } else if (mode) {
-        const s = mode === "board" ? board.state : scooter.state;
+        const s = mode === "board" ? board.state : mode === "skateboard" ? skateboard.state : scooter.state;
         view.follow(camera, dt, {
           focus: walker.position,
           yaw: walker.yaw,

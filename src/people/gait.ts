@@ -28,14 +28,18 @@ function band(speed: number) {
   return { i: 2, t: 1, size: 1, over: Math.min(1, (v - gaits[3].speed) / 2) };
 }
 
+// Keep lengthening steps and shortening contact through sprint speed, even
+// after the recorded arm swing and trunk lean have reached their limits.
+const sprint = (speed: number) => Math.min(3, Math.max(0, speed - gaits[3].speed));
+
 /** Metres covered by one full cycle, two steps. */
 export function strideAt(speed: number) {
-  const { i, t, size, over } = band(speed);
-  return Math.max(0.35, lerp(gaits[i].stride, gaits[i + 1].stride, t) * size) + over * 0.86;
+  const { i, t, size } = band(speed);
+  return Math.max(0.35, lerp(gaits[i].stride, gaits[i + 1].stride, t) * size) + sprint(speed) * 0.43;
 }
 export function stanceAt(speed: number) {
-  const { i, t, size, over } = band(speed);
-  return lerp(stances[i], stances[i + 1], t) + (1 - size) * 0.1 - over * 0.075;
+  const { i, t, size } = band(speed);
+  return lerp(stances[i], stances[i + 1], t) + (1 - size) * 0.1 - sprint(speed) * 0.0375;
 }
 
 const wave = (rows: number[][], phase: number, k: number, still: number) => {
@@ -100,6 +104,10 @@ export const footGap = (speed: number) => lerp(0.085, 0.045, Math.min(1, speed /
 /** The swing of trunk, head and arms at `phase`, where 0 is the left heel strike. Leaves the legs alone. */
 export function trunkAt(phase: number, speed: number, pose: Pose, arms = 1) {
   const { i, t, size, over } = band(speed);
+  const running = ease((speed - 1.85) / 1.2);
+  const drive = running * (0.55 + 0.45 * over) * arms;
+  const swing = Math.cos(2 * Math.PI * phase);
+  const walk = (1 - running) * size * arms;
   const get = (k: number, still = size) => lerp(wave(gaits[i].turn, phase, k, still), wave(gaits[i + 1].turn, phase, k, still), t);
   for (let n = 0; n < keys.length; n++) {
     const b = keys[n], arm = n > 4;
@@ -110,8 +118,21 @@ export function trunkAt(phase: number, speed: number, pose: Pose, arms = 1) {
     if (b === bone.pelvis) x = x * 0.7 - over * 0.05;
     if (b === bone.spine) x -= over * 0.06;
     pose.turns[b] = fromVector(x, y, z);
-    // The recorded shoulders sit forward too. Walking, the arms swing about as far behind the hips as ahead.
-    if (b === bone.armL || b === bone.armR) pose.turns[b] = mul(turn(1, 0, 0, -0.17 * (1 - Math.max(0, Math.min(1, (speed - 2) / 1.2)))), pose.turns[b]);
+    // Drive the elbow back at same-side heel strike, then lift the hand on recovery.
+    if (b === bone.armL || b === bone.armR) {
+      const side = b === bone.armL ? -1 : 1;
+      // Clear the hips on the backswing and let the wrist trail the shoulder.
+      const pitch = -0.17 + running * 0.05 + side * swing * (drive * 0.31 + walk * 0.055);
+      const away = side * walk * (0.04 - side * swing * 0.018);
+      pose.turns[b] = mul(mul(turn(0, 0, 1, away), turn(1, 0, 0, pitch)), pose.turns[b]);
+    }
+    if (b === bone.foreL || b === bone.foreR) {
+      const side = b === bone.foreL ? -1 : 1;
+      // Open at the back, then tuck through the low point. The rest arm is 35° off vertical.
+      const back = Math.max(0, -side * swing);
+      const bend = drive * (0.28 - 0.4 * back * back) + walk * (0.055 + side * 0.045 * Math.sin(2 * Math.PI * phase));
+      pose.turns[b] = mul(turn(0.82, side * 0.57, 0, bend), pose.turns[b]);
+    }
   }
   pose.pelvis[0] = lerp(wave(gaits[i].pelvis, phase, 0, size), wave(gaits[i + 1].pelvis, phase, 0, size), t) * 0.8;
   const lift = lerp(wave(gaits[i].pelvis, phase, 1, size) - gaits[i].pelvis[0][1], wave(gaits[i + 1].pelvis, phase, 1, size) - gaits[i + 1].pelvis[0][1], t);
@@ -161,7 +182,7 @@ const scratch = newPlaced();
 /** A whole walking or running figure on level ground, moving toward -z while it stays at the origin. For clips baked ahead. */
 export function gaitPose(phase: number, speed: number, { arms = 1, pose = newPose() } = {}): Pose {
   trunkAt(phase, speed, pose, arms);
-  looseHands(pose, speed > 2.2 ? 0.9 : 0.42);
+  looseHands(pose, lerp(0.42, 0.9, ease((speed - 2) / 1.5)));
   const ankles: Vec[] = [], turns: Quat[] = [], toes: number[] = [];
   for (const s of [-1, 1]) {
     const f = footAt(phase + (s > 0 ? 0.5 : 0), speed);

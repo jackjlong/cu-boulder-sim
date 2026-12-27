@@ -21,7 +21,7 @@ import { createForest, type Planting } from "../surfaces/trees/forest.ts";
 //   ?hall=all every hall there is, for speed
 //   &copies=110   that many halls in a grid 105 m apart, for speed. Copies repeat the halls shown
 
-const files = import.meta.glob<Record<string, unknown>>("../halls/*.ts", { eager: true });
+const files = import.meta.glob<Record<string, unknown>>(["../halls/*.ts", "!../halls/*.test.ts"], { eager: true });
 const isSite = (value: unknown): value is HallSite => typeof value === "object" && !!value && "plan" in value && "build" in value;
 const halls = new Map<string, HallSite[]>();
 for (const [path, file] of Object.entries(files)) halls.set(path.split("/").at(-1)!.replace(".ts", ""), Object.values(file).filter(isSite));

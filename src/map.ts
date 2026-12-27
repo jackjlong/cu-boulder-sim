@@ -1,3 +1,4 @@
+import { lodgeLocation, lodgeView } from "./lodge.ts";
 import { poolYard } from "./halls/recCenter.ts";
 import buildingCodes from "../data/processed/boulder/codes.json" with { type: "json" };
 import { sites as districts } from "./districts.ts";
@@ -40,6 +41,7 @@ export const stops: readonly Stop[] = [
   { id: "village", title: "Williams Village", x: 1706, z: 1144, yaw: 0.99, pitch: 0.3 },
   { id: "cinc", title: "CINC", of: "Center for Innovation and Creativity", x: 2045, z: -940, yaw: 0, pitch: 0.13 },
   { id: "leeds", title: "Leeds School of Business", of: "Koelbel Building/Leeds School of Business", x: 632, z: 408, yaw: 0, pitch: 0.18 },
+  { id: "lodge", title: "The Lodge", of: "The Lodge", ...lodgeView },
   { id: "fiske", title: "Fiske Planetarium", of: "Fiske Planetarium", x: 588, z: 567, yaw: -Math.PI / 2, pitch: 0.14 },
 ];
 
@@ -121,6 +123,7 @@ export const sites: Landmark[] = [
         } as Record<string, string>
       )[b.name],
     })),
+  lodgeLocation,
   franklinField,
   { ...sewallHall, extra: [sewallCourt] },
   {
@@ -158,6 +161,7 @@ const reaches = sites.map(({ ring }) => {
 export function placeName(x: number, z: number) {
   const room = roomName(x, z);
   if (room) return room;
+  if (x > 1393 && x < 1424 && z > 566 && z < 622) return "The Lodge";
   // Give priority to a facade within a few strides. The title views
   // use broader areas to retain context when walking out across the lawns.
   let distance2 = 12 * 12;
@@ -193,6 +197,7 @@ export function placeName(x: number, z: number) {
   if (x > 364 && x < 394 && z > 154 && z < 250) return "Libby Hall";
   if (x > -94 && x < -65 && z > 90 && z <= 98.8) return "Ekeley Sciences Building";
   if (x > 689 && x < 750 && z > 776 && z < 806) return "Wolf Law";
+  if (x > 684 && x < 711 && z > 841 && z < 869) return "Wolf Law";
   if (x > 600 && x < 665 && z > 275 && z < 425) return "Leeds School of Business";
   if (x > 598 && x < 660 && z > 538 && z < 590) return "Fiske Planetarium";
   if (x > 2280 && x < 2345 && z > -123 && z < -65) return "Aerospace Engineering Sciences";

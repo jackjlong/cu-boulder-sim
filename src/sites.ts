@@ -1,3 +1,4 @@
+import { lodgeSite } from "./lodge.ts";
 import { artsSite } from "./arts.ts";
 import { bicyclesSite } from "./bicycles.ts";
 import { courtsSite } from "./courts.ts";
@@ -52,6 +53,7 @@ export const campusSites: readonly Site[] = [
   bridgeSite,
   wallSite,
   ...halls,
+  lodgeSite,
 ];
 
 /** The site that draws each claimed footprint, by core name, core id or district number. */

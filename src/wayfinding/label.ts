@@ -1,3 +1,4 @@
+import { lodgeSite } from "../lodge.ts";
 import { stops } from "../map.ts";
 import { sites as districts } from "../districts.ts";
 import { folsomNorth, folsomOutline } from "../folsom.ts";
@@ -23,7 +24,7 @@ export function createBuildingLabel(walker: Walker) {
   const folsom = stops.find((s) => s.id === "folsom")!.title;
   const places = outlines([
     ...coreBuildings,
-    ...districts,
+    ...districts.map(site => lodgeSite.footprints?.includes(site.id) ? { ...site, name: lodgeSite.name } : site),
     sewallHall,
     { name: folsom, ring: folsomOutline },
     { name: folsom, ring: folsomNorth },

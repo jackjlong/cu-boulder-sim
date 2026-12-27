@@ -1,7 +1,7 @@
 import type { Builder, Hole } from "../../interiors/build.ts";
 import type { P3 } from "../../interiors/collider.ts";
 import { beam, chair, flight, glazing, lounger, Piece, plant, rail, roundTable, sofa, stool, table, tube } from "../../interiors/parts.ts";
-import { exitSign, led, light, plate, shutDoor, skirting } from "./common.ts";
+import { diffuser, exitSign, framed, led, light, plate, shutDoor, skirting, sprinklers } from "./common.ts";
 import { HALL, L2, L3, S } from "./plan.ts";
 
 // The Olson Atrium in Rustandy and the Caruso Connection lounge above its west end. Solved from the 2021 photo that
@@ -191,16 +191,19 @@ export function olson(b: Builder) {
   b.box(S.rust, x1 - 0.03, x1, HALL + 1.15, HALL + 1.27, 268.15, 268.23);
 
   // Long lamps, scattered as in the photo.
-  for (const [x, z] of [[637.4, 270.6], [641.9, 270.6], [632.8, 270.6], [639.8, 273.1], [635.2, 273.1], [642.6, 273.2], [630.6, 273.1], [638.2, 275.7], [633.6, 275.7]]) led(b, x, SKY, z, 2.3, "x", 1.7);
+  for (const [x, z] of [[637.4, 270.6], [641.9, 270.6], [632.8, 270.6], [639.8, 273.1], [635.2, 273.1], [642.6, 273.2], [630.6, 273.1], [638.2, 275.7], [633.6, 275.7]]) led(b, x, SKY, z, 2.3, "x", 2.2);
   for (let i = 0; i < 9; i++) {
     const x = 617.2 + i * 3.1;
-    led(b, x, under, i % 2 ? 265 : 266.9, 2.3, "x", 1.0);
-    if (x < OPEN.x0 - 1) led(b, x, under, i % 2 ? 269.6 : 271.9, 2.3, "x", 1.0);
+    led(b, x, under, i % 2 ? 265 : 266.9, 2.3, "x", 1.35);
+    if (x < OPEN.x0 - 1) led(b, x, under, i % 2 ? 269.6 : 271.9, 2.3, "x", 1.35);
   }
   for (const [x, z] of [[641, 269.4], [643.2, 269.4], [641, 271.6], [643.2, 271.6], [641.6, 273.6], [643.6, 273.6]]) light(b, x, under, z, 0.9);
   for (const [x, z] of [[632, 268], [636, 268], [637.8, 266]]) light(b, x, under, z, 0.5);
-  // Grilles.
-  for (const [x, z] of [[632.6, 272], [636.9, 271.9], [640.9, 274.6]]) b.box(S.bin, x - 0.3, x + 0.3, SKY - 0.01, SKY, z - 0.3, z + 0.3, { skip: "u" });
+  // Square diffusers and sprinklers between the lamps, as in the photo.
+  for (const [x, z] of [[632.6, 272], [636.9, 271.9], [640.9, 274.6], [634.4, 274.4]]) diffuser(b, x, SKY, z);
+  for (const [x, z] of [[618.8, 268], [622.4, 273.2], [625, 268], [628, 268.2], [635.6, 267.6], [642.1, 267.6]]) diffuser(b, x, under, z);
+  sprinklers(b, [[631.6, 274.4], [635.2, 271.4], [638.8, 274.4]], SKY);
+  sprinklers(b, [[617, 271], [620.6, 268.2], [623.6, 270.8], [626.8, 268.2], [633.6, 267.7], [639.4, 267.7]], under);
   for (const z of [269.9, 271.5]) b.box(S.bin, OPEN.x1 - 0.012, OPEN.x1, L3 - 0.75, L3 - 0.5, z - 0.16, z + 0.16, { skip: "e" });
   lounge(b);
   b.resume(section);
@@ -369,6 +372,13 @@ function lounge(b: Builder) {
     p.block(-0.25, 0.25, -0.25, 0.25);
   }
   for (const [x, z] of [[617.1, 275.6], [621.3, 274.2], [617.7, 271.2], [621.6, 269.6], [617.1, 267], [621.3, 265.2]]) led(b, x, LOFT, z, 2.3, "x", 2.1);
-  for (const [x, z] of [[624.2, 275.2], [626, 272.4], [624.2, 269.6], [626, 266.6], [624.2, 264.8], [631.4, 266], [635.4, 265.4], [641.8, 265.6], [642.2, 268.4], [641.8, 272.4]]) led(b, x, SKY, z, 2.3, "x", 1.0);
+  for (const [x, z] of [[624.2, 275.2], [626, 272.4], [624.2, 269.6], [626, 266.6], [624.2, 264.8], [631.4, 266], [635.4, 265.4], [641.8, 265.6], [642.2, 268.4], [641.8, 272.4]]) led(b, x, SKY, z, 2.3, "x", 1.4);
+  for (const [x, z] of [[625.1, 273.8], [625.1, 268.1], [633.4, 266.6], [642, 270.3]]) diffuser(b, x, SKY, z);
+  sprinklers(b, [[623, 271], [627.6, 268.2], [637.6, 266.6]], SKY);
+  for (const [x, z] of [[619.4, 272.8], [619.4, 267.2]]) diffuser(b, x, LOFT, z);
+  // Prints on the long north wall are a guess.
+  framed(b, "z", z0, 1, 626.4, L3 + 1.6, 1.6, 0.95, 0, S.oakUp);
+  framed(b, "z", z0, 1, 635.4, L3 + 1.6, 1.6, 0.95, 3, S.oakUp);
+  framed(b, "z", z0, 1, 638.4, L3 + 1.6, 1.6, 0.95, 1, S.oakUp);
 }
 const BLIND = { color: 0x77787b, fiber: 0.15, rough: 0.9 };

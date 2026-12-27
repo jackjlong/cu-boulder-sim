@@ -1,3 +1,5 @@
+import { tours, type Tour } from "./tours.ts";
+import { hints } from "../screens/hintArea.ts";
 import { walkingGrid, followRoute } from "./routes.ts";
 import type { CampusWorld } from "../campus.ts";
 import { throughRooms } from "../interiors/guide.ts";
@@ -17,6 +19,8 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
   let preview: Destination | undefined;
   let active: (Destination & { course: ReturnType<typeof throughRooms> }) | undefined;
   let grid: ReturnType<typeof walkingGrid> | undefined;
+  let tour: Tour | undefined;
+  let step = 0;
   let shown = "";
   let timer = 0;
   let lastAngle: number | undefined;
@@ -36,24 +40,47 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
   function clear() {
     window.clearTimeout(timer);
     active = undefined;
+    tour = undefined;
     shown = "";
     guide.hidden = true;
     name.textContent = meters.textContent = "";
     delete guide.dataset.state;
   }
 
-  function update() {
+  function aim(goal: Destination) {
+    grid ??= walkingGrid(world);
+    active = { ...goal, course: throughRooms(followRoute(grid, goal), goal, () => walker.inside) };
+    shown = goal.name;
+    guide.dataset.state = "walking";
+    guide.hidden = false;
+  }
+
+  function nextStop(route: Tour) {
+    const { name, x, z } = tours[route][step];
+    aim({ name, x, z, target: "approach" });
+  }
+
+  function update(): void {
     if (!active) return;
     if (bearing(walker.position, active, walker.yaw).arrived) {
+      if (tour) {
+        const stops = tours[tour];
+        hints.notice(stops[step].note, 5);
+        if (++step < stops.length) {
+          nextStop(tour);
+          return update();
+        }
+      }
       guide.dataset.state = "arrived";
-      name.textContent = "Arrived · " + active.name;
+      name.textContent = (tour ? "Walk complete · " : "Arrived · ") + active.name;
       meters.textContent = "";
       active = undefined;
       timer = window.setTimeout(clear, 3000);
       return;
     }
     const { next, distance, direct } = active.course.update(walker.position);
-    const title = direct ? "Direct · " + active.name : active.name;
+    const progress = tour ? `${step + 1}/${tours[tour].length} · ` : "";
+    const title = progress + (direct ? "Direct · " : "") + active.name;
     if (name.textContent !== title) name.textContent = title;
     const { relative } = bearing(walker.position, next, walker.yaw);
     if (relative !== lastAngle) {
@@ -67,11 +94,7 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
   pin.onclick = () => {
     if (!preview) return;
     clear();
-    grid ??= walkingGrid(world);
-    active = { ...preview, course: throughRooms(followRoute(grid, preview), preview, () => walker.inside) };
-    shown = active.name;
-    guide.dataset.state = "walking";
-    guide.hidden = false;
+    aim(preview);
     update();
     beginWalk();
   };
@@ -131,6 +154,15 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
     ctx.restore();
   }
   return {
+    startTour(route: Tour) {
+      clear();
+      preview = undefined;
+      tour = route;
+      step = 0;
+      nextStop(route);
+      update();
+      beginWalk();
+    },
     select,
     clear,
     update,

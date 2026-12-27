@@ -11,6 +11,14 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
       row("Run", "Shift", "ShiftLeft", "ShiftRight"),
       row("Look", ["Drag", "or", "I", "J", "K", "L"], "KeyI", "KeyJ", "KeyK", "KeyL"),
       row("Jump", "Space", "Space"),
+      row("Wave", "Q", "KeyQ"),
+      row("Cheer", "Y", "KeyY"),
+      row("Basketball on or off", "O", "KeyO"),
+      row("Hold and release to shoot", "Space", "Space"),
+      row("Join or leave the Quad social", "U", "KeyU"),
+      row("Dance moves at the social", ["1", "2", "3"], "Digit1", "Digit2", "Digit3"),
+      row("Dap up at the social", "F", "KeyF"),
+      row("Dance off at the social", "N", "KeyN"),
       row("Camera distance", ["Wheel", "or", "V"], "KeyV"),
       row("Doors", "open by themselves"),
     ],
@@ -18,6 +26,8 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
   {
     title: "Rides",
     rows: [
+      row("Skateboard on or off", "X", "KeyX"),
+      row("Kickflip", "Space", "Space"),
       row("Hoverboard on or off", "B", "KeyB"),
       row("Hop, or hold to climb", "Space", "Space"),
       row("Come down", "C", "KeyC"),

@@ -96,3 +96,9 @@ The reference is the [December 8 Facilities map](https://www.colorado.edu/fm/med
 | Darley South | 5.4 → 0.4 | 0.46 → 0.86 | Same adjustment |
 
 The four adjusted entries were fitted to this plan. Their residuals are in-sample. The [Macky entrance waypoint](https://www.colorado.edu/macky/your-visit/directions) projects onto the modeled landing, 4.0 m from the mapped threshold. These may describe different points. Only 29 additional named parts have mapped entrance tags. A further 18 have a footpath endpoint within 1.5 m of a facade vertex. Those are marked as estimates. Remaining targets use edges or selected approaches, sometimes shared by connected wings. Window patterns, roofs, landscaping and heights are reconstructions. Recognition by students and alignment of individual doors still need field checks.
+
+## The Lodge
+
+The two apartment blocks reuse OpenStreetMap ways [212000871](https://www.openstreetmap.org/way/212000871) and [212000868](https://www.openstreetmap.org/way/212000868). The pool follows [way 212000873](https://www.openstreetmap.org/way/212000873), projected with the same local coordinates as the buildings. The map pin leads to the path at the north end of the pool deck.
+
+The [property gallery](https://thelodgeboulder.com/gallery/) informed the courtyard balconies, door and window rhythm, pool furniture, timber pergola and clubhouse finishes. All geometry is original. The unseen elevations, building heights, clubhouse layout, signs and landscape details are estimates. The model covers the exteriors and grounds. The apartment units, galleries, clubhouse interior and pool water are outside the walkable area.

@@ -1,6 +1,6 @@
 import {
   arched, beside, block, blocks, box, even, facing, from, gable, glassDoors, loggia, middle, punched, railing, row, scanned, serviceDoor, steps, vent, wall, woodDoors,
-  type Band, type Edges, type FaceSpec, type Mass, type Part, type Pt, type Row,
+  type Band, type Edges, type FaceSpec, type Frame, type Sink, type Mass, type Part, type Pt, type Row,
 } from "../kit/index.ts";
 import { openHall } from "./parts/housing.ts";
 
@@ -24,7 +24,7 @@ const stone = blocks({
 const edges: Edges = { over: 0.38, overRake: 0.14, thick: 0.11, edge: "limestone", gutter: "limestone" };
 const room = punched({ w: 0.9, h: 1.42, deep: 0.14, surround: { wide: 0.13, out: 0.03 }, sash: { lights: [2, 3] } });
 const slit = punched({ w: 0.55, h: 1.46, deep: 0.14, surround: { wide: 0.13, out: 0.03 }, sash: { lights: [1, 3] } });
-const big = arched({ w: 1.86, h: 2.95, deep: 0.3, surround: { finish: stone, wide: 0.42, out: 0.02, stones: 15 }, sill: { high: 0.16, out: 0.06 }, sash: { lights: [4, 4], hung: false, finish: "black" } });
+const big = arched({ w: 1.86, h: 2.95, deep: 0.3, surround: { finish: stone, wide: 0.42, out: 0.02, stones: 15 }, sill: { high: 0.16, out: 0.06 }, sash: { lights: [4, 3], transom: 0.31, upper: [2, 1], hung: false, finish: "black" } });
 
 /** Storeys of rooms. The rooms on the outer sides sit 0.3 m lower in the photographs. */
 const court = [10.92, 8.22, 5.53, 2.93, -0.38].map(up), outer = [7.9, 5.02, 2.25, -0.43, -3.1].map(up);
@@ -59,6 +59,7 @@ type Corner = {
   stacks: readonly [number, number]; shoulder?: number;
 };
 const tilt = 22.2;
+const loungeOffsets = [1.45, 4.05, 6.65];
 function corner(o: Corner): Mass[] {
   const s = o.side === "s" ? 1 : -1, e = o.end === "e" ? 1 : -1;
   const street = o.side, yard = s > 0 ? "n" : "s", inward = e > 0 ? "w" : "e";
@@ -70,10 +71,13 @@ function corner(o: Corner): Mass[] {
   const three = [2.75, 5.9, 9.0].map((d) => o.tall - e * d);
   const relief = arched({ w: 1.2, h: 1.95, relief: true, surround: { finish: stone, wide: 0.3, out: 0.02, stones: 11 }, sill: null });
   const west = e < 0;
+  const lounge = columns(loungeOffsets.map((d) => o.front + d), o.frontCourt);
   const yardRows: Row[] = [
     { at: columns(three, o.court), sill: court.slice(0, 4), put: room },
     { at: columns([three[0], three[2]], o.court), sill: court[4], put: room, far: false },
     { ...row(court[4], columns([three[0], three[2]], o.court), relief), far: false },
+    // The centre window has a second relieving arch just below the upper string course.
+    ...(west ? [{ ...row(court[2], columns([three[1]], o.court), relief), far: false }] : []),
     ...(west
       ? [row(up(-1.25), columns([three[1]], o.court), woodDoors({ w: 1.05, h: 2.15, surround: { wide: 0.22 }, doors: { leaves: 1 } }))]
       : [{ at: columns(three, o.court), sill: up(-3.1), put: room, far: false }]),
@@ -85,7 +89,7 @@ function corner(o: Corner): Mass[] {
     {
       // Scan: ridge 15.05 to 15.15, off the middle, so the court eave stands higher.
       name: o.side + o.end + " tower",
-      outline: rect(o.tall, shoulder, o.high, o.court), roof: ridge(top), bands,
+      outline: rect(o.tall, shoulder, o.high, o.court), roof: west ? { ...ridge(top), pipe: "metal", pipes: [[s > 0 ? 0 : 2, s > 0 ? 1.55 : shoulder - o.tall - 1.55]] } : ridge(top), bands,
       faces: [
         { on: "all", rows: [] },
         { on: yard, rows: yardRows },
@@ -129,7 +133,11 @@ function corner(o: Corner): Mass[] {
       faces: [
         { on: "all", rows: [] },
         { on: o.end, rows: [row(up(-1.6 + (s < 0 ? 0.2 : 0)), along([midZ - 1.45, midZ + 1.45], o.front), big)] },
-        { on: [yard, street], rows: [{ ...row(up(-0.9), even(2, 1, 1), room), far: false }] },
+        { on: west ? street : [yard, street], rows: [{ ...row(up(-0.9), even(2, 1, 1), room), far: false }] },
+        ...(west ? [{ on: yard, rows: [{
+          ...row(up(-1.6), lounge, { ...big, w: 1.7, surround: { finish: stone, wide: 0.32, out: 0.035, stones: 13 } }),
+          far: arched({ w: 1.7, h: 2.95, surround: null, sill: null }),
+        }] }] : []),
       ],
     },
     ...o.stacks.map((x) => stack(x, o.court - (s > 0 ? -1 : 1) * 1.5)),
@@ -175,6 +183,43 @@ const sweep: readonly { y: number; near: Pt; far: Pt }[] = (() => {
   }
   return out;
 })();
+/** The two diagonal glazing bars above the transom, visible from the field. */
+function fan(sink: Sink, f: Frame, radius: number) {
+  for (const sign of [-1, 1]) {
+    const d = radius / Math.sqrt(2);
+    sink.face("black", [f.at(-0.022, 0), f.at(0.022, 0), f.at(sign * d + 0.022, d), f.at(sign * d - 0.022, d)], f.out);
+  }
+}
+
+/** The header photo shows the crown and stepped joints below the landing. Spring height and lower infill estimated. */
+function landingArch(sink: Sink, f: Frame) {
+  const spring = -0.63, radius = 1.12;
+  const at = (i: number, r: number, depth: number) => {
+    const angle = i * Math.PI / 16;
+    return f.at(r * Math.cos(angle), spring + r * Math.sin(angle), depth);
+  };
+  for (let i = 0; i < 16; i++) {
+    sink.face("glass", [f.at(0, spring, 0.025), at(i, radius, 0.025), at(i + 1, radius, 0.025)], f.out);
+    sink.face("buff", [at(i, radius, 0.08), at(i, 1.58, 0.08), at(i + 1, 1.58, 0.08), at(i + 1, radius, 0.08)], f.out);
+    sink.face("limestone", [at(i, 1.58, 0.11), at(i, 1.58, 0), at(i + 1, 1.58, 0), at(i + 1, 1.58, 0.11)]);
+    const a = i + 0.025, b = i + 0.975;
+    sink.face("limestone", [at(a, radius, 0.11), at(a, 1.58, 0.11), at(b, 1.58, 0.11), at(b, radius, 0.11)], f.out);
+    sink.face("buff", [at(a, radius, 0.02), at(a, radius, 0.11), at(b, radius, 0.11), at(b, radius, 0.02)]);
+  }
+  fan(sink, f.shift(0, spring, 0.05), radius);
+  block(sink, "black", f, [-0.018, 0.018], [spring, spring + radius], [0.025, 0.06]);
+  block(sink, "black", f, [-radius, radius], [spring - 0.06, spring], [0, 0.07]);
+  for (const side of [-1, 1]) {
+    for (let i = -3; i <= 4; i++) {
+      const y = spring + i * 0.34;
+      const cut = Math.sqrt(1.58 ** 2 - Math.max(0, y - spring) ** 2);
+      const width = 2.2 - Math.max(radius, cut);
+      const left = side < 0 ? -2.2 : 2.2 - width;
+      block(sink, "limestone", f, [left, left + width], [y, y + 0.32], [0, 0.065]);
+    }
+  }
+}
+
 /** Two curved limestone flights up to a deck, with stone balustrades, under the great arch. */
 const grandStair: Part = ({ sink, low, step }) => {
   const foot = -1.9, deck = 1.3;
@@ -203,7 +248,11 @@ const grandStair: Part = ({ sink, low, step }) => {
         };
         bar(0.02, 0.2, 0.12);
         bar(0.84, 1.0, 0.14);
-        if (!sink.far) block(sink, "limestone", f, [-long / 2 - 0.06, -long / 2 + 0.06], [lift(long / 2) + 0.18, lift(long / 2) + 0.86], [-0.06, 0.06], { back: true, top: false, bottom: false });
+        // Square stone posts divide the runs of narrow iron pickets.
+        const post = i === 1 || i === 8 || i === 14;
+        const r = post ? 0.105 : 0.018;
+        for (const u of post ? [long / 2] : [long / 4, 3 * long / 4])
+          block(sink, post ? "limestone" : "black", f, [-u - r, -u + r], [lift(u) + 0.16, lift(u) + 0.88], [-r, r], { back: true, top: false, bottom: false });
       }
     }
   }
@@ -220,11 +269,12 @@ const grandStair: Part = ({ sink, low, step }) => {
     }
   const f = facing(425.75, 0, mid, 270), half = 2.2;
   block(sink, "concrete", f, [-half, half], [deck - 0.2, deck], [-1.4, 0.05]);
-  block(sink, stone, f, [-half, half], [foot, deck - 0.2], [-1.4, 0], { top: false });
+  block(sink, "limestone", f, [-half, half], [foot, deck - 0.2], [-1.4, 0], { top: false });
   block(sink, "limestone", f, [-half, half], [deck, deck + 0.18], [-0.24, 0]);
   block(sink, "limestone", f, [-half, half], [deck + 0.84, deck + 1], [-0.26, 0.02]);
   for (const u of [-half + 0.15, 0, half - 0.15]) block(sink, "limestone", f, [u - 0.15, u + 0.15], [deck, deck + 0.9], [-0.27, 0.03], { back: true });
-  if (!sink.far) for (let u = -half + 0.45; u < half - 0.3; u += 0.27) if (Math.abs(u) > 0.2) block(sink, "limestone", f, [u - 0.06, u + 0.06], [deck + 0.16, deck + 0.86], [-0.18, -0.06], { back: true, top: false, bottom: false });
+  if (!sink.far) for (let u = -half + 0.45; u < half - 0.3; u += 0.16) if (Math.abs(u) > 0.2) block(sink, "black", f, [u - 0.018, u + 0.018], [deck + 0.16, deck + 0.86], [-0.14, -0.1], { back: true, top: false, bottom: false });
+  if (!sink.far) landingArch(sink, f);
   step([[425.7, mid - half], [427.4, mid - half], [427.4, mid + half], [425.7, mid + half]], () => deck);
   low([[425.45, mid - half], [425.75, mid - half], [425.75, mid + half], [425.45, mid + half]]);
 };
@@ -242,8 +292,9 @@ const balusters = (x: number, z: number, faces: "e" | "w"): Part => ({ sink }) =
 /** Oval stone shield, and the pale panels under the arched windows. */
 const shield = (x: number, z: number, y: number, faces: "e" | "w"): Part => ({ sink }) => {
   const f = facing(x, 0, z, faces === "e" ? 90 : 270);
-  for (const d of [-1.45, 1.45]) block(sink, "buff", f, [d - 0.93, d + 0.93], [y - 4.95, y - 4.25], [0, 0.02]);
+  for (const d of [-1.45, 1.45]) block(sink, "buff", f, [d - 0.93, d + 0.93], [y - 4.95, y - 4.25], [0, 0.02], { left: false, right: false, top: false, bottom: false });
   if (sink.far) return;
+  for (const d of [-1.45, 1.45]) fan(sink, f.shift(d, y - 2.1, -0.266), 0.89);
   const ring = (r: number, w: number) => Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return f.at(Math.cos(a) * 0.29 * r, y + Math.sin(a) * 0.45 * r, w); });
   const outer = ring(1, 0), lip = ring(0.9, 0.09);
   for (let i = 0; i < 12; i++) { const j = (i + 1) % 12, a = ((i + 0.5) / 12) * Math.PI * 2; sink.face("limestone", [outer[i], outer[j], lip[j], lip[i]], [f.nx * 0.5 + f.right[0] * Math.cos(a), Math.sin(a), f.nz * 0.5 + f.right[2] * Math.cos(a)]); }
@@ -335,6 +386,16 @@ export const farrand = openHall(
     ],
     parts: [
       grandStair,
+      ({ sink }) => {
+        if (sink.far) return;
+        for (const { side, frontCourt } of [north, south]) {
+          for (const d of loungeOffsets) {
+            const f = facing(west.front + d, 0, frontCourt, side === "n" ? 180 : 0);
+            fan(sink, f.shift(0, 0.42, -0.266), 0.81);
+            block(sink, "buff", f, [-0.85, 0.85], [-2.45, -1.76], [0, 0.025]);
+          }
+        }
+      },
       ...([[410.45, 278.6, "w"], [410.45, 316.33, "w"], [457.15, 278.6, "e"], [457.15, 316.33, "e"]] as const).map(([x, z, f]) => balusters(x, z, f)),
       ...([[398.17, 277.74, 2.72, "w"], [398.17, 317.4, 2.52, "w"], [468.7, 277.74, 2.72, "e"], [468.7, 317.4, 2.52, "e"]] as const).map(([x, z, y, f]) => shield(x, z, y, f)),
       board(398.17, 1.2, 313.55),

@@ -39,7 +39,8 @@ export function walkNodes(joints: number, angle: number) {
   const p = turned(f.uv, angle);
   const cell = p.div(joints);
   const id = floor(cell) as V2;
-  const edge = fract(cell).sub(0.5).abs().sub(0.5).negate().mul(joints);
+  const offset = fract(cell).sub(0.5);
+  const edge = offset.abs().sub(0.5).negate().mul(joints);
   const gap = edge.x.min(edge.y);
   const width = f.pixel.max(0.006);
   const line = smoothstep(width, width.mul(0.35), gap).mul(float(0.007).div(width).min(1));
@@ -52,7 +53,10 @@ export function walkNodes(joints: number, angle: number) {
   const cracked = smoothstep(0.85, 0.86, cellHash(id, 3)).mul(0.35);
   const colorNode = vec3(0.47, 0.44, 0.41).mul(tint()).mul(shade).mul(line.mul(0.72).oneMinus()).mul(cracks(f, 23, 0.8).open.mul(cracked).oneMinus());
   const roughnessNode = float(0.86);
-  const normalNode = tilted(f, slope(a, border.mul(0.6).oneMinus()));
+  // A shallow roll toward each joint catches grazing light. Fade before the lip is subpixel.
+  const lip = smoothstep(0.004, 0.016, edge).oneMinus().mul(offset.sign()).mul(near(f, 0.016).mul(0.14));
+  const relief = slope(a, border.mul(0.6).oneMinus()).add(lip) as V2;
+  const normalNode = tilted(f, angle ? turned(relief, -angle) : relief);
   return { colorNode, roughnessNode, normalNode };
 }
 

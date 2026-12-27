@@ -2,9 +2,13 @@ import { DoubleSide, Group, Mesh, MeshBasicMaterial, type Object3D } from "three
 import { BufferAttribute, BufferGeometry } from "three";
 import { SHADE_LAYER } from "../surfaces/trees/forest.ts";
 import { ART_SIZE, Builder, geometryOf } from "./build.ts";
+import type { P3 } from "./collider.ts";
 import { createDoor, type DoorSpec } from "./doors.ts";
 import type { Rooms } from "./interior.ts";
 import { artMaterial, RoomLight, roomMaterials, useGrid, type GridBox } from "./surface.ts";
+
+/** How far behind walls and ceilings their second shadow caster stands, in metres. */
+const SKIN = 0.2;
 
 /** What a building's own code hands over once its surfaces are collected. */
 export interface Plans {
@@ -85,6 +89,29 @@ export function* assemble({ builder, grid, light, doors = [], sees, show, animat
     }
     if (art) put(section.art, art, true);
     yield;
+  }
+  // The sun's shadow starts a little behind its caster, so light crept in where walls and ceilings meet. A second skin
+  // behind each of them closes that gap, and reaches past its edges to overlap the next one. Windows keep their holes in
+  // it. Floors need none.
+  for (const { first, count, section, u, v } of builder.charts) {
+    const { position, normal } = section.lit;
+    if (normal[first * 3 + 1] > 0.5) continue;
+    const along = (way: P3, i: number) => position[i] * way[0] + position[i + 1] * way[1] + position[i + 2] * way[2];
+    const ends = [u, v].map((way) => {
+      let [low, high] = [Infinity, -Infinity];
+      for (let i = first * 3; i < (first + count) * 3; i += 3) {
+        low = Math.min(low, along(way, i));
+        high = Math.max(high, along(way, i));
+      }
+      return { way, low, high };
+    });
+    for (let i = first * 3; i < (first + count) * 3; i += 3) {
+      const push = ends.map(({ way, low, high }) => {
+        const at = along(way, i);
+        return at < low + 1e-3 ? -SKIN : at > high - 1e-3 ? SKIN : 0;
+      });
+      for (let k = 0; k < 3; k++) shade.push(position[i + k] - normal[i + k] * SKIN + u[k] * push[0] + v[k] * push[1]);
+    }
   }
   // One simple shape throws all the shadows. Only the sun sees it.
   const caster = new BufferGeometry();

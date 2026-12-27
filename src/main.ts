@@ -1,6 +1,9 @@
 import { canopyFocus } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 import { breezeTime } from "./breeze.ts";
 import { addSwifts } from "./air.ts";
+import { createStudio } from "./screens/studentStudio.ts";
+import { createBasketball } from "./basketball/index.ts";
+import { createSocial } from "./social/index.ts";
 import { createPeople } from "./people.ts";
 import { drawMirror } from "./mirror.ts";
 import { linkPrograms, showAll } from "./programs.ts";
@@ -9,7 +12,9 @@ import { LoadingManager, PerspectiveCamera } from "three";
 import { campusTime, createPipeline, exposure, hazeRange } from "./surfaces/index.ts";
 import { WebGPURenderer } from "three/webgpu";
 import { createCampus } from "./campus.ts";
+import { RUN, WALK } from "./motion.ts";
 import { createWalker } from "./walk.ts";
+import { createTurn } from "./turn.ts";
 import { createStudent } from "./student.ts";
 import { createRides } from "./rides/index.ts";
 import { startupScreen } from "./startup.ts";
@@ -62,8 +67,12 @@ async function start() {
   const camera = new PerspectiveCamera(settings.view, 1, 0.1, 14500);
   const world = createCampus(renderer, manager, camera);
   const walker = createWalker(canvas, world);
-  const navigation = setupNavigation(canvas, walker, shot, world);
   const student = createStudent(world.elevationAt, walker.treads);
+  const studio = createStudio(student, renderer);
+  const hoops = createBasketball(world, walker, student);
+  const social = createSocial(world, walker, student);
+  const navigation = setupNavigation(canvas, walker, shot, world, hoops, social);
+  const turn = createTurn();
   world.scene.add(student.group);
   const people = createPeople(world);
   const rides = createRides(world, walker, student, canvas, people);
@@ -71,7 +80,10 @@ async function start() {
   const view = quadView(world, picture.drawTo);
   // Game day at Folsom Field. It does nothing until the player starts it.
   const gameday = shot ? undefined : createGameDay({ canvas, world, walker, student, camera, prepare: () => picture.main.compileAsync(renderer), riding: () => rides.on });
-  navigation.connect(rides, gameday);
+  navigation.connect(rides, gameday, (kind) => {
+    if (rides.on || walker.airborne || gameday?.play?.on) return;
+    if (student.gesture(kind) && kind === "wave" && !walker.inside) people.greet(walker.position, student.facing);
+  });
   const lake = world.scene.getObjectByName("varsity-lake")!;
 
   function resize() {
@@ -89,6 +101,8 @@ async function start() {
   let drawn = { triangles: 0, draws: 0 };
   const flight = addSwifts(world.scene);
   let strideZoom = 0;
+  // Leave the left side clear for the title. Bring the student to centre on play.
+  let openingOffset = 0.36;
 
   let treeX = Infinity,
     treeZ = Infinity;
@@ -153,15 +167,19 @@ async function start() {
     flight(breezeTime.value);
     world.animate();
     // A subtle widening at a sprint eases back out as the runner coasts.
-    const desired = rides.on ? rides.widening : reduced.matches ? 0 : Math.max(0, Math.min(1, (walker.speed - 2) / 3.4)) * 2.6;
+    const desired = rides.on ? rides.widening : reduced.matches ? 0 : Math.max(0, Math.min(1, (walker.speed - WALK) / (RUN - WALK))) * 2.6;
     strideZoom += (desired - strideZoom) * (reduced.matches ? 1 : 1 - Math.exp(-4 * dt));
     const fov = pinned?.fov ?? settings.view + strideZoom;
     const shift = pinned?.shift ?? 0;
-    if (Math.abs(camera.fov - fov) > 0.01 || shift !== shifted) {
+    if (pinned || shot) openingOffset = 0;
+    else if (navigation.opening) openingOffset = 0.36;
+    else openingOffset = reduced.matches || openingOffset < 0.001 ? 0 : openingOffset * Math.exp(-10 * dt);
+    if (Math.abs(camera.fov - fov) > 0.01 || shift !== shifted || camera.projectionMatrix.elements[8] !== -openingOffset) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
       shifted = shift;
-      if (shift) {
+      if (shift || openingOffset) {
+        camera.projectionMatrix.elements[8] = -openingOffset;
         camera.projectionMatrix.elements[9] += 2 * shift;
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       }
@@ -184,8 +202,11 @@ async function start() {
     canopyFocus.value.copy(feet).y += 0.95;
     student.group.visible = !pinned && rides.seen;
     student.group.position.copy(feet);
-    student.group.rotation.y = walker.yaw;
+    student.group.rotation.set(0, walker.yaw, 0);
+    hoops.update(dt);
+    social.update(dt);
     student.animate(dt, rides.on ? 0 : walker.speed, walker.jumpHeight);
+    turn(student.group, dt, walker.speed, !rides.on && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
     rides.pose(dt);
     rides.hint();
     gameday?.update(dt, !!pinned);
@@ -211,8 +232,10 @@ async function start() {
       const now = performance.now();
       const dt = Math.min((now - (lastFrame ?? now)) / 1000, 0.1);
       lastFrame = now;
-      if (!navigation.panel.open) render(dt);
-      else if (navigation.redraw) render(0);
+      if (!studio(dt)) {
+        if (!navigation.panel.open) render(dt);
+        else if (navigation.redraw) render(0);
+      }
     } catch (cause) {
       broken(cause);
       return;

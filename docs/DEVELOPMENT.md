@@ -221,6 +221,8 @@ npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"
 
 The runner serves the production build on loopback, checks keyboard pinning, turning, walking to Norlin, arrival, cancellation, resets, map stops, doors and postcards, then opens the standalone file in a 1280 × 800 window with HTTP requests blocked. Use `GUIDE_ONLY=1` for the desktop walk from the quad to the library, `SKIP_TOUR=1` to omit the extra stills, `PORTABLE_ONLY=1` for the standalone file or `PROFILE=1` for six short route samples. Each map stop must show its own name and place. The default run uses up to four pages at once, so take the frame intervals it prints from `GUIDE_ONLY=1` instead. Run timings sequentially. Callback intervals alone cannot establish sustained frame rate on a physical device.
 
+Use `STUDENT_ONLY=1` to check the welcome screen, saved appearance and outfit, skateboard shortcuts, kickflip landing and sprint speed.
+
 The runner stops if `dist/` is older than the source it was built from. A portable file from another path skips this check. The runner serves on port 5187, or the next free port when another run has it.
 
 ### Verifying the expanded campus
@@ -265,3 +267,14 @@ The cases run at once on separate pages. One checks the foreground canopy in a f
 ## Coordinating a change
 
 Record the starting revision. Give parallel changes separate branches and worktrees with clear file ownership. Keep shared imports, data conventions and test integration under one owner. Review each diff, integrate on the active task branch, then rerun checks there. Record landed changes in the history with their verification scope. Keep unfinished experiments separate from the playable build.
+
+## Playtest review and regression cases
+
+The current build wires input in `src/navigation.ts`, constructs controllers in `src/main.ts` and shares one player pose in `src/student.ts`. Two reviewers traced the following risks in the playtest source. Reproduce these in a browser before changing behavior.
+
+1. **Activity transitions.** Start basketball next to a scooter. Compare pressing E with clicking the ride hint. The hint calls the ride directly, so basketball can clear the new rider pose on the next frame. Route both paths through the same transition function, including field goal hints. Test that releasing an old pose cannot clear a newer one.
+2. **Pause and return.** Open Esc and the map during a dance challenge or free throws. The current navigation stops the activity. Preserve the round and score on temporary interruptions, cancel any held shot safely, and end the activity on deliberate travel. Joining the Quad social clears an active route. Offer a way back to the previous tour stop.
+3. **Sound.** Open the menu or hide the tab with stadium sound on. The frame loop pauses separately from the crowd audio. Test pause, mute, resume and tab changes during initialization.
+4. **Failed game-day setup.** Inject a one-time failure during board creation or shader compilation. Build into temporary objects and expose the scene only when all parts succeed. Verify that a retry works and ordinary exploration stays available.
+
+CI checks source, survey constraints and packaged output. Browser coverage is separate. For a release, record the machine, browser, cold load, first interaction and any console errors. Exercise both the hosted path under a subdirectory and the extracted offline HTML with networking disabled. Compare both sets of assets before updating either public site.

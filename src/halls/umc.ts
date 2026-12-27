@@ -1,9 +1,10 @@
 import { Box3, Vector3 } from "three";
 import {
-  beside, box, flat, glassDoors, hallSite, loggia, louvred, open, paired, plant, punched, railing, ribbon, row, serviceDoor, storefront, triple,
-  type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane, type Surround,
+  beside, block, box, facing, Frame, flat, glassDoors, hallSite, loggia, louvred, open, paired, plant, punched, railing, ribbon, row, serviceDoor, storefront, triple,
+  type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane, type Surround, type Vec,
 } from "../kit/index.ts";
 import { capped, deck, fanSteps, joints, letters, oval, parapet, pierced, sconce, slab, stack, stackHoles, under, type Stack } from "./parts/south.ts";
+import type { Room } from "../kit/openings.ts";
 
 // University Memorial Center, 1953, with the west ranges of 2002. Outline: survey, building "University Memorial Center".
 // Roofs, walls and chimneys: laser scan, 2020. Windows: photographs whose cameras were solved to 0.2 to 0.4 m, from the west
@@ -18,6 +19,11 @@ const pane = (w: number, h: number, lights: readonly [number, number] = [2, 2], 
   const wide = surround.wide ?? 0.13;
   return punched({ w, h, deep: 0.18, surround: { finish: "limestone", wide, out: 0.04 }, sill: { high: wide, horn: wide, out: 0.045 }, fill: { kind: "sash", frame: 0.05, lights } });
 };
+/** The back of a deep porch: a row of glass doors under a tall grid of lights. `at` is its middle, from the left end of the room. */
+const doorScreen = (at: number, o: { w: number; h: number; doors: number; door: number; cols: number; rows: number; finish: "steel" | "metal" }): NonNullable<Room["back"]> => [
+  { at, put: storefront({ w: o.w, h: o.door, cols: o.doors, stone: 0.09, stoneFinish: o.finish, fill: { kind: "doors", style: "glazed", leaves: 1, finish: o.finish } }) },
+  { at, sill: o.door, put: storefront({ w: o.w, h: o.h - o.door, cols: o.cols, rows: o.rows, stone: 0.07, stoneFinish: o.finish, fill: { kind: "sash", frame: 0.05, finish: o.finish, lights: [1, 1] } }) },
+];
 const string = { y: 14.25, high: 0.38, out: 0.05, finish: "limestone" as const };
 const ledge = { y: 6.85, high: 0.22, out: 0.1, finish: "limestone" as const };
 
@@ -93,6 +99,8 @@ const range = (half: Half): Mass[] => {
           colonnade(beside([s ? -94 : -94.75, 0]), s ? 15.1 : 13.9),
           ...(s ? [] : [row(3.25, beside([-89.7, 0], [-94.6, 0], [-99.4, 0]), pane(1.4, 2.45, [2, 2], { wide: 0.16 }))]),
         ] },
+        // Two small windows under the slope of the roof, seen from the terrace.
+        ...(s ? [{ on: 1, rows: [{ far: false, ...row(11.6, beside([-85, 258.4], [-85, 260.1]), pane(0.5, 0.9, [1, 2])) }] }] : []),
       ],
     }),
   ];
@@ -137,13 +145,21 @@ const centre: Mass[] = [
   { name: "west roof", outline: box(-102.6, -84.95, 186.2, 256.8), foot: 12, roof: flat({ y: 17.8 }) },
 ];
 
+// The side toward the terrace. Campus drawing of the terrace, checked against the photograph from the rose garden: five
+// columns of windows, then a stair with a door at its foot and its windows half a storey lower.
+const wingZ = [239.85, 242.7, 245.55, 248.4, 251.25], stairZ = 254.6;
+const wing = (z: number) => [-85, z] as const;
 const eastWindows: Row[] = [
-  row(14.77, beside(...[239.6, 242.2, 244.8, 247.4, 250, 252.6, 255.2].map((z) => [-85, z] as const)), pane(0.8, 1.5, [1, 3])),
-  row(11.72, beside(...[239.6, 242.2, 244.8, 247.4, 250, 252.6, 255.2].map((z) => [-85, z] as const)), pane(0.8, 1.5, [1, 3])),
-  { far: false, ...row(8.0, beside(...[239.6, 242.2, 244.8, 247.4, 250, 252.6, 255.2].map((z) => [-85, z] as const)), pane(0.8, 1.45, [1, 3])) },
+  row(14.77, beside(...wingZ.map(wing)), pane(0.8, 1.5, [1, 3])),
+  row(11.72, beside(...wingZ.map(wing)), pane(0.8, 1.5, [1, 3])),
+  // On the terrace each window stands on a limestone panel.
+  { far: false, ...row(8.55, beside(...wingZ.map(wing)), punched({ w: 0.86, h: 1.7, deep: 0.2, surround: { finish: "limestone", wide: 0.15, head: 0.3, out: 0.04 }, sill: { high: 0.8, horn: 0.15, out: 0.045 }, fill: { kind: "sash", frame: 0.05, lights: [2, 3] } })) },
+  row(13.05, beside(wing(stairZ)), pane(0.95, 1.5, [2, 3])),
+  row(10.75, beside(wing(stairZ)), pane(0.95, 1.4, [2, 3])),
+  { far: false, ...row(7.14, beside(wing(stairZ)), glassDoors({ w: 1.15, h: 2.7, deep: 0.28, doors: { leaves: 1, leaf: 2.2 }, surround: { wide: 0.24, head: 0.36, out: 0.05 } })) },
 ];
 
-const eastSide = capped("range, east side", box(-85.95, -84.95, 238, 257.4), [-84.95, 248], 90, 17.9, [{ on: 1, rows: eastWindows, bands: [string] }], { bands: [string] });
+const eastSide = capped("range, east side", box(-85.95, -84.95, 238, 257.4), [-84.95, 248], 90, 17.9, [{ on: 1, rows: eastWindows }]);
 
 // The south tower. Scan: x -85.07 to -70.8, ridge 26.45. Photograph from Colorado Avenue: everything on its front.
 const mid = -77.93;
@@ -166,7 +182,7 @@ const tower: Mass[] = [
         // The door stands deep in a plain limestone frame that runs up to the string course.
         row(7.42, beside([mid, 0]), {
           w: 4.75, h: 5.8, surround: { finish: "limestone", wide: 0.42, head: 1.03, out: 0.05 },
-          fill: { kind: "room", deep: 3.2, walls: "limestone", ceiling: "limestone", floor: "concrete", back: [{ at: 2.375, put: storefront({ w: 4.5, h: 5.2, cols: 4, rows: [2.3, 0.9, 0.9, 0.9], stone: 0.08, stoneFinish: "steel", fill: { kind: "sash", frame: 0.05, finish: "steel", lights: [1, 1] } }) }] },
+          fill: { kind: "room", deep: 3.2, walls: "limestone", ceiling: "limestone", floor: "concrete", back: doorScreen(2.375, { w: 4.5, h: 5.3, doors: 3, door: 2.3, cols: 4, rows: 4, finish: "steel" }) },
         }),
       ],
     }],
@@ -191,7 +207,7 @@ const spine: Mass[] = [
           row(11.95, beside([-80.35, 0]), pane(1.95, 2.0, [2, 2], { wide: 0.32 })),
           row(2.15, beside([-80.45, 0]), {
             w: 4.65, h: 7.75, surround: { finish: "limestone", wide: 0.55, head: 1.3, out: 0.07 },
-            fill: { kind: "room", deep: 5, floor: "concrete", ceiling: "limestone", back: [{ at: 2.32, put: storefront({ w: 4.4, h: 7.2, cols: 4, rows: [2.4, 1.1, 1.1, 1.1], stone: 0.08, fill: { kind: "sash", frame: 0.06, lights: [1, 1] } }) }] },
+            fill: { kind: "room", deep: 5, floor: "concrete", ceiling: "limestone", back: doorScreen(2.54, { w: 4.1, h: 7.4, doors: 4, door: 2.4, cols: 5, rows: 5, finish: "metal" }) },
           }),
         ],
       },
@@ -203,6 +219,16 @@ const spine: Mass[] = [
 // The arcade on the south terrace. Photograph skydb-894: ten arches 4.55 m apart, the first two closed with limestone.
 const arches = Array.from({ length: 10 }, (_, i) => -66.7 + 4.55 * i);
 const arch: Surround = { finish: "limestone", wide: 0.46, out: 0.05 };
+/** The limestone starts at the spring of the arch. Below it the piers are sandstone. */
+const spring = 7.42 + 1.55;
+/** The front of the arcade runs a little askew. */
+const arcadeFront = (x: number): Pt => [x, 238.82 - (0.21 * (x + 71.5)) / 48.78];
+const archStones = (at: Row["at"], bays: number) => row(spring, at, { w: 3.1, h: 1.55, head: "round", bays, pier: 1.45, columns: null, relief: true, surround: arch });
+/** Behind the first two open arches are doors, behind the others windows. */
+const behindArch = (i: number): Opening =>
+  i < 2
+    ? glassDoors({ w: i ? 1.9 : 2.8, h: 2.7, deep: 0.25, surround: null, doors: { leaves: i ? 2 : 3, leaf: 2.15 } })
+    : storefront({ w: 2.9, h: 2.7, cols: 3, fill: { kind: "sash", frame: 0.06, lights: [1, 1], upper: [1, 1], transom: 0.2 } });
 const arcade: Mass[] = [
   stack(stacks[6]),
   under("loft", box(-36.4, -26.3, 222.6, 230.8), [[-31.25, 18.64, 228.98, 22.7, 180], [-29.4, 18.7, 224.57, 23.2, 0]], {
@@ -215,10 +241,12 @@ const arcade: Mass[] = [
       {
         on: "s",
         rows: [
-          row(7.42, beside(...arches.slice(0, 2).map((x) => [x, 238.8] as const)), { w: 3.1, h: 3.1, head: "round", surround: arch, deep: 0.12, fill: { kind: "blind", finish: "limestone" } }),
+          row(7.42, beside(...arches.slice(0, 2).map((x) => [x, 238.8] as const)), { w: 3.1, h: 3.1, head: "round", surround: null, deep: 0.12, fill: { kind: "blind", finish: "limestone" } }),
+          archStones(beside(...arches.slice(0, 2).map((x) => [x, 238.8] as const)), 1),
+          archStones(beside([(arches[2] + arches[9]) / 2, 238.7]), 8),
           row(7.42, beside([(arches[2] + arches[9]) / 2, 238.7]), {
-            w: 3.1, h: 3.1, head: "round", bays: 8, pier: 1.45, columns: null, surround: arch,
-            fill: { kind: "room", deep: 3.2, walls: "limestone", ceiling: "limestone", floor: "concrete", back: arches.slice(2).map((x) => ({ at: x - arches[2] + 1.55, put: storefront({ w: 2.9, h: 2.7, cols: 3, fill: { kind: "sash", frame: 0.06, lights: [1, 1], upper: [1, 1], transom: 0.2 } }) })) },
+            w: 3.1, h: 3.1, head: "round", bays: 8, pier: 1.45, columns: null, surround: null,
+            fill: { kind: "room", deep: 3.2, walls: "limestone", ceiling: "limestone", floor: "concrete", back: arches.slice(2).map((x, i) => ({ at: x - arches[2] + 1.55, put: behindArch(i) })) },
           }),
         ],
       },
@@ -285,6 +313,27 @@ const screens = (centreX: number, w: number, z: number, faces: "n" | "s"): Part 
 // The south terrace. The measured ground leaves it out, so it is a deck here. Scan: paving 7.4 at the arcade to 7.0 at the
 // south wall, a walk down to 6.6 at the head of the steps, wall tops 7.6 to 8. Photograph skydb-894: seven steps that fan out.
 const pavers = [1.0, 0.8, 0.72] as const;
+/** A square pipe rail on posts, one bar high as in the photographs. Points are on the floor. Like the rails of `steps` it does not stop anyone. */
+const pipeRail = (path: readonly Vec[], high = 0.9, posts = true): Part => ({ sink }) => {
+  if (sink.far) return;
+  const t = 0.022;
+  path.forEach(([x1, y1, z1], i) => {
+    if (posts) block(sink, "black", facing(x1, y1, z1, 0), [-t, t], [-0.03, high], [-t, t], { back: true, top: false, bottom: false });
+    if (!i) return;
+    const [x0, y0, z0] = path[i - 1], f = new Frame([x0, 0, z0], -(z1 - z0), x1 - x0), long = Math.hypot(x1 - x0, z1 - z0);
+    const p = (end: 0 | 1, v: number, w: number) => f.at(end ? long + t : -t, (end ? y1 : y0) + high + v, w);
+    for (const s of [-1, 1]) {
+      sink.face("black", [p(0, -t, s * t), p(1, -t, s * t), p(1, t, s * t), p(0, t, s * t)], [f.nx * s, 0, f.nz * s]);
+      sink.face("black", [p(0, s * t, -t), p(1, s * t, -t), p(1, s * t, t), p(0, s * t, t)], [0, s, 0]);
+    }
+    for (const [end, s] of [[0, -1], [1, 1]] as const) sink.face("black", [p(end, -t, -t), p(end, -t, t), p(end, t, t), p(end, t, -t)], [f.right[0] * s, 0, f.right[2] * s]);
+  });
+};
+/** Down the middle of one flight of the fan. Its top and bottom ends run on level. */
+const fanRail = (bearing: number) => {
+  const a = (bearing * Math.PI) / 180, p = (r: number, y: number): Vec => [-76.2 + Math.sin(a) * r, y, 262.2 - Math.cos(a) * r];
+  return pipeRail([p(8.5, 6.76), p(8.85, 6.76), p(10.15, 6.25), p(11.45, 5.74), p(11.8, 5.74)]);
+};
 const terrace: Part[] = [
   deck({
     finish: "concrete", tone: pavers,
@@ -294,10 +343,21 @@ const terrace: Part[] = [
       [[-85.2, 7.08, 257], [-82, 7.08, 257], [-82, 7.0, 264.3], [-85.2, 7.0, 264.3]],
       [[-70.4, 7.08, 257], [-20.9, 7.08, 257], [-24.4, 7.0, 264.3], [-70.4, 7.0, 264.3]],
       [[-82, 7.08, 257], [-70.4, 7.08, 257], [-70.4, 6.76, 264.8], [-82, 6.76, 264.8]],
+    ],
+  }),
+  // Pale concrete at the head of the steps, where the red paving ends.
+  deck({
+    finish: "concrete",
+    patches: [
       [[-82, 6.76, 264.8], [-70.4, 6.76, 264.8], [-69.7, 6.76, 268.4], [-73, 6.76, 270.6], [-76.2, 6.76, 271.1], [-79.4, 6.76, 270.6], [-82.7, 6.76, 268.4]],
     ],
   }),
   fanSteps({ at: [-76.2, 262.2], radius: 8.9, from: 133, to: 227, top: 6.76, bottom: 5.74, count: 7, tread: 0.42 }),
+  fanRail(152),
+  fanRail(208),
+  // Rails fixed to the inner faces of the cheek walls.
+  pipeRail([[-81.97, 7.4, 268.52], [-85.27, 6.7, 271.92]], 0, false),
+  pipeRail([[-70.43, 7.4, 268.52], [-67.13, 6.7, 271.92]], 0, false),
   // Cheek walls beside the walk and the steps.
   parapet({ path: [[-82.3, 7.75, 264], [-82.3, 7.55, 268.2], [-85.6, 6.85, 271.6]], thick: 0.75 }),
   parapet({ path: [[-70.1, 7.75, 264], [-70.1, 7.55, 268.2], [-66.8, 6.85, 271.6]], thick: 0.75 }),
@@ -320,19 +380,36 @@ const parts: Part[] = [
   ...[0, 2, 4, 6].map((i) => joints({ from: [bow[i][0], bow[i][1] - 0.3], to: [bow[i + 1][0], bow[i + 1][1] - 0.3], y: 7.96, step: 0.46, count: 15 })),
   ...[0, 2, 4, 6].map((i) => sconce({ at: [between(i)], faces: 270 + [-20, 0, -10, 0, 10, 0, 20][i], y: 9.3, high: 0.6 })),
   sconce({ at: [216, 218.4, 220.8, 223.2].map((z): Pt => [-105.05, z]), faces: "w", y: 16.0, high: 0.5 }),
+  // Joints of the podium between its windows, and of the two piers.
+  ...[[213.6, 215.9], [217.1, 219.6], [220.8, 223.1], [224.3, 225.5]].map(([a, b]) => joints({ from: [-111.88, a], to: [-111.88, b], y: 5.12, step: 0.46, count: 3 })),
+  joints({ from: [-111.88, 212.3], to: [-111.88, 226.9], y: 6.94, step: 0.46, count: 1 }),
+  ...[[210.78, 212.3], [226.9, 228.14]].map(([a, b]) => joints({ from: [-111.88, a], to: [-111.88, b], y: 5.12, step: 0.46, count: 8 })),
   railing({ path: [[-111.75, 7.5, 212.3], [-111.75, 7.5, 226.9]], stops: false }),
   // The north porch: a cornice over the doorway, and two tall lights.
-  slab({ at: [-80.45, 170.8], faces: "n", wide: 6.2, y: [11.15, 11.45], deep: 0.22, finish: "limestone", far: false }),
+  slab({ at: [-80.45, 170.8], faces: "n", wide: 6.2, y: [11.15, 11.45], deep: 0.26, finish: "limestone", far: false }),
+  slab({ at: [-80.45, 170.8], faces: "n", wide: 5.96, y: [11.02, 11.15], deep: 0.17, finish: "limestone", far: false }),
+  // Inside it, a limestone pier beside the glass and a rail on each side.
+  slab({ at: [-78.36, 175.87], faces: "n", wide: 0.46, y: [2.15, 9.9], deep: 0.16, finish: "limestone", far: false }),
+  ...[-78.24, -82.66].map((x) => pipeRail([[x, 2.18, 171.3], [x, 2.18, 172.7], [x, 2.18, 174.1]])),
+  // The red name sign and the bronze tablets. Places and sizes from the photograph of 2012.
+  slab({ at: [-84.75, 170.87], faces: "n", wide: 1.25, y: [4.42, 4.79], deep: 0.05, finish: "concrete", tone: [0.62, 0.1, 0.08], far: false }),
+  letters({ text: "UNIVERSITY MEMORIAL", at: [-84.75, 170.82], faces: "n", y: 4.63, high: 0.085, finish: "limestone", tone: [1.25, 1.25, 1.25], stroke: 0.15, out: 0.01 }),
+  letters({ text: "CENTER", at: [-84.75, 170.82], faces: "n", y: 4.5, high: 0.085, finish: "limestone", tone: [1.25, 1.25, 1.25], stroke: 0.15, out: 0.01 }),
+  ...([[-84.75, 0.6], [-75.6, 0.48], [-76.7, 0.48]] as const).map(([x, wide]) => slab({ at: [x, 170.87], faces: "n", wide, y: [3.68, 4.02], deep: 0.035, finish: "metal", tone: [1.25, 1.1, 0.8], far: false })),
   sconce({ at: [[-75.95, 170.87], [-84.8, 170.87]], faces: "n", y: 6.15, high: 1.5, wide: 0.32 }),
   // The balcony over the south door, and the carved shield under it.
   slab({ at: [mid, 238.85], faces: "s", wide: 6.5, y: [16.68, 16.9], deep: 1.05, finish: "limestone" }),
-  pierced({ at: [[mid - 2.12, 239.86], [mid, 239.86], [mid + 2.12, 239.86]], faces: "s", wide: 1.98, y: [16.9, 17.95], cell: 0.24 }),
+  pierced({ at: [[mid - 2.12, 239.86], [mid, 239.86], [mid + 2.12, 239.86]], faces: "s", wide: 1.98, y: [16.9, 17.95], cell: 0.3 }),
   ...[-3.2, -1.06, 1.06, 3.2].map((d) => slab({ at: [mid + d, 239.72], faces: "s", wide: 0.16, y: [16.9, 17.95], deep: 0.17, finish: "limestone", far: false })),
-  pierced({ at: [[mid - 3.22, 239.35]], faces: "w", wide: 0.86, y: [16.9, 17.95], cell: 0.24 }),
-  pierced({ at: [[mid + 3.22, 239.35]], faces: "e", wide: 0.86, y: [16.9, 17.95], cell: 0.24 }),
+  pierced({ at: [[mid - 3.22, 239.35]], faces: "w", wide: 0.86, y: [16.9, 17.95], cell: 0.3 }),
+  pierced({ at: [[mid + 3.22, 239.35]], faces: "e", wide: 0.86, y: [16.9, 17.95], cell: 0.3 }),
   ...[-2.95, -0.98, 0.98, 2.95].map((d) => slab({ at: [mid + d, 238.85], faces: "s", wide: 0.36, y: [16.3, 16.68], deep: 0.85, finish: "limestone", far: false })),
   oval({ at: [mid, 238.9], faces: "s", y: 13.95, wide: 0.95, high: 1.6, out: 0.22 }),
-  ...arches.map((x) => slab({ at: [x, 238.75], faces: "s", wide: 0.36, y: [10.42, 11.12], deep: 0.12, finish: "limestone", far: false })),
+  ...arches.map((x) => slab({ at: arcadeFront(x), faces: "s", wide: 0.36, y: [10.42, 11.12], deep: 0.1, finish: "limestone", far: false })),
+  // The string course ends before the stair.
+  slab({ at: [-84.95, 245.9], faces: "e", wide: 14.1, y: [14.25, 14.63], deep: 0.05, finish: "limestone" }),
+  // Imposts between the arches.
+  ...[[arches[0] - 1.83, 0.56], ...arches.slice(1).map((x) => [x - 2.275, 1.45]), [arches[9] + 1.83, 0.56]].map(([x, wide]) => slab({ at: arcadeFront(x), faces: "s", wide, y: [spring - 0.24, spring], deep: 0.07, finish: "limestone", far: false })),
   // Small windows in the two closed arches.
   ...arches.slice(0, 2).flatMap((x) => [-0.6, 0.6].map((d) => slab({ at: [x + d, 238.64], faces: "s", wide: 0.6, y: [8.75, 9.45], deep: 0.09, finish: "glass", far: false }))),
   // Roof plant. Scan: boxes at 10.8 and 9.

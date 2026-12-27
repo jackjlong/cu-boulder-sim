@@ -31,25 +31,35 @@
       :where(#retry) { padding: 12px 24px; background: #ffd36b; color: #18201e; border-radius: 24px; }
     </style>
     <link rel="stylesheet" href="/src/style.css" />
+    <link rel="stylesheet" href="/src/opening.css" />
+    <link rel="stylesheet" href="/src/studio.css" />
   </head>
   <body>
     <canvas id="view" inert tabindex="0" aria-label="Walk around the University of Colorado Boulder campus"></canvas>
     <div id="hud" inert>
       <section id="intro">
-        <div class="kicker">Boulder, Colorado</div>
-        <h1 id="place">Norlin Quad</h1>
-        <p class="lead">Walk around the CU Boulder campus in 3D.</p>
+        <div class="welcome">Welcome to</div>
+        <h1 class="title"><span>CU Boulder</span> <span class="sim">Sim</span></h1>
+        <!-- Populated only after traveling to a destination. -->
+        <h2 id="place"></h2>
         <div class="actions">
           <button id="walk">Explore campus <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg></button>
-          <button data-visit="leeds">Leeds School of Business</button>
-          <button data-visit="game">Game day at Folsom</button>
+          <button id="designStudent">Create your student</button>
+        </div>
+        <div class="actions modes">
+          <button id="startTour">Campus walk</button>
+          <button id="startSkate">Skateboard</button>
+          <button id="startSocial">Quad social</button>
+          <button id="startHoops">Basketball</button>
+          <button data-visit="game">Game day</button>
+          <button data-visit="leeds">Leeds</button>
         </div>
         <p class="tip"><kbd>W A S D</kbd> to walk, drag to look around</p>
       </section>
       <header>
         <div class="brand">
           <img src="./mark.svg" alt="" width="39" height="30" />
-          <div>CU Boulder Sim<small>By Jack Long</small></div>
+          <div><span class="unseen">CU Boulder Sim</span><small>By Jack Long</small></div>
         </div>
         <div id="destinationGuide" hidden>
           <svg aria-hidden="true" viewBox="0 0 24 24">
@@ -120,12 +130,19 @@
       <div id="pause" hidden>
         <button id="continue" class="gold">Resume</button>
         <button data-screen="destinations">Campus map<kbd>M</kbd></button>
+        <button data-screen="studio">Edit your student</button>
+        <button id="historicTour">Historic walk · 4 stops</button>
+        <button id="southTour">South campus walk · 3 stops</button>
+        <button id="menuSkate">Skateboard<kbd>X</kbd></button>
+        <button id="menuHoops">Basketball<kbd>O</kbd></button>
+        <button id="menuSocial">Quad social<kbd>U</kbd></button>
         <button data-screen="instructions">Controls</button>
         <button data-screen="settings">Settings</button>
         <button data-screen="credits">Credits</button>
         <h3>Go to</h3>
         <div class="places">
           <button data-visit="quad">Norlin Quad</button>
+          <button data-visit="lodge">The Lodge</button>
           <button data-visit="leeds">Leeds School of Business</button>
           <button data-visit="game">Game day at Folsom</button>
         </div>
@@ -173,6 +190,25 @@
         <button id="again">Take another</button>
         <button id="resume">Back to campus</button>
       </div>
+      <section id="studio" hidden>
+        <div id="studioStage">
+          <small>Drag to rotate</small>
+          <div id="studioTools">
+            <button id="studioTurn">Turn</button><button id="studioZoom">Face</button>
+            <button data-speed="0" aria-pressed="true">Stand</button>
+            <button data-speed="walk" aria-pressed="false">Walk</button>
+            <button data-speed="run" aria-pressed="false">Run</button>
+          </div>
+        </div>
+        <div id="studioOptions">
+          <div id="studioSections" role="group" aria-label="Student details">
+            <button aria-pressed="true" data-section="appearance">Appearance</button>
+            <button aria-pressed="false" data-section="outfit">Outfit</button>
+          </div>
+          <div id="studioFields"></div>
+          <div id="studioFooter"><button id="studioReset">Reset</button><button class="gold" id="studioSave">Save student</button></div>
+        </div>
+      </section>
       <div id="instructions" hidden>
         <div id="keys"></div>
       </div>
@@ -230,9 +266,9 @@
         <path fill="#132c32" d="M0 175 177 144 243 152 390 185 453 177 647 232 861 210 1056 161 1167 174 1340 131 1440 109V300H0Z" />
       </svg>
       <div class="loadingContent">
-        <div class="loadingBrand"><img src="./mark.svg" alt="" width="40" height="30" />CU Boulder Sim</div>
+        <div class="loadingBrand"><img src="./mark.svg" alt="" width="40" height="30" /><span>Welcome to</span></div>
         <div role="status" aria-atomic="true">
-          <h2 id="loadingTitle">Norlin Quad</h2>
+          <h2 id="loadingTitle">CU Boulder <span>Sim</span></h2>
           <p id="loadingMessage">Loading campus…</p>
           <noscript>Enable JavaScript and reopen this page to explore campus.</noscript>
         </div>

@@ -339,12 +339,14 @@ export function roomMaterials(skins: readonly Skin[], light: RoomLight, sections
   return { lit, loose, pane };
 }
 
-/** Signs and mats, drawn once on a canvas. */
+/** Signs and mats, drawn once on a canvas. The room grid lights them, as it lights furniture: the scene's own fill fades to
+ * the dark outdoor one close to a wall or floor, where every sign is. */
 export function artMaterial(canvas: HTMLCanvasElement) {
   const map = new Texture(canvas);
   map.colorSpace = "srgb";
   map.flipY = false;
   map.anisotropy = 8;
   map.needsUpdate = true;
-  return new MeshStandardMaterial({ name: "room-art", map, roughness: 0.8, transparent: true, alphaTest: 0.02, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const material = new MeshStandardMaterial({ name: "room-art", map, roughness: 0.8, transparent: true, alphaTest: 0.02, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  return Object.assign(material, { envNode: new FillNode() });
 }

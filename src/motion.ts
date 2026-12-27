@@ -19,7 +19,7 @@ export interface Indoors {
 }
 
 export const WALK = 1.95;
-export const RUN = 5.4;
+export const RUN = 6.6;
 export const BODY_RADIUS = 0.42;
 /** Indoors the body is as wide as a person, so that it fits through a door. */
 export const ROOM_RADIUS = 0.3;
@@ -32,7 +32,7 @@ const LEDGE = 0.5;
 export const WALK_LIMITS = { left: -505, right: 2720, top: -1100, bottom: 1740 } as const;
 
 export function stepLength(speed: number): number {
-  return 0.82 + 0.77 * Math.max(0, Math.min(1, (speed - WALK) / (RUN - WALK)));
+  return 0.82 + 0.93 * Math.max(0, Math.min(1, (speed - WALK) / (RUN - WALK)));
 }
 
 // The survey rings remain fixed after scene construction. Cull distant walls
@@ -225,22 +225,30 @@ export function advance(
   if (dt <= 0) return 0;
   const startX = p.x;
   const startZ = p.z;
-  const rate = target.x || target.z ? grip[0] : grip[1];
-  const blend = 1 - Math.exp(-rate * dt);
-  const changeX = (target.x - velocity.x) * blend;
-  const changeZ = (target.z - velocity.z) * blend;
-  velocity.x += changeX;
-  velocity.z += changeZ;
-  const dx = target.x * dt - changeX / rate;
-  const dz = target.z * dt - changeZ / rate;
+  const driving = target.x !== 0 || target.z !== 0;
+  const rate = driving ? grip[0] : grip[1];
+  const ex = target.x - velocity.x, ez = target.z - velocity.z;
+  // Limit the initial shove at sprint speeds. Integrate constant acceleration
+  // until it meets the exponential tail, including frames spanning the join.
+  const error = Math.hypot(ex, ez);
+  const limit = grip === GRIP ? (driving ? 60 : 40) : Infinity;
+  const ramp = Math.min(dt, Math.max(0, error / limit - 1 / rate));
+  const fraction = ramp ? ramp * limit / error : 0;
+  const tail = -Math.expm1(-rate * (dt - ramp)) * (1 - fraction);
+  const lag = ramp * (1 - fraction / 2) + tail / rate;
+  velocity.x += ex * (fraction + tail);
+  velocity.z += ez * (fraction + tail);
+  const dx = target.x * dt - ex * lag;
+  const dz = target.z * dt - ez * lag;
   const indoors = p.y === undefined ? undefined : world.indoors;
   const fine = indoors && (indoors.within(p.x, p.z) || indoors.within(p.x + dx, p.z + dz));
   const steps = Math.ceil(Math.hypot(dx, dz) / (fine ? 0.12 : 0.24));
+  let stepX = dx / (steps || 1), stepZ = dz / (steps || 1);
   for (let i = 0; i < steps; i++) {
     const x = p.x;
     const z = p.z;
-    const nextX = x + dx / steps;
-    const nextZ = z + dz / steps;
+    const nextX = x + stepX;
+    const nextZ = z + stepZ;
     p.x = nextX;
     p.z = nextZ;
     if (!settle(p, world)) {
@@ -258,6 +266,11 @@ export function advance(
     const d2 = nx * nx + nz * nz;
     if (d2 > 1e-12) {
       const into = Math.min(0, (velocity.x * nx + velocity.z * nz) / d2);
+      // The rest of this sweep must also lose its blocked component.
+      // Otherwise a long frame can drive through the far side of a corner.
+      const blocked = Math.min(0, (stepX * nx + stepZ * nz) / d2);
+      stepX -= nx * blocked;
+      stepZ -= nz * blocked;
       velocity.x -= nx * into;
       velocity.z -= nz * into;
     }

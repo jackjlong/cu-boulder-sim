@@ -1,5 +1,5 @@
 import {
-  arc, arched, beside, block, box, curtain, facing, flat, glassDoors, hallSite, loggia, louvred, panel, punched, row, scanned, steps, storefront, vent, type At, type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane,
+  arc, arched, beside, block, box, curtain, facing, flat, glassDoors, hallSite, loggia, louvred, panel, punched, row, scanned, steps, storefront, vent, type At, type FaceSpec, type Mass, type Opening, type Part, type Row, type ScanPlane,
 } from "../kit/index.ts";
 import { drum, lantern, lawStone, lawUprights, letters, slopeWall } from "./parts/kittredge.ts";
 
@@ -38,6 +38,11 @@ const bays = (faces: number, plane: number, places: readonly number[], w: number
     if (sink.far) return;
     for (const v of places) {
       const f = axis === "x" ? facing(v, 0, plane, faces) : facing(plane, 0, v, faces);
+      // A short transom at the top of the tall ground-floor lights (wolf-sw).
+      if (y === COURT) {
+        block(sink, "black", f, [-w / 2, w / 2], [-1.68, -1.62], [-0.2, -0.045], { left: false, right: false });
+        block(sink, "limestone", f, [-w / 2 - 0.16, w / 2 + 0.16], [-5.06, -4.86], [-0.2, 0.09], { bottom: false });
+      }
       for (let i = 1; i < last; i += 2) {
         block(sink, "black", f, [-w / 2, w / 2], [y[i], y[i + 1]], [-0.24, -0.11], { left: false, right: false, top: false });
         for (const u of [-w / 4, w / 4]) block(sink, "black", f, [u - 0.17 * w, u + 0.17 * w], [y[i] + 0.28, y[i + 1] - 0.28], [-0.11, -0.06]);
@@ -57,16 +62,57 @@ const lintel = [{ y: up(9.82), high: 0.36, out: 0.05 }, { y: up(8.3), high: 0.12
 /** Three slots under a gable. */
 const slots = (axis: "x" | "z", v: number, y: number): Row[] => [{ ...row(up(y), at(axis, v - 0.42, v + 0.42), vent({ w: 0.17, h: 0.8, deep: 0.12 })), far: false }, { ...row(up(y + 0.35), at(axis, v), vent({ w: 0.17, h: 0.8, deep: 0.12 })), far: false }];
 
+// In wolf-540000 the two south-facing bays have paired glazed leaves under
+// the iron panels. Keep the same continuous stone surround as the side bays.
+const hallDoors = at("x", 693.3, 696.3);
+const hallFront = [
+  trim(0, hallDoors, frame(1.6, 5.85)),
+  row(0, hallDoors, glassDoors({ w: 1.6, h: 2.9, deep: 0.2, surround: null, doors: { leaf: 2.25, finish: "black" } })),
+  row(up(-2.1), hallDoors, iron(1.6, 1.4)),
+  row(up(-0.7), hallDoors, glass(1.6, 1.55, [2, 1])),
+];
+
+// The raised outer bead follows the segmental head and returns down both jambs.
+const courtArch = (where: At, foot: number, w: number, top: number, rise: number, wide: number, out: number) => {
+  const course = (inset: number, width: number, depth: number) =>
+    trim(up(foot), where, frame(w + 2 * inset, top - foot + inset, {
+      head: "segment", rise, surround: { finish: "limestone", wide: width, head: width * 1.25, out: depth },
+    }));
+  return [course(0, wide, out), course(wide * 0.58, wide * 0.26, out + 0.055)];
+};
+
+// Projecting sill and drip above the recessed doors, stepped jamb feet,
+// and the dark corner stiles of the suspended yellow lantern.
+const courtTrim = (x: number, z: number, faces: number, foot: number, niche: number): Part => ({ sink }) => {
+  if (sink.far) return;
+  const f = facing(x, 0, z, faces);
+  block(sink, "limestone", f, [-1.16, 1.16], [0.36, 0.5], [-0.06, 0.1]);
+  block(sink, "limestone", f, [-1.16, 1.16], [-2.15, -2.02], [-0.06, 0.12]);
+  for (const side of [-1, 1]) {
+    const jamb = f.shift(side * 1.32);
+    block(sink, "limestone", jamb, [-0.17, 0.17], [foot, foot + 0.43], [0, 0.15], { bottom: false });
+    block(sink, "limestone", jamb, [-0.18, 0.18], [foot + 0.43, foot + 0.51], [0, 0.17]);
+    const u = niche + side * 0.19;
+    for (const depth of [0.11, 0.51]) {
+      block(sink, "black", f, [u - 0.018, u + 0.018], [-1.78, -1.03], [depth - 0.018, depth + 0.018], { back: true });
+    }
+  }
+  block(sink, "steel", f, [niche - 0.07, niche + 0.07], [-0.76, -0.38], [-0.06, 0.025]);
+};
+
 /** Tower front to the court: loggia, tall curved window, doors, and a narrow niche on one side with a lantern. */
 const court = (axis: "x" | "z", c: number, niche: number, foot = floor): Row[] => {
   const mid = at(axis, c), side = at(axis, niche);
   return [
     ...slots(axis, c, 13),
     trim(up(9.05), mid, frame(3.6, 1.9, { surround: { finish: "limestone", wide: 0.16, head: 0.3, out: 0.06, foot: true } })), row(up(9.05), mid, loggia({ w: 1.04, h: 1.9, bays: 3, pier: 0.24, columns: { radius: 0.11, base: 0.08, capital: 0.12 }, deep: 1.5, rail: 0 })),
-    trim(up(foot), mid, frame(2.3, 6.6 - foot, { head: "segment", rise: 0.4, surround: { finish: "limestone", wide: 0.34, head: 0.42, out: 0.06 } })),
-    row(up(4.4), mid, arched({ w: 2.3, h: 2.2, head: "segment", rise: 0.4, deep: 0.2, surround: null, sill: null, fill: { ...dark, lights: [2, 2] } })), row(up(2.4), mid, iron(2.3, 2)), row(up(0.5), mid, glass(2.3, 1.9, [2, 2])), row(up(-2.15), mid, stone(2.3, 2.65)),
+    ...courtArch(mid, foot, 2.3, 6.6, 0.4, 0.34, 0.06),
+    row(up(4.4), mid, arched({ w: 2.3, h: 2.2, head: "segment", rise: 0.4, deep: 0.2, surround: null, sill: null, fill: { ...dark, lights: [3, 1] } })),
+    row(up(2.4), mid, axis === "x" ? stone(2.3, 2) : iron(2.3, 2)),
+    row(up(0.5), mid, glass(2.3, 1.9, [2, 1])),
+    row(up(-2.15), mid, stone(2.3, 2.65)),
     row(up(foot), mid, glassDoors({ w: 2.3, h: -2.15 - foot, deep: 0.35, surround: null, doors: { leaf: 2.3, finish: "black" } })),
-    trim(up(foot), side, frame(0.95, 3.25 - foot, { head: "segment", rise: 0.2, surround: { finish: "limestone", wide: 0.24, head: 0.3, out: 0.06 } })),
+    ...courtArch(side, foot, 0.95, 3.25, 0.2, 0.24, 0.04),
     row(up(0.45), side, arched({ w: 0.95, h: 2.8, head: "segment", rise: 0.2, deep: 0.2, surround: null, sill: null, fill: { ...dark, lights: [1, 1] } })), row(up(-2.15), side, stone(0.95, 2.6)), row(up(foot), side, glass(0.95, -2.15 - foot, [1, 1])),
   ];
 };
@@ -167,7 +213,7 @@ const masses: Mass[] = [
   }),
   mass({
     name: "court hall", at: [690.55, 698.55, 834, 846.2], planes: [[693.27, 3.58, 841.29, 22, 270], [696.97, 3.22, 843.89, 21.2, 90]],
-    faces: [{ on: "s", rows: [...slots("x", 694.7, 2.45), ...hallBays(180, 846.2, [693.3, 696.3], 1.6, -5)] }, { on: "w", rows: hallBays(270, 690.55, [841.2, 843.9], 1.2, -4.95) }],
+    faces: [{ on: "s", rows: [...slots("x", 694.7, 2.45), ...hallFront] }, { on: "w", rows: hallBays(270, 690.55, [841.2, 843.9], 1.2, -4.95) }],
   }),
   mass({ name: "north foot", at: [683.3, 697.5, 805.8, 811], planes: [[685.69, 3.13, 806.9, 22.1, 0]], faces: [{ on: "n", rows: [row(up(-5.75), at("x", 685.2), glassDoors({ w: 1.9, h: 2.6, surround: { finish: "limestone", wide: 0.25 }, doors: { leaf: 2.2, finish: "black" } }))] }, { on: "w", rows: [{ ...row([up(-0.17), up(-4.1)], at("z", 807.2), sash(1.2, 1.65)), far: false }] }] }),
   mass({ name: "north hall", at: [687.45, 698.6, 802.25, 808], planes: [[691.26, 4.19, 805.17, 22.4, 270], [696.19, 3.59, 803.68, 21.9, 90]], faces: [{ on: "n", rows: [...slots("x", 693, 2.7), ...hallBays(0, 802.25, [690.2, 693, 695.8], 1.5, -4.8)] }] }),
@@ -222,6 +268,8 @@ export const wolfLaw = hallSite(
     masses,
     parts: [
       ...irons,
+      courtTrim(701.3, 841.95, 180, floor, 1.85),
+      courtTrim(723.65, 857.45, 270, -5.65, -1.95),
       drum({ at: [680.5, 861.1], radius: 1.25, top: -2.25, finish: lawStone }), drum({ at: [680.4, 852.7], radius: 1.05, top: -2.36, finish: lawStone }),
       // The flue on the court hall.
       ({ sink }) => { if (!sink.far) { const f = facing(690.9, 0, 838, 180); block(sink, "copper", f, [-0.34, 0.34], [2.5, 2.95], [-0.34, 0.34], { back: true }); block(sink, "copper", f, [-0.21, 0.21], [2.95, 3.95], [-0.21, 0.21], { back: true }); } },

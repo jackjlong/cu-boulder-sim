@@ -1,7 +1,7 @@
 import type { Builder, Flat, Hole } from "../../interiors/build.ts";
 import type { P3 } from "../../interiors/collider.ts";
 import { beam, chair, flight, glazing, Piece, plant, rail, table, tube } from "../../interiors/parts.ts";
-import { led, light, plate, shutDoor, skirting } from "./common.ts";
+import { diffuser, framed, grille, led, light, pinboard, plate, shutDoor, skirting, sprinklers } from "./common.ts";
 import { HALL_E, HALL_W } from "./hall.ts";
 import { AXIS, CEILING, DOME_Z, L1, L2, L3, L4, S } from "./plan.ts";
 
@@ -79,7 +79,8 @@ export function atrium(b: Builder) {
       if (axis === "z") b.floor(S.rust, s0, s1, a, c, L1);
       else b.floor(S.rust, a, c, s0, s1, L1);
     }
-    const inner = at - face * 0.3;
+    // The photo shows this glass almost level with the panels.
+    const inner = at - face * 0.07;
     const windows = (holes: Hole[]) =>
       holes.forEach(([s0, s1, y0, y1], i) => {
         const cuts = i === 1 ? [mid - 1.25, mid - 0.8, mid + 0.8, mid + 1.25] : [(s0 + s1) / 2];
@@ -87,6 +88,11 @@ export function atrium(b: Builder) {
       });
     if (key !== "n") windows(office);
     windows(top);
+    // Air grilles on the columns, as in both photos.
+    for (const s of [-2.85, 2.85]) {
+      grille(b, axis, at, face, mid + s, L2 + 3.15);
+      grille(b, axis, at, face, mid + s, L4 - 0.55, 0.28);
+    }
   }
   well(b);
   mainStair(b);
@@ -160,7 +166,7 @@ function well(b: Builder) {
     const [rx, rz] = rim[i];
     beam(b, S.creamPlain, from, [rx, TOP, rz], 0.5, 0.33, -0.33);
     const t = (i * Math.PI) / 4;
-    light(b, AXIS + Math.cos(t) * 4.25, TOP, DOME_Z + Math.sin(t) * 4.25, 1.6);
+    light(b, AXIS + Math.cos(t) * 4.25, TOP, DOME_Z + Math.sin(t) * 4.25, 2);
   }
   // A plain lid above the windows. The inside of the dome itself is not in any photo.
   b.panel(S.white, [0, DRUM, 0], [1, 0, 0], [0, 0, 1], octagon, [], { stop: "lid", density: 4 });
@@ -169,9 +175,11 @@ function well(b: Builder) {
   for (let i = 0; i < 4; i++) {
     const t = (i * Math.PI) / 2;
     const [dx, dz] = [Math.cos(t), Math.sin(t)];
-    b.lamp(S.tube, [AXIS + dx * 0.3, TOP + 5, DOME_Z + dz * 0.3], [dz * 2, 0, -dx * 2], [0, 4, 0], 5, [1, 0.98, 0.95], false);
+    b.lamp(S.tube, [AXIS + dx * 0.3, TOP + 5, DOME_Z + dz * 0.3], [dz * 2, 0, -dx * 2], [0, 4, 0], 5.5, [1, 0.98, 0.95], false);
   }
-  b.lamp(S.tube, [AXIS, TOP - 4.5, DOME_Z], [0, 0, 5], [5, 0, 0], 6, [1, 0.97, 0.93], false);
+  b.lamp(S.tube, [AXIS, TOP - 4.5, DOME_Z], [0, 0, 5], [5, 0, 0], 7, [1, 0.97, 0.93], false);
+  // Daylight that falls down the well onto the stairs and the panels.
+  b.lamp(S.tube, [AXIS, TOP + 1, DOME_Z], [5, 0, 0], [0, 0, 5], 6, [1, 0.98, 0.95], false);
   // Cove light at the foot of the drum: the well is the brightest thing in the photo.
   for (let i = 0; i < 4; i++) {
     const t = (i * Math.PI) / 2 + Math.PI / 4;
@@ -349,7 +357,8 @@ function gallery(b: Builder) {
   shutDoor(b, "x", W, 1, 349, L3);
   shutDoor(b, "x", E, -1, 349, L3);
   skirting(b, "z", back, 1, W, E, L3);
-  for (const x of [-3.6, -1.2, 1.2, 3.6]) light(b, AXIS + x, top, 349, 0.7);
+  for (const x of [-3.6, -1.2, 1.2, 3.6]) light(b, AXIS + x, top, 349, 1.3);
+  framed(b, "z", back, 1, AXIS, L3 + 1.6, 2, 0.9, 2);
 }
 
 /** Level 2 around the well. */
@@ -373,14 +382,27 @@ function ring(b: Builder) {
   for (const [axis, at, face, from, to] of [["x", x0, 1, z0, z1], ["x", x1, -1, z0, z1], ["z", z0, 1, x0, SPINE.x0], ["z", z0, 1, SPINE.x1, x1], ["z", z1, -1, x0, HALL_W + 0.46], ["z", z1, -1, HALL_E - 0.46, x1]] as const) skirting(b, axis, at, face, from, to, L2, S.stoneBase, 0.15);
   for (let i = 0; i < 6; i++) {
     const z = z0 + 1.6 + i * 2.7;
-    light(b, x0 + 1.5, top, z, 0.8);
-    light(b, x1 - 1.5, top, z, 0.8);
+    light(b, x0 + 1.5, top, z, 1.5);
+    light(b, x1 - 1.5, top, z, 1.5);
   }
   for (let i = 0; i < 5; i++) {
     const x = AXIS + (i - 2) * 2.3;
-    light(b, x, top, z0 + 1.45, 0.8);
-    light(b, x, top, z1 - 0.95, 0.8);
+    light(b, x, top, z0 + 1.45, 1.4);
+    light(b, x, top, z1 - 0.95, 1.4);
   }
+  for (const x of [x0 + 1.5, x1 - 1.5]) {
+    for (const z of [350.15, 355.55, 360.95]) diffuser(b, x, top, z);
+    sprinklers(b, [351.5, 356.9, 359.6].map((z) => [x, z] as const), top);
+  }
+  // Doors, prints and a board on the long outer walls. What really hangs there is not known.
+  for (const [x, face, n] of [[x0, 1, 0], [x1, -1, 1]] as const) {
+    shutDoor(b, "x", x, face, 355.7, L2, undefined, { lite: "narrow" });
+    framed(b, "x", x, face, 352.6, L2 + 1.6, 1.4, 0.9, n);
+    framed(b, "x", x, face, 358.8, L2 + 1.6, 1.4, 0.9, n + 2);
+    pinboard(b, "x", x, face, 349.6, L2 + 1.5, 1.7, 1.05, n);
+  }
+  framed(b, "z", z0, 1, AXIS - 5.6, L2 + 1.6, 1.4, 0.9, 1);
+  framed(b, "z", z0, 1, AXIS + 6.4, L2 + 1.6, 1.2, 0.8, 0);
   // Benches and plants along the outer walls are a guess.
   for (const z of [352.6, 358.8]) {
     b.box(S.oak, x0 + 0.06, x0 + 0.5, L2 + 0.38, L2 + 0.45, z - 0.9, z + 0.9, { stop: "block" });
@@ -434,9 +456,18 @@ function tables(b: Builder) {
   set(AXIS + 7, 358.2, Math.PI / 2);
   set(AXIS + 7, 362.2);
   for (let i = 0; i < 5; i++)
-    for (const x of [x0 + 1.6, x1 - 1.6]) light(b, x, top, z0 + 1.8 + i * 3.6, 3.4);
+    for (const x of [x0 + 1.6, x1 - 1.6]) light(b, x, top, z0 + 1.8 + i * 3.6, 3);
   for (const x of [-4, 0, 4]) {
-    light(b, AXIS + x, top, z1 - 1.5, 3.4);
-    light(b, AXIS + x, top, z0 + 1.7, 3.4);
+    light(b, AXIS + x, top, z1 - 1.5, 3);
+    light(b, AXIS + x, top, z0 + 1.7, 3);
   }
+  for (const x of [x0 + 1.6, x1 - 1.6]) {
+    for (const z of [350, 357.2]) diffuser(b, x, top, z);
+    sprinklers(b, [353.6, 360.8].map((z) => [x, z] as const), top);
+  }
+  pinboard(b, "x", x0, 1, 355.6, L1 + 1.5, 2.2, 1.1, 5);
+  framed(b, "x", x0, 1, 360, L1 + 1.6, 1.4, 0.9, 3);
+  framed(b, "x", x1, -1, 355.4, L1 + 1.6, 1.4, 0.9, 0);
+  framed(b, "x", x1, -1, 360, L1 + 1.6, 1.4, 0.9, 1);
+  framed(b, "z", z1, -1, AXIS, L1 + 1.6, 2, 0.9, 2);
 }
