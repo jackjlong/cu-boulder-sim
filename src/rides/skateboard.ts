@@ -2,23 +2,74 @@ import { advance, landingPoint } from "../motion.ts";
 import type { RideInput, RideWorld } from "./hoverboard.ts";
 
 export const skate = { cruise: 6.2, fast: 9, axle: 0.206, wheel: 0.029, deck: 0.092 };
-const flight = 0.72;
+/** `flips` and `spins` are whole turns about the length of the deck and half turns about its middle. */
+export const tricks = {
+  kickflip: { name: "Kickflip", flips: 1, spins: 0, flight: 0.72, points: 100, pace: 0 },
+  ollie: { name: "Ollie", flips: 0, spins: 0, flight: 0.72, points: 50, pace: 0 },
+  heelflip: { name: "Heelflip", flips: -1, spins: 0, flight: 0.72, points: 100, pace: 0 },
+  shove: { name: "Shove-it", flips: 0, spins: 1, flight: 0.72, points: 120, pace: 0 },
+  tre: { name: "360 flip", flips: 1, spins: 2, flight: 0.8, points: 250, pace: 3.5 },
+} as const;
+export type Trick = keyof typeof tricks;
+export type SkateInput = RideInput & { /** Hold the nose up. `go` then shifts the weight. */ manual?: boolean };
+
+/** The physics always runs at this step, whatever the frame rate. */
+const STEP = 1 / 120;
+/** The part of the flight in which a second press catches the board. */
+const CATCH = [0.74, 0.97] as const;
+/** Seconds of plain rolling that end a line of tricks. */
+const LINK = 1.6;
 const smooth = (x: number) => {
   const t = Math.min(1, Math.max(0, x));
   return t * t * (3 - 2 * t);
 };
+const ease = (rate: number) => 1 - Math.exp(-rate * STEP);
+const soft = { steer: ease(9), lead: ease(14), load: ease(12), brake: ease(14), foot: 1 - ease(30), manual: ease(13) };
 
-function resting() {
-  return {
-    speed: 0, pitch: 0, lean: 0, steer: 0, roll: 0, push: 0, sweep: 0, brake: 0, braking: false,
-    airborne: false, airTime: 0, flip: 0, pop: 0, tuck: 0, impact: 0,
-  };
-}
+const resting = () => ({
+  speed: 0, pitch: 0, lean: 0, steer: 0, roll: 0, push: 0, sweep: 0, brake: 0, braking: false,
+  airborne: false, airTime: 0, flip: 0, pop: 0, tuck: 0, impact: 0,
+  /** Turn of the board under the feet in flight, and -1 while it rolls tail first. */
+  spin: 0, facing: 1,
+  /** Shoulders that turn before the board does, and 0 to 1 for the force of the carve. */
+  lead: 0, load: 0,
+  /** Shake of an uncaught landing, in radians. */
+  wobble: 0,
+  /** 0 to 1 for a raised nose, its angle, and the balance from -1 (nose drops) to 1 (falls back). */
+  manual: 0, tilt: 0, balance: 0, balancing: false,
+});
 
-export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: number) => number }) {
-  const state = { x: 0, y: 0, z: 0, yaw: 0, ...resting() };
-  const s = state;
-  let stride = 0, landed = Infinity;
+export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: number) => number }, tell: (words: string) => void = () => {}) {
+  // `s` is the simulation. `state` is what is shown, between its last two steps.
+  const s = { x: 0, y: 0, z: 0, yaw: 0, ...resting() };
+  const before = { ...s }, state = { ...s };
+  type Amount = { [K in keyof typeof s]: (typeof s)[K] extends number ? K : never }[keyof typeof s];
+  const amounts = (Object.keys(s) as (keyof typeof s)[]).filter((key): key is Amount => typeof s[key] === "number");
+  const p = { x: 0, z: 0 }, velocity = { x: 0, z: 0 }, wish = { x: 0, z: 0 };
+  let owed = 0, stride = 0, landed = Infinity, leaning = 0;
+  let trick: Trick = "kickflip", caught: boolean | undefined, weight = 1, shake = 0;
+  // A manual: how fast the balance moves, its length, and what must be let go first.
+  let sway = 0, held = 0, side = 1, spent = false, armed = false, first = 0;
+  const line = { points: 0, count: 0, idle: 0, done: new Set<Trick>() };
+  let best = 0;
+
+  function clearLine() {
+    line.points = line.count = line.idle = 0;
+    line.done.clear();
+  }
+  function score(words: string, points: number) {
+    line.points += points;
+    line.count++;
+    line.idle = 0;
+    tell(`${words} +${points}${line.count > 1 ? `, line ×${line.count}` : ""}`);
+  }
+  function endLine() {
+    const total = line.points * line.count;
+    if (line.count > 1) tell(`${total > best ? "Best line" : "Line"}: ${total} points`);
+    best = Math.max(best, total);
+    clearLine();
+  }
+
   function surface() {
     const dx = Math.sin(s.yaw) * skate.axle, dz = Math.cos(s.yaw) * skate.axle;
     const nose = world.elevationAt(s.x - dx, s.z - dz);
@@ -28,81 +79,173 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
   }
   function place(x: number, z: number, yaw: number) {
     Object.assign(s, resting(), landingPoint(x, z, world), { yaw });
-    stride = 0;
+    owed = stride = leaning = shake = sway = held = 0;
     landed = Infinity;
+    spent = false;
+    clearLine();
     s.y = surface();
+    Object.assign(before, s);
+    Object.assign(state, s);
   }
-  function hop() {
-    if (s.airborne) return;
-    s.airborne = true;
-    s.braking = false;
+
+  /** Pop a trick. In the air, any trick key is the one try at catching the board. */
+  function hop(next: Trick = "kickflip") {
+    if (s.airborne) {
+      const t = s.airTime / tricks[trick].flight;
+      caught ??= t >= CATCH[0] && t <= CATCH[1];
+      return;
+    }
+    if (s.speed < tricks[next].pace) return tell(`Roll faster for a ${tricks[next].name}`);
+    if (s.balancing) setDown();
+    trick = next;
+    caught = undefined;
+    s.airborne = state.airborne = true;
+    s.braking = state.braking = false;
     stride = 0;
   }
-  function step(dt: number, { go, steer, fast, most = Infinity }: RideInput) {
+  function land() {
+    const { name, spins, points, flips } = tricks[trick];
+    const clean = !!caught;
+    if (spins % 2) s.facing = -s.facing;
+    s.airborne = false;
+    s.airTime = s.flip = s.pop = s.spin = 0;
+    // A whole turn looks like none, so do not blend back through it.
+    before.airTime = before.flip = before.pop = before.spin = 0;
+    landed = 0;
+    weight = clean ? 0.72 : 1;
+    // A board that spins and flips at once must be caught.
+    const loose = !clean && !!spins && !!flips;
+    shake = loose ? 0.16 : 0;
+    if (loose) s.speed *= 0.85;
+    const again = line.done.has(trick);
+    line.done.add(trick);
+    score(clean ? `Clean ${name[0].toLowerCase()}${name.slice(1)}` : loose ? `Sketchy ${name}` : name, points * (clean ? 1.5 : 1) * (again ? 0.5 : 1));
+  }
+
+  function setDown() {
+    s.balancing = false;
+    if (held > 0.6) score(`Manual ${held.toFixed(1)} s`, Math.round(held * 8) * 10);
+  }
+  function balance(go: number, manual: boolean, most: number) {
+    if (!manual) spent = false;
+    if (!s.balancing) {
+      if (!manual || spent || s.speed < 1.5 || s.speed > most) return;
+      s.balancing = true;
+      side = -side;
+      s.balance = 0.16 * side;
+      sway = held = stride = 0;
+      // The push or brake that led into it is not a shift of weight.
+      armed = false;
+      first = go;
+    }
+    if (!manual || s.speed < 0.8 || s.speed > most) {
+      spent = manual;
+      return setDown();
+    }
+    armed ||= go !== first || go === 0;
+    held += STEP;
+    // An upside-down pendulum: it falls the way it leans until the rider shifts.
+    sway += (5 * s.balance - 1.2 * sway - (armed ? 7 * go : 0)) * STEP;
+    s.balance += sway * STEP;
+    if (Math.abs(s.balance) < 1) return;
+    const back = s.balance > 0;
+    s.balancing = false;
+    spent = true;
+    s.speed *= back ? 0.55 : 0.85;
+    landed = 0;
+    weight = 0.7;
+    shake = 0.1;
+    clearLine();
+    tell(back ? "Fell back, tap W sooner" : "Nose dropped, tap S sooner");
+  }
+
+  function step({ go, steer, fast, manual = false, most = Infinity }: SkateInput) {
     // Knees absorb the landing over the first tenth of a second, then extend.
-    landed += dt;
-    s.impact = smooth(landed / 0.095) * smooth((0.42 - landed) / 0.325);
+    landed += STEP;
+    s.impact = weight * smooth(landed / 0.095) * smooth((0.42 - landed) / 0.325);
+    s.wobble = landed < 1.2 ? shake * Math.sin(21 * landed) * Math.exp(-4.5 * landed) * smooth((1.2 - landed) / 0.3) : 0;
+    s.lead += (-steer - s.steer - s.lead) * soft.lead;
+    s.steer += (-steer - s.steer) * soft.steer;
+    let force = 0;
     if (!s.airborne) {
+      balance(go, manual, most);
+      if (s.balancing) go = 0;
       const paved = (world.pavedAt?.(s.x, s.z) ?? 1) > -0.1;
       const top = paved ? fast ? skate.fast : skate.cruise : 3;
       s.braking = go < 0 || s.speed > most;
-      if (stride || (!s.braking && go > 0 && s.speed < top - 0.25 && landed > 0.18)) {
-        stride += dt / (fast ? 0.55 : 0.72);
+      if (!s.balancing && (stride || (!s.braking && go > 0 && s.speed < top - 0.25 && landed > 0.18))) {
+        stride += STEP / (fast ? 0.55 : 0.72);
         if (stride >= 1) stride = 0;
       }
       // Reach forward, plant, drive backwards, then lift the foot onto the tail.
-      s.push = smooth(stride / 0.32) * smooth((1 - stride) / 0.33);
+      const push = smooth(stride / 0.32) * smooth((1 - stride) / 0.33);
+      s.push = s.balancing ? s.push * soft.foot : push;
       const drive = smooth((stride - 0.28) / 0.44);
       s.sweep = (2 * drive - 1) * s.push;
-      if (s.braking) s.speed = Math.max(go < 0 ? 0 : most, s.speed - 9 * dt);
+      if (s.braking) s.speed = Math.max(go < 0 ? 0 : most, s.speed - 9 * STEP);
       else {
-        const force = 4 * drive * (1 - drive);
-        if (go > 0 && s.speed < top) s.speed = Math.min(top, most, s.speed + (2 * s.push + 16 * force) * dt);
+        const thrust = 4 * drive * (1 - drive);
+        if (go > 0 && s.speed < top) s.speed = Math.min(top, most, s.speed + (2 * s.push + 16 * thrust) * STEP);
         const drag = (paved ? 0.52 : 2.3 + Math.max(0, s.speed - top)) + 0.014 * s.speed ** 2 + 0.48 * s.steer ** 2;
-        if (s.speed > 0) s.speed = Math.max(0, Math.min(11, s.speed - (drag + 5 * Math.sin(s.pitch)) * dt));
+        if (s.speed > 0) s.speed = Math.max(0, Math.min(11, s.speed - (drag + 5 * Math.sin(s.pitch)) * STEP));
       }
-      s.steer += (-steer - s.steer) * (1 - Math.exp(-9 * dt));
       // Limit curvature at walking pace and lateral acceleration at speed.
       // A planted foot can also pivot the nose away from a dead stop at a wall.
       const pivot = go > 0 && !s.braking ? 2.15 * s.push : 0;
-      const turn = s.steer * Math.min(Math.max(pivot, 0.8 * s.speed), 2.15, 6.5 / Math.max(1, s.speed));
-      s.yaw += turn * dt;
-      s.lean += (Math.atan(turn * s.speed / 9.81) * 0.68 - s.lean) * (1 - Math.exp(-10 * dt));
+      const turn = s.steer * (1 - 0.4 * s.manual) * Math.min(Math.max(pivot, 0.8 * s.speed), 2.15, 6.5 / Math.max(1, s.speed));
+      s.yaw += turn * STEP;
+      force = turn * s.speed;
+      if (line.count && !s.balancing && (line.idle += STEP) > LINK) endLine();
     }
-    const brake = s.braking ? smooth(s.speed / 1.2) : 0;
-    s.brake += (brake - s.brake) * (1 - Math.exp(-14 * dt));
+    // The body falls into a carve and swings slightly past upright out of it. In the air it levels.
+    leaning += (120 * (Math.atan(force / 9.81) * 0.68 - s.lean) - 16 * leaning) * STEP;
+    s.lean += leaning * STEP;
+    s.load += (Math.min(1, Math.abs(force) / 6.5) - s.load) * soft.load;
+    s.manual += (Number(s.balancing) - s.manual) * soft.manual;
+    s.tilt = s.manual * (0.23 + 0.07 * s.balance);
+    s.brake += ((s.braking ? smooth(s.speed / 1.2) : 0) - s.brake) * soft.brake;
     const dx = -Math.sin(s.yaw), dz = -Math.cos(s.yaw);
-    const velocity = { x: dx * s.speed, z: dz * s.speed };
-    const p = { x: s.x, z: s.z };
-    advance(p, velocity, { ...velocity }, dt, world);
+    const vx = dx * s.speed, vz = dz * s.speed;
+    velocity.x = wish.x = vx;
+    velocity.z = wish.z = vz;
+    p.x = s.x;
+    p.z = s.z;
+    advance(p, velocity, wish, STEP, world);
     s.x = p.x;
     s.z = p.z;
     // Preserve momentum exactly on a clear run, including during a flip.
-    if (velocity.x !== dx * s.speed || velocity.z !== dz * s.speed)
+    if (velocity.x !== vx || velocity.z !== vz)
       s.speed = Math.max(0, velocity.x * dx + velocity.z * dz);
-    s.roll -= s.speed * dt / skate.wheel;
+    s.roll -= s.speed * STEP / skate.wheel;
     s.y = surface();
     if (s.airborne) {
-      const recover = Math.exp(-30 * dt);
-      s.push *= recover;
-      s.sweep *= recover;
-      s.airTime += dt;
+      const { flight, flips, spins } = tricks[trick];
+      s.push *= soft.foot;
+      s.sweep *= soft.foot;
+      s.airTime += STEP;
       const t = Math.min(1, s.airTime / flight);
       // Pop the nose, flick, then catch the grip tape before touchdown.
       s.y += 0.5 * 10.5 * flight ** 2 * t * (1 - t);
       s.pop = 0.32 * smooth(t / 0.14) * smooth((0.42 - t) / 0.28);
-      s.flip = 2 * Math.PI * smooth((t - 0.16) / 0.62);
+      const flick = smooth((t - 0.16) / 0.62);
+      s.flip = 2 * Math.PI * flips * flick;
+      s.spin = Math.PI * spins * flick;
       s.tuck = smooth(t / 0.23) * smooth((0.94 - t) / 0.26);
-      if (t === 1) {
-        s.airborne = false;
-        s.airTime = s.flip = s.pop = 0;
-        landed = 0;
-      }
+      if (t === 1) land();
     }
   }
-  function update(dt: number, input: RideInput) {
-    const steps = Math.max(1, Math.ceil(dt / 0.016));
-    for (let i = 0; i < steps; i++) step(dt / steps, input);
+  function update(dt: number, input: SkateInput) {
+    owed += dt;
+    // Step just past the present and show the moment between, so nothing lags or judders.
+    while (owed > 1e-9) {
+      Object.assign(before, s);
+      step(input);
+      owed -= STEP;
+    }
+    if (Math.abs(owed) < 1e-9) owed = 0;
+    const back = -owed / STEP;
+    Object.assign(state, s);
+    if (back) for (const key of amounts) if (key !== "facing") state[key] += (before[key] - s[key]) * back;
   }
   return { state, place, hop, update };
 }
