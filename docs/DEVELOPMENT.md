@@ -112,6 +112,10 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 - The flying board keeps above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and the board cannot climb until it is done.
 - `pose.ts` fits the poses in `src/people/postures.ts` to the rides. `people.places` lists the people near the player. Buses stop for them, and `courtesy.ts` steers boards and scooters around them.
 
+### Playing together
+
+`src/together/wire.ts` is everything players tell one another: where they are, what they ride, what they wear, a wave or a phrase. The game and the server both read it. It touches no page and no scene, and it rebuilds every message from the parts that are allowed. Add new rides, dances and phrases at the end of their list, because only the place in the list is sent.
+
 ### Walking destinations
 
 `src/wayfinding/destination.ts` picks an exterior point in local metres. Check modeled collision boundaries before adding an approach. The bearing is clockwise from north on the map. Adding camera yaw gives the on-screen direction. The map preview uses that bearing. On first confirmation, `src/wayfinding/routes.ts` rasterizes walls, trunks and mapped paths into a one-metre grid. Weighted A* favors paved paths and limits work to 175,000 discovered cells. Line-of-sight checks reduce turns. A detour triggers replanning. A failed plan exposes a direct bearing. The four-metre arrival radius lets the walker stop before a closed facade. The guide can cross lawns and streets.
@@ -196,6 +200,7 @@ Rules:
 | Rooms and doors | `src/interiors/` and `src/leeds/interior/`. See [Walking inside a building](#walking-inside-a-building). |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
 | Environment | `src/surfaces/`, `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
+| Playing together | `src/together/`. See [Playing together](#playing-together). |
 | Browser and offline builds | `vite.config.ts`, `scripts/offline.mjs`, `public/` and `THIRD_PARTY.md` |
 
 ### Changing a facade
