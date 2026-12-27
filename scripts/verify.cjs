@@ -118,6 +118,12 @@ async function verify(browser, url, output) {
     ["fiske-stop", "Fiske Planetarium", 588, 567],
   ];
   // Pick a stop on the open map and check that it leads where it says.
+  // The map lists every stop, then game day, which src/gameday adds as the last button.
+  async function listed(page) {
+    const buttons = page.locator("#stops button");
+    assert.equal(await buttons.count(), stops.length + 1);
+    assert.match(await buttons.last().textContent(), /game day/i);
+  }
   async function goToStop(page, i) {
     const [, title, x, z] = stops[i];
     await page.locator("#stops button").nth(i).click();
@@ -155,7 +161,7 @@ async function verify(browser, url, output) {
     await page.click("#help");
     await page.click("#landmarks");
     assert(await page.isHidden("#bearing") && await page.isHidden("#radarButton"));
-    assert.equal(await page.locator("#stops button").count(), stops.length);
+    await listed(page);
     for (const [i, [id]] of stops.entries()) {
       await page.click("#map");
       const pose = await goToStop(page, i);
@@ -783,7 +789,7 @@ async function verify(browser, url, output) {
       assert(result.includes(name), term + " matched " + result);
     }
     await page.fill("#lookup", "");
-    assert.equal(await page.locator("#stops button").count(), stops.length);
+    await listed(page);
     for (const [i, [id]] of stops.entries()) {
       if (i) await page.click("#map");
       await goToStop(page, i);
@@ -883,7 +889,7 @@ async function verify(browser, url, output) {
     const fit = await page.locator("#panel").evaluate((e) => [e.scrollHeight, e.clientHeight]);
     console.log("Map content, available", fit);
     assert(fit[0] <= fit[1] + 1);
-    assert.equal(await page.locator("#stops button").count(), stops.length);
+    await listed(page);
     await goToStop(page, 1);
     assert.equal((await state(page)).x, -61);
     assert(await page.locator("#destinationGuide").evaluate((el) => el.hidden));
