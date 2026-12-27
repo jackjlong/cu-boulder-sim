@@ -41,22 +41,25 @@ export function onSkateboard(s: SkateState, still = false) {
   const brake = still ? 0 : s.brake;
   const reach = push + (1 - push) * brake;
   const tuck = s.tuck;
-  const bend = 0.29 + 0.24 * Math.abs(s.steer) + 0.2 * brake + 0.41 * s.impact + 0.43 * tuck;
-  const spread = 0.42 + 0.38 * Math.abs(s.steer) + 0.72 * tuck;
+  // Reduced motion keeps the stance but not the swings of the upper body.
+  const lead = still ? 0 : s.lead, load = still ? 0 : s.load, balance = still ? 0 : s.balance * s.manual;
+  const bend = 0.29 + 0.12 * Math.abs(s.steer) + 0.24 * load + 0.2 * brake + 0.41 * s.impact + 0.43 * tuck + 0.16 * s.manual;
+  const spread = 0.42 + 0.38 * Math.abs(s.steer) + 0.72 * tuck + 0.3 * s.impact + 0.5 * s.manual;
   return shape({
-    hips: [-0.068 - 0.06 * s.steer + 0.08 * push, 0.91, -0.14 * push],
+    hips: [-0.068 - 0.06 * s.steer + 0.08 * push, 0.91, -0.14 * push - 0.05 * balance],
     straight: 0.98 - 0.22 * bend,
     pelvis: [0.09 + 0.16 * bend, -1.16 + 0.68 * push, -0.09 * push],
-    trunk: [0.16 + 0.24 * bend, 0.5 - 0.25 * push + 0.19 * s.steer, 0.12 * push],
-    head: [-0.2 - 0.26 * bend, 0.66 - 0.43 * push + 0.1 * s.steer, -0.06],
+    // The shoulders open into a turn first, fold over a landing and counter a raised nose.
+    trunk: [0.16 + 0.24 * bend + 0.1 * s.impact, 0.5 - 0.25 * push + 0.19 * s.steer + 0.34 * lead, 0.12 * push - 0.9 * s.tilt],
+    head: [-0.2 - 0.26 * bend, 0.66 - 0.43 * push + 0.1 * s.steer + 0.22 * lead, -0.06],
     feet: [
       { x: -0.04 + 0.115 * tuck, y: 0.184 * tuck, z: -0.214 - 0.06 * tuck, out: -0.96 + 0.74 * push, pitch: -0.18 * tuck },
       { x: -0.044 + 0.27 * reach, y: 0.035 * Math.sin(Math.PI * reach) - skate.deck * reach ** 3 + 0.15 * tuck, z: 0.218 - 0.07 * push + (still ? 0 : 0.24 * s.sweep), out: 1.49 - 1.38 * reach },
     ],
     knees: [[1, 0, -0.74], [1, 0, 0.22 - push]],
     hands: [
-      { swing: 0.26 + 0.55 * push, out: spread, bend: 0.54, curl: 0.32 },
-      { swing: -0.18 - 0.39 * push, out: spread + 0.12, bend: 0.41, curl: 0.3 },
+      { swing: 0.26 + 0.55 * push + 0.3 * lead + 0.35 * balance, out: spread, bend: 0.54, curl: 0.32 },
+      { swing: -0.18 - 0.39 * push - 0.3 * lead + 0.35 * balance, out: spread + 0.12, bend: 0.41, curl: 0.3 },
     ],
   });
 }

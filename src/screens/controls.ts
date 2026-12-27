@@ -28,6 +28,9 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
     rows: [
       row("Skateboard on or off", "X", "KeyX"),
       row("Kickflip", "Space", "Space"),
+      row("Ollie, heelflip, shove-it, 360 flip", ["1", "2", "3", "4"], "Digit1", "Digit2", "Digit3", "Digit4"),
+      row("Clean catch", "Any trick key again before landing"),
+      row("Manual, balance with W and S", ["Hold", "C"], "KeyC"),
       row("Hoverboard on or off", "B", "KeyB"),
       row("Hop, or hold to climb", "Space", "Space"),
       row("Come down", "C", "KeyC"),
