@@ -1,5 +1,5 @@
 import { buffPool } from "../halls/recCenter.ts";
-import { sites as districts, surfaces, works, extent, width, depth } from "../districts.ts";
+import { sites as districts, surfaces, works, extent, width, depth, continuationTails, osmNumber, pathLength } from "../districts.ts";
 import { basinRing } from "../trumbo.ts";
 import { historicRings } from "../historic.ts";
 import { northRings } from "../north.ts";
@@ -14,7 +14,6 @@ import buildingCodes from "../../data/processed/boulder/codes.json" with { type:
 import plazasRaw from "../../data/processed/boulder/main-campus/grounds/plazas.geojson?raw";
 import greensRaw from "../../data/processed/boulder/main-campus/grounds/greens.geojson?raw";
 import type { GeoCollection, GreenProps, PlazaProps } from "../worlds/boulder/main-campus/grounds/types.ts";
-import { continuationTails, osmNumber, pathLength } from "../terrain.ts";
 
 // The drawing of the campus from above that both maps share. It is worked out once as a list of strokes in metres, so
 // the big map can draw it sharp at any scale. The small map uses one picture of it.

@@ -1,6 +1,5 @@
 import sites from "../data/processed/boulder/districts/sites.json" with { type: "json" };
 import surfaces from "../data/processed/boulder/districts/surfaces.json" with { type: "json" };
-import type { TreeInstance } from "./worlds/boulder/main-campus/landscape/types.ts";
 
 export { sites, surfaces };
 
@@ -59,50 +58,52 @@ for (const { id, line } of surfaces.streets) {
 }
 export const banks = surfaces.water.map(ringOf);
 
-// Sample lawn pixels after painting walks, building buffers and water.
-// This keeps planting deterministic without testing each tree against
-// thousands of outlines at startup.
-export function districtTrees(ctx: CanvasRenderingContext2D) {
-  ctx.save();
-  ctx.fillStyle = ctx.strokeStyle = "#ff00ff";
-  ctx.lineWidth = 7;
-  for (const { ring } of sites) {
-    ctx.beginPath();
-    for (const [x, z] of ring) ctx.lineTo(x, z);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+// ---- Lines of the map, for the plan on the screen ----
+export function pathLength(line: number[][]) {
+  let length = 0;
+  for (let i = 1; i < line.length; i++)
+    length += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+  return length;
+}
+
+export function osmNumber(id: string) {
+  return Number(id.slice(4));
+}
+
+function distToPolyline(x: number, z: number, line: number[][]) {
+  let best = Infinity;
+  for (let i = 1; i < line.length; i++) {
+    const ax = line[i - 1][0],
+      az = line[i - 1][1],
+      bx = line[i][0],
+      bz = line[i][1];
+    const dx = bx - ax,
+      dz = bz - az,
+      span2 = dx * dx + dz * dz;
+    const t = span2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / span2)) : 0;
+    best = Math.min(best, Math.hypot(x - (ax + t * dx), z - (az + t * dz)));
   }
-  const pixels = ctx.getImageData(0, 0, width, depth).data;
-  ctx.restore();
-  let seed = 213;
-  const random = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
-  const trees: TreeInstance[] = [];
-  for (let a = 0; a < width; a += 19)
-    for (let b = 0; b < depth; b += 19) {
-      const i = a + 4 + Math.floor(random() * 11),
-        j = b + 4 + Math.floor(random() * 11);
-      const x = i + extent.left,
-        z = j + extent.top;
-      if (i >= width - 2 || j >= depth - 2 || (x > -410 && x < 576 && z > -307 && z < 486)) continue;
-      if (x > 2150 && z > 200 && random() < 0.7) continue;
-      if (
-        [0, -1, 1, -width, width].some(
-          (d) => pixels[4 * (j * width + i + d)] !== 0 || pixels[4 * (j * width + i + d) + 1] !== 0,
-        )
-      )
-        continue;
-      const pine = random() < 0.18,
-        height = 6 + random() * 11;
-      trees.push({
-        x,
-        z,
-        height,
-        trunk: 0.11 + height * 0.012,
-        crown: height * (pine ? 0.23 : 0.31),
-        mapped: false,
-        form: pine ? "conifer" : "broadleaf",
-      });
+  return best;
+}
+
+// Keep only the off-campus tail of a district continuation. The surveyed
+// clip already owns the Main Campus vertices, and several district copies
+// drift several metres off that clip.
+export function continuationTails(line: number[][], surveys: number[][][]) {
+  const tails: number[][][] = [];
+  let current: number[][] = [];
+  const far = (x: number, z: number) => surveys.every((survey) => distToPolyline(x, z, survey) > 1.25);
+  for (let i = 1; i < line.length; i++) {
+    const a = line[i - 1],
+      b = line[i];
+    if (far(a[0], a[1]) || far(b[0], b[1]) || far((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)) {
+      if (!current.length) current.push(a);
+      current.push(b);
+    } else if (current.length) {
+      tails.push(current);
+      current = [];
     }
-  return trees;
+  }
+  if (current.length) tails.push(current);
+  return tails;
 }

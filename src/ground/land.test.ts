@@ -56,7 +56,7 @@ test("the walker stands on the drawn triangles", () => {
 });
 
 test("the ground at Leeds joins the land without a gap", () => {
-  const { geometry } = leedsSurface(land.elevationAt, new Texture());
+  const { geometry } = leedsSurface(land.elevationAt);
   const edge = geometry.getAttribute("position");
   const { x0, z0, x1, z1 } = leedsPatch;
   const { widthSegments: w, heightSegments: h } = geometry.parameters;

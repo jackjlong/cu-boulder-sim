@@ -30,8 +30,8 @@ export function layLand(graded: Elevation): Land {
   return { heights, elevationAt: (x, z) => (inPatch(x, z) ? graded(x, z) : drawn(x, z)) };
 }
 
-/** How far the land runs on past the net, so that no edge shows through the haze. */
-const APRON = [40, 200, 900];
+/** A narrow skirt hangs from the edge, over the seam with the land of src/foothills.ts. Metres out and down. */
+const SKIRT = [[0, 0], [5, 2.5]];
 
 /** The net as one mesh. `userData.buildingEnds` marks the blocks that are drawn or skipped together. */
 export function landGeometry({ heights }: Pick<Land, "heights">) {
@@ -39,18 +39,16 @@ export function landGeometry({ heights }: Pick<Land, "heights">) {
   const count = heights.length;
   const rim: number[] = [],
     rimIndex: number[] = [];
-  // Rings of quads round the edge. The land keeps the height it has there.
   const read = net.read(heights);
-  const sides = [...APRON.keys()].map((k) => APRON[k]);
   const round: [number, number][] = [];
-  for (let x = x0; x < x1; x += 64) round.push([x, z0]);
-  for (let z = z0; z < z1; z += 64) round.push([x1, z]);
-  for (let x = x1; x > x0; x -= 64) round.push([x, z1]);
-  for (let z = z1; z > z0; z -= 64) round.push([x0, z]);
+  for (let x = x0; x < x1; x += 32) round.push([x, z0]);
+  for (let z = z0; z < z1; z += 32) round.push([x1, z]);
+  for (let x = x1; x > x0; x -= 32) round.push([x, z1]);
+  for (let z = z1; z > z0; z -= 32) round.push([x0, z]);
   const n = round.length;
-  for (const by of [0, ...sides])
-    for (const [x, z] of round) rim.push(x === x0 ? x - by : x === x1 ? x + by : x, read(x, z), z === z0 ? z - by : z === z1 ? z + by : z);
-  for (let r = 0; r < sides.length; r++)
+  for (const [by, down] of SKIRT)
+    for (const [x, z] of round) rim.push(x === x0 ? x - by : x === x1 ? x + by : x, read(x, z) - down, z === z0 ? z - by : z === z1 ? z + by : z);
+  for (let r = 0; r + 1 < SKIRT.length; r++)
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
       const [a, b, c, d] = [count + r * n + i, count + r * n + j, count + (r + 1) * n + i, count + (r + 1) * n + j];

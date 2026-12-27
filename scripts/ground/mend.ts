@@ -48,4 +48,16 @@ export function mend(scan: Scan, ways: Way[]) {
     for (let z = Math.ceil(Math.min(...zs)); z <= Math.max(...zs); z++)
       for (let x = Math.ceil(Math.min(...xs)); x <= Math.max(...xs); x++) if (inRing(ring, x, z)) heights[(z - z0) * columns + x - x0] = y;
   }
+  // North-west of Rustandy the scan of 2020 shows spoil heaps of the building site. Even them out.
+  {
+    const from = heights.slice();
+    const [w, e, n, s] = [552, 590, 252, 348];
+    for (let z = n; z <= s; z++)
+      for (let x = w; x <= e; x++) {
+        let [sum, count] = [0, 0];
+        for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) if (i * i + j * j < 50 && x + i < 592) (sum += from[(z + j - z0) * columns + x + i - x0]), count++;
+        const k = (z - z0) * columns + x - x0;
+        heights[k] += (sum / count - heights[k]) * ease(Math.min(1, Math.min(x - w, z - n, s - z, e - x) / 6));
+      }
+  }
 }
