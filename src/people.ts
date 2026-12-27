@@ -72,8 +72,8 @@ export function createPeople(world: CampusWorld) {
   for (let i = 0; i < 40; i++) bags.setColorAt(i, bagTint.setHex([0x2a2d33, 0x33404f, 0x5b3a34, 0x4e5a45][i % 4]));
   group.add(bags);
 
-  type Person = { build: 0 | 1; tall: number; clip: string; x: number; y: number; z: number; phase: number; slopeX: number; slopeZ: number; trips: number; on: boolean; rolled: number; idle: number; away: number };
-  const blank = (): Person => ({ build: 0, tall: 1, clip: "", x: 0, y: 0, z: 0, phase: 0, slopeX: 0, slopeZ: 0, trips: -1, on: false, rolled: 0, idle: 0, away: 1e9 });
+  type Person = { build: 0 | 1; tall: number; clip: string; x: number; y: number; z: number; phase: number; slopeX: number; slopeZ: number; trips: number; on: boolean; rolled: number; idle: number; away: number; yaw: number; /** Where the eyes are turned, -1 left to 1 right. */ gaze: number };
+  const blank = (): Person => ({ build: 0, tall: 1, clip: "", x: 0, y: 0, z: 0, phase: 0, slopeX: 0, slopeZ: 0, trips: -1, on: false, rolled: 0, idle: 0, away: 1e9, yaw: 0, gaze: 0 });
   const people = Array.from({ length: MOST }, blank);
   const ball = new Sphere(new Vector3(), 1.25);
   let time = 0, tick = 0;
@@ -148,6 +148,12 @@ export function createPeople(world: CampusWorld) {
       // Feet follow the ground a few people at a time. Heights are asked for every frame.
       if (fresh || (tick + i) % 5 === 0) slopes(p, w.x, w.z, w.yaw);
       const y = world.elevationAt(w.x, w.z);
+      // Eyes go to where the way turns, and to the player when they come close.
+      const turn = Math.atan2(Math.sin(w.yaw - p.yaw), Math.cos(w.yaw - p.yaw)) / Math.max(dt, 1e-3), ex = x - w.x, ez = z - w.z, near = Math.hypot(ex, ez), c = Math.cos(w.yaw), s = Math.sin(w.yaw), right = ex * c - ez * s, ahead = -ex * s - ez * c;
+      const goal = near < 6 && ahead > near * 0.35 ? right / near : fresh ? 0 : Math.max(-1, Math.min(1, -turn * 1.6));
+      p.gaze += (goal - p.gaze) * (1 - Math.exp(-dt * 6));
+      p.yaw = w.yaw;
+      cast.mind(i, p.gaze, p.clip === "phone" ? -1 : 0, w.leader || walkers.people[i + 1]?.leader === w ? (Math.sin(time * 0.4 + (w.leader ? i - 1 : i) * 0.9) > 0 === !!w.leader ? 0.9 : 0) : 0);
       p.y = fresh ? y : p.y + (y - p.y) * (1 - Math.exp(-dt * 14));
       p.x = w.x; p.z = w.z;
       p.rolled += w.moved;
@@ -164,6 +170,11 @@ export function createPeople(world: CampusWorld) {
     for (const s of here) {
       const i = seated.get(s.id)!, p = people[i];
       cast.play(i, p.clip, p.phase + time / (SECONDS[p.clip] ?? 16));
+      const own = i * 0.73, chat = p.clip.startsWith("talk") || p.clip === "sit3";
+      // Friends take turns to speak. Those with a phone or a book look down at it.
+      if (chat) cast.mind(i, Math.sin(time * 0.31 + own) * 0.7, 0, Math.sin(time * 0.42 + own * 2) > 0 ? 1 : 0);
+      else if (/^(check|sit1|sit2|lawn1)$/.test(p.clip)) cast.mind(i, 0, -1);
+      else cast.mind(i, Math.sin(time * 0.23 + own) * 0.8, 0);
     }
   }
 

@@ -95,7 +95,7 @@ export function locks(style, f, above, level) {
       p = onto(add(p, d, step), 0);
     }
     if (points.length < 3) continue;
-    const narrow = lay.tie ? (v) => lerp(1, 0.55, v) : (v) => lerp(0.75, 1, smooth(0, 0.3, v)) * lerp(1, 0.6, smooth(0.6, 1, v));
+    const narrow = lay.tie ? (v) => lerp(0.3, 1, smooth(0, 0.12, v)) * lerp(1, 0.55, v) : (v) => lerp(0.15, 1, smooth(0, 0.22, v)) * lerp(1, 0.6, smooth(0.6, 1, v));
     strip(out, points, normals, lay.wide * fat * (0.8 + roll() * 0.4), own, narrow);
     i++;
   }

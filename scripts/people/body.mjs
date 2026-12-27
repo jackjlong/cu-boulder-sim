@@ -358,8 +358,9 @@ export function top(kind, kindOf) {
     if (kindOf === "tee") a = meet(a, s - 0.197, 0.003);
     let d = join(b, a, kindOf === "tee" ? 0.036 : 0.05);
     // Cloth hangs from the shoulders, gathers over the hem and pulls at the armpit.
-    const t = Math.atan2(x, z);
-    const drape = smooth(1.4, 1.2, y) * 0.0036 * crease(t * 2.3, y * 4.2 + ax * 3, 4) + (rib ? 0.0034 : 0.0022) * bump(y, rib ? 1.012 : 0.99, 0.04) * crease(t * 3.6, y * 12 + 0.6 * Math.sin(t * 3), 9);
+    // Drawn on a circle, so the pattern meets itself in the middle of the front.
+    const t = Math.atan2(x, z), round = Math.sin(t), ahead = Math.cos(t);
+    const drape = smooth(1.4, 1.2, y) * 0.0036 * crease(round * 2.3 + 7, y * 4.2 + ax * 3, ahead * 2.3 + 4) + (rib ? 0.0034 : 0.0022) * bump(y, rib ? 1.012 : 0.99, 0.04) * crease(round * 3.6 + 5, y * 12 + 0.6 * Math.sin(t * 3), ahead * 3.6 + 9);
     const pit = Math.hypot(ax - 0.172, (y - 1.31) * 0.8);
     const pull = 0.0017 * bump(pit, 0.07, 0.05) * smooth(0.03, 0.07, pit) * crease(Math.atan2(y - 1.31, ax - 0.172) * 2.6 + seed, pit * 9, z * 5);
     d -= (drape + pull) * smooth(0.02, 0.0, b - a) * smooth(hem + 0.048, hem + 0.078, y) + pull * smooth(0, 0.02, b - a);

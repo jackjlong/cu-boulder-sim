@@ -18,7 +18,7 @@ const way = [
   [324.8, -46], [317, -54.4], [313.8, -66], [313.5, -82], [313.5, -100], [313.5, -118], [312.6, -132], [309, -145], [306.4, -157], [304.4, -170], [303.6, -180],
 ] as const;
 const handler = (seed: number, build: "m" | "f"): Look => ({
-  ...someone(seed, { bag: false }), build, tall: build === "m" ? 1.03 : 0.98, full: 0.004, wears: wearing(build === "m" ? "neat" : "tail", "sweater", build === "m" ? "jeans" : "slim"),
+  ...someone(seed, { bag: false }), build, tall: build === "m" ? 1.03 : 0.98, full: 0.001, wears: wearing(build === "m" ? "neat" : "tail", "sweater", build === "m" ? "jeans" : "slim"),
   top: 0x17181a, trim: 0x17181a, pattern: 0, bottom: [0x4a607e, 0x37496a, 0x3f5673][seed % 3], denim: 1, shoe: 0x9a8a74, brim: 1.712,
 });
 const floor = (x: number, z: number) => rampAt(x, z) ?? turfAt(x) + 0.012;

@@ -6,7 +6,7 @@ import {
   type Node,
 } from "three/webgpu";
 import { bendFace, chatter } from "./face.ts";
-import { about, bentOf, drawing, hairOf, paintOf, restAt, rowOf, strandOf } from "./paint.ts";
+import { about, drawing, hairOf, paintOf, restBent, strandRow } from "./paint.ts";
 import type { Level } from "./pieces.ts";
 import { BONES } from "./skeleton.ts";
 import { pieces, wearables, worn, zone, zones, type Wearable } from "./stock.ts";
@@ -105,10 +105,10 @@ const posed = (people: Text, poses: Text, still: boolean) =>
     const words = select(bit.lessThan(15.5), build.w, wear.x) as unknown as F;
     const hidden = item.greaterThan(0.5).and(bitAnd(shiftRight(int(words.add(0.5)), int(bit.sub(select(bit.lessThan(15.5), 0, 16)).add(0.5))), 1).equal(0));
     const out = vec3(0, -500, 0).toVar(), before = vec3(0, -500, 0).toVar();
-    // Handed on like `restAt`: three drops what a branch writes to a plain variable that only `normalLocal` reads.
+    // Handed on like `restBent`: three drops what a branch writes to a plain variable that only `normalLocal` reads.
     const outward = varyingProperty("vec3", "vPersonNormal");
     outward.assign(vec3(0, 1, 0));
-    restAt.assign(attribute<"vec3">("position", "vec3"));
+    restBent.assign(vec4(attribute<"vec3">("position", "vec3"), 0));
     // What this person does not wear costs no more than this.
     If(hidden.not(), () => {
       const place = load(people, column.place, row).toVar(), pose = load(people, column.pose, row).toVar();
@@ -117,7 +117,6 @@ const posed = (people: Text, poses: Text, still: boolean) =>
       const seed = pose.w.mul(37.7).fract().toVar();
       paintOf.assign(load(people, whole(kind.y), row));
       about.assign(vec4(zoneOf, kind.w, seed, item));
-      rowOf.assign(row.toFloat());
       hairOf.assign(vec4(turned.w, bones.w, weights.w, wear.y));
       // Clothes over a fuller or slighter body.
       const cloth = zoneOf.greaterThan(1.5).and(zoneOf.lessThan(4.5)).or(zoneOf.equal(zone("under")));
@@ -127,7 +126,7 @@ const posed = (people: Text, poses: Text, still: boolean) =>
       rest.addAssign(facing.mul(select(cloth.or(limb), build.z.mul(collar.oneMinus()), 0)));
 
       const isHair = zoneOf.equal(zone("hair")).toVar(), aloft = smoothstep(1.5, 1.52, rest.y).toVar();
-      strandOf.assign(vec3(0, -1, 0));
+      const strand = vec3(0, -1, 0).toVar();
       // The head: a hat presses the hair to the skull, and the face takes its own shape.
       If(rest.y.greaterThan(1.32).and(isHair.or(rest.y.greaterThan(1.5))), () => {
         If(wear.y.greaterThan(0.5), () => {
@@ -145,7 +144,7 @@ const posed = (people: Text, poses: Text, still: boolean) =>
         const flow = rest.sub(vec3(0.01, 1.775, 0.055)).toVar();
         const level = smoothstep(1.62, 1.5, rest.y);
         const along = mix(flow.normalize(), vec3(0, -1, 0), level);
-        strandOf.assign(along.sub(facing.mul(dot(along, facing))).normalize());
+        strand.assign(along.sub(facing.mul(dot(along, facing))).normalize());
         const a = load(people, column.face, row).toVar(), b = load(people, column.face + 1, row).toVar(), c = load(people, column.face + 2, row).toVar(), mind = load(people, column.mind, row).toVar();
         const open = chatter(time as unknown as F, seed as unknown as F).mul(mind.z).toVar();
         const shape = (p: V3) => bendFace(p, a, b, c, wear.w, open) as unknown as V3;
@@ -177,12 +176,13 @@ const posed = (people: Text, poses: Text, still: boolean) =>
       const each = rowsOf(pose), m = blended(each);
       // How far the joint under this bit of cloth is bent.
       const up = (n: number) => vec3(each[n][0].y, each[n][1].y, each[n][2].y);
-      bentOf.assign(select(cloth, dot(up(0), up(1)).oneMinus().mul(share[1]).add(dot(up(0), up(2)).oneMinus().mul(share[2])).mul(2).clamp(0, 1), 0));
+      const bent = select(cloth, dot(up(0), up(1)).oneMinus().mul(share[1]).add(dot(up(0), up(2)).oneMinus().mul(share[2])).mul(2).clamp(0, 1), 0);
+      restBent.assign(vec4(attribute<"vec3">("position", "vec3"), bent as unknown as Node<"float">));
       out.assign(stand(m, place));
       const c = cos(place.w).toVar(), s = sin(place.w).toVar();
       const spun = (v: V3) => { const x = dot(m[0].xyz, v), y = dot(m[1].xyz, v), z = dot(m[2].xyz, v); return vec3(x.mul(c).add(z.mul(s)), y, z.mul(c).sub(x.mul(s))); };
       outward.assign(spun(facing as unknown as V3));
-      strandOf.assign(spun(strandOf as unknown as V3));
+      strandRow.assign(vec4(spun(strand as unknown as V3), row.toFloat()));
       const oldPlace = load(people, column.oldPlace, row);
       before.assign(still ? stand(m, oldPlace) : stand(blended(rowsOf(load(people, column.oldPose, row))), oldPlace));
     });

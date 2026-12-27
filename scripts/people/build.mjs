@@ -139,7 +139,7 @@ function swell(f, { P, T }, N, share = () => 1) {
 }
 /** The hoodie under the player's jacket shows as a ribbed hem below it. */
 const lower = body.shapes.trunk("m", (y) => 0.021 + 0 * y, 2.3);
-const under = Object.assign((x, y, z) => { const d = Math.max(lower(x, y, z) + 0.0008 * Math.cos(Math.atan2(x, z) * 90), 0.887 - y, y - 0.985); under.body = d; under.sleeve = 1; under.s = -1; return d; }, { body: 0, sleeve: 1, s: -1 });
+const under = Object.assign((x, y, z) => { const d = Math.max(lower(x, y, z) - 0.0055 + 0.0008 * Math.cos(Math.atan2(x, z) * 90), 0.887 - y, y - 0.985); under.body = d; under.sleeve = 1; under.s = -1; return d; }, { body: 0, sleeve: 1, s: -1 });
 
 /** One closed shape for people far away in a stand. Every corner takes the colour of the piece it lies on. */
 const crownOf = body.shapes.skull("m"), cropped = (x, y, z) => Math.max(crownOf(x, y, z) - 0.016 * smooth(-0.015, 0.02, y - 1.7 + 0.13 * smooth(-0.055, 0.06, z)), 1.565 - y);
@@ -218,7 +218,7 @@ function carve(name) {
     if (level) for (let i = 0; i < n; i++) {
       const [x, y, z] = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]];
       const ear = level > 1 ? smooth(0.07, 0.078, Math.abs(x)) * 1.6 : 0;
-      const push = zone === "face" ? (level > 1 ? -0.017 : -0.009) * Math.max(ear, smooth(1.705, 1.735, y), smooth(0.02, 0.05, z) * smooth(1.6, 1.65, y)) : zone === "top" && Math.abs(x) < 0.3 ? 0.012 * smooth(1.03, 0.95, y) : 0;
+      const push = zone === "face" ? (level > 1 ? -0.017 : -0.009) * Math.max(ear, smooth(1.705, 1.735, y), smooth(0.02, 0.05, z) * smooth(1.6, 1.65, y)) : zone === "top" && Math.abs(x) < 0.3 ? 0.012 * smooth(1.03, 0.95, y) : zone === "strap" ? 0.011 * smooth(0.14, 0.08, z) : 0;
       if (push) for (let k = 0; k < 3; k++) m.P[i * 3 + k] += N[i * 3 + k] * push;
     }
     if (!laid) return { P: m.P, T: m.T, N, A, W };

@@ -15,16 +15,20 @@ type V4 = Node<"vec4">;
 type B = Node<"bool">;
 
 // Handed over by the shape part in src/people/figure.ts.
-export const restAt = varyingProperty("vec3", "vPersonRest");
+// Packed in fours: a picture takes 16 such values at most, and flags and gear add their own.
+/** Place on the resting body, then how far the joint under the cloth is bent, 0 to 1. */
+export const restBent = varyingProperty("vec4", "vPersonRest");
+export const restAt = restBent.xyz;
+export const bentOf = restBent.w;
 export const paintOf = varyingProperty("vec4", "vPersonPaint");
 /** Zone, shade, a number of their own, and which thing worn. */
 export const about = varyingProperty("vec4", "vPersonAbout");
-export const rowOf = varyingProperty("float", "vPersonRow");
 /** For hair: place across a lock, along it, the lock's own number. Then the height of a hat's rim. */
 export const hairOf = varyingProperty("vec4", "vPersonHair");
-export const strandOf = varyingProperty("vec3", "vPersonStrand");
-/** How far the joint under the cloth is bent, 0 to 1. */
-export const bentOf = varyingProperty("float", "vPersonBent");
+/** The way the hair runs, then the person's row. */
+export const strandRow = varyingProperty("vec4", "vPersonStrand");
+export const strandOf = strandRow.xyz;
+export const rowOf = strandRow.w;
 
 const as = <T>(node: unknown) => node as T;
 const near = (size: number, pixel: F) => as<F>(smoothstep(size, size * 0.3, pixel));
@@ -79,7 +83,7 @@ const lines = (p: V3, age: F, smile: F) => {
   const run = p.y.sub(1.594).div(-0.024), cheek = spot(as<F>(ax.sub(mix(0.0195, 0.031, run.clamp(0, 1)))), 0.0016).mul(smoothstep(-0.15, 0.2, run)).mul(smoothstep(1.15, 0.75, run));
   const eye = sin(p.y.sub(1.6345).div(ax.sub(0.04).max(0.004)).mul(11)).mul(0.5).add(0.5).pow(3).mul(smoothstep(0.047, 0.051, ax)).mul(smoothstep(0.063, 0.056, ax)).mul(spot(as<F>(p.y.sub(1.634)), 0.011));
   const bag = spot(as<F>(p.y.sub(1.6225).sub(ax.sub(0.032).pow2().mul(9))), 0.0012).mul(spot(as<F>(ax.sub(0.03)), 0.012));
-  return as<F>(brow.mul(age).add(cheek.mul(age.mul(0.8).add(smile.max(0).mul(0.45)).add(0.06))).add(eye.mul(age.mul(0.8).add(smile.max(0).mul(0.2)))).add(bag.mul(age.mul(0.6).add(0.16))).mul(ahead));
+  return as<F>(brow.mul(age).add(cheek.mul(age.mul(0.8).add(smile.max(0).mul(0.3)).add(0.02))).add(eye.mul(age.mul(0.8).add(smile.max(0).mul(0.2)))).add(bag.mul(age.mul(0.6).add(0.16))).mul(ahead));
 };
 
 /** The eye opening: how far inside its lids a point is, and where the iris sits. */
@@ -133,7 +137,7 @@ const colours = (people: DataTexture) => Fn(() => {
       const teeth = smoothstep(0.0, 0.0012, curve).mul(smoothstep(0.35, 0.7, talk)).mul(edge(ax.sub(0.014)));
       out.assign(mix(out, mix(vec3(0.05, 0.014, 0.012), vec3(0.5, 0.47, 0.42), teeth), parted.mul(0.85)));
       // Brows: short hairs that lean outward.
-      const run = ax.sub(0.0125).div(0.0375).toVar(), arch = p.y.sub(float(1.6535).add(sin(run.clamp(0, 1).mul(2.4)).mul(0.0052)).add(face.c.y.mul(-0.0012))).toVar();
+      const run = ax.sub(0.0125).div(0.0375).toVar(), arch = p.y.sub(float(1.6549).add(sin(run.clamp(0, 1).mul(2.2).add(0.25)).mul(0.0035)).add(face.c.y.mul(-0.0012))).toVar();
       const thick = mix(0.0037, 0.0013, run.clamp(0, 1).pow(1.6)).mul(face.c.y.mul(0.22).add(1));
       const hairs = mx_noise_float(vec3(ax.mul(950).sub(arch.mul(1100)), arch.mul(260), 3)).mul(near(0.0013, pixel)).mul(0.9);
       const brow = smoothstep(1.25, 0.45, arch.abs().div(thick).add(hairs.mul(0.55))).mul(smoothstep(-0.06, 0.1, run)).mul(smoothstep(1.04, 0.86, run)).mul(ahead);
@@ -163,7 +167,7 @@ const colours = (people: DataTexture) => Fn(() => {
     .ElseIf(is(z, "hair"), () => {
       const u = hairOf.x.mul(0.5).add(0.5), v = hairOf.y, own = hairOf.z, lock = v.greaterThan(0.01), grey = textureLoad(people, ivec2(COLUMN.wear, int(rowOf.add(0.5)) as never)).z;
       const strand = u.mul(11).add(own.mul(83)).floor(), r = chance(as<F>(strand)), fine = chance(as<F>(u.mul(29).add(own.mul(47)).floor()));
-      const locked = own.mul(0.5).add(0.62).mul(r.mul(0.34).add(0.83)).mul(mix(1, fine.mul(0.5).add(0.75), near(0.0014, pixel))).mul(smoothstep(-0.1, 0.4, v).mul(0.55).add(0.5)).mul(v.mul(0.22).add(0.95));
+      const locked = own.mul(0.26).add(0.76).mul(r.mul(0.38).add(0.81)).mul(mix(1, fine.mul(0.5).add(0.75), near(0.0014, pixel))).mul(smoothstep(-0.1, 0.3, v).mul(0.25).add(0.78)).mul(v.mul(0.22).add(0.95));
       const grain = mx_noise_float(vec3(p.x.mul(430), p.y.mul(40), p.z.mul(310))).mul(near(0.0024, pixel)).mul(0.4).add(mx_noise_float(vec3(p.x.mul(70), p.y.mul(18), p.z.mul(60))).mul(0.3)).add(0.68);
       const plait = own.greaterThan(0.99);
       const wound = sin(v.mul(150).add(sin(u.mul(12.566)).mul(1.7))).mul(0.3).add(0.72);
@@ -317,9 +321,9 @@ class PersonLight extends PhysicalLightingModel {
   direct(input: Direct, builder: NodeBuilder) {
     const { lightDirection: l, lightColor, reflectedLight } = input, z = kind(), n = normalView, facing = dot(n, l).toVar();
     const skin = select(z.lessThan(1.5), 1, 0), hair = select(is(z, "hair"), 1, 0);
-    const deep = vec3(0.4, 0.13, 0.07), round = facing.add(deep).div(deep.add(1)).clamp(0, 1).sub(facing.clamp(0, 1)).max(0);
+    const deep = vec3(0.24, 0.09, 0.055), round = facing.add(deep).div(deep.add(1)).clamp(0, 1).sub(facing.clamp(0, 1)).max(0);
     const p = restAt, thin = smoothstep(0.077, 0.083, p.x.abs()).mul(smoothstep(1.585, 1.6, p.y)).mul(select(is(z, "face"), 1, 0)).add(smoothstep(0.1, 0.112, p.z.negate()).mul(0.12).mul(select(is(z, "face"), 1, 0)));
-    const glow = facing.negate().clamp(0, 1).mul(thin).mul(vec3(1.5, 0.3, 0.14));
+    const glow = facing.negate().clamp(0, 1).mul(thin).mul(vec3(0.62, 0.17, 0.09));
     reflectedLight.directDiffuse.addAssign(lightColor.mul(diffuseColor.rgb).mul(round.mul(skin).add(glow)).div(Math.PI));
     // Hair: a pale band near the light, and a wider one in the hair's own colour behind it.
     const dx = dFdx(positionView), dy = dFdy(positionView), u = hairOf.x, own = dx.mul(dFdy(u)).sub(dy.mul(dFdx(u))), flow = modelViewMatrix.mul(vec4(strandOf, 0)).xyz;
