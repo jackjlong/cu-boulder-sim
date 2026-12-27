@@ -1,7 +1,6 @@
 import { bool } from "three/tsl";
 import {
   BufferGeometry,
-  DynamicDrawUsage,
   Frustum,
   Group,
   InstancedBufferAttribute,
@@ -97,6 +96,8 @@ export function createForest(
   const far = createPortraits(portraits, { from: middle, band: bands[1], until, shadowRange, shadeLayer: SHADE.far });
   group.add(far.group);
 
+  /** Trees farther than this are flat pictures only. */
+  const reach = middle + bands[1];
   const materials = new Map<Species, [SurfaceMaterial, SurfaceMaterial]>();
   const masked = (material: SurfaceMaterial & { maskNode?: unknown; maskShadowNode?: unknown }) => {
     if (mask) {
@@ -109,10 +110,11 @@ export function createForest(
   for (const { model, species, placed } of kinds.values()) {
     let pair = materials.get(species);
     if (!pair) materials.set(species, (pair = [masked(barkMaterial(species)), masked(foliageMaterial(species))]));
+    const room = mostWithin(placed, reach);
     const batch = (level: number, layer = 0): Batch => {
       const shade = layer > 0;
       const { wood, leaves } = model.levels[level];
-      const season = new InstancedBufferAttribute(new Float32Array(placed.length * 4), 4).setUsage(DynamicDrawUsage);
+      const season = new InstancedBufferAttribute(new Float32Array(room * 4), 4);
       const parts = [[wood, pair![0]], [leaves, pair![1]]] as [BufferGeometry, SurfaceMaterial][];
       // Small shrubs keep no wood in the far model.
       const meshes = parts.filter(([geometry]) => geometry.index!.count).map(([source, material]) => {
@@ -121,9 +123,8 @@ export function createForest(
         geometry.setIndex(source.index);
         for (const name in source.attributes) geometry.setAttribute(name, source.attributes[name]);
         geometry.setAttribute("season", season);
-        const mesh = new InstancedMesh(geometry, material, placed.length);
+        const mesh = new InstancedMesh(geometry, material, room);
         mesh.name = `${species}-${source === leaves ? "leaves" : "wood"}-${level}${shade ? "-shade-" + layer : ""}`;
-        mesh.instanceMatrix.setUsage(DynamicDrawUsage);
         mesh.castShadow = shade;
         mesh.receiveShadow = !shade;
         if (shade) mesh.layers.set(layer);
@@ -174,7 +175,6 @@ export function createForest(
       for (const tree of placed) {
         const dx = tree.root.x - x;
         const dz = tree.root.z - z;
-        const reach = middle + bands[1];
         if (dx * dx + dz * dz > reach * reach) continue;
         const away = Math.sqrt(dx * dx + dz * dz);
         bound.center.copy(tree.centre);
@@ -212,7 +212,27 @@ export function createForest(
   };
 }
 
-/** Send only the trees in use. */
+/** A number of trees that no circle of radius `reach` can exceed, wherever it lies. Any two trees in such a circle stand
+ * within twice `reach` of each other, so the most neighbors one tree has at that distance is enough. */
+function mostWithin(placed: Placed[], reach: number) {
+  // A little over, so rounding cannot leave a tree out.
+  const apart = 2.01 * reach;
+  // From west to east, so each tree only looks at the strip around it.
+  const roots = placed.map(({ root }) => root).sort((a, b) => a.x - b.x);
+  let most = 0;
+  let first = 0;
+  for (const { x, z } of roots) {
+    while (x - roots[first].x > apart) first++;
+    let near = 0;
+    for (let i = first; i < roots.length && roots[i].x - x <= apart; i++)
+      if ((roots[i].x - x) ** 2 + (roots[i].z - z) ** 2 <= apart * apart) near++;
+    most = Math.max(most, near);
+  }
+  return most;
+}
+
+/** Send only the trees in use. The buffers keep the static usage they are made with, because three sends a dynamic one
+ * again at every render, changed or not. */
 function upload(attribute: InstancedBufferAttribute, count: number) {
   if (!count) return;
   attribute.clearUpdateRanges();
