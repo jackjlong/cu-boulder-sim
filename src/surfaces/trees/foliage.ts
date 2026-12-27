@@ -73,6 +73,8 @@ export const leafGlow = (species: Species, colour: V3, open: F) => {
   const ahead = square.mul(square).mul(square);
   return colour.mul(vec3(1.05, 1.25, 0.55)).mul(treeLook(species).through).mul(ahead.mul(0.9).add(0.9)).mul(mix(0.6, 1.1, open)) as V3;
 };
+/** Metres of crown that take away about two thirds of the sunlight. */
+const THIN = 0.9;
 /** Light and dark within one spray. */
 export const leafLight = (texel: F, own: F) => texel.mul(1.45).add(0.12).mul(own.mul(0.24).add(0.88)) as F;
 
@@ -118,7 +120,11 @@ function foliageNodes(species: Species) {
   // The inside of a crown sees little sky.
   const aoNode = mix(0.35, 1, open.mul(open));
   const positionNode = windy(leaf.z as F, leaf.w.mul(leaf.z) as F);
-  return { colorNode, alphaTestNode, roughnessNode, throughNode, normalNode, aoNode, positionNode, maskNode: swapped(season.w as F), maskShadowNode: bool(true) };
+  // A crown is not a wall. Light finds its way between the leaves and is used up over a metre or so. Each frame looks for
+  // shade a different way toward the sun, and the smoothing pass adds them up to that slow fall.
+  const deep = ticking(53).mul(0.93).oneMinus().log().negate().mul(THIN);
+  const receivedShadowPositionNode = positionWorld.add(sunDirection.mul(deep));
+  return { colorNode, alphaTestNode, roughnessNode, throughNode, glareNode: float(0.3) as F, receivedShadowPositionNode, normalNode, aoNode, positionNode, maskNode: swapped(season.w as F), maskShadowNode: bool(true) };
 }
 
 export const barkMaterial = (species: Species) => new SurfaceMaterial("bark", { name: "bark-" + species }, shared("bark", species, () => barkNodes(species)));

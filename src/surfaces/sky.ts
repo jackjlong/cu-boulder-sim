@@ -30,24 +30,49 @@ export const zenith = uniform(0.135).setGroup(renderGroup);
 export const cloudiness = uniform(0.2).setGroup(renderGroup);
 /** The backdrop and reflections are shown this much brighter than the fill light, as phone cameras do. */
 export const skyGain = uniform(2.15).setGroup(renderGroup);
-export const sunTint = new Color(1.0, 0.945, 0.865);
+/** Colour and strength of sunlight. `setHour` in light.ts works these five out from the height of the sun. */
+export const sunLight = uniform(new Color(1.0, 0.945, 0.865)).setGroup(renderGroup);
+/** The same for use in a shader sum. */
+export const sunColour = sunLight as unknown as V3;
+/** Sky brightness beside that of the campus standard, for things that carry their own skylight. */
+export const skyLevel = uniform(1).setGroup(renderGroup);
+/** Sunlight that turf takes beside a flat sheet on the same ground, 1 at the campus standard. Upright blades catch a low sun. */
+export const turfSun = uniform(1).setGroup(renderGroup);
+/** 0 with the sun high, 1 when it stands just over the mountains. */
+export const dusk = uniform(0).setGroup(renderGroup);
+/** Brightness of the sky curve straight up, which sets its scale. The same for a whole picture, so not worked out in the shader. */
+export const overhead = uniform(1).setGroup(renderGroup);
 /** Light thrown back by lawns, walks and walls, seen from below the horizon. */
 export const groundGlow = uniform(new Color(0.215, 0.19, 0.15)).setGroup(renderGroup);
+
+/** How the CIE clear sky brightens toward the sun: `angle` from it in radians. */
+export const sunward = (angle: number) => 1 + 10 * (Math.exp(-3 * angle) - 0.00898) + 0.45 * Math.cos(angle) ** 2;
 
 /** Clear sky without sun or clouds: the CIE clear-sky brightness curve with colours measured on the reference photo. */
 export const clearSky = Fn(([direction]: [V3]) => {
   const y = direction.y.max(0.012).toVar();
   const cosSun = dot(direction, sunDirection).clamp(-1, 1).toVar();
-  const angle = acos(cosSun);
-  const sunHigh = sunDirection.y.clamp(0.05, 1);
-  const glow = (a: F, c: F) => exp(a.mul(-3)).sub(0.00898).mul(10).add(1).add(c.mul(c).mul(0.45));
+  const angle = acos(cosSun).toVar();
+  const glow = exp(angle.mul(-3)).sub(0.00898).mul(10).add(1).add(cosSun.mul(cosSun).mul(0.45));
   const depth = float(1).sub(exp(float(-0.32).div(y))).div(1 - Math.exp(-0.32));
-  const bright = glow(angle as F, cosSun as F).div(glow(acos(sunHigh) as F, sunHigh as F)).mul(depth);
+  const bright = glow.div(overhead).mul(depth);
   const low = float(1).sub(y).pow(5).toVar();
   // Deep blue overhead, paler where the view passes through more air, whiter close to the sun.
-  const hue = mix(vec3(0.42, 1.0, 2.35), vec3(0.62, 1.05, 2.0), low);
+  // Light from a low sun has lost its blue on the way, so the sky round it turns to straw and gold.
+  const toSun = cosSun.mul(0.5).add(0.5).toVar();
+  const warm = dusk.mul(toSun.mul(toSun)).mul(low.mul(0.75).add(0.25)).toVar();
+  const hue = mix(mix(vec3(0.42, 1.0, 2.35), vec3(0.62, 1.05, 2.0), low), vec3(1.55, 0.92, 0.36), warm);
   const white = smoothstep(0.5, 0.0, angle).mul(0.55).add(low.mul(0.10));
-  return mix(hue, vec3(1.02, 1.0, 0.98), white).mul(bright.min(9)).mul(zenith);
+  return mix(hue, mix(vec3(1.02, 1.0, 0.98), vec3(1.4, 0.98, 0.52), dusk), white).mul(bright.min(9)).mul(zenith);
+}) as unknown as (direction: V3) => V3;
+
+/** The clear sky as a camera shows it, for the backdrop, the haze and reflections. Its glare is held back the way film
+ * holds it, all three colours together. One colour at a time, a bright horizon would turn to turquoise. */
+export const openSky = Fn(([direction]: [V3]) => {
+  const c = clearSky(direction).mul(skyGain).toVar();
+  const l = luminance(c).toVar();
+  const pale = smoothstep(0.3, 1.5, l).mul(0.5);
+  return mix(c, vec3(l).mul(mix(vec3(0.93, 1.0, 1.12), vec3(1.28, 0.96, 0.6), dusk)), pale).div(l.mul(dusk.mul(0.33).add(0.42)).add(0.89));
 }) as unknown as (direction: V3) => V3;
 
 /** A few small fair-weather clouds and thin high streaks. Returns colour, and cover in alpha. */
@@ -64,7 +89,8 @@ const clouds = Fn(([direction]: [V3]) => {
   const thick = smoothstep(gate.add(0.1), gate.add(0.7), body);
   const streak = mx_fractal_noise_float(vec3(p.x.mul(0.8).add(p.y.mul(0.5)), p.y.mul(3.2).sub(p.x.mul(1.4)), 9), 4, 2.2, 0.55);
   const veil = smoothstep(0.12, 0.75, streak.add(bank.mul(0.4))).mul(0.07);
-  const tone = mix(vec3(0.80, 0.81, 0.82), vec3(0.47, 0.52, 0.60), thick.mul(0.65)).mul(lit.mul(0.45).add(0.62));
+  // Sunlit tops take the colour of the sunlight and the undersides that of the sky.
+  const tone = mix(sunColour.mul(vec3(0.80, 0.857, 0.948)), vec3(0.47, 0.52, 0.60).mul(skyLevel), thick.mul(0.65)).mul(lit.mul(0.45).add(0.62));
   const fade = smoothstep(0.015, 0.14, direction.y);
   return vec4(tone, cover.mul(0.94).max(veil).mul(fade));
 }) as unknown as (direction: V3) => Node<"vec4">;
@@ -72,10 +98,10 @@ const clouds = Fn(([direction]: [V3]) => {
 /** The whole sky with clouds, and the sun's disc when asked. */
 export const fullSky = (direction: V3, disc = false) => {
   // Phone cameras deepen the blue. The fill light stays neutral.
-  const base = clearSky(direction).mul(skyGain).mul(vec3(1.05, 1.15, 1.26)).toVar();
+  const base = openSky(direction).mul(mix(vec3(1.05, 1.15, 1.26), vec3(1.05, 1.1, 1.15), dusk)).toVar();
   const c = clouds(direction).toVar();
   const sun = disc ? smoothstep(0.99996, 0.99999, dot(direction, sunDirection)).mul(40) : float(0);
-  return mix(base.add(sun), c.rgb, c.a) as V3;
+  return mix(base.add(sunColour.mul(sun)), c.rgb, c.a) as V3;
 };
 
 /** What lights a surface from every side: sky above, sunlit ground below. */
@@ -107,7 +133,7 @@ export const haze = () => {
   const far = ray.length().toVar();
   const direction = ray.div(far.max(1e-3));
   const toward = vec3(direction.x, direction.y.abs().mul(0.2).add(0.05), direction.z).normalize() as V3;
-  return { tone: clearSky(toward).mul(skyGain), amount: float(1).sub(exp(far.div(hazeRange).negate())) };
+  return { tone: openSky(toward), amount: float(1).sub(exp(far.div(hazeRange).negate())) };
 };
 
 /** Brightness on screen of a color picked by eye, for things that are drawn without light. */

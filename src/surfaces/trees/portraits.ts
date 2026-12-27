@@ -255,6 +255,7 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
     positionNode,
     roughnessNode: treeLook(species).gloss,
     throughNode: leafGlow(species, colour, open).mul(wood.oneMinus()) as V3,
+    glareNode: float(0.3) as F,
     normalNode: normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz),
     aoNode: mix(0.35, 1, open.mul(open)),
     // Leaves deep in the crown stand in its own shade.

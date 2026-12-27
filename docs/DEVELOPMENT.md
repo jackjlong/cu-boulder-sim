@@ -90,7 +90,7 @@ To dig a hole such as the Folsom bowl, give the site a `grade` that wraps the el
 
 ### Daylight and sky
 
-`createLight()` sets one sun, one sky, its fill light and one haze for the whole campus. The sun stands where the almanac puts it at `campusTime`. Three shadow maps cover 16, 70 and 260 m. The nearest is drawn every frame and the two wider ones take turns. During startup `light.survey()` looks down on the campus once and records what covers the ground, so porches and courts lose sky light.
+`createLight()` sets one sun, one sky, its fill light and one haze for the whole campus. The sun stands where the almanac puts it at `campusTime`, or at the other hours in Settings, which are listed in `main.ts`. The golden hour is 6:00 pm, the last time the sun clears the mountains. Three shadow maps cover 16, 70 and 260 m. The nearest is drawn every frame and the two wider ones take turns. During startup `light.survey()` looks down on the campus once and records what covers the ground, so porches and courts lose sky light.
 
 `createPipeline()` draws the scene, adds contact shade, smooths it over time, applies the film curve and sharpens a little. Smoothing needs to know where every point was in the last frame. Anything drawn to a side picture must use `drawTo`, so its shaders are shared with the main view.
 

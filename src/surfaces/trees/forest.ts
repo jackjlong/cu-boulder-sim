@@ -13,6 +13,7 @@ import {
   type PerspectiveCamera,
   type WebGPURenderer,
 } from "three/webgpu";
+import { sunDirection } from "../frame.ts";
 import type { SurfaceMaterial } from "../material.ts";
 import { barkMaterial, foliageMaterial } from "./foliage.ts";
 import { growTree, randomFrom, type Species, type TreeModel } from "./grow.ts";
@@ -144,6 +145,8 @@ export function createForest(
   const ball = new Sphere();
   const before = new Matrix4();
   const lens = new Matrix4();
+  /** The sun the shadows were last picked for. */
+  const sorted = new Vector3();
   const add = (batch: Batch, tree: Placed, share: number) => {
     for (const mesh of batch.meshes) tree.matrix.toArray(mesh.instanceMatrix.array, batch.count * 16);
     batch.season.setXYZW(batch.count++, ...tree.season, share);
@@ -160,7 +163,8 @@ export function createForest(
   const bound = new Sphere();
   /** Pick a model for every tree in the view. Trees just outside it only throw their shadows in. */
   function sort(camera: PerspectiveCamera, sight: Sight) {
-    if (before.equals(camera.matrixWorld) && lens.equals(camera.projectionMatrix)) return;
+    if (before.equals(camera.matrixWorld) && lens.equals(camera.projectionMatrix) && sorted.equals(sunDirection.value)) return;
+    sorted.copy(sunDirection.value);
     before.copy(camera.matrixWorld);
     lens.copy(camera.projectionMatrix);
     treeEye.value.copy(camera.position);

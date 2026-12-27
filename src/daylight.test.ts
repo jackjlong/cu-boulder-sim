@@ -4,7 +4,9 @@ import { BoxGeometry, Color, DataTexture, Group, Mesh, MeshStandardMaterial, Vec
 import type { Node } from "three/webgpu";
 import { applyLook, glassMaterial, harmonize, palette } from "./look.ts";
 import { REAL } from "./surfaces/plain.ts";
-import { campusTime, haze, hazeRange, hazeShare, limestone, metal, plain, sandstone, sunAt, tile } from "./surfaces/index.ts";
+import { campusTime, haze, hazeRange, hazeShare, limestone, metal, plain, sandstone, sunAt, tile, turfSun, zenith } from "./surfaces/index.ts";
+import { setHour } from "./surfaces/light.ts";
+import { sunLight } from "./surfaces/sky.ts";
 
 const luminance = ({ r, g, b }: Color) => 0.213 * r + 0.715 * g + 0.072 * b;
 const degrees = 180 / Math.PI;
@@ -22,6 +24,22 @@ test("the sun stands where the almanac puts it over Boulder", () => {
   const usual = place(campusTime);
   assert(Math.abs(usual.up - 42) < 1 && Math.abs(usual.bearing - 217) < 2, JSON.stringify(usual));
   assert(place("2025-12-21T06:00:00Z").up < 0, "sun up at night");
+});
+
+test("a low sun is warmer and weaker than the sky's share of it, and the campus standard is left as it was fitted", () => {
+  const at = (when: string | Date) => {
+    setHour(sunAt(new Date(when), new Vector3()));
+    const { r, g, b } = sunLight.value;
+    return { warmth: r / b, sun: luminance(sunLight.value), sky: zenith.value, turf: turfSun.value, white: [r, g, b] };
+  };
+  const golden = at("2025-09-27T00:00:00Z");
+  const evening = at("2025-09-26T23:20:00Z");
+  const usual = at(campusTime);
+  usual.white.forEach((v, i) => assert(Math.abs(v - [1, 0.945, 0.865][i]) < 0.01, "sunlight " + usual.white));
+  assert(Math.abs(usual.sky - 0.135) < 0.002 && Math.abs(usual.turf - 1) < 0.01);
+  assert(golden.warmth > evening.warmth * 1.3 && evening.warmth > usual.warmth * 1.2);
+  assert(golden.turf > evening.turf && evening.turf > 1.2);
+  assert(golden.sun > 0.6 && golden.sun < 1.1, "golden sun " + golden.sun);
 });
 
 test("haze keeps landmarks at 700 m and separates the mountains without erasing them", () => {

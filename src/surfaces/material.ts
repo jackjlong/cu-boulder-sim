@@ -1,4 +1,4 @@
-import { Fn, dot, materialReference, normalView, positionLocal, positionPrevious } from "three/tsl";
+import { Fn, dot, materialReference, mix, normalView, positionLocal, positionPrevious } from "three/tsl";
 import { Color, MeshStandardMaterial, PhysicalLightingModel, type Material, type Vector3, type MeshStandardMaterialParameters, type Node, type NodeBuilder } from "three/webgpu";
 import type { F, V3 } from "./frame.ts";
 
@@ -27,16 +27,20 @@ export type Nodes = {
   bumpShadeNode?: F | null;
   /** Colour of sunlight that passes through, for leaves and grass. */
   throughNode?: V3 | null;
+  /** 0 to 1: how much of the glare of sun and sky is seen. Leaves and blades hide most of it from each other. */
+  glareNode?: F | null;
 };
-const names = ["colorNode", "emissiveNode", "normalNode", "roughnessNode", "metalnessNode", "aoNode", "alphaTestNode", "positionNode", "maskNode", "maskShadowNode", "receivedShadowPositionNode", "bumpShadeNode", "throughNode"] as const;
+const names = ["colorNode", "emissiveNode", "normalNode", "roughnessNode", "metalnessNode", "aoNode", "alphaTestNode", "positionNode", "maskNode", "maskShadowNode", "receivedShadowPositionNode", "bumpShadeNode", "throughNode", "glareNode"] as const;
 
-type Direct = Parameters<PhysicalLightingModel["direct"]>[0] & { lightDirection: V3; lightColor: V3; reflectedLight: { directDiffuse: V3 } };
+type Direct = Parameters<PhysicalLightingModel["direct"]>[0] & { lightDirection: V3; lightColor: V3; reflectedLight: { directDiffuse: V3; directSpecular: V3 } };
 
 class SurfaceLighting extends PhysicalLightingModel {
   shade: F | null;
   through: V3 | null;
-  constructor(shade: F | null, through: V3 | null) {
+  glare: F | null;
+  constructor(shade: F | null, through: V3 | null, glare: F | null) {
     super();
+    this.glare = glare;
     this.shade = shade;
     this.through = through;
   }
@@ -46,12 +50,21 @@ class SurfaceLighting extends PhysicalLightingModel {
       const behind = dot(normalView, input.lightDirection).negate().clamp(0, 1);
       input.reflectedLight.directDiffuse.addAssign(lightColor.mul(this.through).mul(behind).div(Math.PI));
     }
+    const { directSpecular } = input.reflectedLight;
+    const before = this.glare && directSpecular.toVar();
     super.direct({ ...input, lightColor } as never, builder);
+    if (before) directSpecular.assign(mix(before, directSpecular, this.glare!));
+  }
+  indirectSpecular(builder: NodeBuilder) {
+    const { indirectSpecular } = (builder.context as unknown as { reflectedLight: { indirectSpecular: V3 } }).reflectedLight;
+    const before = this.glare && indirectSpecular.toVar();
+    super.indirectSpecular(builder);
+    if (before) indirectSpecular.assign(mix(before, indirectSpecular, this.glare!));
   }
 }
 // The renderer copies this onto its own node material and calls it there.
 function setupLightingModel(this: Nodes) {
-  return new SurfaceLighting(this.bumpShadeNode ?? null, this.throughNode ?? null);
+  return new SurfaceLighting(this.bumpShadeNode ?? null, this.throughNode ?? null, this.glareNode ?? null);
 }
 
 export class SurfaceMaterial extends MeshStandardMaterial {

@@ -164,6 +164,8 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     const limit = clear ? Infinity : massingReach;
     if (limit !== view.reach) settled = false;
     view.reach = limit;
+    // Another hour throws other shadows into the picture, even while the camera stands still.
+    if (sunlight.dot(sunDirection.value) > -0.99999) settled = false;
     sunlight.copy(sunDirection.value).negate();
     grass.update(camera);
     if (view.update(camera, sunlight)) settled = false;
