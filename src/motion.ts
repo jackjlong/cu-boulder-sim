@@ -18,8 +18,9 @@ export interface Indoors {
   push(p: Point, low: number, high: number, radius: number): boolean;
 }
 
-export const WALK = 1.95;
-export const RUN = 6.6;
+/** A brisk walk that keeps a foot down on level ground, and a hard sprint, in metres a second. */
+export const WALK = 2.3;
+export const RUN = 7.1;
 export const BODY_RADIUS = 0.42;
 /** Indoors the body is as wide as a person, so that it fits through a door. */
 export const ROOM_RADIUS = 0.3;
@@ -32,7 +33,7 @@ const LEDGE = 0.5;
 export const WALK_LIMITS = { left: -505, right: 2720, top: -1100, bottom: 1740 } as const;
 
 export function stepLength(speed: number): number {
-  return 0.82 + 0.93 * Math.max(0, Math.min(1, (speed - WALK) / (RUN - WALK)));
+  return 0.91 + 0.94 * Math.max(0, Math.min(1, (speed - WALK) / (RUN - WALK)));
 }
 
 // The survey rings remain fixed after scene construction. Cull distant walls
@@ -210,7 +211,7 @@ export function landingPoint(x: number, z: number, world: Ground, y?: number): F
 }
 
 /** How fast the body reaches its pace, and how fast it stops. A ride can be slower at both. */
-export const GRIP = [11, 19] as const;
+export const GRIP = [16, 19] as const;
 
 /** Integrate a damped velocity exactly so a given input travels the same
  * distance at 30 and 144 Hz. Bound each sweep to less than the body radius. */

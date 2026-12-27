@@ -52,8 +52,8 @@ During a slow start you can wait for the remaining images. After 15 seconds the 
 
 | Action | Keys and mouse |
 | --- | --- |
-| Move | WASD or arrows |
-| Run | Hold Shift while moving to sprint at up to 6.6 m/s |
+| Move | WASD or arrows to walk at 2.3 m/s |
+| Run | Hold Shift while moving to sprint at up to 7.1 m/s |
 | Look around | Drag or use I J K L |
 | Camera distance | Wheel or V |
 | Jump | Space |

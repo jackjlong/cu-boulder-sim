@@ -28,18 +28,18 @@ function band(speed: number) {
   return { i: 2, t: 1, size: 1, over: Math.min(1, (v - gaits[3].speed) / 2) };
 }
 
-// Keep lengthening steps and shortening contact through sprint speed, even
-// after the recorded arm swing and trunk lean have reached their limits.
-const sprint = (speed: number) => Math.min(3, Math.max(0, speed - gaits[3].speed));
+// Beyond the fastest recording, let steps lengthen a little after contact
+// duration reaches its minimum. This keeps sprint cadence below 235 steps/min.
+const sprint = (speed: number, most: number) => Math.min(most, Math.max(0, speed - gaits[3].speed));
 
 /** Metres covered by one full cycle, two steps. */
 export function strideAt(speed: number) {
   const { i, t, size } = band(speed);
-  return Math.max(0.35, lerp(gaits[i].stride, gaits[i + 1].stride, t) * size) + sprint(speed) * 0.43;
+  return Math.max(0.35, lerp(gaits[i].stride, gaits[i + 1].stride, t) * size) + sprint(speed, 3.4) * 0.43;
 }
 export function stanceAt(speed: number) {
   const { i, t, size } = band(speed);
-  return lerp(stances[i], stances[i + 1], t) + (1 - size) * 0.1 - sprint(speed) * 0.0375;
+  return lerp(stances[i], stances[i + 1], t) + (1 - size) * 0.1 - sprint(speed, 3) * 0.0375;
 }
 
 const wave = (rows: number[][], phase: number, k: number, still: number) => {

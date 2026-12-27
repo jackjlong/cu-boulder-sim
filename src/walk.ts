@@ -33,7 +33,7 @@ export type Steering = { forward: number; right: number; fast: boolean };
 export interface Ride {
   /** Speed in m/s, and with Shift. */
   pace?: readonly [steady: number, fast: number];
-  /** How fast it picks up speed and slows down. On foot it is 11 and 19, and lower is softer. */
+  /** How fast it picks up speed and slows down. On foot it is 16 and 19, and lower is softer. */
   grip?: readonly [gain: number, loss: number];
   /** Height of the feet above the ground. */
   deck?: number;
