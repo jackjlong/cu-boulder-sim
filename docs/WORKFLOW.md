@@ -10,7 +10,7 @@
 | One feature in progress | A short branch from main, such as `rec/stair-landing` | Yes, as a pull request |
 | Archived experiments | `archive/*` branches on this Mac | No |
 | Research, photographs, renders and notes | `checks.local/` and `HANDOFF.md` | No |
-| The published site and ZIP | The `gh-pages` branch, written only by a release | Yes |
+| The published site, its rooms and the ZIP | Cloudflare, written only by a release. `gh-pages` holds the older public copy | No |
 
 ## Start a session
 
@@ -65,8 +65,9 @@ To look at an archived experiment, run `git worktree add ../try archive/<name>`.
 | No private files, stray pictures or photographs with camera data in main | GitHub, as part of `ready` | The same |
 | Known kinds of passwords and keys are refused | GitHub | Only after giving GitHub a reason |
 | Private files, photographs, personal email addresses, tags and archived work stay on this Mac | Push hook | With `--no-verify` |
-| Published versions are never rewritten or deleted | GitHub | Only by changing the rule in the repository settings |
-| The published game changes only through the release script | Push hook | With `--no-verify` |
+| Versions published on GitHub Pages are never rewritten or deleted | GitHub | Only by changing the rule in the repository settings |
+| Only an unchanged build of main is published, and only with `--approved` | `scripts/release.py` | By running Cloudflare's tool by hand |
+| The old public copy on GitHub Pages changes only after approval | Push hook | With `--no-verify` |
 | No commits on main, past 1,000 undecided lines, or with credit lines | Commit hooks | With `--no-verify` |
 | Review at 500 lines, one feature to a branch, finish before starting | The report and this page | It is advice |
 
@@ -74,14 +75,15 @@ To look at an archived experiment, run `git worktree add ../try archive/<name>`.
 
 ## Release and rollback
 
-GitHub Pages at <https://jackjlong.github.io/cu-boulder-sim/> is the one public address. It serves the `gh-pages` branch, which also holds the ZIP. Merging to main publishes nothing. An older copy on Vercel is neither updated nor linked.
+Cloudflare serves the game and the rooms people play together in, as one site. `server/` holds its settings. The address is `homepage` in `package.json`, which the page's share card uses too. Merging to main publishes nothing. An older copy on GitHub Pages, from the `gh-pages` branch, and one on Vercel are not updated.
 
 Every build names its revision in the page source, in `<meta name="version">`, and `dist/version.json` lists the SHA-256 of every file. One revision builds to the same bytes on a Mac and on GitHub, so a candidate can be compared with the artifact of its main run, which GitHub keeps for 90 days.
 
-1. **Build.** On a clean, current main run `npm ci`, `npm run check` and `npm run candidate`. Keep a copy of `dist/` outside the repository.
-2. **Try it.** Run `npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"`. Then play the standalone file with the network off.
-3. **Ask.** `python3 scripts/release.py --publish` says what would change and publishes nothing. Publishing needs approval for that revision.
-4. **Publish.** `python3 scripts/release.py --publish --approved` adds one commit to `gh-pages`. It refuses a build that was changed afterwards or is not from main.
-5. **Check.** A few minutes later `python3 scripts/release.py --live --all` compares every public file with the list.
+1. **Build.** On a clean, current main run `npm ci`, `npm ci --prefix server`, `npm run check` and `npm run candidate`. Keep a copy of `dist/` outside the repository.
+2. **Try it.** Run `npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"`. Then play the standalone file with the network off. `python3 scripts/release.py --stage` and `npm run dev --prefix server` run the whole site with its rooms at <http://127.0.0.1:8787>.
+3. **Sign in.** Once on each computer: `npx wrangler login` in `server/`. Or give the script a token in `CLOUDFLARE_API_TOKEN`.
+4. **Ask.** `python3 scripts/release.py --publish` says what would change and publishes nothing. Publishing needs approval for that revision.
+5. **Publish.** `python3 scripts/release.py --publish --approved` refuses a build that was changed afterwards or is not from main. Then it compares every public file with the list.
+6. **Look later.** `python3 scripts/release.py --live --all` does that comparison at any time.
 
-To go back, `python3 scripts/release.py --rollback --approved` publishes the version before the live one again, as a new commit. That branch is never rewritten, so every published version can return.
+Publishing restarts the rooms. Players stay where they are and join again within seconds. To go back, `python3 scripts/release.py --rollback --approved` puts the version before the live one back. Without `--approved` it lists the versions, and `npx wrangler rollback <version>` in `server/` picks an older one.

@@ -613,7 +613,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     get widening() {
       if (mode === "bus") return outside ? 0 : 12;
       if (reduced.matches) return 0;
-      if (mode === "board") return 9 * Math.min(1, Math.max(0, board.state.speed) / pace.boost) ** 1.4;
+      if (mode === "board") return 11 * Math.min(1, Math.max(0, board.state.speed) / pace.boost) ** 1.4;
       if (mode === "skateboard") return 6 * Math.min(1, skateboard.state.speed / skate.fast) ** 1.4;
       return 5 * Math.min(1, Math.max(0, scooter.state.speed) / pedal.fast) ** 1.4;
     },
