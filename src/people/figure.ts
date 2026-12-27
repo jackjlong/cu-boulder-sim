@@ -2,7 +2,7 @@ import {
   attribute, bitAnd, cos, cross, dot, float, floor, Fn, If, int, ivec2, max, mix, normalLocal, positionPrevious, select, shiftRight, sin, smoothstep, sqrt, textureLoad, time, varyingProperty, vec2, vec3, vec4,
 } from "three/tsl";
 import {
-  BufferAttribute, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, MeshStandardMaterial, NearestFilter, RGBAFormat,
+  BufferAttribute, BufferGeometry, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, MeshStandardMaterial, NearestFilter, RGBAFormat,
   type Node,
 } from "three/webgpu";
 import { FULL, joints, LEAST, refill, type Maths } from "./bend.ts";
@@ -49,8 +49,11 @@ function gather(kind: "m" | "f" | "you", detail: number): Part[] {
   return parts;
 }
 
-/** All pieces of a build at one level of detail, merged. `people` is how many can be drawn at once. */
-export function figureGeometry(kind: "m" | "f" | "you", detail: number, people: number) {
+const shapes = new Map<string, BufferGeometry>();
+/** All pieces of a build at one level of detail, merged. Every cast draws the same one, so nobody may change or dispose it. */
+function shapeOf(kind: "m" | "f" | "you", detail: number) {
+  const known = shapes.get(kind + detail);
+  if (known) return known;
   const parts = gather(kind, detail);
   const n = parts.reduce((sum, p) => sum + p.level.position.length / 3, 0), t = parts.reduce((sum, p) => sum + p.level.index.length, 0);
   const position = new Float32Array(n * 3), normal = new Int8Array(n * 4), bones = new Uint8Array(n * 4), weights = new Uint8Array(n * 4), kindOf = new Uint8Array(n * 4), index = new Uint32Array(t);
@@ -69,13 +72,23 @@ export function figureGeometry(kind: "m" | "f" | "you", detail: number, people: 
     v += count;
     i += level.index.length;
   }
-  const geometry = new InstancedBufferGeometry();
+  const geometry = new BufferGeometry();
   geometry.setAttribute("position", new BufferAttribute(position, 3));
   geometry.setAttribute("normal", new BufferAttribute(normal, 4, true));
   geometry.setAttribute("bones", new BufferAttribute(bones, 4, true));
   geometry.setAttribute("weights", new BufferAttribute(weights, 4, true));
   geometry.setAttribute("kind", new BufferAttribute(kindOf, 4, true));
   geometry.setIndex(new BufferAttribute(index, 1));
+  shapes.set(kind + detail, geometry);
+  return geometry;
+}
+
+/** A cast's own geometry over the shared shape. `people` is how many can be drawn at once. */
+export function figureGeometry(kind: "m" | "f" | "you", detail: number, people: number) {
+  const shape = shapeOf(kind, detail);
+  const geometry = new InstancedBufferGeometry();
+  geometry.index = shape.index;
+  for (const name in shape.attributes) geometry.setAttribute(name, shape.attributes[name]);
   geometry.setAttribute("person", new InstancedBufferAttribute(new Float32Array(people), 1));
   geometry.instanceCount = 0;
   return geometry;

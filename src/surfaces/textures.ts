@@ -50,6 +50,21 @@ function picture(url: string, use: (image: ImageBitmap) => void) {
   pending.at(-1)!.catch(() => {});
 }
 
+/**
+ * Lets go of a picture once the renderer has its copy and the smaller sizes. three calls `onUpdate` right after that. Only
+ * the size stays, so these maps cannot be sent again: one page has one renderer, and a lost device needs a fresh page.
+ */
+function dropAfterUpload(map: Texture) {
+  map.onUpdate = () => {
+    const { width, height } = map;
+    const image: unknown = map.image;
+    map.onUpdate = null;
+    map.image = { width, height };
+    map.mipmaps = [];
+    if (image instanceof ImageBitmap) image.close();
+  };
+}
+
 export function surfaceMap(url: string, { srgb = false, anisotropy = 8 } = {}) {
   const known = loaded.get(url);
   if (known) return known;
@@ -64,6 +79,7 @@ export function surfaceMap(url: string, { srgb = false, anisotropy = 8 } = {}) {
   picture(url, (image) => {
     map.image = image;
     map.needsUpdate = true;
+    dropAfterUpload(map);
   });
   return map;
 }
@@ -85,10 +101,12 @@ export function cutoutMap(url: string, cells: number) {
       const canvas = new OffscreenCanvas(size, size);
       const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
       ctx.drawImage(image, 0, 0);
+      image.close();
       const levels = cutoutLevels(ctx.getImageData(0, 0, size, size).data, size, cells);
       map.image = { data: levels[0].data, width: size, height: size };
       map.mipmaps = levels as never;
       map.needsUpdate = true;
+      dropAfterUpload(map);
   });
   return map;
 }

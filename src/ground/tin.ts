@@ -46,6 +46,58 @@ const bytes = (text: string) => {
   return out;
 };
 
+/** Reads heights off the halves. Apart from `decode`, or it would hold on to every array that one works with. */
+function reader({ x0, z0, tile, columns, rows }: Baked, roots: Int32Array, halves: Int32Array, net: Uint32Array): Tin["read"] {
+  const wide = tile * columns + 1,
+    deep = tile * rows + 1;
+  return (values: ArrayLike<number>): Elevation => (px, pz) => {
+    const x = Math.min(wide - 1.001, Math.max(0, px - x0)),
+      z = Math.min(deep - 1.001, Math.max(0, pz - z0));
+    const col = Math.floor(x / tile),
+      row = Math.floor(z / tile);
+    const w = col * tile,
+      n = row * tile;
+    const far = x - w + z - n > tile;
+    let code = roots[(row * columns + col) * 2 + (far ? 1 : 0)];
+    let ax = far ? w + tile : w,
+      az = far ? n : n + tile,
+      bx = far ? w : w + tile,
+      bz = far ? n + tile : n,
+      cx = far ? w + tile : w,
+      cz = far ? n + tile : n;
+    while (code >= 0) {
+      const mx = (ax + bx) / 2,
+        mz = (az + bz) / 2;
+      // Which side of the cut from the right angle to the middle?
+      if ((x - mx) * (ax - bx) + (z - mz) * (az - bz) > 0) {
+        bx = ax;
+        bz = az;
+        ax = cx;
+        az = cz;
+        code = halves[code * 2];
+      } else {
+        ax = bx;
+        az = bz;
+        bx = cx;
+        bz = cz;
+        code = halves[code * 2 + 1];
+      }
+      cx = mx;
+      cz = mz;
+    }
+    const t = ~code * 3;
+    const ux = ax - cx,
+      uz = az - cz,
+      vx = bx - cx,
+      vz = bz - cz;
+    const size = ux * ux + uz * uz;
+    const u = ((x - cx) * ux + (z - cz) * uz) / size,
+      v = ((x - cx) * vx + (z - cz) * vz) / size;
+    const y = values[net[t + 2]];
+    return y + (values[net[t]] - y) * u + (values[net[t + 1]] - y) * v;
+  };
+}
+
 export function decode(baked: Baked): Tin {
   const { x0, z0, tile, columns, rows, unit, least } = baked;
   const cuts = bytes(baked.cuts),
@@ -128,52 +180,6 @@ export function decode(baked: Baked): Tin {
   const heights = new Float32Array(corners);
   for (let i = 0; i < corners; i++) heights[i] = level[i] * unit;
 
-  const read = (values: ArrayLike<number>): Elevation => (px, pz) => {
-    const x = Math.min(wide - 1.001, Math.max(0, px - x0)),
-      z = Math.min(deep - 1.001, Math.max(0, pz - z0));
-    const col = Math.floor(x / tile),
-      row = Math.floor(z / tile);
-    const w = col * tile,
-      n = row * tile;
-    const far = x - w + z - n > tile;
-    let code = roots[(row * columns + col) * 2 + (far ? 1 : 0)];
-    let ax = far ? w + tile : w,
-      az = far ? n : n + tile,
-      bx = far ? w : w + tile,
-      bz = far ? n + tile : n,
-      cx = far ? w + tile : w,
-      cz = far ? n + tile : n;
-    while (code >= 0) {
-      const mx = (ax + bx) / 2,
-        mz = (az + bz) / 2;
-      // Which side of the cut from the right angle to the middle?
-      if ((x - mx) * (ax - bx) + (z - mz) * (az - bz) > 0) {
-        bx = ax;
-        bz = az;
-        ax = cx;
-        az = cz;
-        code = halves[code * 2];
-      } else {
-        ax = bx;
-        az = bz;
-        bx = cx;
-        bz = cz;
-        code = halves[code * 2 + 1];
-      }
-      cx = mx;
-      cz = mz;
-    }
-    const t = ~code * 3;
-    const ux = ax - cx,
-      uz = az - cz,
-      vx = bx - cx,
-      vz = bz - cz;
-    const size = ux * ux + uz * uz;
-    const u = ((x - cx) * ux + (z - cz) * uz) / size,
-      v = ((x - cx) * vx + (z - cz) * vz) / size;
-    const y = values[net[t + 2]];
-    return y + (values[net[t]] - y) * u + (values[net[t + 1]] - y) * v;
-  };
   return {
     x0,
     z0,
@@ -183,7 +189,7 @@ export function decode(baked: Baked): Tin {
     heights,
     index: net,
     ends,
-    read,
+    read: reader(baked, roots, halves.slice(0, nodes * 2), net),
   };
 }
 
