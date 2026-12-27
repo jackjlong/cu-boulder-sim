@@ -74,7 +74,7 @@ export const sites: Landmark[] = [
     aliases: (
       {
         "Indoor Practice Facility and Parking Garage": "IPF",
-        "CU Student Recreation Center": "rec center",
+        "CU Student Recreation Center": "rec center upper gym climbing cardio rooftop tennis pickleball courts",
         "Joint Institute for Lab Astrophysics": "JILA",
         "Duane Physics and Astrophysics": "Gamow Tower DUAN",
         "The Center for Academic Success and Engagement": "CASE",

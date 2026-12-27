@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, type Object3D } from "three";
 import { hollowed } from "../hollow.ts";
 import type { Space } from "../interior.ts";
-import { ARCADE, BAYS, C, CLIFF, CLIMB, DOOR, EAST, F, HALL, L1, LOUNGE, LOWER, POOLSIDE, SPINE, STRIP, TOP } from "./plan.ts";
+import { ANTE, ARCADE, BAYS, C, CLIFF, CLIMB, COVE, CROSS, DOOR, EAST, F, GLASS, GYM, HALL, L1, LOUNGE, LOWER, POOLSIDE, SPINE, STRIP, TOP, WAY } from "./plan.ts";
 
 // Opens the outside model where the rooms and their windows are. Halls from src/kit/ cannot use `shell` and `hollow` of the
 // Interior: all finishes of a hall share one set of corners, each with its own part of the index, and the close version is made
@@ -28,7 +28,17 @@ export const spaces: readonly Space[] = [
   [LOWER.w, LOWER.e, L1 - 0.05, F, LOWER.n, LOWER.s],
   [SPINE.w - 0.05, SPINE.e + 0.05, F - 0.05, SPINE.top, SPINE.n - 0.05, SPINE.s + 0.05],
   [LOUNGE.w, LOUNGE.e, F - 0.05, LOUNGE.top, LOUNGE.n - 0.05, LOUNGE.s + 0.05],
+  [113.25, LOUNGE.e, LOUNGE.top - 0.05, ANTE.top, LOUNGE.n, -180.2],
+  [ANTE.e, CROSS.e, F - 0.05, CROSS.top, CROSS.n, CROSS.s],
+  [LOUNGE.e - COVE.depth - 0.05, LOUNGE.e, LOUNGE.top - 0.05, ANTE.top, COVE.mid - COVE.radius - 0.05, COVE.mid + COVE.radius + 0.05],
   [CLIMB.w, CLIMB.e, L1 - 0.05, CLIMB.top, CLIMB.n, CLIMB.s],
+  // The gym up to its eaves, its middle up to the flat roof, and the room and openings between it and the lounge.
+  [GYM.w - 0.05, GYM.e + 0.05, F - 0.05, 3.1, GYM.n - 0.05, GYM.s + 0.05],
+  [125.4, 182.6, 3, GYM.top + 0.05, -212.4, GYM.s + 0.05],
+  [LOUNGE.e - 0.05, ANTE.e + 0.05, F - 0.05, ANTE.top + 0.05, ANTE.n - 0.05, ANTE.s + 0.05],
+  [WAY.gym[0] - 0.05, WAY.gym[1] + 0.05, F - 0.05, WAY.gym[3] + 0.05, GYM.s - 0.05, ANTE.n + 0.05],
+  // The gym's glass. The photo has it from floor to header, so whole bays go, with the model's guessed windows in them.
+  ...GLASS.x.map((x): Space => [x - GLASS.half, x + GLASS.half, F + 0.08, GLASS.cut, GYM.outer.n - 0.12, GYM.n]),
   // The doorway, under the arch of the stone portal.
   ...Array.from({ length: slices }, (_, i): Space => {
     const at = (k: number) => -DOOR.half + (2 * DOOR.half * k) / slices;

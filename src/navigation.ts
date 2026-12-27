@@ -14,6 +14,8 @@ import type { View } from "./screens/choices.ts";
 import type { CampusWorld } from "./campus.ts";
 import type { GameDay } from "./gameday/index.ts";
 import type { Rides } from "./rides/index.ts";
+import { recCenterRooms } from "./interiors/rec/index.ts";
+import { deckEntry, lobbyEntry, roofCourts } from "./interiors/rec/roof.ts";
 import type { Walker } from "./walk.ts";
 
 // Joins the screens to the walk: the first screen, the bar at the top, the menu, the map, photo mode and the tips.
@@ -214,6 +216,16 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     if (slider) slider.value = String(Math.round(settings.volume * 100));
   }
 
+  // The route up through the east wing is unverified. Offer a shortcut
+  // from the lobby and a return from anywhere on the enclosed roof.
+  function roomAction(rooms: ReturnType<typeof currentRooms>) {
+    const { x, z } = walker.position;
+    if (walker.inside === roofCourts)
+      return { does: "Return to Rec lobby", run: () => go(lobbyEntry, "Rec Center · Lobby") };
+    if (walker.inside === recCenterRooms && Math.hypot(x - lobbyEntry.x, z - lobbyEntry.z) < 2.5)
+      return { does: "Visit rooftop courts", run: () => go(deckEntry, roofCourts.name) };
+    return rooms?.action?.(x, z);
+  }
   function currentRooms() {
     const { x, z } = walker.position;
     return walker.inside && walker.indoors.placeAt(x, z)?.rooms;
@@ -234,7 +246,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
         return;
       }
       if (playing && code === "KeyF" && walker.inside) {
-        const action = currentRooms()?.action?.(walker.position.x, walker.position.z);
+        const action = roomAction(currentRooms());
         if (action) {
           event.preventDefault();
           action.run();
@@ -293,7 +305,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     if (!playing) return;
     const {x,z} = walker.position;
     const rooms = currentRooms();
-    const action = rooms?.action?.(x,z);
+    const action = roomAction(rooms);
     hints.put("room", "action", action ? { keys: [{ key: "F", ...action }] } : { words: rooms?.prompt?.(x,z) });
     hints.put("social", "action", social.on ? social.hint() : undefined);
     if (dt) tips.update(dt);

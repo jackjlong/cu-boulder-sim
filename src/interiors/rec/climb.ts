@@ -1,13 +1,14 @@
 import { IcosahedronGeometry, Matrix4, Quaternion, Vector3 } from "three";
-import type { Builder, Flat } from "../build.ts";
+import type { Builder, Flat, Hole } from "../build.ts";
 import type { P3 } from "../collider.ts";
-import { beam, Piece, plant, sofa, strip, tube } from "../parts.ts";
+import { beam, pane, Piece, plant, strip, tube } from "../parts.ts";
 import type { Skin } from "../skins.ts";
 import { S } from "../../leeds/interior/plan.ts";
 import { framed, plate, shutDoor, skirting } from "../../leeds/interior/common.ts";
 import { arcSeat, bars, beside, hangingSign, pouf, ribbon, shelf, treadmill, window } from "./fittings.ts";
+import { cardioStair } from "./crossing.ts";
 import { spot } from "./lobby.ts";
-import { at, CLIFF, CLIMB, curve, F, L1, L3, LOUNGE, R, SPINE } from "./plan.ts";
+import { ANTE, at, CLIFF, CLIMB, COVE, curve, F, L1, L3, LOUNGE, R, SPINE, WAY } from "./plan.ts";
 
 // North of the lobby: the passage, a lounge, and the climbing hall behind its railing.
 
@@ -28,32 +29,62 @@ export function passage(b: Builder) {
   for (let z = -136.6; z > n; z -= 2.4) spot(b, (w + e) / 2, top, z, 2);
 }
 
+// Interior window across the landing. The extent of the view is inferred.
+const overlook: Hole = [114.3, 118.4, L3 + 0.3, L3 + 2.25];
+
 /** The lounge at the railing. The photo gives its seats, columns, wood wall and view; its outline here is a guess inside the survey. */
 export function lounge(b: Builder) {
   const { w, e, n, s, top } = LOUNGE;
-  b.enter("lounge", [w, e, F, top, n, s], [116.5, F + 1.6, -168]);
+  b.enter("lounge", [w, e, F, ANTE.top, n, s], [116.5, F + 1.6, -168]);
   const rug = (cx: number, cz: number, r: number): Flat[] => Array.from({ length: 36 }, (_, i) => [cx + r * Math.cos((i * Math.PI) / 18), cz + r * Math.sin((i * Math.PI) / 18)]);
   const spots = [[119.8, -172.6], [119.8, -159.6]] as const;
   const flat = (line: readonly Flat[]) => line.map(([x, z]): Flat => [x, -z]);
   b.panel(R.plank, [0, F, 0], [1, 0, 0], [0, 0, -1], flat([[w, s], [e, s], [e, n], [w, n]]), spots.map(([x, z]) => flat(rug(x, z, 3.3))), { stop: "floor" });
   for (const [x, z] of spots) b.panel(R.blond, [0, F, 0], [1, 0, 0], [0, 0, -1], flat(rug(x, z, 3.3)), [], { stop: "floor" });
-  b.ceiling(R.tile, w, e, n, s, top);
+  // The ceiling curls up beside the cardio glazing in the architect's lounge view.
+  // Estimate the sweep from the seats. Carry the adjacent room's structure across the opening.
+  const [from, to, sill, head] = WAY.screen;
+  const high = ANTE.top, { depth, radius, mid } = COVE;
+  const arc: Flat[] = Array.from({ length: 23 }, (_, i) => {
+    const angle = ((i + 10) / 32 - 0.5) * Math.PI;
+    return [e - depth * Math.cos(angle), mid + radius * Math.sin(angle)];
+  });
+  // Continue the high ceiling over the whole flight, including its west landing.
+  const edge: Flat[] = [[113.3, n], [113.3, -181.1], [114, -180.4], [116, -180.4], ...arc];
+  b.panel(R.tile, [0, top, 0], [1, 0, 0], [0, 0, 1], [[w, n], ...edge, [e, s], [w, s]], [], { stop: "lid" });
+  b.panel(R.white, [0, high, 0], [1, 0, 0], [0, 0, 1], [[e, n], ...edge], [], { stop: "lid" });
+  ribbon(b, R.white, edge, top, high);
+  b.shapes.fence("lid", at(edge, top), high - top);
+  ribbon(b, S.frameWhite, edge, top - 0.04, top + 0.24, 0.09);
+  const underArch = (x: number, z: number) => (x > 113.3 && z < -180.4) || ((x - e) / depth) ** 2 + ((z - mid) / radius) ** 2 < 1;
+  spot(b, 115.6, high, -182.8, 1.6);
+  spot(b, 121.6, high, -182.8, 2.4);
+  for (let i = 4; i < edge.length - 1; i += 4) {
+    const [x, z] = edge[i];
+    beam(b, S.frameWhite, [x, high - 0.18, z], [e, high - 0.18, z], 0.12, 0.34);
+    strip(b, S.cool, (x + e) / 2, high - 0.38, z, 1.6, "x", 3.5, 0.16);
+  }
   b.wall(R.white, "z", s, -1, w, e, F, top, [[SPINE.w, SPINE.e, F, SPINE.top]]);
   b.wall(R.white, "x", w, 1, n, s, F, top);
-  b.wall(R.mustard, "x", e, -1, n, s, F, top);
+  b.wall(R.white, "z", n, 1, 113.3, e, top, high, [overlook]);
+  pane(b, S.glass, "z", n, ...overlook);
+  for (const x of [overlook[0], 116.35, overlook[1]])
+    b.box(S.steel, x - 0.035, x + 0.035, overlook[2], overlook[3], n - 0.05, n + 0.05);
+  b.wall(R.panel, "x", e, -1, n, mid + radius, F, high, [WAY.screen, WAY.stair]);
+  b.wall(R.mustard, "x", e, -1, mid + radius, s, F, top, [WAY.lounge]);
   b.wall(R.white, "z", n, 1, w, e, F, top, [[CLIMB.w, CLIMB.e, F, F + 3.1]]);
-  // East side: wood closets, then a glazed screen toward the gymnasiums, which are not built.
+  // East side: wood closets, the way to the gym, then a glazed screen. gym.ts builds what is behind them.
   b.box(R.panel, e - 0.12, e, F + 0.1, F + 3, -166.8, -153);
-  b.box(S.brightPane, e - 0.03, e, F + 0.5, F + 3, -183.4, -168.4);
-  for (let z = -183.4; z < -168.3; z += 2.5) b.box(S.frameBlack, e - 0.1, e, F + 0.4, F + 3.05, z - 0.04, z + 0.04);
-  for (const y of [0.45, 1.9, 3.02]) b.box(S.frameBlack, e - 0.1, e, F + y - 0.03, F + y + 0.03, -183.4, -168.4);
-  b.box(R.panel, e - 0.4, e, F, F + 0.42, -183.4, -168.4, { stop: "block" });
+  pane(b, S.glass, "x", e + 0.03, from, to, sill, head);
+  for (let i = 0; i <= 5; i++) for (const z of [from + (i * (to - from)) / 5]) b.box(S.frameBlack, e - 0.1, e, sill - 0.05, head + 0.05, z - 0.04, z + 0.04);
+  for (const y of [sill, F + 3, head]) b.box(S.frameBlack, e - 0.1, e, y - 0.03, y + 0.03, from, to);
+  b.box(R.panel, e - 0.4, e, F, F + 0.42, from, to, { stop: "block" });
   plate(b, "x", e - 0.12, -1, -159.9, F + 2.3, ["UPPER GYM  ·  RUNNING TRACK  ·  TURF"], 3.4, 0.3, { back: "#2b2a2b" });
   shutDoor(b, "x", w, 1, -156, F, "OUTDOOR PURSUITS", { skin: R.ply, lite: true });
   shutDoor(b, "x", w, 1, -170, F, "CYCLE STUDIO", { skin: R.ply, lite: "narrow" });
   framed(b, "x", w, 1, -163, F + 1.7, 2.8, 1.5, 2, S.frameBlack);
   skirting(b, "x", w, 1, n, s, F);
-  for (const x of [112.3, 123.2]) for (const z of [-154.6, -166, -177.4]) new Piece(b, x, F, z).drum(R.band, 0, 0, 0, top - F, 0.24, 28).block(-0.24, 0.24, -0.24, 0.24);
+  for (const x of [112.3, 123.2]) for (const z of [-154.6, -166, -177.4]) new Piece(b, x, F, z).drum(R.band, 0, 0, 0, (underArch(x, z) ? high : top) - F, 0.24, 28).block(-0.24, 0.24, -0.24, 0.24);
   for (const [x, z] of spots) {
     for (const yaw of [0.35, 1.95, 3.6]) arcSeat(new Piece(b, x, F, z, yaw), 1.75, 1.05);
     pouf(new Piece(b, x - 0.5, F, z + 0.35));
@@ -62,13 +93,12 @@ export function lounge(b: Builder) {
   plant(new Piece(b, 123.4, F, -150.4), S.leaf, S.pot, S.soil, 1.7, 0.5, 0.52, 9);
   new Piece(b, 123.4, F, -150.4).block(-0.26, 0.26, -0.26, 0.26);
   hangingSign(b, 113.8, -151.4, top, ["▲ LOBBY   ▲ MAIN ENTRANCE", "► UPPER GYM   ► RUNNING TRACK"], ["▲ CLIMBING GYM", "◄ OUTDOOR PURSUITS   ► UPPER GYM"]);
-  for (let x = 112.6; x < e; x += 2.65) for (let z = -183.2; z < s; z += 2.75) spot(b, x, top, z, 1.75);
+  for (let x = 112.6; x < e; x += 2.65) for (let z = -183.2; z < s; z += 2.75) if (!underArch(x, z)) spot(b, x, top, z, 1.75);
   // The edge over the climbing hall. The walk ends here, as it does for a visitor without a climbing pass.
   bars(b, [[CLIMB.w, F, n + 0.12], [CLIMB.e, F, n + 0.12]]);
   plate(b, "x", w, 1, -181.4, F + 2, ["CLIMBING GYM"], 2.4, 0.42, { back: "#2b2a2b", ink: "#e6c77f" });
-  // Tan benches face the rock and a row of machines stands by the glass (photo). Their numbers are guesses.
-  for (const x of [118.4, 121.2]) sofa(new Piece(b, x, F, -182.7), R.tan, S.steel, 2);
-  for (let i = 0; i < 4; i++) treadmill(new Piece(b, 122.6, F, -180.8 + i * 1.25, -Math.PI / 2));
+  cardioStair(b);
+  for (let i = 0; i < 4; i++) treadmill(new Piece(b, 122.6, F, -179.95 + i * 1.18, -Math.PI / 2));
 }
 
 const holdShape = new IcosahedronGeometry(1, 0);
@@ -134,7 +164,7 @@ export function climbing(b: Builder) {
   b.enter("climbing", [w, e, L1, top, n, s], [117, F, -196]);
   b.floor(R.mats, w, e, n, s, L1);
   b.ceiling(R.white, w, e, n, s, top);
-  b.wall(R.concrete, "z", s, -1, w, e, L1, top, [[w, e, F, F + 3.1]]);
+  b.wall(R.concrete, "z", s, -1, w, e, L1, top, [[w, e, F, F + 3.1], overlook]);
   b.wall(R.white, "x", e, -1, n, s, L1, top);
   const light = CLIFF.slice(1).flatMap((z) => [[-4, -1.6], [0.4, 2.8]].map(([low, high]) => window(b, { axis: "x", inner: w, outer: 110.9, middle: z, wide: 2.9, low, high })));
   b.wall(R.white, "x", w, 1, n, s, L1, top, light);

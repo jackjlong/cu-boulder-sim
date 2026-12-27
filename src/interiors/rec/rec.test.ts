@@ -15,7 +15,7 @@ import { Collider } from "../collider.ts";
 import { doorsOf, wayOut } from "../guide.ts";
 import { interiors } from "../list.ts";
 import { recCenterRooms as rec } from "./index.ts";
-import { ARCADE, BAYS, CLIFF, CLIMB, DESK, DOOR, F, L1, LOUNGE, STRIP, WELL } from "./plan.ts";
+import { ANTE, ARCADE, BAYS, CLIFF, CLIMB, COURT, CROSS, DESK, DOOR, F, GATE, GLASS, GYM, L1, L3, LOUNGE, STRIP, UP, WAY, WELL } from "./plan.ts";
 import { collect } from "./room.ts";
 import { createOpener, HALLS, spaces, split } from "./shell.ts";
 import baked from "./tex/rec.json" with { type: "json" };
@@ -90,6 +90,37 @@ test("a walker goes from the plaza to the climbing overlook and back out by the 
   }
 });
 
+test("the plaza and the far gym court connect without a reset at the lounge", () => {
+  const [entrance, gym] = rec.paths!;
+  const line = [[DOOR.x, F, -92] as const, ...entrance.slice(0, -1), ...gym];
+  for (const hz of [30, 60, 120]) for (const speed of [WALK, RUN]) {
+    const across = follow(line, speed, hz);
+    assert(across.at(-1)!.x > COURT.x[2] + COURT.half);
+    const home = follow([...line].reverse(), speed, hz);
+    assert(home.at(-1)!.z > -93);
+    for (const p of [...across, ...home]) assert(Math.abs(p.y! - F) < 0.01);
+  }
+});
+
+test("the court hallway connects to the landing up the left flight at walk and sprint", () => {
+  const route = [[CROSS.e - 1, F, -183.5], [126.05, F, -183.5], [125, F, UP.z], [115.5, L3, UP.z]] as const;
+  for (const hz of [30, 60, 120]) for (const speed of [WALK, RUN]) {
+    for (const line of [route, [...route].reverse()]) {
+      const track = follow(line, speed, hz);
+      for (const [i, p] of track.entries()) {
+        assert(rooms.headroom(p.x, p.y! + 0.1, p.z) > 1.9, "clear above the flight");
+        if (i) assert(Math.abs(p.y! - track[i - 1].y!) < 0.2, "no jump at a landing");
+      }
+    }
+    for (const dz of [-1, 1]) {
+      const p: Feet = { x: 115.5, z: UP.z, y: L3 };
+      const v = { x: 0, z: 0 };
+      for (let i = 0; i < hz; i++) advance(p, v, { x: 0, z: dz * speed }, 1 / hz, world);
+      assert(Math.abs(p.z - UP.z) < UP.wide / 2 && Math.abs(p.y! - L3) < 0.01, "landing rails");
+    }
+  }
+});
+
 test("every line of the guide works both ways, and each finds the way out", () => {
   for (const path of rec.paths!) {
     for (const line of [path, [...path].reverse()])
@@ -123,6 +154,36 @@ test("walls beside the door, desk, railings and the overlook hold a runner", () 
   assert(Math.abs(push(113.6, F, -122, -1, 0).y! - F) < 0.01);
 });
 
+test("the gym's glass, goals, gates and walls hold a runner on the court floor", () => {
+  const push = (x: number, z: number, dx: number, dz: number) => {
+    const p: Feet = { x, y: F, z };
+    for (let i = 0; i < 150; i++) advance(p, { x: dx * RUN, z: dz * RUN }, { x: dx * RUN, z: dz * RUN }, 1 / 30, world);
+    assert(Math.abs(p.y! - F) < 0.01, `off the floor at ${p.x}, ${p.z}`);
+    return p;
+  };
+  for (const x of GLASS.x.slice(0, -1)) assert(push(x + 0.4, -206, 0, -1).z > GYM.n + 0.3, `out of the glass at ${x}`);
+  for (const x of [...COURT.x, ...COURT.between]) assert(push(x, -196, 0, 1).z < GYM.s - 0.2, `through the south wall at ${x}`);
+  assert(push(180, COURT.z, 1, 0).x < GYM.e - 0.2);
+  assert(push(130, COURT.z, -1, 0).x > GYM.block.e + 0.2, "into the white block");
+  assert(push(126, -191, -1, 0).x > GYM.w + 0.2, "into the climbing hall");
+  assert(push(129.2, -190, 0, 1).z < GYM.s, "through the glass on its wood base");
+  assert(push(122.3, -179, 1, 0).x < LOUNGE.e, "through the lounge's glass");
+  assert(push(126.4, -167, 1, 0).x < ANTE.e);
+});
+
+test("the gym fits the hall that was surveyed, and its courts and goals have their proper sizes", () => {
+  const { outer } = GYM;
+  assert(GYM.w > 123.6 && GYM.e < outer.e && GYM.n > outer.n && GYM.s < -186 && GYM.top < 6.35 - 0.12);
+  assert(ANTE.w > LOUNGE.e && ANTE.e < 131.1 && ANTE.n > -186 && ANTE.top < 4.85);
+  assert(Math.abs(COURT.long * 2 - 84 * 0.3048) < 0.01 && Math.abs(COURT.half * 2 - 50 * 0.3048) < 0.01);
+  // At least 3 ft of clear floor round every court, and more between two of them.
+  assert(COURT.x[0] - COURT.half - GYM.block.e > 0.92 && GYM.e - COURT.x[2] - COURT.half > 0.92);
+  assert(COURT.z - COURT.long - GYM.n > 0.92 && GYM.s - COURT.z - COURT.long > 0.92);
+  for (let i = 1; i < COURT.x.length; i++) assert(COURT.x[i] - COURT.x[i - 1] - 2 * COURT.half > 4);
+  for (const x of COURT.x) assert(GLASS.x.some((bay) => Math.abs(bay - x) < 0.01), "a goal is off its bay");
+  assert(GATE.w - WAY.gym[0] > 2, "the way into the gym is narrow");
+});
+
 test("nobody falls or gets out except by the door, wherever they wander", () => {
   let seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -140,7 +201,7 @@ test("nobody falls or gets out except by the door, wherever they wander", () => 
         break;
       }
       assert(Math.abs(p.y! - was.y!) < 0.3, `fell from ${[was.x, was.y, was.z].map((n) => n!.toFixed(2))} to ${p.y!.toFixed(2)}`);
-      assert(p.z > CLIMB.s, "into the climbing hall");
+      assert(p.z > CLIMB.s || p.x > CLIMB.e + 0.5, "into the climbing hall");
       if (Math.hypot(p.x - was.x, p.z - was.z) < 0.02) yaw += 1.3;
     }
   }
@@ -168,6 +229,15 @@ test("levels and spans keep to the survey", () => {
   assert(CLIMB.top < 4.85 && CLIMB.top - L1 > 38 * 0.3048);
   assert(CLIMB.w > 110.9 && CLIMB.e < 123.6 && CLIMB.n > -214.6);
   assert(WELL.every(([x, z]) => x > 101 && x < 112.73 && z <= -113.99 && z > -129));
+});
+
+test("the lounge ceiling opens beside the cardio glass and curves back over the seating", () => {
+  const ceilingAt = (x: number, z: number) => F + 1 + rooms.headroom(x, F + 1, z);
+  assert(Math.abs(ceilingAt(119, -177) - ANTE.top) < 0.01);
+  assert(Math.abs(ceilingAt(119, -171) - LOUNGE.top) < 0.01);
+  assert(Math.abs(ceilingAt(123, -171) - ANTE.top) < 0.01);
+  assert(Math.abs(ceilingAt(116, -177) - LOUNGE.top) < 0.01);
+  assert(WAY.screen[3] > LOUNGE.top && WAY.screen[3] < ANTE.top);
 });
 
 test("the outside is opened at the door and windows, and only there", () => {
@@ -213,7 +283,8 @@ test("the real outside model lets light and eyes through the door and windows, a
   for (const x of ARCADE) through.push([`arcade ${x}`, [x + 0.3, eye, -100.5], [x + 0.3, eye, -103]]);
   for (const z of BAYS) through.push([`bay ${z}`, [117, -2.3, z + 0.4], [113, -2.3, z + 0.4]]);
   for (const z of CLIFF.slice(1)) through.push([`cliff ${z}`, [110, -2.8, z + 0.4], [114, -2.8, z + 0.4]]);
-  const walls: [string, number[], number[]][] = [["by the door", [102.9, eye, -96], [102.9, eye, -101]], ["over the door", [DOOR.x, 1, -96.5], [DOOR.x, 1, -99.5]], ["between bays", [117, -2.3, -110.84], [115.7, -2.3, -110.84]]];
+  for (const x of GLASS.x) for (const y of [-3, -0.6, 1.5]) through.push([`gym glass ${x} at ${y}`, [x + 0.4, y, -218], [x + 0.4, y, -212]]);
+  const walls: [string, number[], number[]][] = [["between the gym's bays", [GLASS.x[4] - 2.45, -2.6, -218], [GLASS.x[4] - 2.45, -2.6, -216]], ["by the door", [102.9, eye, -96], [102.9, eye, -101]], ["over the door", [DOOR.x, 1, -96.5], [DOOR.x, 1, -99.5]], ["between bays", [117, -2.3, -110.84], [115.7, -2.3, -110.84]]];
   for (const [name, from, to] of [...through, ...walls]) assert(hits(from, to).length, `nothing at the ${name} before the cut`);
   open();
   scene.updateMatrixWorld(true);

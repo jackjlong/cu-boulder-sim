@@ -5,7 +5,7 @@ import { Builder } from "../build.ts";
 import type { DoorSpec } from "../doors.ts";
 import type { Interior, Rooms } from "../interior.ts";
 import { createVisitors } from "./people.ts";
-import { CLIMB, DOOR, EAST, F, HALL, L1, LOUNGE, SPINE, STAIR, STRIP } from "./plan.ts";
+import { ANTE, CLIMB, COURT, CROSS, DOOR, EAST, F, GYM, HALL, L1, L3, LOUNGE, SPINE, STAIR, STRIP, UP, WAY } from "./plan.ts";
 import { collect, grid } from "./room.ts";
 import { createOpener } from "./shell.ts";
 
@@ -16,10 +16,13 @@ const doors: DoorSpec[] = Array.from({ length: 5 }, (_, i) => ({
   name: i === 2 ? "Recreation Center, main entrance" : undefined, place: "CU Student Recreation Center",
 }));
 
-const lane = 113.75;
+const lane = 113.75, gymLane = 126.05;
 export const recCenterRooms: Interior = {
   name: "Student Recreation Center",
   parts: [
+    { name: "Rec Center · Upper gym", plan: [GYM.w, GYM.e + 0.1, GYM.n - 0.1, ANTE.n] },
+    { name: "Rec Center · Court hallway", plan: [ANTE.e, CROSS.e, CROSS.n, CROSS.s] },
+    { name: "Rec Center · Gym entrance", plan: [LOUNGE.e, ANTE.e + 0.1, ANTE.n, ANTE.s + 0.1] },
     { name: "Rec Center · Climbing overlook", plan: [LOUNGE.w, LOUNGE.e, LOUNGE.n - 0.1, -180] },
     { name: "Rec Center · Lounge", plan: [LOUNGE.w, LOUNGE.e, LOUNGE.n, LOUNGE.s] },
     { name: "Rec Center · Arcade", plan: [STRIP.w - 0.1, STRIP.e, STRIP.n - 0.1, STRIP.s + 0.1] },
@@ -42,6 +45,12 @@ export const recCenterRooms: Interior = {
     [SPINE.w - 0.05, SPINE.e + 0.05, SPINE.n - 0.05, SPINE.s],
     [LOUNGE.w - 0.05, LOUNGE.e + 0.05, LOUNGE.n, LOUNGE.s],
     [CLIMB.w, CLIMB.e, CLIMB.n, CLIMB.s],
+    [LOUNGE.e - 0.1, ANTE.w + 0.1, WAY.lounge[0], WAY.lounge[1]],
+    [LOUNGE.e - 0.1, ANTE.w + 0.1, WAY.stair[0], WAY.stair[1]],
+    [ANTE.e - 0.1, CROSS.e + 0.05, CROSS.n, CROSS.s],
+    [ANTE.w - 0.05, ANTE.e + 0.05, ANTE.n - 0.05, ANTE.s + 0.05],
+    [WAY.gym[0], WAY.gym[1], GYM.s - 0.1, ANTE.n + 0.1],
+    [GYM.w - 0.05, GYM.e + 0.05, GYM.n - 0.05, GYM.s + 0.05],
   ],
   dug: [
     [104.2, 109.2, STRIP.s, -98.3],
@@ -51,10 +60,21 @@ export const recCenterRooms: Interior = {
     [SPINE.w, SPINE.e, SPINE.n, SPINE.s],
     [LOUNGE.w, LOUNGE.e, LOUNGE.n, LOUNGE.s],
     [CLIMB.w, CLIMB.e, CLIMB.n, CLIMB.s],
+    [ANTE.e, CROSS.e, CROSS.n, CROSS.s],
+    [LOUNGE.e, ANTE.e, ANTE.n, ANTE.s],
+    [WAY.gym[0], WAY.gym[1], GYM.s, ANTE.n],
+    [GYM.w, GYM.e, GYM.n, GYM.s],
   ],
   paths: [
     // In at the middle door, round the desk, through the gates and straight north to the overlook.
     [[DOOR.x, F, -97.4], [DOOR.x, F, -101.8], [111, F, -104.4], [112.1, F, -106.6], [112.1, F, -110], [lane, F, -113], [lane, F, -154], [115.4, F, -157], [115.4, F, -183.6]],
+    // From the lounge past the cardio machines into the gym, and along the middle of its courts to the far end.
+    [[115.4, F, -168.45], [gymLane, F, -168.45], [gymLane, F, -190.4], [COURT.between[0], F, COURT.z], [COURT.between[1], F, COURT.z], [184.2, F, COURT.z]],
+    // Left up the stairs, right along the hall from the gym entrance.
+    [[gymLane, F, UP.z], [UP.x + 0.4, F, UP.z], [UP.x - (UP.steps - 1) * UP.run, L3, UP.z], [UP.west + 1, L3, UP.z]],
+    [[gymLane, F, -183.5], [CROSS.e - 1, F, -183.5]],
+    // Up to the glass, between two courts.
+    [[COURT.between[1], F, COURT.z], [COURT.between[1], F, -214.4]],
     // The arcade.
     [[DOOR.x, F, -101.8], [103.4, F, -102.7], [101.6, F, -104.8], [90.6, F, -104.8]],
     // Down the stair.

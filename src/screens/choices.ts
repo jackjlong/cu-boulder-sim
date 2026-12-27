@@ -1,3 +1,4 @@
+import { lobbyEntry } from "../interiors/rec/roof.ts";
 import { hellemsEntry } from "../interiors/hellems/index.ts";
 import { c4cEntry } from "../interiors/c4c/index.ts";
 import { diningEntry } from "../interiors/foodCourt.ts";
@@ -35,7 +36,7 @@ const southDoor = leeds?.doors.find(({ name, way }) => name && way === "z");
 const rooms: Record<string, View> = {
   ...(southDoor && { leeds: { x: southDoor.x, z: southDoor.z - 3.4, yaw: 0, pitch: 0.02 } }),
   umc: diningEntry,
-  rec: { x: 106.7, z: -100, yaw: 0, pitch: 0 },
+  rec: lobbyEntry,
   c4c: c4cEntry,
   portico: norlinEntry,
   // The walk above the south stands, with the whole field ahead.

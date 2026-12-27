@@ -1,5 +1,5 @@
 import type { P3 } from "../collider.ts";
-import type { Flat } from "../build.ts";
+import type { Flat, Hole } from "../build.ts";
 import type { Skin } from "../skins.ts";
 
 // Levels and lines of the Recreation Center's arrival, in world metres. x is east, y up, z south.
@@ -35,6 +35,36 @@ export const LOUNGE = { w: 111.25, e: 124.4, n: -184.7, s: SPINE.n, top: F + 3.3
 /** The survey's north tongue, 12.7 m by 30 m. Climbing reaches 38 ft: floor to roof here is 11.85 m. */
 export const CLIMB = { w: 111.25, e: 123.25, n: -214.25, s: LOUNGE.n, top: 3.9 } as const;
 export const LOWER = { w: 101.5, e: 113.2, n: -131, s: -113.7, top: F - 0.65 } as const;
+
+// The upper gym is the outside model's "north gymnasium": 65.2 m by 30.4 m, eaves at 3.1, flat roof at 6.35 (survey and scan). Two of
+// the architect's photographs show it. gym.ts lists what they give and what is a guess.
+/** Inner faces of the gym, the outer faces they stand in, and the white block at its west end. */
+export const GYM = { w: 124.1, e: 186.1, n: -215.9, s: -186.5, top: 5.9, outer: { w: 121.4, e: 186.6, n: -216.4 }, block: { e: 125.75, s: -197.2 } } as const;
+/** Three courts of 84 by 50 ft side by side, each on the middle of a window bay. The hall's size leaves no other fit for that number.
+ * Three wood courts: the 2014 opening report. That all three are here is a guess, but the photo shows goals one behind the other. */
+export const COURT = { x: [135, 154.6, 174.2], between: [144.8, 164.4], z: -201.2, half: 7.62, long: 12.8, brace: 2.45 } as const;
+/** The glass bays keep the middles of the outside model's windows, 4.9 m apart. `cut` clears the old openings and their stone heads. */
+export const GLASS = { x: Array.from({ length: 12 }, (_, i) => 184 - 4.9 * i), half: 2.05, high: F + 6.3, cut: 2.68 } as const;
+/** Between the lounge and the gym, in the surveyed link. Its own size is a guess. */
+export const ANTE = { w: 124.7, e: 130.7, n: -185.7, s: -165, top: 2.4 } as const;
+/** Left stair and right hallway at the gym. Positions and lengths are estimates. */
+export const CROSS = { n: -185.35, s: -181.65, e: 150.4, top: F + 3.2 } as const;
+export const UP = { x: 124.35, z: -182.65, wide: 2.2, steps: 25, run: 0.3, west: 114.3 } as const;
+export const WAY = {
+  hall: [CROSS.n, CROSS.s, F, CROSS.top] as Hole,
+  stair: [-184.2, -181.1, F, ANTE.top - 0.2] as Hole,
+  lounge: [-170, -166.9, F, F + 3] as Hole,
+  screen: [-180.9, -170.3, F + 0.45, ANTE.top - 0.4] as Hole,
+  gym: [124.9, 130.5, F, F + 6.2] as Hole,
+};
+// Estimated soffit opening, above the glass and stair and rising to the cardio ceiling.
+export const COVE = {
+  depth: 6.5,
+  mid: -176.85,
+  radius: 6.95,
+};
+/** The concrete column between the open way and the glass. */
+export const GATE = { w: 127.2, e: 127.8 } as const;
 
 /** The stair down: 21 steps, its top edge at the front of the opening (photo: 2.6 m wide, beside the corridor). */
 export const STAIR = { x: 111.3, wide: 2.6, top: -114, steps: 21, run: 0.3 } as const;
@@ -99,6 +129,14 @@ export const R = {
   tan: { color: 0xb98d55, rough: 0.6 },
   cushion: { color: 0x1c1c20, fiber: 0.25, rough: 0.8 },
   rust: { color: 0xb8662a, fiber: 0.3, rough: 0.9 },
+  // The gym (photo): glossy maple with thin black lines, white steel, grey pads and doors.
+  maple: { color: 0xcda26c, joint: [1.6, 0.057, 0.001, 0.37], seam: 0.85, vary: 0.07, wood: -0.25, turned: true, rough: 0.2, polish: 0.09 },
+  deck: { color: 0xe4dfd2, joint: [40, 0.2, 0.05], seam: 0.8, rough: 0.8 },
+  pads: { color: 0x8b8e90, joint: [0.6, 9, 0.012], seam: 0.6, rough: 0.7 },
+  doorGrey: { color: 0x7d8488, rough: 0.55 },
+  lineBlue: { color: 0x86adc4, rough: 0.35 },
+  ball: { color: 0xb5622c, rough: 0.75 },
+  goalRed: { color: 0xc33a22, rough: 0.5 },
   // Climbing: cast concrete in three tones, the red rock corner, and the holds.
   rockA: { color: 0x8d8679, fiber: 0.75, rough: 0.95 },
   rockB: { color: 0x716b61, fiber: 0.75, rough: 0.95 },
