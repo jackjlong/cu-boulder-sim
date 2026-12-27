@@ -1,7 +1,8 @@
 import { BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh } from "three";
 import low from "./low.json" with { type: "json" };
-import { concrete, limestone, metal, sandstone } from "../surfaces/index.ts";
+import { concrete, limestone, metal, plain, sandstone } from "../surfaces/index.ts";
 import type { Elevation, Ring, Site } from "../site.ts";
+import { buildCourts, courtRooms, courtSteps, courtStops, walkCourts, type Heaps } from "./courts.ts";
 
 // Walls and steps outdoors that belong to no hall. Retaining walls stand where the scan drops from one level to the
 // other. Garden walls and flights of steps come from the scan too, through scripts/ground/measure_low.py. Thickness,
@@ -103,23 +104,25 @@ const outline = ({ line, thick }: Wall): Ring[] => {
 export const wallSite: Site = {
   name: "Ground walls",
   // A piece that stands on paving may be a bench or a sign that was there on one day, so it stops nobody.
-  low: [...walls, ...garden.filter((_, i) => low.walls[i][7] < 0.4).map((line) => ({ line, foot: 0, thick: GARDEN }))].flatMap(outline),
-  clear: walls.map(({ line }) => [Math.min(...line.map((p) => p[0])) - 1.5, Math.max(...line.map((p) => p[0])) + 1.5, Math.min(...line.map((p) => p[1])) - 1.5, Math.max(...line.map((p) => p[1])) + 1.5] as const),
+  low: [...walls, ...garden.map((line, i) => ({ line, foot: 0, thick: low.walls[i][8] ?? GARDEN })).filter((_, i) => low.walls[i][7] < 0.4)].flatMap(outline).concat(courtStops),
+  walk: walkCourts,
+  clear: [...courtRooms, ...walls.map(({ line }) => [Math.min(...line.map((p) => p[0])) - 1.5, Math.max(...line.map((p) => p[0])) + 1.5, Math.min(...line.map((p) => p[1])) - 1.5, Math.max(...line.map((p) => p[1])) + 1.5] as const)],
   build(ground) {
     const group = new Group();
     group.name = "ground-walls";
     const stone: number[] = [],
-      steel: number[] = [],
-      rubble: number[] = [],
       cap: number[] = [],
       treads: number[] = [];
+    const heaps: Heaps = { pale: [], timber: [], steel: [], roof: [], panel: [], yellow: [], blue: [], rubble: [], floor: [] };
+    const { steel, rubble } = heaps;
+    buildCourts(heaps, ground);
     garden.forEach((line, i) => {
       const foot = low.walls[i][6] - 0.5,
-        h = GARDEN / 2;
+        h = (low.walls[i][8] ?? GARDEN) / 2;
       strip([[-h, foot, true], [-h, -0.09], [h, -0.09], [h, foot, true]], line, rubble);
       strip([[-h - 0.05, -0.09], [-h - 0.05, 0], [h + 0.05, 0], [h + 0.05, -0.09], [-h - 0.05, -0.09]], line, cap);
     });
-    for (const steps of low.steps) flight(steps, ground, treads, steel);
+    for (const steps of [...low.steps, ...courtSteps]) flight(steps, ground, treads, steel);
     for (const { line, foot, thick, rail } of walls) {
       const h = thick / 2;
       strip([[-h, foot, true], [-h, 0], [h, 0], [h, foot, true]], line, stone);
@@ -142,7 +145,14 @@ export const wallSite: Site = {
         }
       }
     }
-    group.add(mesh(rubble, sandstone({ side: DoubleSide })), mesh(cap, limestone({ side: DoubleSide })), mesh(treads, concrete({ boards: false, side: DoubleSide })), mesh(stone, concrete({ color: 0xc4b9a8, boards: false, side: DoubleSide })), mesh(steel, metal({ color: 0x4a4038, side: DoubleSide })));
+    group.add(mesh(rubble, sandstone({ side: DoubleSide })), mesh([...cap, ...heaps.pale], limestone({ side: DoubleSide })), mesh([...treads, ...heaps.floor], concrete({ boards: false, side: DoubleSide })), mesh(stone, concrete({ color: 0xc4b9a8, boards: false, side: DoubleSide })), mesh(steel, metal({ color: 0x4a4038, side: DoubleSide })));
+    group.add(
+      mesh(heaps.timber, plain({ color: 0x4a3a2c, side: DoubleSide })),
+      mesh(heaps.roof, metal({ color: 0x9a9c9a, side: DoubleSide })),
+      mesh(heaps.panel, metal({ color: 0x1d2c4a, side: DoubleSide })),
+      mesh(heaps.yellow, plain({ color: 0xe0b83a, side: DoubleSide })),
+      mesh(heaps.blue, plain({ color: 0x3f7fb5, side: DoubleSide })),
+    );
     return { group };
   },
 };

@@ -97,7 +97,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const props = outdoors.flatMap((built) => built.props ?? []);
   const collision = collisionRings(outdoors);
   const trees = plantCampus(campusSites, collision.planting).trees.filter(clearOfBuses);
-  const forest = createForest(trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z))), { mask: clearView as never });
+  const forest = createForest(trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z))), { mask: clearView as never, until: 3400 });
   scene.add(forest.group);
   const field = campusSurface(land);
   const leeds = leedsSurface(elevationAt);

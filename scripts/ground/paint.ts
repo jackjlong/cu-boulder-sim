@@ -32,6 +32,8 @@ const seen = JSON.parse(readFileSync(here("measured.json"), "utf8")) as {
   stalls: number[][][];
   /** Both ends, the height of the top at each, the lowest ground beside it, and how much of it stands on paving. */
   walls: number[][];
+  /** Traced by eye along halls and curves, with the width last. */
+  traced: number[][];
   /** One end and its height, the other, and the width. */
   steps: number[][];
   shrubs: [x: number, z: number, height: number, radius: number][];
@@ -169,7 +171,7 @@ for (const { rings = [], low = [], footprints } of own) {
 const cleared = (x: number, z: number) => own.some(({ clear = [] }) => clear.some((a) => (typeof a === "function" ? a(x, z) : "r" in a ? Math.hypot(x - a.x, z - a.z) < a.r : x > a[0] && x < a[1] && z > a[2] && z < a[3])));
 const middle = ([a, b, c, d]: number[]) => [(a + c) / 2, (b + d) / 2] as const;
 const alone = (w: number[]) => [[w[0], w[1]], [w[2], w[3]], middle(w)].every(([x, z]) => taken.sample(x, z) > 1 && hallField.sample(x, z) > 0.8);
-const wallsKept = seen.walls.filter((w) => alone(w) && !works.some((ring) => inRing(ring, ...middle(w))));
+const wallsKept = [...seen.walls.filter((w) => alone(w) && !works.some((ring) => inRing(ring, ...middle(w)))), ...seen.traced];
 const stepsKept = seen.steps.filter((w) => alone(w) && !cleared(...middle(w)) && !works.some((ring) => inRing(ring, ...middle(w))));
 const shrubsKept = seen.shrubs.filter(([x, z]) => near.walk.sample(x, z) > 0.3 && near.street.sample(x, z) > 0.5 && hallField.sample(x, z) > 0.4 && taken.sample(x, z) > 0.4 && !works.some((ring) => inRing(ring, x, z)));
 
@@ -498,6 +500,6 @@ const save = (name: string, value: unknown) => {
 save("marks.json", { about: "Baked by scripts/ground/paint.ts. Kerbs: steps in centimetres and 1 on a ramp. Stripes: see the script.", kerbs: flat, stripes });
 save("turf.json", turf);
 save("trees.json", trees.packed);
-save("low.json", { about: "Baked by scripts/ground/paint.ts. Walls: ends, top at each, foot, share on paving. Steps: end, end, heights, width. Shrubs: x, z, height and radius in decimetres.", walls: wallsKept, steps: stepsKept, shrubs: shrubsKept.flatMap((s) => s.map(cm10)) });
+save("low.json", { about: "Baked by scripts/ground/paint.ts. Walls: ends, top at each, foot, share on paving, width where it is known. Steps: end, end, heights, width. Shrubs: x, z, height and radius in decimetres.", walls: wallsKept, steps: stepsKept, shrubs: shrubsKept.flatMap((s) => s.map(cm10)) });
 console.log(wallsKept.length, "walls", stepsKept.length, "flights", shrubsKept.length, "shrubs");
 console.log(`${kerbs.length} kerbs, ${Math.round(stones)} m, ${kerbs.reduce((n, k) => n + k.line.length, 0)} corners; ${stripes.length} stripes; ${trees.placed.length} trees;`, trees.report, Math.round(performance.now() - began), "ms");

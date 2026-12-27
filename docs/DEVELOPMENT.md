@@ -79,6 +79,16 @@ Then delete its `case` in the old file and move its rows from `core/hallsSite.ts
 
 The land is one net of right triangles, `src/ground/heights.json`, made from the laser scan by `scripts/ground/heights.ts`. Triangles are down to 1 m near walks, walls and banks, and larger where the ground is even. `src/ground/land.ts` reads it. The picture, the walker and the rides use the same triangles. Outside the scan (x -420 to 1000, z -330 to 950) the heights come from the 24 m grid of the districts, bent to meet the scan. Leeds keeps a finer patch of its own, `src/leedsGround.ts`.
 
+Everything painted on or standing on the ground is baked too, by `node --experimental-strip-types scripts/ground/paint.ts` in about 12 seconds. Run it again when the outline of a hall, a walk or a street changes. It writes these files into `src/ground/`:
+
+- `tex/campus.png`: how far each point lies from the edge of a street, a walk or a bed. `paint.ts` turns that into sharp edges at any distance. One picture holds everything, because a material may only read sixteen.
+- `marks.json`: kerbs and road paint. `street.ts` builds them square by square as the walker comes near.
+- `trees.json`, `turf.json` and `low.json`: trees, where grass blades stand, and the walls, steps and shrubs of the scan.
+
+It reads `scripts/ground/measured.json`, which `measure_paving.py`, `measure_marks.py`, `measure_low.py` and `pack.py` made from the brightness and the shapes in the laser scan. Those need the raw scan, which is not in the repository.
+
+The land beyond campus is `src/foothills.ts`, from `country.json` and `tex/country.png`. `scripts/ground/country.py <folder>` downloads the public elevation data and `scripts/ground/country.ts <folder>` bakes it. Land farther than 9 km is drawn nearer and smaller, so it fits in front of the camera's far plane.
+
 To dig a hole such as the Folsom bowl, give the site a `grade` that wraps the elevation function, as `gradeBowl` does. It is applied to every corner of the net. Then run `node --experimental-strip-types scripts/ground/heights.ts`, which makes the net fine along the new edges. `src/ground/land.test.ts` fails if you forget. Stairs and decks go in `walk`, as `courtWalk` does. Walls that should stop only the walker go in `low`.
 
 ### Daylight and sky

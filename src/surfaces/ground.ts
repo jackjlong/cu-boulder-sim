@@ -48,7 +48,9 @@ export function walkNodes(joints: number, angle: number) {
   const a = texture(map, turned(p, 0).div(2).add(cellHash(id, 1))).grad(f.dx.div(2), f.dy.div(2)).toVar();
   const slab = cellHash(id, 2).sub(0.5).mul(0.13).mul(near(f, joints * 1.6));
   const shade = a.b.mul(2).sub(1).mul(border.mul(0.5).oneMinus()).mul(0.62).add(1).add(slab).add(drift(f).mul(0.45)).add(border.mul(0.03));
-  const colorNode = vec3(0.47, 0.44, 0.41).mul(tint()).mul(shade).mul(line.mul(0.72).oneMinus()).mul(cracks(f, 23, 0.8).open.mul(0.35).oneMinus());
+  // A crack stays inside its slab, and most slabs have none.
+  const cracked = smoothstep(0.85, 0.86, cellHash(id, 3)).mul(0.35);
+  const colorNode = vec3(0.47, 0.44, 0.41).mul(tint()).mul(shade).mul(line.mul(0.72).oneMinus()).mul(cracks(f, 23, 0.8).open.mul(cracked).oneMinus());
   const roughnessNode = float(0.86);
   const normalNode = tilted(f, slope(a, border.mul(0.6).oneMinus()));
   return { colorNode, roughnessNode, normalNode };

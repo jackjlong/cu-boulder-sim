@@ -1,0 +1,14 @@
+{"about": "Lines traced by eye over the picture of the scan (scene metres, `wide` is across). measure_traced.py finds their heights.", "lines": [
+{"name": "Sewall low wall", "kind": "wall", "wide": 0.45, "line": [[-33.4, -170.55], [-12.6, -170.55]]},
+{"name": "Kittredge Central seat, inner", "kind": "wall", "wide": 0.42, "line": [[628.2, 647.6], [626.6, 650.5], [625.6, 654], [625.1, 658], [625.1, 662.6]]},
+{"name": "Kittredge Central seat, outer", "kind": "wall", "wide": 0.42, "line": [[628.6, 660], [628.4, 664], [627.6, 667.6]]},
+{"name": "Arnett west walk, west wall", "kind": "wall", "wide": 0.7, "line": [[820.8, 592], [820.9, 597], [822.9, 604.5]]},
+{"name": "Arnett west walk, east wall", "kind": "wall", "wide": 0.7, "line": [[822.6, 592], [822.8, 597], [824.4, 602.5]]},
+{"name": "Arnett east walk", "kind": "wall", "wide": 0.7, "line": [[844.6, 590.5], [844.6, 605]]},
+{"name": "Buckingham west wall", "kind": "wall", "wide": 0.4, "line": [[843.2, 680.2], [843.2, 690.6]]},
+{"name": "Andrews north wall", "kind": "wall", "wide": 0.4, "line": [[730.2, 595.6], [738.7, 595.6]]},
+{"name": "Buckingham street hedge", "kind": "hedge", "wide": 1, "line": [[882.3, 731], [887, 724], [890.6, 717.5], [893.6, 710.6]]},
+{"name": "Smith west hedge, north", "kind": "hedge", "wide": 1.5, "line": [[707.3, 700.4], [707.3, 705.4]]},
+{"name": "Smith west hedge, south", "kind": "hedge", "wide": 1.5, "line": [[707.3, 710.2], [707.3, 717.4]]},
+{"name": "Smith court hedge, north", "kind": "hedge", "wide": 1, "line": [[743.6, 694.2], [755.6, 694.2]]}
+]}

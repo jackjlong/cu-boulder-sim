@@ -1,10 +1,10 @@
 """Gathers what the measuring scripts found into measured.json, the one file that paint.ts reads.
-    python3 pack.py survey.json paving.json marks.json low.json"""
+    python3 pack.py survey.json paving.json marks.json low.json traced-out.json"""
 import json, sys
 import numpy as np
 from pathlib import Path
 
-survey, paving, marks, low = [json.load(open(f)) for f in sys.argv[1:5]]
+survey, paving, marks, low, traced = [json.load(open(f)) for f in sys.argv[1:6]]
 rings = [np.array([q[:2] for q in r]) for r in survey["halls"] if len(r) > 2]
 boxes = np.array([[*r.min(0), *r.max(0)] for r in rings])
 def to_hall(x, z):
@@ -41,8 +41,22 @@ for s in shrubs + hedges:
 flights = [f for f in low["flights"] if not leeds(*f["a"]) and .16 < abs(f["high"] - f["low"]) / np.hypot(f["a"][0] - f["b"][0], f["a"][1] - f["b"][1]) < .95]
 steps = [[*f["a"], *f["b"], f["high"], f["low"], f["wide"]] for f in flights if to_hall((f["a"][0] + f["b"][0]) / 2, (f["a"][1] + f["b"][1]) / 2) > .6]
 print(len(walls), "walls", round(sum(np.hypot(w[0] - w[2], w[1] - w[3]) for w in walls)), "m,", len(shrubs), "shrubs and", len(hedges), "in hedges, kept", len(kept), ",", len(steps), "flights")
+# Traced by eye, measured by measure_traced.py. They count even where they touch a hall.
+lines = [[*p["a"], *p["b"], p["top"], p["top"], p["foot"], 0, l["wide"]] for l in traced if l["kind"] == "wall" for p in l["pieces"]]
+for l in traced:
+    if l["kind"] != "hedge": continue
+    for p in l["pieces"]:
+        (ax, az), (bx, bz) = p["a"], p["b"]; n = max(2, round(np.hypot(bx - ax, bz - az) / (.6 * l["wide"])))
+        lines_h = [[ax + (bx - ax) * k / (n - 1), az + (bz - az) * k / (n - 1), p["top"] - p["foot"], l["wide"] * .55] for k in range(n)]
+        kept = [s for s in kept if all(np.hypot(s[0] - q[0], s[1] - q[1]) > .8 for q in lines_h)] + lines_h
+def off(s):
+    for w in lines:
+        a, d = np.array(w[:2]), np.array(w[2:4]) - w[:2]; t = np.clip(np.dot(np.array(s[:2]) - a, d) / np.dot(d, d), 0, 1)
+        if np.hypot(*(a + d * t - s[:2])) < .6: return False
+    return True
+kept = [s for s in kept if off(s)]
 only = lambda d, keys: {k: d[k] for k in keys}
 out = {"about": "Measured by scripts/ground/measure_paving.py, measure_marks.py and measure_low.py from the laser scan of 29 May 2020. Scene metres.",
     "ways": [only(w, ("id", "line", "half", "seen")) for w in paving["ways"]], **only(paving, ("bands", "added", "lawn")), "bars": marks["bars"],
-    "lanes": [only(l, ("line", "share", "yellow", "off", "half", "name")) for l in marks["lanes"]], "stalls": [r["lines"] for r in marks["stalls"]], "walls": walls, "steps": steps, "shrubs": [[round(float(v), 2) for v in s] for s in kept]}
+    "lanes": [only(l, ("line", "share", "yellow", "off", "half", "name")) for l in marks["lanes"]], "stalls": [r["lines"] for r in marks["stalls"]], "walls": walls, "traced": lines, "steps": steps, "shrubs": [[round(float(v), 2) for v in s] for s in kept]}
 Path(__file__).with_name("measured.json").write_text(json.dumps(out, separators=(",", ":")) + "\n")

@@ -60,7 +60,7 @@ function landMaterial() {
   const known = smoothstep(0.499, 0.49, rim);
   const clump = lumps(vec3(at.xz.mul(0.011), 2)).mul(0.55).add(lumps(vec3(at.xz.mul(0.045), 5)).mul(0.45)) as F;
   // GUESS outside the aerial: woods on the hills, streets with trees below them, and open plains farther out.
-  const high = smoothstep(120, 230, at.y);
+  const high = smoothstep(190, 320, at.y);
   const open = smoothstep(2200, 5200, at.xz.length()).mul(high.oneMinus());
   const woods = mix(mix(float(0.66), 0.22, open), 0.86, high);
   const guess = vec3(woods, mix(float(0.2), 0.03, max(open, high)), woods.oneMinus().mul(0.8));
@@ -71,9 +71,9 @@ function landMaterial() {
 
   const town = smoothstep(115, 60, at.y);
   const crown = lumps(vec3(at.xz.mul(0.13), at.y.mul(0.06)));
-  const leaf = mix(color(0x2f3d2b), color(0x4c5d38), town).mul(crown.mul(0.75).add(0.52));
+  const leaf = mix(color(0x3f4e38), color(0x52633f), town).mul(crown.mul(0.75).add(0.52));
   // Late in September the meadows are straw with green in the hollows.
-  const grass = mix(color(0x8d8a55), color(0x74854a), clump.mul(1.2).sub(0.1)).mul(lumps(vec3(at.xz.mul(0.09), 7)).mul(0.24).add(0.88));
+  const grass = mix(color(0x837f5a), color(0x65734a), clump.mul(1.2).sub(0.1)).mul(lumps(vec3(at.xz.mul(0.09), 7)).mul(0.24).add(0.88));
   // Cracks and water stains run down the dip of the slabs.
   const along = at.x.mul(0.64).sub(at.y.mul(0.77));
   const stain = lumps(vec3(at.z.mul(0.075), along.mul(0.009), 3)).mul(0.6).add(lumps(vec3(at.z.mul(0.21), along.mul(0.03), 8)).mul(0.4));
@@ -142,7 +142,7 @@ function pineMeshes(ground: Elevation) {
   material.positionNode = positionGeometry.mul(vec3(size.mul(0.24), size, size.mul(0.24))).add(spot.xyz);
   const n = normalGeometry as unknown as V3;
   // Dark at the foot, where the crowns stand close.
-  material.colorNode = mix(color(0x2a3a27), color(0x46543a), tone).mul(lit(n, 0.3)).mul(positionGeometry.y.mul(0.55).add(0.6)).mul(UNLIT);
+  material.colorNode = mix(color(0x3d4c37), color(0x5a6a49), tone).mul(lit(n, 0.3)).mul(positionGeometry.y.mul(0.55).add(0.6)).mul(UNLIT);
   material.outputNode = air();
 
   // Five sides, open below.
