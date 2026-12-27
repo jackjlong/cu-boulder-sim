@@ -18,7 +18,7 @@ if (!tests.length) throw new Error("No test files found in src");
 // also runs everything that is not a test. Without a part, this runs it all.
 const part = process.argv[2] ?? "1/1";
 const steps = {
-  tests: [strip, "--test", "--test-shard=" + part, ...tests, "scripts/quiet.test.cjs", "scripts/workflow.test.mjs"],
+  tests: [strip, "--test", "--test-shard=" + part, ...tests, "server/room.test.ts", "scripts/quiet.test.cjs", "scripts/workflow.test.mjs"],
   ...(part.startsWith("1/") && {
     types: ["node_modules/typescript/bin/tsc", "--noEmit"],
     private: ["scripts/private.mjs"],

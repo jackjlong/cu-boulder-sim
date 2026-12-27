@@ -116,6 +116,13 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 
 `src/together/wire.ts` is everything players tell one another: where they are, what they ride, what they wear, a wave or a phrase. The game and the server both read it. It touches no page and no scene, and it rebuilds every message from the parts that are allowed. Add new rides, dances and phrases at the end of their list, because only the place in the list is sent.
 
+`server/` runs the rooms on Cloudflare and has its own packages, so the game does not need them: `npm ci --prefix server` once.
+
+- `room.ts` is one room as plain logic. `room.test.ts` fills it without a network, as part of `npm run check`.
+- `worker.ts` joins it to Cloudflare. A `Room` holds up to 24 people and sends who moved ten times a second. The `Lobby` seats newcomers in the fullest open room. A link with `?room=` and six letters opens a room of its own, where typed names show.
+- `npm run check --prefix server` runs all of it on this computer with 27 pretend players. `npm run dev --prefix server` keeps it running on port 8787, and `npm run bots --prefix server -- http://127.0.0.1:8787 24 60` fills a room for a minute.
+- Nothing is kept: no accounts, no names, no places. A room is gone when the last person leaves.
+
 ### Walking destinations
 
 `src/wayfinding/destination.ts` picks an exterior point in local metres. Check modeled collision boundaries before adding an approach. The bearing is clockwise from north on the map. Adding camera yaw gives the on-screen direction. The map preview uses that bearing. On first confirmation, `src/wayfinding/routes.ts` rasterizes walls, trunks and mapped paths into a one-metre grid. Weighted A* favors paved paths and limits work to 175,000 discovered cells. Line-of-sight checks reduce turns. A detour triggers replanning. A failed plan exposes a direct bearing. The four-metre arrival radius lets the walker stop before a closed facade. The guide can cross lawns and streets.
@@ -200,7 +207,7 @@ Rules:
 | Rooms and doors | `src/interiors/` and `src/leeds/interior/`. See [Walking inside a building](#walking-inside-a-building). |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
 | Environment | `src/surfaces/`, `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
-| Playing together | `src/together/`. See [Playing together](#playing-together). |
+| Playing together | `src/together/` and `server/`. See [Playing together](#playing-together). |
 | Browser and offline builds | `vite.config.ts`, `scripts/offline.mjs`, `public/` and `THIRD_PARTY.md` |
 
 ### Changing a facade
