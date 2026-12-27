@@ -22,11 +22,11 @@ function fromCamera(data) {
 }
 
 /** What is wrong with these files, given as [object, path]. */
-function files(list) {
+function files(list, place = home) {
   return list.flatMap(([id, path]) => {
     if (secret.test(path)) return [`${path} is private`];
     if (!picture.test(path)) return [];
-    if (!home.test(path)) return [`${path} is a picture outside src/**/tex and docs/pictures`];
+    if (!place.test(path)) return [`${path} is a picture outside src/**/tex and docs/pictures`];
     return fromCamera(git("cat-file", "blob", id)) ? [`${path} has camera data in it, so it may be a photograph`] : [];
   });
 }
@@ -44,10 +44,13 @@ function push(lines) {
       return [`${name} stays on this Mac. Only ordinary branches are sent`];
     if (commits.some((commit) => commit === checkpoint || archived.has(commit)))
       return [`${name} contains archived or private work. Start a new branch from main and bring over what you need`];
+    // The published game. scripts/release.py names the one commit it made after approval.
+    const site = name === "refs/heads/gh-pages";
+    if (site && process.env.PUBLISH !== tip) return ["The published game changes only through scripts/release.py, after approval"];
     const emails = new Set(rows("log", "--format=%ae%n%ce", ...unsent));
     return [
       ...[...emails].filter((email) => !/@users\.noreply\.github\.com$|^noreply@github\.com$/.test(email)).map((email) => `${email} would become public`),
-      ...files(rows("rev-list", "--objects", ...unsent).map((row) => [row.slice(0, 40), row.slice(41)])),
+      ...files(rows("rev-list", "--objects", ...unsent).map((row) => [row.slice(0, 40), row.slice(41)]), site ? /^assets\// : home),
     ];
   });
 }

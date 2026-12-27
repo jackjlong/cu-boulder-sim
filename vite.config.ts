@@ -1,5 +1,6 @@
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 
 function credits() {
   const sources = ["THIRD_PARTY.md", "node_modules/three/LICENSE", "node_modules/three-mesh-bvh/LICENSE"];
@@ -8,7 +9,20 @@ function credits() {
   return "/*!\n" + notices + "\n*/";
 }
 
+/** Writes the revision into the page, so any copy of the game can say which version it is. */
+function version(): Plugin {
+  const git = (...args: string[]) => execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+  let content = "unknown";
+  try {
+    content = git("rev-parse", "HEAD") + (git("status", "--porcelain") && " with local changes");
+  } catch {
+    // A downloaded copy without Git.
+  }
+  return { name: "version", apply: "build", transformIndexHtml: () => [{ tag: "meta", attrs: { name: "version", content }, injectTo: "head" }] };
+}
+
 export default defineConfig({
+  plugins: [version()],
   base: "./",
   // One character past Latin-1 makes the browser keep the whole script at two bytes a character. Write those as escapes.
   esbuild: { charset: "ascii" },

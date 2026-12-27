@@ -1,4 +1,4 @@
-// The hooks and the retire tool, tried on a small repository with a pretend GitHub beside it.
+// The hooks, the retire tool and the release script, tried on a small repository with a pretend GitHub beside it.
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
@@ -28,7 +28,7 @@ function sandbox(t) {
     writeFileSync(join(base, path), data);
   };
   mkdirSync(game);
-  for (const path of [".githooks", ".gitignore", "scripts/status.mjs", "scripts/private.mjs", "scripts/retire.mjs", "scripts/hooks.mjs"])
+  for (const path of [".githooks", ".gitignore", "scripts/status.mjs", "scripts/private.mjs", "scripts/retire.mjs", "scripts/hooks.mjs", "scripts/release.py"])
     cpSync(join(root, path), join(game, path), { recursive: true });
   execFileSync("git", ["init", "--quiet", "--bare", join(home, "github.git")], { env });
   git("init", "--quiet", "--initial-branch=main");
@@ -162,4 +162,44 @@ test("retiring never overwrites, never touches main and tidies what is merged", 
   git("branch", "area/merged", "main");
   assert.equal(node("scripts/retire.mjs", "area/merged"), undefined);
   assert.equal(git("branch", "--list", "*merged"), "");
+});
+
+test("only an approved, untouched build of main is published, and it can be taken back", (t) => {
+  const { game, git, write, save, send, refused } = sandbox(t);
+  const release = (...args) => refused("python3", ["scripts/release.py", ...args]);
+  const build = (text) => {
+    const page = `<meta name="version" content="${git("rev-parse", "HEAD")}">${text}`;
+    rmSync(join(game, "dist"), { recursive: true, force: true });
+    for (const file of ["index.html", "CU Boulder Sim.html"]) write("dist/" + file, page);
+    write("dist/assets/wall-abcdefgh.jpg", text);
+    return refused("python3", ["-c", "import sys; sys.path.insert(0, 'scripts'); import release; release.package()"]);
+  };
+  const live = () => git("ls-remote", "origin", "refs/heads/gh-pages").slice(0, 40);
+  const first = git("commit-tree", "HEAD^{tree}", "-m", "First version");
+  git("push", "--quiet", "--no-verify", "origin", first + ":refs/heads/gh-pages");
+
+  git("switch", "--quiet", "main");
+  assert.equal(build("second"), undefined);
+  assert.equal(release("--publish"), undefined);
+  assert.equal(live(), first, "asking what would change publishes nothing");
+  assert.equal(release("--publish", "--approved"), undefined);
+  const second = live();
+  assert.equal(git("rev-parse", second + "~1"), first);
+  assert.deepEqual(git("ls-tree", "-r", "--name-only", second).split("\n"), [".nojekyll", "CU-Boulder-Sim.zip", "assets/wall-abcdefgh.jpg", "index.html", "version.json"]);
+  assert.match(release("--publish", "--approved"), /live already/);
+  assert.match(send(`${git("commit-tree", "HEAD^{tree}", "-p", second, "-m", "By hand")}:refs/heads/gh-pages`), /only through scripts\/release\.py/);
+
+  build("third");
+  write("dist/index.html", "changed later");
+  assert.match(release("--publish", "--approved"), /mismatch/);
+  git("switch", "--quiet", "area/feature");
+  write("src/a.ts", lines(1));
+  save();
+  build("from a branch");
+  assert.match(release("--publish", "--approved"), /not from main/);
+  assert.equal(live(), second);
+
+  assert.equal(release("--rollback", "--approved"), undefined);
+  assert.equal(git("rev-parse", live() + "^{tree}"), git("rev-parse", first + "^{tree}"));
+  assert.equal(git("rev-parse", live() + "~1"), second);
 });

@@ -65,6 +65,8 @@ To look at an archived experiment, run `git worktree add ../try archive/<name>`.
 | No private files, stray pictures or photographs with camera data in main | GitHub, as part of `ready` | The same |
 | Known kinds of passwords and keys are refused | GitHub | Only after giving GitHub a reason |
 | Private files, photographs, personal email addresses, tags and archived work stay on this Mac | Push hook | With `--no-verify` |
+| Published versions are never rewritten or deleted | GitHub | Only by changing the rule in the repository settings |
+| The published game changes only through the release script | Push hook | With `--no-verify` |
 | No commits on main, past 1,000 undecided lines, or with credit lines | Commit hooks | With `--no-verify` |
 | Review at 500 lines, one feature to a branch, finish before starting | The report and this page | It is advice |
 
@@ -72,8 +74,14 @@ To look at an archived experiment, run `git worktree add ../try archive/<name>`.
 
 ## Release and rollback
 
-Pages is the canonical host. Its separate gh-pages branch holds the site and download. Vercel is an independent mirror. Neither a main push nor candidate packaging publishes a game.
+GitHub Pages at <https://jackjlong.github.io/cu-boulder-sim/> is the one public address. It serves the `gh-pages` branch, which also holds the ZIP. Merging to main publishes nothing. An older copy on Vercel is neither updated nor linked.
 
-1. Use a clean checkout at the exact accepted main SHA. Use Python 3 and the lockfile. Run `npm ci`, `npm run check`, `npm run candidate`, then `npm run verify:release`. Archive dist outside the checkout before rebuilding. The version.json sidecar identifies the source, Node version and SHA-256 of every other output, including the ZIP and standalone HTML. Keep it with the files.
-2. Rehearse under a subdirectory and with HTTP blocked after extracting the ZIP. Test startup, creation and reload, movement, map, doors, an activity and a postcard. Keep the last known-good artifact and host revision. Obtain explicit approval for the exact candidate and each target.
-3. After approval publish those verified bytes through a new gh-pages commit, retaining .nojekyll. Verify the live version, every file hash, downloaded ZIP and browser startup. Update a mirror only when explicitly included. If verification fails, restore the previous known-good artifact in a new commit and recheck. Never reset shared history.
+Every build names its revision in the page source, in `<meta name="version">`, and `dist/version.json` lists the SHA-256 of every file. One revision builds to the same bytes on a Mac and on GitHub, so a candidate can be compared with the artifact of its main run, which GitHub keeps for 90 days.
+
+1. **Build.** On a clean, current main run `npm ci`, `npm run check` and `npm run candidate`. Keep a copy of `dist/` outside the repository.
+2. **Try it.** Run `npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"`. Then play the standalone file with the network off.
+3. **Ask.** `python3 scripts/release.py --publish` says what would change and publishes nothing. Publishing needs approval for that revision.
+4. **Publish.** `python3 scripts/release.py --publish --approved` adds one commit to `gh-pages`. It refuses a build that was changed afterwards or is not from main.
+5. **Check.** A few minutes later `python3 scripts/release.py --live --all` compares every public file with the list.
+
+To go back, `python3 scripts/release.py --rollback --approved` publishes the version before the live one again, as a new commit. That branch is never rewritten, so every published version can return.
