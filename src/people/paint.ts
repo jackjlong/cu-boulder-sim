@@ -138,6 +138,12 @@ const colours = (people: DataTexture) => Fn(() => {
       // The roots of the hair colour the skin, so the hairline is not a hard edge.
       const up = aboveLine(p), root = smoothstep(-0.0085, 0.006, up).mul(mx_noise_float(vec3(p.x.mul(700), p.y.mul(240), p.z.mul(700))).mul(0.5).add(0.62)).mul(smoothstep(0.08, 0.074, ax));
       out.assign(mix(out, hairy.rgb.mul(0.8).add(base.mul(0.1)), root.clamp(0, 1).mul(0.85)));
+      // Warm half-tones below the orbital rim and along the sides of the nose.
+      // Keep this broad enough to survive the walk camera's pixel footprint.
+      const orbit = vec2(ax.sub(0.032).div(0.021), p.y.sub(1.63).div(0.011)).length();
+      const noseWing = vec2(ax.sub(0.014).div(0.006), p.y.sub(1.604).div(0.012)).length();
+      const hollow = smoothstep(1.4, 0.23, orbit).mul(0.19).add(smoothstep(1.3, 0.2, noseWing).mul(0.13));
+      out.mulAssign(vec3(1).sub(vec3(0.72, 1, 0.96).mul(hollow).mul(ahead)));
       // Freckles and beard shadow.
       const marks = smoothstep(0.42, 0.62, mx_noise_float(p.mul(330))).mul(face.c.z.fract().mul(1.1)).mul(spot(as<F>(p.y.sub(1.608)), 0.022)).mul(ahead).mul(near(0.004, pixel));
       out.assign(mix(out, base.mul(vec3(0.72, 0.52, 0.42)), marks.mul(0.6)));
@@ -254,7 +260,9 @@ const colours = (people: DataTexture) => Fn(() => {
       });
       out.assign(mix(base, ink, mark));
       const knit = mx_noise_float(p.mul(vec3(420, 300, 420))).mul(near(0.0024, pixel)).mul(0.1).add(mx_noise_float(p.mul(11)).mul(0.05));
-      out.mulAssign(knit.add(1));
+      // Larger variations along the yarn still read when individual stitches disappear.
+      const yarn = mx_noise_float(vec3(p.x.mul(54), p.y.mul(145), p.z.mul(54))).mul(near(0.009, pixel));
+      out.mulAssign(knit.add(yarn.mul(0.095)).add(1));
       const rib = ribbing(p, item);
       out.mulAssign(float(1).sub(rib.band.mul(ribs(p).mul(near(0.003, pixel)).mul(0.13).add(0.05))));
       // Seams: the edge of a neckband, a stitched hem, the shoulder.
@@ -330,7 +338,13 @@ const gloss = (people: DataTexture) => Fn(() => {
       out.assign(mix(out, 0.2, smoothstep(0.0004, -0.0004, eye.above).mul(smoothstep(-0.0004, 0.0004, eye.below)).mul(smoothstep(1.03, 0.97, eye.u.abs()))));
     });
   })
-    .ElseIf(is(z, "hair"), () => { out.assign(0.86); })
+    .ElseIf(is(z, "hair"), () => { out.assign(0.76); })
+    .ElseIf(is(z, "top", "under", "bottom"), () => {
+      // A smooth jacket catches light differently from brushed fleece or denim.
+      const item = about.w.add(0.5).floor();
+      out.assign(select(item.equal(worn("jacket")), 0.58, select(item.equal(worn("tee")), 0.81, 0.93)));
+      out.subAssign(folds(p).mul(bentOf).mul(0.08));
+    })
     .ElseIf(is(z, "metal", "bottle", "frame"), () => { out.assign(0.32); })
     .ElseIf(is(z, "sole", "shoe"), () => { out.assign(0.7); });
   return out;
