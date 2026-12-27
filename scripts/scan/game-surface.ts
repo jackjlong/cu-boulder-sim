@@ -3,7 +3,6 @@
 // node --experimental-strip-types scripts/scan/game-surface.ts <output folder>
 import { writeFileSync } from "node:fs";
 import { BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, Vector3, type Object3D } from "three";
-import { createArts } from "../../src/arts.ts";
 import { createDalWard } from "../../src/dalWard.ts";
 import { createEngineering } from "../../src/engineering.ts";
 import { createEventsCenter } from "../../src/eventsCenter.ts";
@@ -23,7 +22,6 @@ import { createSouth } from "../../src/south.ts";
 import { measured } from "../../src/ground/land.ts";
 import { gradedGround } from "../../src/sites.ts";
 import { withBlankCanvas } from "../../src/testWorld.ts";
-import { createUmc } from "../../src/umc.ts";
 import { createVarsity } from "../../src/varsity.ts";
 import { createWolfLaw } from "../../src/wolfLaw.ts";
 import { createCoreBuildings } from "../../src/worlds/boulder/main-campus/core/buildings.ts";
@@ -93,7 +91,6 @@ withBlankCanvas(() => {
   const buildings = createCoreBuildings(at);
   lake.finish(buildings);
   const landmarks: Record<string, () => Object3D> = {
-    arts: () => createArts(at, buildings),
     historic: () => createHistoric(at, buildings),
     north: () => createNorth(at),
     south: () => createSouth(at),
@@ -107,7 +104,6 @@ withBlankCanvas(() => {
     fiske: () => createFiske(at, buildings),
     kittredge: () => createKittredge(at, buildings),
     wolfLaw: () => createWolfLaw(at, buildings),
-    umc: () => createUmc(buildings, at).group,
     skyline: () => eastSkyline(at),
   };
   for (const hall of halls as readonly HallSite[])

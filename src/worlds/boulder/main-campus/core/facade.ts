@@ -33,7 +33,6 @@ export interface FacadeBatches {
   slate: Bucket;
   tile: Bucket;
   trim: Bucket;
-  precast: Bucket;
   doors: Bucket;
   glass: Bay[];
   recesses: Bay[];

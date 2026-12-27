@@ -36,7 +36,6 @@ export function buildFacadeBatches(elevationAt: Facade["elevationAt"], sites = c
     slate: new Bucket(),
     tile: new Bucket(),
     trim: new Bucket(),
-    precast: new Bucket(),
     doors: new Bucket(),
   };
   const batches: FacadeBatches = { ...materials, glass: [], recesses: [], frames: [] };

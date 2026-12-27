@@ -246,7 +246,7 @@ test("Folsom south approach stops outside the supports and the horseshoe", () =>
 
 test("new entrances, bronze and pool stop a sprint and allow a retreat", () => {
   for (const [x, z, goal] of [
-    [-60.56, 250, 239.76],
+    [-60.56, 250, 239.2],
     [108.39, -81, -97.77],
     [250.19, -10, -38.28],
     [82.5, -104, -108],

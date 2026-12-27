@@ -13,7 +13,7 @@ import {
   type MeshStandardMaterial,
 } from "three";
 import { glassMaterial, palette, tint } from "../../../../look.ts";
-import { concrete, limestone, metal, plain } from "../../../../surfaces/index.ts";
+import { limestone, metal, plain } from "../../../../surfaces/index.ts";
 import { norlinFinishes } from "./norlin.ts";
 import type { Bucket, Bay, FacadeBatches } from "./facade.ts";
 
@@ -117,7 +117,7 @@ function addMesh(group: Group, name: string, bucket: Bucket, material: MeshStand
 
 /** Submit shared draws in stable material order. */
 export function renderBatches(batches: FacadeBatches): Group {
-  const { walls, buff, rose, slate, tile, trim, precast, doors, glass, frames, recesses } = batches;
+  const { walls, buff, rose, slate, tile, trim, doors, glass, frames, recesses } = batches;
   const group = new Group();
   group.name = "main-campus-buildings";
 
@@ -134,8 +134,6 @@ export function renderBatches(batches: FacadeBatches): Group {
   tileMat.side = DoubleSide;
   addMesh(group, "terracotta-roofs", tile, tileMat, true);
   addMesh(group, "limestone-trim", trim, limestone(), true);
-  // Smooth tan concrete, matched to the shaded beam in the Regent photograph.
-  addMesh(group, "precast-concrete", precast, concrete({ boards: false }), true);
   addMesh(group, "doors", doors, metal({ color: palette.ink, roughness: 0.5, metalness: 0.06 }), true);
   addMesh(group, "hill-roofs", slate, plain({ color: 0x504c48, roughness: 0.94 }), true);
 

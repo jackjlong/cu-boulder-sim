@@ -26,7 +26,7 @@ import { layLand, measured } from "./ground/land.ts";
 import { turfMap } from "./ground/paint.ts";
 import { createStreets } from "./ground/street.ts";
 import { campusSurface, leedsSurface } from "./terrain.ts";
-import { umcScreen } from "./umc.ts";
+import { umcScreen } from "./halls/umc.ts";
 import {
   cameraVolumes,
   type Volumes,

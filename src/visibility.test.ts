@@ -13,7 +13,7 @@ import {
   InstancedBufferAttribute,
   Matrix4,
   MeshBasicMaterial,
-  MeshStandardMaterial,
+  DoubleSide,
   PerspectiveCamera,
   PlaneGeometry,
   Raycaster,
@@ -31,8 +31,9 @@ import {
 import { createForest, createGrass } from "./surfaces/index.ts";
 import { randomFrom } from "./surfaces/trees/grow.ts";
 import { waterLevel } from "./varsitySite.ts";
-import { createUmc, umcScreen } from "./umc.ts";
-import { withBlankCanvas } from "./testWorld.ts";
+import { umc, umcScreen } from "./halls/umc.ts";
+import { drawHall } from "./kit/hall.ts";
+import { Sink } from "./kit/mesh.ts";
 
 function setup() {
   const view = cameraVolumes();
@@ -230,32 +231,29 @@ test("the UMC wall hides only objects entirely behind the opaque facade", () => 
   }
 });
 
-test("the UMC screen is covered by drawn walls from every place that switches it on", (t) => {
-  // Three.js warns about each box masonryKit already split into faces.
-  t.mock.method(console, "warn", () => {});
-  const { min, max } = umcScreen;
-  const core = new Group();
-  for (const name of ["sandstone-walls", "terracotta-roofs", "limestone-trim"]) {
-    const source = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
-    source.name = name;
-    core.add(source);
-  }
-  const { group, screen } = withBlankCanvas(() => createUmc(core, () => 0));
-  assert.equal(screen, umcScreen);
-  group.updateMatrixWorld(true);
-  const ray = new Raycaster();
-  for (const z of [241, 340])
-    for (const eyeX of [min.x + 0.1, max.x - 0.1])
-      for (const eyeY of [1.7, 14.9])
-        for (let i = 0; i <= 6; i++)
-          for (let j = 0; j <= 3; j++) {
-            const eye = new Vector3(eyeX, eyeY, z);
-            const at = new Vector3(min.x + ((max.x - min.x) * i) / 6, min.y + ((max.y - min.y) * j) / 3, min.z);
-            ray.set(eye, at.clone().sub(eye).normalize());
-            const hit = ray.intersectObject(group).some((h) => h.point.z > max.z);
-            assert(hit, "see-through at " + JSON.stringify({ eye, at }));
-          }
-});
+for (const far of [false, true]) {
+  test(`the UMC screen is covered by the ${far ? "distant" : "nearby"} hall from every active viewpoint`, () => {
+    const { min, max } = umcScreen;
+    const sink = new Sink(far);
+    drawHall(umc.plan, sink, () => 0);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(sink.position.done(), 3));
+    geometry.setIndex([...sink.batches.values()].flatMap(({ index }) => [...index.done()]));
+    const group = new Mesh(geometry, new MeshBasicMaterial({ side: DoubleSide }));
+    const ray = new Raycaster();
+    for (const z of [241, 340])
+      for (const eyeX of [min.x + 0.1, max.x - 0.1])
+        for (const eyeY of [1.7, 14.9])
+          for (let i = 0; i <= 6; i++)
+            for (let j = 0; j <= 3; j++) {
+              const eye = new Vector3(eyeX, eyeY, z);
+              const at = new Vector3(min.x + ((max.x - min.x) * i) / 6, min.y + ((max.y - min.y) * j) / 3, min.z);
+              ray.set(eye, at.clone().sub(eye).normalize());
+              const hit = ray.intersectObject(group).some((h) => h.point.z > max.z);
+              assert(hit, "see-through at " + JSON.stringify({ eye, at }));
+            }
+  });
+}
 
 test("rigid landmarks behind walls still cast local shadows and return on exit", () => {
   const { camera } = setup();
