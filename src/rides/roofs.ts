@@ -24,7 +24,7 @@ export function roofSurvey(solids: Object3D[]) {
   return function* (roofs: Roofs, elevationAt: (x: number, z: number) => number): Generator<void> {
     for (const job of jobs) yield* job(roofs);
     jobs.length = 0;
-    yield* roofs.keepAbove(elevationAt, 0.9);
+    roofs.keepAbove(elevationAt, 0.9);
   };
 }
 

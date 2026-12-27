@@ -406,13 +406,51 @@ test("the roof map drops paths and steps, keeps roofs, and the camera stops shor
   const step = { x: 20, z: 20, y: 0.5 };
   roofs.add(step, { ...step, x: 24 }, { ...step, z: 24 });
   assert(roofs.topAt(21, 21) > 0);
-  for (const _ of roofs.keepAbove(() => 0, 0.9));
+  roofs.keepAbove(() => 0, 0.9);
   assert.equal(roofs.topAt(21, 21), -Infinity);
   assert(Math.abs(roofs.topAt(0, -40) - 12) < 0.05);
   // Looking south from beyond the hall, the arm would back into its far side.
   const reach = openReach({ x: 0, y: 5, z: -53 }, 0, 0.27, 8, roofs.topAt);
   assert(reach < 3 && reach > 1, "reach " + reach);
   assert.equal(openReach({ x: 0, y: 16, z: -53 }, 0, 0.27, 8, roofs.topAt), 8);
+});
+
+test("the roof map gives the same tops cell by cell as a pass over all of it", () => {
+  const slope = (x: number, z: number) => 0.05 * x - 0.03 * z;
+  const area = { left: -20, top: -20, right: 20, bottom: 20 };
+  const build = () => {
+    const roofs = createRoofs(area);
+    // Pieces from below the ground to well above it, some over others.
+    for (let n = 0; n < 60; n++) {
+      const x = -20 + ((n * 7) % 37), z = -20 + ((n * 11) % 35), y = slope(x, z) + (n % 12) * 0.2 - 0.4;
+      roofs.add({ x, y, z }, { x: x + 5, y: y + 0.3, z }, { x, y, z: z + 5 });
+    }
+    return roofs;
+  };
+  const raw = build(), roofs = build();
+  const eager = new Map<string, number>();
+  let dropped = 0, kept = 0;
+  for (let x = -19.5; x < 20; x++)
+    for (let z = -19.5; z < 20; z++) {
+      const top = raw.topAt(x, z);
+      const low = top < slope(x, z) + 0.9;
+      eager.set(x + "," + z, low ? -Infinity : top);
+      if (top > -Infinity) low ? dropped++ : kept++;
+    }
+  assert(dropped > 50 && kept > 50, `${dropped} dropped, ${kept} kept`);
+  let asked = 0;
+  roofs.keepAbove((x, z) => (asked++, slope(x, z)), 0.9);
+  assert.equal(asked, 0);
+  // Wide reads first, so a cell is met in the middle of others. Then every cell alone.
+  for (const reach of [1.6, 0, 0])
+    for (let x = -19.5; x < 20; x++)
+      for (let z = -19.5; z < 20; z++) {
+        let top = -Infinity;
+        const far = Math.floor(reach + 0.5);
+        for (let dx = -far; dx <= far; dx++) for (let dz = -far; dz <= far; dz++) top = Math.max(top, eager.get(x + dx + "," + (z + dz)) ?? -Infinity);
+        assert.equal(roofs.topAt(x, z, reach), top);
+      }
+  assert.equal(asked, dropped + kept, "each cell is held against the ground once");
 });
 
 test("riders keep both feet on the deck and their hands on the bars and the rail", () => {

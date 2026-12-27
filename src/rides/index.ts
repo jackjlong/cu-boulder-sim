@@ -64,7 +64,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   const pavedAt = (x: number, z: number) => Math.max(streets(x, z), walks(x, z));
   const height = (x: number, z: number) => world.elevationAt(x, z);
   const roofs = createRoofs({ left: -505, top: -1100, right: 2720, bottom: 1740 });
-  const survey = roofSurvey(world.solids)(roofs, height);
+  const survey = roofSurvey(world.solids)(roofs, walker.outdoorHeight);
   let surveyed = false;
 
   const fleet = createFleet(scene, height, streets);

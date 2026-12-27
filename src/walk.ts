@@ -338,6 +338,8 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     indoors,
     position,
     treads,
+    /** Height of the ground outdoors, whatever floor the walker is on. */
+    outdoorHeight,
     reset,
     teleport,
     toggleView,

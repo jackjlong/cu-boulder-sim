@@ -68,6 +68,10 @@ export function createRoofs(area: { left: number; top: number; right: number; bo
   const EMPTY = -32768,
     STEP = 0.02;
   const tops = new Int16Array(wide * deep).fill(EMPTY);
+  /** Tops below this height are forgotten. Set by `keepAbove`. */
+  let least: ((x: number, z: number) => number) | undefined;
+  /** One bit for each cell that has been held against it. */
+  const sifted = new Uint8Array(Math.ceil(tops.length / 8));
 
   /** Mark every cell a triangle touches with its height there. */
   function add(a: Vec, b: Vec, c: Vec) {
@@ -120,6 +124,17 @@ export function createRoofs(area: { left: number; top: number; right: number; bo
       }
   }
 
+  /** The top of one cell. The first look drops it if it is too low, and later ones only read. */
+  function topOf(i: number, j: number) {
+    const k = j * wide + i;
+    const bit = 1 << (k & 7);
+    if (least && tops[k] !== EMPTY && !(sifted[k >> 3] & bit)) {
+      sifted[k >> 3] |= bit;
+      if (tops[k] * STEP < least(area.left + i + 0.5, area.top + j + 0.5)) tops[k] = EMPTY;
+    }
+    return tops[k];
+  }
+
   return {
     add,
     /** Highest solid within `reach` metres, or -Infinity over open ground. */
@@ -129,18 +144,13 @@ export function createRoofs(area: { left: number; top: number; right: number; bo
         z0 = Math.max(0, Math.floor(z - reach - area.top)),
         z1 = Math.min(deep - 1, Math.floor(z + reach - area.top));
       let top = EMPTY;
-      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) top = Math.max(top, tops[j * wide + i]);
+      for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) top = Math.max(top, topOf(i, j));
       return top === EMPTY ? -Infinity : top * STEP;
     },
-    /** Forget whatever is low enough to stand on or step over, such as paths, steps and kerbs. */
-    *keepAbove(ground: (x: number, z: number) => number, height: number): Generator<void> {
-      for (let j = 0; j < deep; j++) {
-        for (let i = 0; i < wide; i++) {
-          const k = j * wide + i;
-          if (tops[k] !== EMPTY && tops[k] * STEP < ground(area.left + i + 0.5, area.top + j + 0.5) + height) tops[k] = EMPTY;
-        }
-        if (j % 8 === 0) yield;
-      }
+    /** Forget whatever is low enough to stand on or step over, such as paths, steps and kerbs. Call it after the last
+     * `add`. The map has nine million cells and `ground` is slow, so each cell waits until something reads it. */
+    keepAbove(ground: (x: number, z: number) => number, height: number) {
+      least = (x, z) => ground(x, z) + height;
     },
   };
 }
