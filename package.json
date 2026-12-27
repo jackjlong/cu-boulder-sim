@@ -7,6 +7,7 @@
     "finish": "node scripts/status.mjs --complete",
     "candidate": "python3 scripts/release.py",
     "verify:release": "python3 scripts/release.py --verify",
+    "predev": "node scripts/status.mjs",
     "dev": "vite",
     "build": "vite build",
     "offline": "npm run build && node scripts/offline.mjs",
