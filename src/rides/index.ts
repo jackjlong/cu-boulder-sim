@@ -26,7 +26,7 @@ import { roofSurvey } from "./roofs.ts";
 import type { Point } from "./route.ts";
 import { createScooter, scooter as pedal } from "./scooter.ts";
 import { createScooterModel, footrest } from "./scooterModel.ts";
-import { createSkateboard, skate } from "./skateboard.ts";
+import { createSkateboard, skate, type Trick } from "./skateboard.ts";
 import { createSkateboardModel } from "./skateboardModel.ts";
 
 // Ways to get across campus faster than on foot: boards, scooters and
@@ -89,7 +89,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   boardModel.group.visible = false;
   scene.add(boardModel.group);
 
-  const skateboard = createSkateboard(ground);
+  const skateboard = createSkateboard(ground, (words) => say(words, 2.2));
   const skateModel = createSkateboardModel();
   skateModel.group.visible = false;
   scene.add(skateModel.group);
@@ -192,7 +192,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       grounded: true,
       steer,
       carry(dt) {
-        skateboard.update(dt, among(skateboard.state));
+        skateboard.update(dt, { ...among(skateboard.state), manual: walker.keys.has("KeyC") });
         const { x, y, z, yaw, speed } = skateboard.state;
         // Ease only the step up. An immediate pop still carries the camera with it.
         const rise = reduced.matches ? 1 : MathUtils.smoothstep(since, 0, 0.2);
@@ -506,7 +506,12 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     else if (walker.inside) say("Go outside to ride");
     else rideSkateboard();
   }
+  const pop = (trick: Trick) => () => mode === "skateboard" && skateboard.hop(trick);
   const keys: Record<string, () => void> = {
+    Digit1: pop("ollie"),
+    Digit2: pop("heelflip"),
+    Digit3: pop("shove"),
+    Digit4: pop("tre"),
     KeyX: toggleSkateboard,
     KeyB() {
       if (mode === "bus") return;
@@ -557,8 +562,12 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       else if (door) list = [["B", "Step off to go inside"]];
       else if (early) list = [["Space", surveyed ? "Hop, hold to climb" : "Hop"], ["Shift", "Faster"], ["B", "Step off"]];
     } else if (mode === "skateboard") {
-      if (door) list = [["X", "Step off to go inside"]];
+      const { balancing, balance } = skateboard.state;
+      if (balancing) list = [balance > 0.3 ? ["W", "Lean forward"] : balance < -0.3 ? ["S", "Lean back"] : ["Let go of C", "Set down"]];
+      else if (door) list = [["X", "Step off to go inside"]];
       else if (early) list = [["W", "Push"], ["S", "Brake"], ["Space", "Kickflip"], ["X", "Step off"]];
+      else if (since < 17) list = [["1", "Ollie"], ["2", "Heelflip"], ["3", "Shove-it"], ["4", "360 flip"]];
+      else if (since < 25) list = [["Tap again in the air", "Clean catch"], ["Hold C", "Manual"]];
     } else if (mode === "scooter") {
       if (door) list = [["E", "Step off to go inside"]];
       else if (early) list = [["W", "Go"], ["S", "Brake"], ["Shift", "Faster"], ["E", "Step off"]];
@@ -691,7 +700,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         const s = skateboard.state;
         skateModel.pose(s);
         student.position.copy(skateModel.group.position);
-        student.rotation.set(s.pitch + 0.35 * s.pop, s.yaw, s.lean * 0.65);
+        student.rotation.set(s.pitch + 0.35 * s.pop + s.tilt, s.yaw, s.lean * 0.65 + s.wobble * 0.5);
       } else if (mode === "scooter" && mount) {
         const s = scooter.state;
         const { group } = mount.model;

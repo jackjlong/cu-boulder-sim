@@ -7,6 +7,7 @@ import { createRiddenBicycles } from "./people/bicycle.ts";
 import { createCast, createClips } from "./people/cast.ts";
 import { wearing } from "./people/figure.ts";
 import { duration, gesture, gestureWeight, respondent } from "./people/gesture.ts";
+import { attend, bearing, chance, ease, EYES, lookAside, lookUp, speaker, speaking, strollLook, strollSpeaker, TURN, HANDS_DOWN, unaware, type Scene } from "./people/notice.ts";
 import { gaitPose, strideAt } from "./people/gait.ts";
 import { dice } from "./people/dice.ts";
 import { someone } from "./people/look.ts";
@@ -26,8 +27,14 @@ const MOST = 240;
 
 const FRAMES = 40;
 const loop = (seconds: number, pose: (t: number) => ReturnType<typeof stand>, frames = FRAMES) => ({ frames, pose: (part: number) => pose(part * seconds) });
+/** The same loop with the head turned to the left and to the right. */
+const both = (name: string, pose: (part: number) => ReturnType<typeof stand>) => ({ [`${name}L`]: { frames: FRAMES, pose: (part: number) => lookAside(pose(part), -1) }, [`${name}R`]: { frames: FRAMES, pose: (part: number) => lookAside(pose(part), 1) } });
+/** The loops to play when someone who walks like this turns their head, left and right. A phone is looked up from instead. */
+const ASIDE: Record<string, readonly [string, string]> = { ...Object.fromEntries([...PACES.map((_, i) => `walk${i}`), "strap"].map((name) => [name, [`${name}L`, `${name}R`] as const])), phone: ["phoneUp", "phoneUp"] };
 const clips = () =>
   createClips({
+    ...Object.assign({}, ...PACES.map((v, i) => both(`walk${i}`, (part) => gaitPose(part, v))), both("strap", (part) => walkHolding(part, 1.3, "strap"))),
+    phoneUp: { frames: FRAMES, pose: (part) => lookUp(walkHolding(part, 1.2, "phone"), gaitPose(part, 1.2)) },
     ...Object.fromEntries(PACES.map((v, i) => [`walk${i}`, { frames: FRAMES, pose: (part: number) => gaitPose(part, v) }])),
     ...Object.fromEntries(PACES.map((v, i) => [`hello${i}`, { frames: FRAMES, pose: (part: number) => gesture(gaitPose(part, v), "wave", part * 2) }])),
     phone: { frames: FRAMES, pose: (part) => walkHolding(part, 1.2, "phone") },
@@ -39,7 +46,7 @@ const clips = () =>
     sit0: loop(16, (t) => sit(t, { height: 0.47 })), sit1: loop(16, (t) => sit(t, { height: 0.47, doing: "phone", legs: "ahead" })), sit2: loop(16, (t) => sit(t, { height: 0.47, doing: "read" })), sit3: loop(8, (t) => sit(t, { height: 0.47, doing: "talk", legs: "crossed" })),
     lawn0: loop(16, (t) => lawn(t)), lawn1: loop(16, (t) => lawn(t, { doing: "read" })), lawn2: loop(16, (t) => lawn(t, { doing: "lounge" })),
   });
-const SECONDS: Record<string, number> = { talk0: 8, talk1: 8, sit3: 8 };
+const SECONDS: Record<string, number> = { sit3: 8 };
 
 /**
  * About 150 students around the player: walking the mapped walks, talking, sitting on benches and lawns, cycling. They are
@@ -74,8 +81,8 @@ export function createPeople(world: CampusWorld) {
   for (let i = 0; i < 40; i++) bags.setColorAt(i, bagTint.setHex([0x2a2d33, 0x33404f, 0x5b3a34, 0x4e5a45][i % 4]));
   group.add(bags);
 
-  type Person = { build: 0 | 1; tall: number; clip: string; x: number; y: number; z: number; phase: number; slopeX: number; slopeZ: number; trips: number; on: boolean; rolled: number; idle: number; away: number; yaw: number; /** Where the eyes are turned, -1 left to 1 right. */ gaze: number };
-  const blank = (): Person => ({ build: 0, tall: 1, clip: "", x: 0, y: 0, z: 0, phase: 0, slopeX: 0, slopeZ: 0, trips: -1, on: false, rolled: 0, idle: 0, away: 1e9, yaw: 0, gaze: 0 });
+  type Person = { build: 0 | 1; tall: number; clip: string; x: number; y: number; z: number; phase: number; slopeX: number; slopeZ: number; trips: number; on: boolean; rolled: number; idle: number; away: number; yaw: number; notice: ReturnType<typeof unaware> };
+  const blank = (): Person => ({ build: 0, tall: 1, clip: "", x: 0, y: 0, z: 0, phase: 0, slopeX: 0, slopeZ: 0, trips: -1, on: false, rolled: 0, idle: 0, away: 1e9, yaw: 0, notice: unaware() });
   const people = Array.from({ length: MOST }, blank);
   const ball = new Sphere(new Vector3(), 1.25);
   let time = 0, tick = 0;
@@ -102,6 +109,10 @@ export function createPeople(world: CampusWorld) {
 
   // Walkers have the first places in the cast, people who stay put the rest.
   const first = walkers.people.length, seated = new Map<string, number>(), free = Array.from({ length: MOST - first }, (_, i) => MOST - 1 - i);
+  /** People who stand and talk together: their places in the cast, a number for the group and which hip each one leans on. */
+  type Circle = { all: number[]; group: number; hips: (0 | 1)[] };
+  const circles = new Map<number, { circle: Circle; who: number }>();
+  const you = { x: 0, z: 0 }, scene: Scene = { time: 0, dt: 0, x: 0, z: 0, yaw: 0, own: 0, you, met: null, bend: 0, friend: 0, ahead: false, phone: false };
   let here: Spot[] = [], lastSpots = { x: 1e9, z: 1e9 };
   function settle(x: number, z: number) {
     if (Math.hypot(x - lastSpots.x, z - lastSpots.z) < 6) return;
@@ -116,7 +127,7 @@ export function createPeople(world: CampusWorld) {
       if (i === undefined) {
         i = free.pop()!;
         seated.set(s.id, i);
-        const p = Object.assign(people[i], blank(), { on: true, clip: s.clip, x: s.x, z: s.z, y: world.elevationAt(s.x, s.z) + s.up, phase: (s.seed % 97) / 97 });
+        const p = Object.assign(people[i], blank(), { on: true, clip: s.clip, x: s.x, z: s.z, yaw: s.yaw, y: world.elevationAt(s.x, s.z) + s.up, phase: (s.seed % 97) / 97 });
         dress(i, s.seed, { bag: s.bag });
         if (!s.up) slopes(p, s.x, s.z, s.yaw);
         if (s.clip.startsWith("lawn")) { p.y += 0.01; }
@@ -127,16 +138,44 @@ export function createPeople(world: CampusWorld) {
         bags.setMatrixAt(packs++, at.compose(new Vector3(x, world.elevationAt(x, z) + 0.17, z), turn.setFromAxisAngle(up, s.yaw + 0.5), one));
       }
     }
+    // Those of one group share the front of their ids. Someone alone, or on a phone, takes no turn to speak.
+    const groups = new Map<string, Spot[]>();
+    for (const s of here) if (/^(talk|stand)/.test(s.clip)) { const id = s.id.slice(0, s.id.indexOf(".")), list = groups.get(id); if (list) list.push(s); else groups.set(id, [s]); }
+    circles.clear();
+    for (const list of groups.values()) {
+      const circle: Circle = { all: list.map((s) => seated.get(s.id)!), group: Math.floor(Math.abs(list[0].x) * 7 + Math.abs(list[0].z) * 131), hips: list.map((s) => (s.clip.endsWith("0") ? 0 : 1)) };
+      circle.all.forEach((i, who) => circles.set(i, { circle, who }));
+    }
     bags.count = packs;
     bags.visible = packs > 0;
     bags.instanceMatrix.needsUpdate = true;
+  }
+
+  /** One of a group that stands and talks. One speaks at a time, with their hands, and the others stand and look at them. */
+  function converse(i: number, p: Person, { all, group, hips }: Circle, who: number, dt: number) {
+    // Each is a little early or late, so answers overlap or leave a gap.
+    const t = time + chance(group, 3) * 64 + (chance(group, who + 11) - 0.5) * 1.6, hip = hips[who], talks = speaking(t, who, group, all.length);
+    const n = Math.floor((t - HANDS_DOWN) / TURN), now = speaker(n, group, all.length);
+    // Listeners watch whoever speaks. The speaker's eyes go from one to the next.
+    const at = now === who ? (who + 1 + (Math.floor(t / 2.3) % (all.length - 1))) % all.length : now, to = at < 0 ? null : people[all[at]];
+    const close = Math.hypot(you.x - p.x, you.z - p.z) < 2.5, front = close ? bearing(p.x, p.z, p.yaw, you) : 9;
+    // Someone who comes right up to them gets a look first, and then the talk goes on.
+    if (!close) p.notice.seen = false;
+    else if (!p.notice.seen && Math.abs(front) < 1.2) { p.notice.seen = true; p.notice.until = time + 1.4; }
+    const goal = time < p.notice.until ? front : to ? bearing(p.x, p.z, p.yaw, to) : 0.3 * Math.sin(t * 0.23);
+    p.notice.gaze += (Math.max(-1, Math.min(1, goal / EYES)) - p.notice.gaze) * (1 - Math.exp(-dt * 8));
+    cast.mind(i, p.notice.gaze, 0, talks);
+    if (talks === 0) cast.play(i, `stand${hip}`, t / 16);
+    else if (talks === 1) cast.play(i, `talk${hip}`, t / 8);
+    else cast.cross(i, `stand${hip}`, t / 16, `talk${hip}`, t / 8, talks);
   }
 
   function update(dt: number, x: number, z: number) {
     time += dt;
     tick++;
     if (reply && time >= reply.start + duration) reply = undefined;
-    Object.assign(eye, { x, z });
+    eye.x = you.x = x; eye.z = you.z = z;
+    scene.time = time; scene.dt = dt;
     settle(x, z);
     walkers.step(Math.min(dt, 0.1), { x, z }, here);
     for (const [i, w] of walkers.people.entries()) {
@@ -148,20 +187,30 @@ export function createPeople(world: CampusWorld) {
         const d = dice(i * 131 + w.trips * 7919);
         p.trips = w.trips;
         p.phase = d();
+        p.notice = unaware();
         const habit = d();
-        p.clip = w.kind === "ride" ? "ride" : w.kind === "run" ? "run" : habit < 0.13 ? "phone" : habit < 0.22 ? "strap" : `walk${w.pace < 1.25 ? 0 : w.pace < 1.48 ? 1 : 2}`;
+        p.clip = w.kind === "ride" ? "ride" : w.kind === "run" ? "run" : w.busy ? "phone" : habit < 0.1 ? "strap" : `walk${w.pace < 1.25 ? 0 : w.pace < 1.48 ? 1 : 2}`;
         p.idle = 0;
         dress(i, i * 1009 + w.trips * 31 + 17, { bag: w.kind === "walk" || d() < 0.6, runner: w.kind === "run" });
       }
       // Feet follow the ground a few people at a time. Heights are asked for every frame.
       if (fresh || (tick + i) % 5 === 0) slopes(p, w.x, w.z, w.yaw);
       const y = world.elevationAt(w.x, w.z);
-      // Eyes go to where the way turns, and to the player when they come close.
-      const turn = Math.atan2(Math.sin(w.yaw - p.yaw), Math.cos(w.yaw - p.yaw)) / Math.max(dt, 1e-3), ex = x - w.x, ez = z - w.z, near = Math.hypot(ex, ez), c = Math.cos(w.yaw), s = Math.sin(w.yaw), right = ex * c - ez * s, ahead = -ex * s - ez * c;
-      const goal = near < 6 && ahead > near * 0.35 ? right / near : fresh ? 0 : Math.max(-1, Math.min(1, -turn * 1.6));
-      p.gaze += (goal - p.gaze) * (1 - Math.exp(-dt * 6));
+      // Friends take turns to speak and look at each other now and then. The one behind on a narrow stretch looks ahead.
+      const pal = w.leader ?? w.friend, pair = w.leader ? w.leader.own : i, who = w.leader ? 1 : 0;
       p.yaw = w.yaw;
-      cast.mind(i, p.gaze, p.clip === "phone" ? -1 : 0, w.leader || walkers.people[i + 1]?.leader === w ? (Math.sin(time * 0.4 + (w.leader ? i - 1 : i) * 0.9) > 0 === !!w.leader ? 0.9 : 0) : 0);
+      scene.friend = 0;
+      if (pal && pal.on && strollLook(time, pair, who)) {
+        const side = bearing(w.x, w.z, w.yaw, pal);
+        if (Math.abs(side) > 0.9 && Math.abs(side) < 2.2 && Math.hypot(pal.x - w.x, pal.z - w.z) < 1.3) scene.friend = side > 0 ? 1 : -1;
+      }
+      const n = p.notice, aside = ASIDE[p.clip];
+      scene.x = w.x; scene.z = w.z; scene.yaw = w.yaw; scene.own = i * 131 + w.trips;
+      scene.met = w.met; scene.bend = w.bend; scene.phone = p.clip === "phone";
+      scene.ahead = !aside || w.speed < 0.6 || p.idle > 0.02 || reply?.person === p;
+      attend(n, scene);
+      const turned = ease(n.turned);
+      cast.mind(i, n.gaze, scene.phone ? turned - 1 : 0, pal && strollSpeaker(time, pair) === who ? 0.9 : 0);
       p.y = fresh ? y : p.y + (y - p.y) * (1 - Math.exp(-dt * 14));
       p.x = w.x; p.z = w.z;
       p.rolled += w.moved;
@@ -170,18 +219,24 @@ export function createPeople(world: CampusWorld) {
       if (w.kind === "ride") cast.stand(i, p.x, p.y, p.z, w.yaw);
       else cast.stand(i, p.x, p.y, p.z, w.yaw, p.slopeX, p.slopeZ);
       // Someone held up comes to a stand, and walks on from there.
-      const halt = w.kind === "ride" ? 0 : Math.max(0, Math.min(1, (0.42 - w.speed) / 0.3));
+      const halt = w.kind === "ride" || (n.turned && p.idle < 0.02) ? 0 : Math.max(0, Math.min(1, (0.42 - w.speed) / 0.3));
       p.idle += (halt - p.idle) * (1 - Math.exp(-dt * 7));
-      if (p.idle > 0.02) cast.cross(i, p.clip, p.phase, i % 2 ? "stand0" : "stand1", time / 16 + i * 0.37, p.idle);
+      if (p.idle > 0.98) cast.play(i, i % 2 ? "stand0" : "stand1", time / 16 + i * 0.37);
+      else if (p.idle > 0.02) cast.cross(i, p.clip, p.phase, i % 2 ? "stand0" : "stand1", time / 16 + i * 0.37, p.idle);
       else if (reply?.person === p && reply.trip === p.trips && time >= reply.start)
         cast.cross(i, p.clip, p.phase, `hello${p.clip.at(-1)}`, p.phase, gestureWeight(time - reply.start));
-      else cast.play(i, p.clip, p.phase);
+      else if (turned && aside) {
+        const to = aside[n.side < 0 ? 0 : 1];
+        if (turned < 1) cast.cross(i, p.clip, p.phase, to, p.phase, turned);
+        else cast.play(i, to, p.phase);
+      } else cast.play(i, p.clip, p.phase);
     }
     for (const s of here) {
-      const i = seated.get(s.id)!, p = people[i];
+      const i = seated.get(s.id)!, p = people[i], place = circles.get(i);
+      if (place) { converse(i, p, place.circle, place.who, dt); continue; }
       cast.play(i, p.clip, p.phase + time / (SECONDS[p.clip] ?? 16));
-      const own = i * 0.73, chat = p.clip.startsWith("talk") || p.clip === "sit3";
-      // Friends take turns to speak. Those with a phone or a book look down at it.
+      const own = i * 0.73, chat = p.clip === "sit3";
+      // Those with a phone or a book look down at it.
       if (chat) cast.mind(i, Math.sin(time * 0.31 + own) * 0.7, 0, Math.sin(time * 0.42 + own * 2) > 0 ? 1 : 0);
       else if (/^(check|sit1|sit2|lawn1)$/.test(p.clip)) cast.mind(i, 0, -1);
       else cast.mind(i, Math.sin(time * 0.23 + own) * 0.8, 0);

@@ -81,11 +81,11 @@ function onWall(b: Builder, axis: "x" | "z", at: number, face: 1 | -1, skin: Ski
   else b.box(skin, s0, s1, y0, y1, a, c, { skip: back });
 }
 
-/** A square air grille on a wall, in a flat frame. */
-export function grille(b: Builder, axis: "x" | "z", at: number, face: 1 | -1, middle: number, y: number, size = 0.34) {
-  const h = size / 2;
-  onWall(b, axis, at, face, S.edge, middle - h - 0.025, middle + h + 0.025, y - h - 0.025, y + h + 0.025, 0, 0.01);
-  onWall(b, axis, at, face, S.louvre, middle - h, middle + h, y - h, y + h, 0.01, 0.014);
+/** A square air grille on a wall: dark slats in a flat white frame. */
+export function grille(b: Builder, axis: "x" | "z", at: number, face: 1 | -1, middle: number, y: number, size = 0.34, wide = size) {
+  const [w, h] = [wide / 2, size / 2];
+  onWall(b, axis, at, face, S.frameWhite, middle - w - 0.035, middle + w + 0.035, y - h - 0.035, y + h + 0.035, 0, 0.01);
+  onWall(b, axis, at, face, S.darkLouvre, middle - w, middle + w, y - h, y + h, 0.01, 0.014);
 }
 
 /** A square ceiling diffuser: nested white rings around dark slots. */

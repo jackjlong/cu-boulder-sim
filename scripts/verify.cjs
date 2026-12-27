@@ -1,5 +1,6 @@
 // Optional local checks using the separate Playwright WebKit installation.
-const { webkit } = require("playwright");
+const chrome = process.env.CHROME_PATH;
+const engine = chrome ? require("playwright-core").chromium : require("playwright").webkit;
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
@@ -39,7 +40,7 @@ async function together(jobs, most = 4) {
 async function verify(browser, url, output) {
   if (process.env.RECOVERY_ONLY) return require("./recovery.cjs")(browser, url, output, snapshot, together);
   const errors = [];
-  const ready = async (page, location) => {
+  const ready = async (page, location, backend) => {
     page.on("pageerror", (e) => {
       console.error(e);
       errors.push(e.message);
@@ -51,10 +52,10 @@ async function verify(browser, url, output) {
       }
     });
     page.setDefaultTimeout(60000);
-    await navigate(page, location);
+    await navigate(page, location, undefined, backend);
   };
-  const navigate = async (page, location, shot) => {
-    await page.goto(location + "?inspect" + (shot ? "&shot=" + shot : ""));
+  const navigate = async (page, location, shot, backend) => {
+    await page.goto(location + "?inspect" + (backend ? "&" + backend : "") + (shot ? "&shot=" + shot : ""));
     await page.waitForFunction(
       () =>
         window.__campusReady || document.querySelector("#loading")?.dataset.failure,
@@ -220,14 +221,7 @@ async function verify(browser, url, output) {
     await page.click('#pause [data-screen="settings"]');
   }
   // Pictures of the campus have no tips on them.
-  async function quiet(page) {
-    await openSettings(page);
-    await page.uncheck("#set-tips");
-    await page.click(".close");
-    // Nearby rides still offer actions when coaching tips are off.
-    assert.equal(await page.isChecked("#set-tips"), false);
-    await page.waitForSelector('#hint[data-rank="tip"]', { state: "hidden" });
-  }
+  const quiet = require("./quiet.cjs");
   if (process.env.CROSS_CAMPUS) {
     const page = await browser.newPage();
     await ready(page, pathToFileURL(path.resolve(snapshot)).href);
@@ -239,7 +233,7 @@ async function verify(browser, url, output) {
       fs.writeFileSync(path.join(output, name + ".json"), JSON.stringify(walks, null, 2));
     const jobs = [async () => write("walk", await loop(ground))];
     if (process.env.EVERY_BUILDING) jobs.push(async () => write("buildings", await everyBuilding(ground)));
-    await together(jobs);
+    await together(jobs, process.env.SERIAL ? 1 : 4);
     assert.deepEqual(errors, []);
     return;
   }
@@ -305,18 +299,20 @@ async function verify(browser, url, output) {
   }
   async function guideControls(page) {
     await pin(page, "Norlin Library");
-    assert.equal(await meters(page), 74);
+    // The live map uses the playable west door, beyond the survey point.
+    const westBearing = Math.atan2(-22.66 - (-100.75), 1.95 - 1.12);
+    assert.equal(await meters(page), 78);
     const angle = () =>
       page.locator("#destinationArrow").evaluate((el) => {
         const m = new DOMMatrix(getComputedStyle(el).transform);
         return Math.atan2(m.b, m.a);
       });
-    assert(Math.abs(await angle()) < 0.01);
+    assert(Math.abs((await angle()) - (westBearing - Math.PI / 2)) < 0.01);
     await page.keyboard.down("j");
     await page.waitForFunction(() => window.campusSnapshot().yaw > -1);
     await page.keyboard.up("j");
     const turned = await state(page);
-    assert(Math.abs((await angle()) - (turned.yaw + Math.PI / 2)) < 0.01);
+    assert(Math.abs((await angle()) - (turned.yaw + westBearing)) < 0.01);
     await page.click("#radarButton");
     await page.fill("#lookup", "1710 Hillside");
     assert.match(await page.textContent("#mapLabel"), /1710 Hillside/i);
@@ -477,7 +473,7 @@ async function verify(browser, url, output) {
           : [
               ["woodbury", -125.61, -35, 0, -54.7],
               ["guggenheim", -287.5, 90, 0, 66.52],
-              ["hellems", -162.57, 77, Math.PI, 109.4],
+              ["hellems", -162.57, 77, Math.PI, 123.42],
               ["theatre", -162.57, 169, 0, 150.22],
               ["imig", 159.72, 350, 0, 339.97],
               ["farrand-hall", 364, 298.08, -Math.PI / 2, 377.58, "x"],
@@ -487,7 +483,7 @@ async function verify(browser, url, output) {
               ["rec", 108.39, -81, 0, -97.77],
               ["balch", 250.19, -10, 0, -38.28],
               ["baker", 258.5, 250, 0, 222.26],
-              ["c4c", 501.86, 426, Math.PI, 446.63],
+              ["c4c", 502.5, 426, Math.PI, 460.71],
             ]),
       ];
       for (const [id, x, z, yaw, end, axis = "z"] of doors.filter(mine)) {
@@ -670,7 +666,7 @@ async function verify(browser, url, output) {
         ["franklin", 495, 30, 0, 0.045],
         ["umc", -60.56, 239.21, -Math.PI, 0.06],
         ["baker", 258.5, 222.27, -Math.PI, 0.06],
-        ["c4c", 501.86, 446.62, 0, 0.06],
+        ["c4c", 502.5, 446.1, 0, 0.06],
         ["terrace", -62, 250, 0, 0.21],
         ["hill", -251, 200, -2.5, 0.05],
       ]) {
@@ -793,7 +789,7 @@ async function verify(browser, url, output) {
         }),
     );
     console.log("Moving frame intervals (ms)", timing);
-    await page.waitForFunction(() => window.campusSnapshot().x > -87);
+    await page.waitForFunction(() => window.campusSnapshot().x > -83);
     assert((await state(page)).speed > 5);
     assert((await meters(page)) < 62);
     await save(page, "run");
@@ -806,13 +802,13 @@ async function verify(browser, url, output) {
     await page.keyboard.down("w");
     await page.waitForSelector('#destinationGuide[data-state="arrived"]', { timeout: 10000 });
     await save(page, "arrived");
-    await page.waitForFunction(() => window.campusSnapshot().x > -23.44);
+    await page.waitForFunction(() => window.campusSnapshot().x > -23.58);
     await page.keyboard.up("w");
     await page.waitForFunction(() => window.campusSnapshot().speed === 0);
     const door = await state(page);
     console.log("Approach", foot.x, foot.y, "Door", door.x, door.y);
-    // Through the portico to the doors in its back wall. The steps rise 0.96 m in the scan.
-    assert(Math.abs(door.x + 23.42) < 0.02 && door.y - foot.y > 0.9);
+    // The off-centre route hits the projecting jamb, 14 cm beyond the old solid facade. The steps rise 0.96 m in the scan.
+    assert(Math.abs(door.x + 23.56) < 0.02 && door.y - foot.y > 0.9);
     await save(page, "door");
     await page.waitForSelector("#destinationGuide", { state: "hidden", timeout: 6000 });
     console.log("Norlin walk, distance and arrival passed.");
@@ -973,8 +969,12 @@ async function verify(browser, url, output) {
     await page.click("#clearDestination");
     assert(await page.isHidden("#destinationGuide"));
     await pin(page, "Norlin Library", true);
+    assert.match(await page.textContent("#destinationName"), /Norlin Library/);
+    assert.equal(await meters(page), 78);
     await page.keyboard.down("w");
     await page.waitForFunction(() => window.campusSnapshot().x > -98);
+    assert((await meters(page)) < 77);
+    await page.waitForFunction(() => window.campusSnapshot().x > -94);
     await page.keyboard.up("w");
     assert((await meters(page)) < 73);
     await page.click("#map");
@@ -1012,7 +1012,7 @@ async function verify(browser, url, output) {
     if (!env.SKIP_TOUR) jobs.push(...quarters("tour"));
     jobs.push(portableCheck);
   }
-  await together(jobs);
+  await together(jobs, process.env.SERIAL ? 1 : 4);
   assert.deepEqual(errors, []);
 }
 
@@ -1025,9 +1025,12 @@ async function verify(browser, url, output) {
   const server = await preview({ preview: { host: "127.0.0.1", port: 5187, open: false } });
   let browser;
   try {
-    browser = await webkit.launch({ headless: true, timeout: 90000 });
+    browser = await engine.launch({
+      headless: true, timeout: 90000,
+      ...(chrome && { executablePath: chrome, args: ["--enable-gpu", "--allow-file-access-from-files"] }),
+    });
     await verify(browser, server.resolvedUrls.local[0], output);
-    console.log("No WebKit errors.", output);
+    console.log(engine.name(), browser.version(), "passed", output);
   } finally {
     await browser?.close();
     server.httpServer.closeAllConnections();

@@ -14,8 +14,8 @@ const at = (room: string, x: number, y: number, z: number, yaw: number, seat?: S
 
 const spots: Spot[] = [
   // Tables under the atrium.
-  at("tables", AXIS - 3.48, L1, 358.22, 0, { height: chair, doing: "read" }),
-  at("tables", AXIS - 2.72, L1, 356.98, Math.PI, { height: chair, doing: "talk" }),
+  at("tables", 628.72, L1, 357.93, Math.PI / 2, { height: chair, doing: "read" }),
+  at("tables", 627.48, L1, 357.17, -Math.PI / 2, { height: chair, doing: "talk" }),
   at("tables", AXIS + 3.38, L1, 356.52, 0, { height: chair, doing: "phone", legs: "crossed" }),
   at("tables", AXIS - 2.98, L1, 361.98, Math.PI, { height: chair, doing: "read" }),
   // Library.

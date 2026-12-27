@@ -17,6 +17,15 @@ const R = (n) => bone[n];
 const chain = (y) => { const a = smooth(0.98, 1.1, y), b = smooth(1.12, 1.27, y); return [[R("pelvis"), 1 - a], [R("spine"), a * (1 - b)], [R("chest"), a * b]]; };
 const side = (x) => (x < 0 ? "L" : "R");
 const share = (list, k) => list.map(([b, w]) => [b, w * k]);
+/** Share of the forearm at `s` metres down the arm. Skin and sleeve must agree, so it depends on the way round the arm and not on its girth. */
+// A runner folds the elbow about 140 degrees. A short, steep blend turns the cloth in the crook inside out there, so the crook
+// (`inside` 1) blends over a longer stretch than the point of the elbow (0), and mostly in a straight line.
+// `far` pieces are drawn without src/people/bend.ts, and there a wide blend would only make the arm thinner.
+const elbow = (s, inside, far) => {
+  if (far) return smooth(-0.04, 0.04, s - 0.285);
+  const w = 0.1 + 0.05 * inside, t = clamp((s - 0.285 + w) / (2 * w));
+  return 0.8 * t + 0.2 * smooth(0, 1, t);
+};
 const holds = {
   head: () => [[R("head"), 1]],
   neck: (x, y) => { const a = smooth(1.425, 1.5, y), b = smooth(1.53, 1.59, y); return [[R("chest"), 1 - a], [R("neck"), a * (1 - b)], [R("head"), a * b]]; },
@@ -34,15 +43,17 @@ const holds = {
     void f;
     return [[R("fore" + s), fore], [R("hand" + s), (1 - fore) * (1 - thumb) * (1 - fing)], [R("fingers" + s), fing], [R("thumb" + s), thumb]];
   },
-  top: (x, y, z, f) => {
+  top: (x, y, z, f, far) => {
     f(x, y, z);
-    const s = side(x), on = smooth(-0.022, 0.022, f.body - f.sleeve), t = on * smooth(-0.045, 0.08, f.s);
+    // A tee needs a tighter blend to stay with the bare arm at the cuff.
+    const seam = far ? 0.022 : f.shortSleeve ? 0.032 : 0.044;
+    const s = side(x), on = smooth(-seam, seam, f.body - f.sleeve), t = on * (far ? smooth(-0.045, 0.08, f.s) : smooth(-0.06, 0.09, f.s));
     const c = smooth(0.06, 0.15, Math.abs(x)) * smooth(1.28, 1.41, y) * 0.75 * (1 - t);
-    const e = smooth(-0.04, 0.04, f.s - 0.285), h = smooth(0.52, 0.55, f.s) * 0.7;
+    const e = elbow(f.s, crook(x, y, z), far), h = smooth(0.52, 0.55, f.s) * 0.7;
     const low = (1 - t) * smooth(1.0, 0.9, y) * 0.5 * smooth(0.02, 0.07, Math.abs(x));
     return [[R("fore" + s), t * e * (1 - h)], [R("hand" + s), t * e * h], [R("arm" + s), t * (1 - e)], [R("clav" + s), c], [R("thigh" + s), low], ...share(chain(y), 1 - t - c - low)];
   },
-  arm: (x, y, z, f) => { f(x, y, z); const s = side(x), e = smooth(-0.04, 0.04, along(x, y, z) - 0.285); return [[R("arm" + s), 1 - e], [R("fore" + s), e]]; },
+  arm: (x, y, z, f, far) => { f(x, y, z); const s = side(x), e = elbow(along(x, y, z), crook(x, y, z), far); return [[R("arm" + s), 1 - e], [R("fore" + s), e]]; },
   leg: (x, y, z) => {
     const r = smooth(-0.016, 0.016, x), t = smooth(0.985, 0.845, y), k = smooth(0.545, 0.45, y), a = smooth(0.13, 0.07, y) * 0.55;
     const pelvis = 1 - t, sp = smooth(0.99, 1.06, y) * 0.5;
@@ -61,24 +72,37 @@ function along(x, y, z) {
   return t1 > 0 && t0 > l0 * 0.8 ? l0 + t1 : t0;
 }
 
+/** 1 on the side of the arm the forearm folds toward, which is ahead (-z), and 0 behind. */
+function crook(x, y, z) {
+  const a = place("armR"), b = place("foreR"), d = b.map((q, i) => q - a[i]), l = Math.hypot(...d), p = [Math.abs(x) - a[0], y - a[1], z - a[2]];
+  const t = d.reduce((k, q, i) => k + (q / l) * p[i], 0), out = p.map((q, i) => q - (d[i] / l) * t);
+  return smooth(-1, 1, -out[2] / (Math.hypot(...out) || 1));
+}
+
 const both = (f) => (x, y, z) => f(Math.abs(x), y, z);
 const BODY = [[-0.62, 0.86, -0.3], [0.62, 1.56, 0.36]], HEAD = [[-0.12, 1.5, -0.16], [0.12, 1.82, 0.15]], LEGS = [[-0.24, -0.01, -0.2], [0.24, 1.05, 0.2]];
 const HANDS = [[-0.66, 0.74, -0.14], [0.66, 1.01, 0.1]], FEET = [[-0.19, -0.012, -0.235], [0.19, 0.16, 0.1]], PACK = [[-0.24, 0.93, -0.22], [0.24, 1.5, 0.36]];
 /** name: [zone, how it is held, shape, box, cell in mm, triangles for within reach, near, middle and far, and extra care]. */
-const face = (x, y, z) => (z < -0.05 && y < 1.67 ? 5 : 1);
+// Preserve the eyelid rims, nostrils and lips when simplifying the closest heads.
+const face = (x, y, z) => {
+  if (z > -0.05) return Math.abs(x) > 0.071 && y < 1.665 ? 2 : 1;
+  if (Math.abs(y - 1.635) < 0.01 && Math.abs(x) < 0.052) return 10;
+  if (y < 1.612 && y > 1.56 && Math.abs(x) < 0.026) return 9;
+  return y < 1.67 ? 4 : 1;
+};
 /** Hems and necklines are thin lines the eye follows, so they keep more corners. */
 const edges = (x, y, z) => (Math.abs(x) < 0.24 && (y < 0.95 || (y > 1.38 && Math.hypot(x, z) < 0.12)) ? 5 : 1);
 export function pieces() {
   const list = {};
   for (const k of ["m", "f"]) {
     const add = (name, ...rest_) => (list[k + "-" + name] = rest_);
-    add("head", "face", "head", S.skull(k), HEAD, 2, [5200, 1500, 340, 70], face);
+    add("head", "face", "head", S.skull(k), HEAD, 1.55, [11200, 2400, 340, 70], face);
     add("neck", "skin", "neck", S.neckShape(k), [[-0.17, 1.33, -0.13], [0.17, 1.62, 0.13]], 4, [800, 260, 90, 20]);
-    add("hands", "skin", "hand", S.hand(k), HANDS, 2, [2400, 900, 200, 32]);
+    add("hands", "skin", "hand", S.hand(k), HANDS, 1.85, [4200, 1100, 200, 32]);
     add("arms", "skin", "arm", body.bareArms(k), [[-0.55, 0.92, -0.1], [0.55, 1.5, 0.12]], 5, [800, 420, 150, 40]);
     add("legs", "skin", "leg", body.bareLegs(k), LEGS, 5, [1100, 560, 170, 44]);
     add("socks", "sole", "leg", body.socks(k), [[-0.18, 0.03, -0.1], [0.18, 0.18, 0.11]], 4, [300, 160, 60, 0]);
-    for (const t of ["tee", "sweater", "hoodie", "jacket"]) add(t, "top", "top", body.top(k, t), BODY, 3.8, [5200, 2000, 480, 150], edges);
+    for (const t of ["tee", "sweater", "hoodie", "jacket"]) add(t, "top", "top", body.top(k, t), BODY, 3.8, [6800, 2300, 480, 150], edges);
     add("hood", "top", "hood", body.hood(k), [[-0.19, 1.27, -0.12], [0.19, 1.56, 0.22]], 3.6, [1300, 420, 130, 32]);
     add("collar", "top", "hood", body.collar(k), [[-0.11, 1.42, -0.1], [0.11, 1.52, 0.11]], 2.6, [420, 200, 70, 0]);
     add("jeans", "bottom", "leg", body.jeans(k, k === "m" ? {} : { ease: 0.006, fit: 0.84 }), LEGS, 4, [3400, 1300, 360, 96]);
@@ -91,7 +115,7 @@ export function pieces() {
   const style_ = (style) => {
     const hangs = ["long", "wavy", "bob", "tail", "braids"].includes(style), box = hangs ? [[-0.16, 1.3, -0.17], [0.16, 1.83, 0.21]] : style === "afro" ? [[-0.18, 1.5, -0.17], [0.18, 1.86, 0.2]] : [[-0.16, 1.5, -0.17], [0.16, 1.84, 0.18]];
     const shape = style === "beard" ? S.beard("m") : S.hair("m", style);
-    list["hair-" + style] = ["hair", style === "beard" ? "head" : hangs ? "hang" : "neck", shape, box, 3, [style === "buzz" ? 1500 : 1100, 900, 320, 70], undefined, { style, above: shape.above, thick: shape.thick }];
+    list["hair-" + style] = ["hair", style === "beard" ? "head" : hangs ? "hang" : "neck", shape, box, 3, [style === "buzz" ? 1500 : 1100, 900, 320, 70], undefined, { style, above: shape.above, thick: shape.thick, calm: hangs || style === "short" || style === "neat" ? S.hair("m", style, true) : undefined }];
   };
   for (const style of ["short", "neat", "buzz", "curls", "afro", "long", "wavy", "bob", "bun", "tail", "braids", "beard"]) style_(style);
   list.beanie = ["trim", "head", S.beanie("m"), [[-0.13, 1.6, -0.17], [0.13, 1.84, 0.17]], 2.4, [1500, 420, 130, 34]];
@@ -158,7 +182,7 @@ function carveFan() {
       const p = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]], l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1;
       for (let j = 0; j < 3; j++) N[i * 3 + j] /= l;
       const d = parts.map(([zone, , f]) => f(...p) - (zone === "hair" ? 0.004 : 0)), k = d.indexOf(Math.min(...d)), [zone, hold, f] = parts[k];
-      const w = holds[hold](...p, f).filter((e) => e[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 2), sum = w.reduce((q, e) => q + e[1], 0);
+      const w = holds[hold](...p, f, true).filter((e) => e[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 2), sum = w.reduce((q, e) => q + e[1], 0);
       W.push(w.map(([b, q]) => [b, q / sum]));
       Z.push(body.zones.indexOf(zone));
       A[i] = 0.55 + 0.45 * smooth(0.5, 1.5, p[1]);
@@ -182,6 +206,8 @@ function carve(name) {
   const [lo, hi] = room;
   const cell = (mm / 1000) * coarse;
   const base = mesh(f, lo, hi, cell);
+  // Far away the few corners there are go to the outline of the hair and not to its ripples.
+  const plainBase = laid?.calm && mesh(laid.calm, lo, hi, cell);
   if (!base.T.length) throw new Error(name + " is empty");
   const who = name.startsWith("you") ? "you" : name.startsWith("f-") ? "f" : "m";
   // Shade from the clothes and body around it. Pieces that replace one another do not shade each other.
@@ -194,26 +220,27 @@ function carve(name) {
   const levels = counts.map((target, at) => {
     const level = Math.max(0, at - 1);
     if (!target) return null;
-    const m = lighten(base, target, care);
-    settle(f, m.P, cell * 1.2, 3);
+    const far = level > 1 && plainBase, g = far ? laid.calm : f;
+    const m = lighten(far ? plainBase : base, target, care);
+    settle(g, m.P, cell * 1.2, 3);
     const n = m.P.length / 3, N = new Float32Array(n * 3), A = new Float32Array(n), W = [], out = [0, 0, 0];
     for (let i = 0; i < n; i++) {
       const [x, y, z] = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]];
-      slope(f, x, y, z, cell * 0.35, out);
+      slope(g, x, y, z, cell * 0.35, out);
       N.set(out, i * 3);
       let dark = 0;
       for (const [h, k] of [[0.007, 0.5], [0.018, 0.36], [0.045, 0.3], [0.1, 0.24], [0.2, 0.18]]) {
         const p = [x + out[0] * h, y + out[1] * h, z + out[2] * h];
         let d = h;
-        for (const g of near) d = Math.min(d, g(...p));
+        for (const other of near) d = Math.min(d, other(...p));
         dark += k * clamp((h - d) / h);
       }
       A[i] = Math.exp(-dark * 1.15);
-      let w = holds[hold](x, y, z, f).filter((e) => e[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      let w = holds[hold](x, y, z, f, at === 3).filter((e) => e[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 3);
       const sum = w.reduce((k, e) => k + e[1], 0);
       W.push(w.map(([b, k]) => [b, k / sum]));
     }
-    if (level && zone !== "skin" && zone !== "face") swell(f, m, N, zone === "hair" ? (x, y, z) => 1 - smooth(-0.015, -0.045, z) * smooth(1.715, 1.695, y) : undefined);
+    if (level && zone !== "skin" && zone !== "face") swell(g, m, N, zone === "hair" ? (x, y, z) => (1 - smooth(-0.015, -0.045, z) * smooth(1.715, 1.695, y)) * (far ? 1 - 0.6 * smooth(1.67, 1.71, y) : 1) : undefined);
     // Coarse shapes must not poke through each other: the scalp sinks under the hair, and hems stand off the trousers.
     if (level) for (let i = 0; i < n; i++) {
       const [x, y, z] = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]];

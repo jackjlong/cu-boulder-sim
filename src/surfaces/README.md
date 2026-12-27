@@ -35,6 +35,7 @@ Import everything from `src/surfaces/index.ts`. See it at `lab.html` with `npm r
 - WebGPU allows 16 vertex attributes. An instanced mesh already uses 8, because motion needs last frame's matrix.
 - A shader that moves its vertices must also set `positionPrevious`, or the smoothing pass smears or flashes. Trees change places in their batch, so they build it from where they stand.
 - `applyLook` treats building instances as standing still. Set `userData.moves = true` on an instanced mesh whose own matrices change, such as a ride, and give it its own material.
+- `bumpShadow` reads heights inside a branch, only where bumps can be seen. The `height` it is given must read its picture with `.grad(...)`, never with automatic gradients.
 - A side picture, such as the lake mirror, must not draw a surface that samples that same picture.
 
 ## Textures

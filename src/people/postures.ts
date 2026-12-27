@@ -160,31 +160,58 @@ export function phone(t = 0, { hip = -1 } = {}): Pose {
 }
 
 export type Seat = { /** Height of the seat above the floor. */ height?: number; /** How far the back leans, 0 upright. */ back?: number; doing?: "rest" | "phone" | "read" | "talk" | "wheel"; legs?: "even" | "ahead" | "crossed" };
-/** Sitting on a bench, chair or bus seat. Origin: the floor straight below the hips. The seat's front edge should be 0.2 to 0.3 m ahead. Loops every 16 s. */
+/**
+ * Sitting on a bench, chair or bus seat. Origin: the floor straight below the hips. The seat's front edge should be 0.2 to 0.3 m ahead.
+ * Loops every 16 s, and every 8 s for "talk". Hands stay clear of a table top 0.26 to 0.29 m over the seat with its edge 0.24 m ahead or more.
+ */
 export function sit(t = 0, { height = 0.45, back = 0.12, doing = "rest", legs = "even" }: Seat = {}): Pose {
-  const w = sin(t, 16) * 0.03, forward = doing === "read" || doing === "phone" ? 0.16 : 0;
+  const wheel = doing === "wheel", talking = doing === "talk", reading = doing === "read", crossed = legs === "crossed";
+  const ease = (v: number) => { const c = Math.max(0, Math.min(1, v)); return c * c * (3 - 2 * c); };
+  // Up from `from`, held, and down again by `to`, in seconds of a loop. `soft` is how long each way takes.
+  const during = (from: number, to: number, soft: number, loop = 16, at = t) => {
+    const s = (((at - from) % loop) + loop) % loop;
+    return Math.max(0, Math.min(1, s / soft, (to - from - s) / soft));
+  };
+  // Someone with crossed legs talks while a neighbour with both feet down listens.
+  const said = crossed ? t + 2.3 : t, lift = talking ? during(0.2, 5, 1.5, 8, said) : 0, speaks = ease(lift);
+  const nod = talking ? ease(during(5.5, 6.5, 0.5, 8, said)) + 0.6 * ease(during(6.6, 7.4, 0.4, 8, said)) : 0;
+  const glance = reading ? ease(during(10.5, 13.5, 0.8)) : doing === "phone" ? ease(during(6, 8.6, 0.6)) : 0;
+  // Weight goes slowly from one hip to the other. The trunk leans back over it, so the head stays about level.
+  const w = wheel ? sin(t, 16) * 0.03 : talking ? 0.035 * sin(said, 8, 0.1) : 0.032 * sin(t, 16) + 0.012 * sin(t, 8, 0.3);
+  const side = wheel ? 0 : -0.3 * w, engage = talking ? 0.05 * speaks + 0.02 * nod : -0.03 * glance;
+  const forward = reading || doing === "phone" ? 0.16 : 0;
   // Feet stay flat unless the seat is too high for them.
   const hang = Math.max(0, height - 0.47), ahead = legs === "ahead" ? 0.62 : 0.46;
-  const feet: [Foot, Foot] = [{ x: -0.13, z: -ahead + 0.02, y: hang, out: 0.18 }, { x: 0.13, z: -ahead - (legs === "ahead" ? 0.12 : 0.04), y: hang, out: 0.18, pitch: legs === "ahead" ? 0.2 : 0 }];
+  const feet: [Foot, Foot] = [{ x: -0.13, z: -ahead + 0.02, y: hang, out: 0.18 }, { x: 0.13, z: -ahead - (legs === "ahead" ? 0.08 : 0.04), y: hang, out: 0.18, pitch: legs === "ahead" ? 0.2 : 0 }];
   let knees: [Vec, Vec] = [[-0.12, 0.8, -1], [0.12, 0.8, -1]];
-  if (legs === "crossed") { feet[1] = { x: -0.13, z: -0.62, y: height - 0.2, out: 0.1, pitch: -0.45 }; knees = [[-0.1, 0.8, -1], [0.15, 1, -0.8]]; }
+  // The knee on top stays low enough for a table, and the foot passes to the left of its post.
+  if (crossed) { feet[1] = { x: -0.14, z: -0.68, y: height - 0.24, out: -0.08, pitch: -0.45 }; knees = [[-0.1, 0.8, -1], [0.3, 1, -0.8]]; }
+  let look: Vec = [0, 0.04 * sin(t, 8), 0];
+  if (doing === "rest") look = [0.02 * sin(t, 8, 0.2), 0.24 * sin(t, 16, 0.1) + 0.08 * sin(t, 16 / 3, 0.4), 0.025 * sin(t, 16, 0.35)];
+  // Eyes stay on whoever speaks. The speaker looks away for a moment and stresses a word here and there.
+  if (talking) look = [0.09 * nod + 0.03 * speaks * sin(said, 1.6), 0.1 + 0.24 * ease(during(1, 3.4, 0.7, 8, said)), 0.07 * (1 - speaks) - 0.02];
+  if (reading) look = [0.36 - 0.3 * glance, 0.045 * sin(t, 4) * (1 - glance) + 0.22 * glance, 0.02 * sin(t, 16, 0.3)];
+  if (doing === "phone") look = [0.3 - 0.24 * glance, 0.04 * sin(t, 8) - 0.2 * glance, 0.02 * sin(t, 16, 0.3)];
   const lap = height + 0.17, pose = shape({
-    hips: [0, height + 0.098, 0.0], pelvis: [-back - 0.06, 0, w * 0.5], trunk: [-back * 0.2 + 0.1 + forward + breath(t), w, -w * 0.4],
-    head: [back * 0.9 + (doing === "read" ? 0.36 : doing === "phone" ? 0.3 : 0), doing === "rest" ? 0.28 * sin(t, 16, 0.1) : 0.04 * sin(t, 8), 0],
+    hips: [side, height + 0.098, 0.0], pelvis: [-back - 0.06, 0, w * 0.5], trunk: [-back * 0.2 + 0.1 + forward + engage + breath(t), w, -w * (wheel ? 0.4 : 0.8)],
+    head: [back * 0.9 + look[0] - engage * 0.6, look[1], look[2]],
     feet, knees, hands: [{ at: [-0.135, lap, -0.26], elbow: [-1, -0.4, 0.5], turn: handTurn("left", [0.15, -0.12, -1], [0, -1, 0]), curl: 0.35 }, { at: [0.135, lap, -0.25], elbow: [1, -0.4, 0.5], turn: handTurn("right", [-0.15, -0.12, -1], [0, -1, 0]), curl: 0.35 }],
   });
   const up = height + 0.42;
-  if (doing === "phone") grip(pose, "right", [0.07, up, -0.29], [0.6, -1, 0.2], handTurn("right", [-0.3, 0.75, -0.6], [-0.35, 0.35, 1]), 0.75);
-  if (doing === "read") {
-    grip(pose, "right", [0.13, up - 0.16, -0.3], [0.8, -1, 0.2], handTurn("right", [-0.35, 0.35, -1], [-0.6, 0.8, 0]), 0.6);
-    grip(pose, "left", [-0.13, up - 0.16, -0.3], [-0.8, -1, 0.2], handTurn("left", [0.35, 0.35, -1], [0.6, 0.8, 0]), 0.6);
+  if (doing === "phone") grip(pose, "right", [0.07, up + 0.006 * sin(t, 4) - 0.02 * glance, -0.29], [0.6, -1, 0.2], handTurn("right", [-0.3, 0.75, -0.6], [-0.35, 0.35, 1]), 0.75);
+  if (reading) {
+    const y = up - 0.025 + 0.005 * sin(t, 8);
+    grip(pose, "right", [0.13, y, -0.3], [0.8, -1, 0.2], handTurn("right", [-0.35, 0.35, -1], [-0.6, 0.8, 0]), 0.6);
+    grip(pose, "left", [-0.13, y, -0.3], [-0.8, -1, 0.2], handTurn("left", [0.35, 0.35, -1], [0.6, 0.8, 0]), 0.6);
   }
-  if (doing === "talk") {
-    const beat = Math.max(0, sin(t, 8)), small = sin(t, 1.6) * beat;
-    grip(pose, "right", [0.21, lap + 0.06 + 0.2 * beat + 0.03 * small, -0.27], [0.6, -1, 0.3], handTurn("right", [-0.3, 0.3 * beat, -1], [-0.6, 0.7 * beat - 0.3, 0]), 0.35);
-    pose.turns[bone.head] = mul(pose.turns[bone.head], lean([0, 0.4, 0]));
+  if (talking) {
+    // The hand slides back to the hip, rises beside the body and only then reaches out, so it goes round a table's edge.
+    const aside = ease(lift / 0.4), rise = ease((lift - 0.25) / 0.5), out = ease((lift - 0.6) / 0.4), beat = out * sin(said, 1.6);
+    const from: Vec = [0.135, lap, -0.25], mix = (a: number, b: number, c: number) => a + (b - a) * aside + (c - b) * out;
+    grip(pose, "right", [mix(from[0], 0.27, 0.2), lap + 0.3 * rise + 0.025 * beat, mix(from[2], -0.03, -0.24)], [mix(1, 0.7, 0.6), -0.4 - 0.6 * rise, mix(0.5, 0.6, 0.3)],
+      handTurn("right", [-0.15 - 0.15 * out, -0.12 + 1.1 * rise - 0.4 * out, -1 + 0.6 * rise - 0.3 * out], [-0.6 * rise, -1 + 1.3 * rise, -0.2 * rise * (1 - out)]), 0.35);
   }
-  if (doing === "wheel") {
+  if (wheel) {
     grip(pose, "right", [0.2, up - 0.05, -0.42], [0.8, -1, 0.1], handTurn("right", [-0.25, 0.7, -0.6], [-0.5, 0, -1]), 1.1);
     grip(pose, "left", [-0.2, up - 0.05, -0.42], [-0.8, -1, 0.1], handTurn("left", [0.25, 0.7, -0.6], [0.5, 0, -1]), 1.1);
   }

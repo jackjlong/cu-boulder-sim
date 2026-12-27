@@ -44,7 +44,7 @@ export function createPaths(world: Ground) {
   }
 
   // Ends within half a metre of each other are one junction.
-  const nodes: Point[] = [], ways: number[][] = [], known = new Map<string, number>(), edges: { a: number; b: number; length: number; clear?: boolean; steep?: boolean }[] = [], near = new Map<number, number[]>(), pairs = new Set<string>();
+  const nodes: Point[] = [], ways: number[][] = [], known = new Map<string, number>(), edges: { a: number; b: number; length: number; clear?: boolean; steep?: boolean; /** Rise from `a` to `b` for each metre. */ rise?: number }[] = [], near = new Map<number, number[]>(), pairs = new Set<string>();
   const node = (x: number, z: number) => {
     const name = `${Math.round(x * 2)},${Math.round(z * 2)}`;
     let n = known.get(name);
@@ -70,7 +70,8 @@ export function createPaths(world: Ground) {
     if (edge.clear === undefined) {
       const p = nodes[edge.a], q = nodes[edge.b], n = Math.max(1, Math.ceil(edge.length / 0.8));
       edge.clear = true;
-      edge.steep = Math.abs(world.elevationAt(q.x, q.z) - world.elevationAt(p.x, p.z)) > 0.09 * edge.length;
+      edge.rise = (world.elevationAt(q.x, q.z) - world.elevationAt(p.x, p.z)) / (edge.length || 1);
+      edge.steep = Math.abs(edge.rise) > 0.09;
       for (let i = 0; i <= n && edge.clear; i++) if (blocked(p.x + ((q.x - p.x) * i) / n, p.z + ((q.z - p.z) * i) / n, 0.72)) edge.clear = false;
     }
     return edge.clear;
@@ -109,6 +110,16 @@ export type Walker = {
   lane: number; shift: number;
   /** Someone who walks beside them, or whom they walk beside. */
   leader: Walker | null; beside: number;
+  /** The friend who follows them, and how far that friend has dropped behind to let others by, 0 to 1. */
+  friend: Walker | null; file: number;
+  /** The edge they take next, and the turn onto it in radians, positive to the right. `bend` is that turn once it is near or being made. */
+  then: number; corner: number; bend: number;
+  /** The nearest person coming toward them. */
+  met: Walker | null;
+  /** Eyes on a phone: slower, and later to notice others. */
+  busy: boolean;
+  /** Their place in the list. */
+  own: number;
   /** Goes up each time they are put down somewhere new. */
   trips: number;
   /** False while there is nowhere to put them. */
@@ -118,15 +129,20 @@ export type Walker = {
 /** How far out people are put down and taken away again, in metres from the player. */
 export const REACH = { from: 88, to: 118, gone: 126 };
 const LOOK = { walk: 1.5, run: 2.2, ride: 3.6 };
+/** Seconds ahead at which people start to make room. */
+const FORESIGHT = 3, DISTRACTED = 1.6;
+
+/** How a slope changes a walking pace. Up is slower, a gentle way down costs nothing. */
+export const uphill = (rise: number) => clamp(1 - 1.4 * Math.max(0, rise) - 0.8 * Math.max(0, -rise - 0.08), 0.75, 1);
 
 /** Walkers near the player. They keep right, step around each other and the player, and those left behind are used again ahead. */
 export function createWalkers(paths: Paths, { walk = 92, run = 3, ride = 8, seed = 5 } = {}) {
-  const d = dice(seed), people: Walker[] = [];
-  const add = (kind: Kind, pace: number, leader: Walker | null = null) => { const w: Walker = { kind, x: 0, z: 0, yaw: 0, pace, speed: pace, moved: 0, edge: -1, to: 0, along: 0, lane: 0, shift: 0, leader, beside: 0, trips: 0, on: false }; people.push(w); return w; };
+  const d = dice(seed), habits = dice(seed + 77), people: Walker[] = [];
+  const add = (kind: Kind, pace: number, leader: Walker | null = null) => { const w: Walker = { kind, x: 0, z: 0, yaw: 0, pace, speed: pace, moved: 0, edge: -1, to: 0, along: 0, lane: 0, shift: 0, leader, beside: 0, friend: null, file: 0, then: -1, corner: 0, bend: 0, met: null, busy: false, own: people.length, trips: 0, on: false }; people.push(w); return w; };
   while (people.length < walk) {
     const first = add("walk", 1.12 + d() * 0.5);
     // About a quarter walk with a friend.
-    if (d() < 0.17 && people.length < walk) { first.pace = Math.min(first.pace, 1.32); add("walk", first.pace, first).beside = d() < 0.5 ? 0.62 : -0.62; }
+    if (d() < 0.17 && people.length < walk) { first.pace = Math.min(first.pace, 1.32); first.friend = add("walk", first.pace, first); first.friend.beside = d() < 0.5 ? 0.62 : -0.62; }
   }
   for (let i = 0; i < run; i++) add("run", 2.75 + d() * 0.4);
   for (let i = 0; i < ride; i++) add("ride", 3.4 + d() * 1.2);
@@ -137,8 +153,11 @@ export function createWalkers(paths: Paths, { walk = 92, run = 3, ride = 8, seed
     const e = paths.edges[w.edge], b = paths.nodes[w.to], a = paths.nodes[w.to === e.a ? e.b : e.a], l = e.length || 1, dx = (b.x - a.x) / l, dz = (b.z - a.z) / l;
     return { x: a.x + dx * w.along - dz * lane, z: a.z + dz * w.along + dx * lane };
   }
-  let last: Point | null = null, sweep = 0;
-  function next(w: Walker) {
+  let last: Point | null = null, sweep = 0, clock = 0;
+  /** How fast the player moves, evened out. */
+  const pull = { x: 0, z: 0 };
+  /** Choose the way on from the end of this edge while still on it, so people can look where they will turn. */
+  function choose(w: Walker) {
     const middle = last ?? { x: 0, z: 0 };
     const e = paths.edges[w.edge], b = paths.nodes[w.to], a = paths.nodes[w.to === e.a ? e.b : e.a];
     let total = 0, chosen = w.edge;
@@ -153,10 +172,16 @@ export function createWalkers(paths: Paths, { walk = 92, run = 3, ride = 8, seed
       if (d() * total < weight) chosen = k;
     }
     // With no way on they turn around.
-    const c = paths.edges[chosen];
+    const on = paths.edges[chosen], c = paths.nodes[on.a === w.to ? on.b : on.a], ax = b.x - a.x, az = b.z - a.z, bx = c.x - b.x, bz = c.z - b.z;
+    w.then = chosen;
+    w.corner = Math.atan2(ax * bz - az * bx, ax * bx + az * bz);
+  }
+  function next(w: Walker) {
+    const c = paths.edges[w.then];
     w.along = 0;
-    w.edge = chosen;
+    w.edge = w.then;
     w.to = c.a === w.to ? c.b : c.a;
+    choose(w);
   }
 
   function set(w: Walker, player: Point, from: number, to: number, edges: number[]) {
@@ -170,6 +195,10 @@ export function createWalkers(paths: Paths, { walk = 92, run = 3, ride = 8, seed
       if (away < from || away > to || !usable(w, k) || people.some((o) => o !== w && o.on && Math.hypot(o.x - p.x, o.z - p.z) < 1.6)) continue;
       const b = paths.nodes[w.to], a = paths.nodes[w.to === e.a ? e.b : e.a];
       w.x = p.x; w.z = p.z; w.yaw = Math.atan2(a.x - b.x, a.z - b.z); w.speed = w.pace; w.moved = 0; w.shift = 0; w.trips++; w.on = true;
+      w.met = null; w.file = w.bend = 0;
+      // Nobody reads a phone beside a friend.
+      w.busy = w.kind === "walk" && !w.friend && habits() < 0.16;
+      choose(w);
       return true;
     }
     return false;
@@ -183,6 +212,11 @@ export function createWalkers(paths: Paths, { walk = 92, run = 3, ride = 8, seed
 
   function step(dt: number, player: Point, still: readonly Point[] = []) {
     const moved = last ? Math.hypot(last.x - player.x, last.z - player.z) : 1e9;
+    if (last && dt > 0) {
+      const k = 1 - Math.exp(-dt * 6), real = moved < 25 * dt + 0.5 ? 1 / dt : 0;
+      pull.x += ((player.x - last.x) * real - pull.x) * k;
+      pull.z += ((player.z - last.z) * real - pull.z) * k;
+    }
     last = { x: player.x, z: player.z };
     if (moved > 45) {
       // The first time, or after a jump on the map, fill the whole surroundings.
@@ -191,6 +225,7 @@ export function createWalkers(paths: Paths, { walk = 92, run = 3, ride = 8, seed
       for (const w of people) place(w, player, 7, REACH.to, edges);
     }
     if (dt <= 0) return;
+    clock += dt;
     // A few a frame are looked at, and the lost ones start again ahead.
     let edges: number[] | null = null;
     for (let i = 0; i < 6; i++) {
@@ -204,21 +239,50 @@ export function createWalkers(paths: Paths, { walk = 92, run = 3, ride = 8, seed
   }
 
   function go(w: Walker, dt: number, player: Point, still: readonly Point[]) {
-    const fx = -Math.sin(w.yaw), fz = -Math.cos(w.yaw), reach = w.kind === "walk" ? 2.8 : 5.5, wide = w.kind === "ride" ? 0.95 : 0.75;
-    let side = 0, slow = 1;
-    const meet = (o: Point, room: number, speed: number, facing: number) => {
-      const rx = o.x - w.x, rz = o.z - w.z;
-      const ahead = rx * fx + rz * fz, right = rz * fx - rx * fz;
-      if (ahead < -0.2 || ahead > reach || Math.abs(right) > room) return;
-      const close = 1 - Math.max(0, ahead) / reach;
-      // Straight ahead they pass on the right, or on the left of someone slower going the same way.
-      const way = Math.abs(right) < 0.12 ? (facing > 0.3 ? -1 : 1) : right > 0 ? -1 : 1;
-      side += way * (room - Math.abs(right)) * (0.5 + close) * 1.3;
+    const fx = -Math.sin(w.yaw), fz = -Math.cos(w.yaw), walks = w.kind === "walk", reach = walks ? 5 : 9, wide = w.kind === "ride" ? 0.95 : 0.75;
+    const foresight = w.busy ? DISTRACTED : FORESIGHT, mine = Math.max(w.speed, w.pace * 0.6), follow = walks ? 2.8 : 5.5;
+    let side = 0, slow = 1, press = 0, squeeze = false, met: Walker | null = null, metAt = reach;
+    // `vx` and `vz` are how the other one moves.
+    const meet = (o: Point, room: number, vx: number, vz: number, other: Walker | null) => {
+      const rx = o.x - w.x, rz = o.z - w.z, ahead = rx * fx + rz * fz, right = rz * fx - rx * fz;
+      if (ahead < -0.2 || ahead > reach) return;
+      const speed = Math.hypot(vx, vz), along = vx * fx + vz * fz, facing = speed > 0.2 ? along / speed : 0;
+      const gap = Math.hypot(rx, rz);
+      if (other && gap < 0.6) press += (right > 0 ? -1 : 1) * (0.6 - gap);
+      // Two abreast at one pace would stay so, each just out of the other's sight. One of them drops back.
+      if (other && gap < 0.6 && facing > 0.6 && Math.abs(ahead) < 0.25 && (other.leader || w.own > other.own)) slow = Math.min(slow, 0.6);
+      // Wheels and runners need longer to slow down, and wait behind someone until there is room.
+      if (!walks && ahead > 0 && ahead < 3.6 && Math.abs(right) < 0.55) slow = Math.min(slow, clamp((ahead - 1.1) / 2.5 + (facing > 0.3 ? speed / w.pace : 0) * 0.9, 0.2, 1));
       if (ahead > 0 && ahead < 1.3 && Math.abs(right) < 0.42) slow = Math.min(slow, clamp((ahead - 0.45) / 0.7 + (facing > 0.3 ? speed / w.pace : 0) * 0.8, 0.12, 1));
+      // Those met head on or standing are given room by the gap there is now: a guess from the way both face would call it
+      // solved as soon as they begin to turn. For ways that cross, what counts is where the two will be when they are closest.
+      let miss = right, close: number;
+      if (facing > 0.6) {
+        if (ahead > follow || along > w.pace + 0.1) return;
+        close = 1 - Math.max(0, ahead) / follow;
+      } else {
+        const ux = vx - fx * mine, uz = vz - fz * mine, t = clamp(-(rx * ux + rz * uz) / (ux * ux + uz * uz || 1), 0, foresight), mx = rx + ux * t, mz = rz + uz * t, front = mx * fx + mz * fz;
+        if (other && facing < -0.6 && ahead > 1.5 && ahead < metAt && Math.abs(right) < 2.2) { met = other; metAt = ahead; }
+        close = 1 - t / foresight;
+        if (speed > 0.2 && facing > -0.6) {
+          if (Math.hypot(mx, mz) > room) return;
+          miss = mz * fx - mx * fz;
+          // Ways cross. Whoever would get there second eases off, and the other walks on.
+          if (front > 0 || !other) slow = Math.min(slow, 1 - 0.6 * (1 - Math.hypot(mx, mz) / room) * Math.min(1, 0.4 + close));
+          if (other && t > 0.8) return;
+        }
+        if (w.friend && facing < -0.6 && Math.abs(miss - w.friend.beside) < 0.5) squeeze = true;
+      }
+      if (Math.abs(miss) > room) return;
+      // Straight ahead they pass on the right, or on the left of someone slower going the same way.
+      const way = Math.abs(miss) < 0.12 ? (facing > 0.3 ? -1 : 1) : miss > 0 ? -1 : 1;
+      side += way * (room - Math.abs(miss)) * (0.5 + close) * 1.3;
     };
-    for (const o of people) if (Math.abs(o.x - w.x) < reach && Math.abs(o.z - w.z) < reach && o !== w && o.leader !== w && o.on) meet(o, wide, o.speed, -Math.sin(o.yaw) * fx - Math.cos(o.yaw) * fz);
-    for (const o of still) if (Math.abs(o.x - w.x) < reach && Math.abs(o.z - w.z) < reach) meet(o, wide, 0, 0);
-    meet(player, wide + 0.3, 0, 0);
+    for (const o of people) if (Math.abs(o.x - w.x) < reach && Math.abs(o.z - w.z) < reach && o !== w && o.leader !== w && o.on) meet(o, wide, -Math.sin(o.yaw) * o.speed, -Math.cos(o.yaw) * o.speed, o);
+    for (const o of still) if (Math.abs(o.x - w.x) < reach && Math.abs(o.z - w.z) < reach) meet(o, wide, 0, 0, null);
+    meet(player, wide + 0.3, pull.x, pull.z, null);
+    w.met = met;
+    if (w.friend) w.file = clamp(w.file + (squeeze ? dt / 1.1 : -dt / 2), 0, 1);
     w.shift += (clamp(side, -1.1, 1.1) - w.shift) * (1 - Math.exp(-dt * 3.2));
 
     // Aim a stride or two ahead along the walk. That rounds the corners.
@@ -232,13 +296,22 @@ export function createWalkers(paths: Paths, { walk = 92, run = 3, ride = 8, seed
       target = aim(w, w.lane + w.shift);
     }
     if (Math.abs(w.shift) > 0.25 && paths.blocked(target.x, target.z, 0.35)) target = aim(w, 0);
-    const want = Math.atan2(w.x - target.x, w.z - target.z), off = wrap(want - w.yaw), most = (w.kind === "ride" ? 1.5 : 2.8) * dt;
-    w.yaw = wrap(w.yaw + clamp(off * (1 - Math.exp(-dt * 6)), -most, most));
-    const goal = w.pace * slow * clamp(1.25 - Math.abs(off) * 0.55, 0.35, 1);
+    const want = Math.atan2(w.x - target.x, w.z - target.z), off = wrap(want - w.yaw), swing = (w.kind === "ride" ? 1.5 : 2.8) * dt;
+    w.yaw = wrap(w.yaw + clamp(off * (1 - Math.exp(-dt * 6)), -swing, swing));
+    const on = paths.edges[w.edge], rise = (on.rise ?? 0) * (w.to === on.b ? 1 : -1);
+    w.bend = on.length - w.along < look ? w.corner : Math.abs(off) > 0.5 ? -off : 0;
+    // Nobody keeps one even speed: a slow drift of a few in a hundred, less uphill, less still with a phone.
+    const drift = 1 + 0.035 * Math.sin(clock * (0.2 + (w.own % 7) * 0.03) + w.own * 1.7);
+    const goal = w.pace * drift * (w.kind === "ride" ? 1 : uphill(rise)) * (w.busy ? 0.88 : 1) * slow * clamp(1.25 - Math.abs(off) * 0.55, 0.35, 1);
     w.speed += (goal - w.speed) * (1 - Math.exp(-dt * 4));
     w.x -= Math.sin(w.yaw) * w.speed * dt;
     w.z -= Math.cos(w.yaw) * w.speed * dt;
     w.moved = w.speed * dt;
+    // At arm's length, as after a corner, both give a little sideways.
+    if (press) {
+      const by = clamp(press * 2, -0.45, 0.45) * dt, sx = w.x - fz * by, sz = w.z + fx * by;
+      if (!paths.blocked(sx, sz, 0.3)) { w.x = sx; w.z = sz; }
+    }
     yieldTo(w, player);
   }
   /** Nobody stands inside the player. */
@@ -252,12 +325,17 @@ export function createWalkers(paths: Paths, { walk = 92, run = 3, ride = 8, seed
     const l = w.leader!;
     if (!l.on) { w.on = false; return; }
     const c = Math.cos(l.yaw), s = Math.sin(l.yaw);
-    let x = l.x + w.beside * c, z = l.z - w.beside * s;
+    // Beside their friend, or a step behind while someone comes the other way.
+    const file = l.file * l.file * (3 - 2 * l.file), out = w.beside * (1 - 0.75 * file), back = 0.95 * file;
+    let x = l.x + out * c + back * s, z = l.z - out * s + back * c;
     // Where two do not fit, one drops behind.
     if (paths.blocked(x, z, 0.32)) { x = l.x + s * 0.95; z = l.z + c * 0.95; }
     const k = 1 - Math.exp(-dt * 3.5), ox = w.x, oz = w.z;
     // Keep up first, then close the gap, never at more than a brisk walk.
     let mx = l.moved * -s + (x - w.x) * k, mz = l.moved * -c + (z - w.z) * k;
+    // They fall behind by going slower, not backwards.
+    const on = -mx * s - mz * c, least = l.moved * 0.25;
+    if (on < least) { mx -= (least - on) * s; mz -= (least - on) * c; }
     const m = Math.hypot(mx, mz), most = 2.1 * dt;
     if (m > most) { mx *= most / m; mz *= most / m; }
     w.x += mx; w.z += mz;

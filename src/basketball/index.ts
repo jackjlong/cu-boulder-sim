@@ -108,6 +108,11 @@ export function createBasketball(world: CampusWorld, walker: Walker, student: Re
     charging = true;
     kit!.dots.visible = true;
   }
+  function cancelCharge() {
+    if (!charging) return;
+    charging = false;
+    ready();
+  }
   function release() {
     if (!charging) return;
     charging = false;
@@ -159,5 +164,5 @@ export function createBasketball(world: CampusWorld, walker: Walker, student: Re
     net.scale.y = 1 + 0.24 * Math.sin(Math.PI * netTime / 0.36);
     if (shot.done || (result && seconds > 2.25)) ready();
   }
-  return { toggle, press, release, update, stop, get on() { return active; } };
+  return { toggle, press, release, cancelCharge, update, stop, get on() { return active; } };
 }

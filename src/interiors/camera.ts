@@ -47,7 +47,27 @@ export function createRoomCamera() {
       pivot.set(feet.x, groundY + lift * 0.8 + PIVOT, feet.z);
       tip.set(feet.x + sin * back, groundY + lift * 0.8 + up, feet.z + cos * back);
       const full = pivot.distanceTo(tip);
-      const free = rooms.sweep(pivot, tip, LENS) * full;
+      let free = rooms.sweep(pivot, tip, LENS) * full;
+      // A jump can raise a clear arm into the lintel and pull the lens
+      // abruptly to the player's back. Keep the highest clear sweep below it.
+      if (lift > 0 && free < full) {
+        const sweepAt = (rise: number) => {
+          pivot.y = groundY + PIVOT + rise;
+          tip.y = groundY + up + rise;
+          return rooms.sweep(pivot, tip, LENS);
+        };
+        let low = 0, high = lift * 0.8;
+        if (sweepAt(0) === 1) {
+          for (let i = 0; i < 6; i++) {
+            const mid = (low + high) / 2;
+            if (sweepAt(mid) === 1) low = mid;
+            else high = mid;
+          }
+          free = full;
+        } else low = high;
+        pivot.y = groundY + PIVOT + low;
+        tip.y = groundY + up + low;
+      }
       // In at once, out gently.
       arm = fresh ? free : Math.min(free, MathUtils.damp(arm, free, 5, dt));
       eye.lerpVectors(pivot, tip, arm / full);

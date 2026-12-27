@@ -2,7 +2,7 @@ import type { Elevation, Ring } from "../site.ts";
 import { facing, unit, type Kit, type P2, type P3 } from "./kit.ts";
 import { steps } from "./koelbel.ts";
 import { axis, floors } from "./openings.ts";
-import { baseEast, lowWest } from "./wing.ts";
+import { arch, baseEast, lowWest } from "./wing.ts";
 
 // Paving, steps, low walls and furniture. Levels come from the door sills, the 2020 scan and the 2021 to 2026
 // photographs. The layout of the west court is fitted by eye.
@@ -57,6 +57,8 @@ const paved: Paved[] = [
   { outline: [[604.4, 294], [reach, 294], [reach, 303.62], [604.4, 303.62], [604.4, 299.7], [601.4, 299.7], [601.4, 297.5], [604.4, 297.5]], y: two, ease: 0.3 },
   // The landing by the arched door slopes west to the lawn walk.
   { outline: [[reach, 339.4], [reach, 338.6], [615.5, 338.6], [615.5, 350.5], [602, 350.5], [600, 352], [599, 352.1], [599, 345.97], [604.3, 341.6]], y: two - 0.02, ease: 0.8 },
+  // The floor of the arched porch, drawn in wing.ts. It is flush with the lobby.
+  { outline: box(arch.x - 0.1, arch.back, arch.north, arch.south), y: two, ease: 0.2, drawn: true },
   { outline: [[599, 352.1], [594.4, 352.6], [594.4, 349.8], [597.5, 347.2], [599, 345.97]], y: landingFall, ease: 0.8 },
   { outline: [[588.9, 350], [594.4, 350], [594.4, 356], [594.9, 366], [597.5, 374], [594.8, 375.4], [591.8, 367], [591, 356]], y: (_x, z) => between(-8.5, -8.42, (z - 350) / 24), ease: 2.5 },
   { outline: box(axis - 5, axis + 5, 371.4, 381.4), y: two, ease: 0.6, drawn: true },

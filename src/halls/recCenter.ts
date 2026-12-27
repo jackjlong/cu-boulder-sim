@@ -1,9 +1,10 @@
+import { courts, deck, fenced, halfway, inner, midway } from "./parts/recCourts.ts";
 import { ShapeUtils, Vector2 } from "three";
 import {
-  block, blocks, box, flat, Frame, glassDoors, lamp, loggia, plant, portal, punched, railing, ribbon, row, scanned, serviceDoor, storefront, wall,
-  type FaceSpec, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane, type Vec,
+  block, blocks, box, flat, Frame, glassDoors, lamp, loggia, plant, portal, punched, railing, ribbon, row, scanned, serviceDoor, storefront, turnedShaft, wall,
+  type FaceSpec, type Finish, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane, type Sink, type Vec,
 } from "../kit/index.ts";
-import { arcades, capitals, framed, openHall, piers, post } from "./parts/science.ts";
+import { arcades, capitals, framed, openHall, piers } from "./parts/science.ts";
 
 // Student Recreation Center, 1973, rebuilt in front in 2014. Outline: survey way/46275951. Roofs: laser scan, 2020.
 // The pool's outline is survey way/1355702004, and the three courts on the roof are ways 1357075108 to 1357075110.
@@ -107,27 +108,145 @@ const sconces: Part = ({ sink }) => {
   }
 };
 
-/** A tennis court on the roof, with its lines. */
-const tennis = (x: number): Part => ({ sink }) => {
-  const y = 2.68, z = -159.08, pad = (w: number, e: number, n: number, s: number, h: number, finish: Parameters<typeof sink.face>[0]) => sink.face(finish, [[w, h, n], [w, h, s], [e, h, s], [e, h, n]], [0, 1, 0]);
-  pad(x - 8.4, x + 8.4, z - 16.8, z + 16.8, y, court([0.055, 0.12, 0.075]));
-  pad(x - 5.49, x + 5.49, z - 11.89, z + 11.89, y + 0.012, court([0.05, 0.1, 0.19]));
-  if (sink.far) return;
-  const line = (w: number, e: number, n: number, s: number) => pad(w - 0.03, e + 0.03, n - 0.03, s + 0.03, y + 0.024, "limestone");
-  for (const u of [-5.49, -4.12, 4.12, 5.49]) line(x + u, x + u, z - 11.89, z + 11.89);
-  for (const v of [-11.89, 11.89]) line(x - 5.49, x + 5.49, z + v, z + v);
-  for (const v of [-6.4, 6.4]) line(x - 4.12, x + 4.12, z + v, z + v);
-  line(x, x, z - 6.4, z + 6.4);
-  for (const [n, w] of [[[0, -1], 0], [[0, 1], 0]] as const) sink.face("dark", [[x - 6.4, y + w, z], [x + 6.4, y + w, z], [x + 6.4, y + 0.95, z], [x - 6.4, y + 0.95, z]], [n[0], 0, n[1]]);
-};
-/** Fence of the courts: posts and rails, with no wire drawn. */
-const cage: Part = (site) => {
-  if (site.sink.far) return;
-  post({ at: Array.from({ length: 20 }, (_, i) => [190.6 + i * 3, -140.4] as const), size: 0.08, from: 2.6, to: 6.2, finish: "black", solid: false })(site);
-  for (const y of [2.8, 4.4, 6.1]) piers({ line: [190.6, -140.4, 247.6, -140.4], at: [[28.5, 57]], from: y, to: y + 0.06, out: 0.05, finish: "black" })(site);
-  for (const y of [2.8, 4.4, 6.1]) piers({ line: [247.6, -140.44, 190.6, -140.44], at: [[28.5, 57]], from: y, to: y + 0.06, out: 0.05, finish: "black" })(site);
+// The courts on the roof. Read from CU's photograph of the portable nets: a grey-green court in a muted green surround, white tennis
+// lines, light blue pickleball lines that break where they meet the white ones, black wheeled nets parallel to the tennis net, a low
+// painted wall with a tall black fence on it, a second such wall between two courts, and black poles with flat lights.
+// Pickleball sizes are regulation: 6.10 by 13.41 m, no-volley lines 2.13 m from a net 0.91 m high at the posts and 0.86 m in the middle.
+// Unverified: that all three courts are marked alike, `halfway`, which gap the inner wall stands in and where it opens, the height of the
+// walls, and the number, height and places of the lights. No wire is drawn in the fence, because it would shimmer from the air.
+const surround = court([0.12, 0.2, 0.14]), playing = court([0.165, 0.195, 0.175]), blue = court([0.27, 0.46, 0.76]), painted = court([0.24, 0.3, 0.27]);
+
+const level = new Frame([0, 0, 0], 0, 1);
+/** An upright box between two corners in plan. */
+const solid = (sink: Sink, finish: Finish, w: number, e: number, n: number, s: number, y0: number, y1: number, bottom = false) =>
+  block(sink, finish, level, [w, e], [y0, y1], [n, s], { back: true, bottom });
+const pad = (sink: Sink, finish: Finish, w: number, e: number, n: number, s: number, y: number) => sink.face(finish, [[w, y, n], [w, y, s], [e, y, s], [e, y, n]], [0, 1, 0]);
+
+/** The surfaces and lines. Surfaces lie side by side and never over each other, and the far view lifts its lines, so nothing flickers from the air. */
+const markings: Part = ({ sink }) => {
+  const y = sink.far ? deck + 0.06 : deck, top = y + (sink.far ? 0.12 : 0.024), half = sink.far ? 0.05 : 0.025;
+  const n = midway - 11.89, s = midway + 11.89;
+  pad(sink, surround, fenced.w, fenced.e, fenced.n, n, y); pad(sink, surround, fenced.w, fenced.e, s, fenced.s, y);
+  const edges = [fenced.w, ...courts.flatMap((x) => [x - 5.49, x + 5.49]), fenced.e];
+  for (let i = 1; i < edges.length; i++) pad(sink, i % 2 ? surround : playing, edges[i - 1], edges[i], n, s, y);
+  /** A line along x or z, measured from the middle of a court, with a gap at each cut. */
+  const line = (finish: Finish, x: number, way: "x" | "z", off: number, from: number, to: number, cuts: readonly number[] = []) => {
+    const [a, b] = from < to ? [from, to] : [to, from], stops = [a - half, ...[...cuts].sort((p, q) => p - q).flatMap((c) => [c - 0.1, c + 0.1]), b + half];
+    for (let i = 0; i < stops.length; i += 2)
+      if (way === "z") pad(sink, finish, x + off - half, x + off + half, midway + stops[i], midway + stops[i + 1], top);
+      else pad(sink, finish, x + stops[i], x + stops[i + 1], midway + off - half, midway + off + half, top);
+  };
+  for (const x of courts) {
+    for (const u of [-5.49, -4.115, 4.115, 5.49]) line("whitePaint", x, "z", u, -11.89, 11.89);
+    for (const v of [-11.89, 11.89]) line("whitePaint", x, "x", v, -5.49, 5.49);
+    for (const v of [-6.4, 6.4]) line("whitePaint", x, "x", v, -4.115, 4.115);
+    line("whitePaint", x, "z", 0, -6.4, 6.4);
+    for (const d of [-1, 1]) {
+      const near = halfway - 6.705, far = halfway + 6.705, volley = [halfway - 2.134, halfway + 2.134];
+      for (const u of [-3.05, 3.05]) line(blue, x, "z", u, d * near, d * far, [d * 6.4, d * 11.89]);
+      line(blue, x, "x", d * near, -3.05, 3.05, [0]); line(blue, x, "x", d * far, -3.05, 3.05);
+      line(blue, x, "x", d * volley[0], -3.05, 3.05, [0]); line(blue, x, "x", d * volley[1], -3.05, 3.05);
+      // The centre line toward the tennis net falls on the white one, which serves for both.
+      line(blue, x, "z", 0, d * volley[1], d * far, [d * 11.89]);
+    }
+  }
 };
 
+/** An open net along x: strands, a white tape that sags to the middle, and a white strap there. */
+const net = (sink: Sink, x: number, z: number, o: { half: number; ends: number; middle: number; foot: number; mesh: number; rows: number }) => {
+  const high = (u: number) => o.middle + ((o.ends - o.middle) * Math.abs(u)) / o.half, y = deck;
+  const both = (finish: Finish, points: readonly Vec[]) => { sink.face(finish, points, [0, 0, 1]); sink.face(finish, points, [0, 0, -1]); };
+  const strip = (finish: Finish, u0: number, u1: number, v: (u: number) => number, thick: number) => both(finish, [[x + u0, y + v(u0), z], [x + u1, y + v(u1), z], [x + u1, y + v(u1) + thick, z], [x + u0, y + v(u0) + thick, z]]);
+  for (const [a, b] of [[-o.half, 0], [0, o.half]] as const) {
+    // The tape, folded over the cord.
+    const at = (u: number, down: number, w: number): Vec => [x + u, y + high(u) - down, z + w], t = 0.02;
+    sink.face("whitePaint", [at(a, 0, -t), at(b, 0, -t), at(b, 0, t), at(a, 0, t)], [0, 1, 0]);
+    for (const w of [-t, t]) sink.face("whitePaint", [at(a, 0, w), at(b, 0, w), at(b, 0.06, w), at(a, 0.06, w)], [0, 0, w]);
+    if (sink.far) continue;
+    strip("black", a, b, () => o.foot, 0.035);
+    sink.quiet = true;
+    for (let i = 1; i < o.rows; i++) strip("black", a, b, (u) => o.foot + ((high(u) - o.foot) * i) / o.rows, 0.007);
+    sink.quiet = false;
+  }
+  if (sink.far) return;
+  sink.quiet = true;
+  const count = Math.round((o.half * 2) / o.mesh);
+  for (let i = 1; i < count; i++) {
+    const u = -o.half + (i * o.half * 2) / count, t = 0.0035;
+    both("black", [[x + u - t, y + o.foot, z], [x + u + t, y + o.foot, z], [x + u + t, y + high(u) - 0.05, z], [x + u - t, y + high(u) - 0.05, z]]);
+  }
+  sink.quiet = false;
+  solid(sink, "whitePaint", x - 0.025, x + 0.025, z - 0.012, z + 0.012, y + o.foot, y + o.middle - 0.03);
+};
+
+/** A caster that rolls along z. */
+const caster = (sink: Sink, x: number, z: number) => {
+  const r = 0.05, t = 0.016, at = (i: number, u: number): Vec => [x + u, deck + r + r * Math.sin((i / 8) * Math.PI * 2), z + r * Math.cos((i / 8) * Math.PI * 2)];
+  for (const u of [-t, t]) sink.face("steel", Array.from({ length: 8 }, (_, i) => at(i, u)), [u, 0, 0]);
+  for (let i = 0; i < 8; i++) { const a = ((i + 0.5) / 8) * Math.PI * 2; sink.face("black", [at(i, -t), at(i + 1, -t), at(i + 1, t), at(i, t)], [0, Math.sin(a), Math.cos(a)]); }
+};
+
+const nets: Part = ({ sink }) => {
+  for (const x of courts) {
+    net(sink, x, midway, { half: 6.4, ends: 1.07, middle: 0.914, foot: 0.04, mesh: 0.16, rows: 7 });
+    for (const u of [-6.4, 6.4]) solid(sink, "black", x + u - 0.04, x + u + 0.04, midway - 0.04, midway + 0.04, deck, deck + 1.1);
+    for (const d of [-1, 1]) {
+      const z = midway + d * halfway;
+      net(sink, x, z, { half: 3.35, ends: 0.914, middle: 0.864, foot: 0.2, mesh: 0.1, rows: 8 });
+      solid(sink, "black", x - 3.35, x + 3.35, z - 0.025, z + 0.025, deck + 0.11, deck + 0.16, !sink.far);
+      if (sink.far) continue;
+      for (const u of [-3.35, 3.35]) {
+        solid(sink, "black", x + u - 0.03, x + u + 0.03, z - 0.5, z + 0.5, deck + 0.1, deck + 0.16, true);
+        solid(sink, "black", x + u - 0.035, x + u + 0.035, z - 0.03, z + 0.03, deck + 0.16, deck + 0.93);
+        // The black sleeve that holds each end of the net.
+        const w = u < 0 ? u : u - 0.16;
+        solid(sink, "black", x + w, x + w + 0.16, z - 0.008, z + 0.008, deck + 0.2, deck + 0.85, true);
+        for (const v of [-0.45, 0.45]) caster(sink, x + u, z + v);
+      }
+      caster(sink, x, z);
+    }
+  }
+};
+
+/** The low painted wall round the courts and between two of them, with posts and rails on it. */
+const cage: Part = ({ sink }) => {
+  const { w, e, n, s } = fenced, sill = deck + 0.6, top = 6.2, t = 0.1;
+  const run = (way: "x" | "z", at: number, from: number, to: number) => {
+    const bar = (finish: Finish, half: number, y0: number, y1: number, a = from, b = to, bottom = false) =>
+      way === "x" ? solid(sink, finish, a, b, at - half, at + half, y0, y1, bottom) : solid(sink, finish, at - half, at + half, a, b, y0, y1, bottom);
+    bar(painted, t, 2.6, sill);
+    for (const y of sink.far ? [top - 0.06] : [sill + 0.08, (sill + top) / 2, top - 0.06]) bar("black", 0.025, y, y + 0.05, from, to, !sink.far);
+    const bays = Math.max(1, Math.round((to - from) / (sink.far ? 6 : 3)));
+    for (let i = 0; i <= bays; i++) { const u = from + ((to - from) * i) / bays; bar("black", 0.05, sill, top + 0.04, u - 0.05, u + 0.05); }
+  };
+  // The stair house closes the north-east corner, and its door opens onto the east court.
+  run("x", n, w, e + 0.3); run("x", s, w, e); run("z", w, n, s); run("z", e, -170.5, s);
+  // A way through at the south end of the inner wall, since the stair reaches only the east court.
+  run("z", inner, n, s - 2.6); run("z", inner, s - 1.3, s);
+  solid(sink, "black", inner - 0.025, inner + 0.025, s - 2.6, s - 1.3, top - 0.06, top - 0.01, true);
+};
+
+/** Black poles with flat heads: four in a cross over the inner wall, and one on an arm at each side. */
+const floodlights: Part = ({ sink }) => {
+  const high = 10.6;
+  const pole = (x: number, z: number, turns: readonly number[]) => {
+    if (sink.far) solid(sink, "black", x - 0.07, x + 0.07, z - 0.07, z + 0.07, deck, high);
+    else turnedShaft(sink, "black", [x, deck, z], [[0, 0.16], [0.05, 0.16], [0.05, 0.085], [high - deck, 0.065]], 8);
+    for (const turn of turns) {
+      const f = new Frame([x, high, z], 0, 1).turned(turn);
+      block(sink, "black", f, [-0.03, 0.03], [-0.08, -0.02], [0, 0.3]);
+      block(sink, "black", f, [-0.2, 0.2], [-0.07, 0], [0.24, 1], { back: true });
+      if (sink.far) continue;
+      sink.quiet = true;
+      sink.face("whitePaint", [f.at(-0.15, -0.075, 0.32), f.at(0.15, -0.075, 0.32), f.at(0.15, -0.075, 0.94), f.at(-0.15, -0.075, 0.94)], [0, -1, 0]);
+      sink.quiet = false;
+    }
+  };
+  for (const z of [midway - 9, midway + 9]) {
+    pole(inner + 0.3, z, [45, 135, 225, 315]);
+    pole(fenced.w + 0.3, z, [270]); pole(fenced.e - 0.3, z, [90]);
+  }
+};
 const bank = (long: number, gap: number, from = 2.6) => Array.from({ length: Math.floor((long - from * 2) / gap) + 1 }, (_, i) => from + i * gap);
 const wide = (h: number): Opening => framed(2.9, h, { cols: 2, stone: 0.1, stoneFinish: "metal", surround: { finish: concrete, wide: 0.18, out: 0.05, foot: true } });
 
@@ -239,7 +358,7 @@ export const recHalls = openHall(
       { name: "gymnasium plant floor", outline: box(133.6, 179, -177.6, -163.2), foot: 6.2, walls: "metal", roof: flat({ y: 7.9, parapet: 0.12, coping: "metal" }) },
       { name: "gymnasium units", outline: box(134.2, 147, -174, -170), foot: 7.8, walls: "steel", roof: flat({ y: 9.05 }) }, { name: "gymnasium units, south", outline: box(134.2, 147, -167.4, -163.8), foot: 7.8, walls: "steel", roof: flat({ y: 8.6 }) },
       { name: "west link", outline: [[108.65, -184.95], [110.9, -184.95], [110.9, -214.6], [123.6, -214.6], [123.6, -186], [131.2, -186], [131.2, -138.9], [126.44, -138.9], [126.44, -135.66], [111.5, -135.66], [111.5, -149], [108.65, -149]], roof: flat({ y: 4.85, parapet: 0.3, coping: stone, copingHigh: 0.12 }), faces: [{ on: 2, rows: [row(up(-3), [5.5], wide(2.3))] }, { on: 1, rows: [row([up(-4), up(0.4)], [4, 9, 14, 19, 24], wide(2.4))] }, { on: 8, rows: [row(up(-4.5), [7.1, 12.1], wide(2.8)), row(up(0.3), [7.1, 12.1], wide(2.4))] }] },
-      // The roof with three tennis courts.
+      // The roof with three tennis courts, each marked for two of pickleball as well.
       {
         name: "court building", outline: box(189.61, 254.22, -177.5, -139.65), roof: flat({ y: 2.6, parapet: 0.45, coping: stone, copingHigh: 0.12 }), bands: [{ ...band(-0.6, 0), finish: concrete }],
         faces: [{ on: "s", rows: [row(up(-4.2), bank(64, 4.9), wide(2.5))] }, { on: "e", rows: [row(up(-3.2), bank(39, 4.9), wide(2.5)), row(up(-8), [34], serviceDoor({ w: 2.2, doors: { leaves: 2 } }))] }],
@@ -258,6 +377,6 @@ export const recHalls = openHall(
       { name: "rink lift house", outline: box(220.9, 227.9, -203, -189.7), foot: 2.8, walls: "metal", roof: flat({ y: 7.1, parapet: 0.15, coping: "metal" }) },
       ...[200.6, 239.4].map((x) => ({ name: "rink vent " + x, outline: box(x, x + 8.7, -193.6, -189.6), foot: 2.8, walls: "metal" as const, roof: flat({ y: 7.1, parapet: 0.15, coping: "metal" }) })),
     ],
-    parts: [...[200.1, 218.58, 237.57].map(tennis), cage, plant({ at: [170, -205], y: 6.35, size: [3.4, 1.6, 2.4], kind: "unit" }), plant({ at: [140, -205], y: 6.35, size: [3.4, 1.6, 2.4], kind: "unit" }), plant({ at: [230, -215], y: 2.95, size: [3, 1.3, 2.4], kind: "unit" })],
+    parts: [markings, nets, cage, floodlights, plant({ at: [170, -205], y: 6.35, size: [3.4, 1.6, 2.4], kind: "unit" }), plant({ at: [140, -205], y: 6.35, size: [3.4, 1.6, 2.4], kind: "unit" }), plant({ at: [230, -215], y: 2.95, size: [3, 1.3, 2.4], kind: "unit" })],
   },
 );

@@ -1,6 +1,7 @@
 import type { createBasketball } from "./basketball/index.ts";
 import type { createSocial } from "./social/index.ts";
 import { placeName, stops } from "./map.ts";
+import { createAerial } from "./screens/aerial.ts";
 import { createGuide } from "./wayfinding/guide.ts";
 import { createBuildingLabel } from "./wayfinding/label.ts";
 import { createMap } from "./screens/mapScreen.ts";
@@ -13,6 +14,8 @@ import type { View } from "./screens/choices.ts";
 import type { CampusWorld } from "./campus.ts";
 import type { GameDay } from "./gameday/index.ts";
 import type { Rides } from "./rides/index.ts";
+import { recCenterRooms } from "./interiors/rec/index.ts";
+import { deckEntry, lobbyEntry, roofCourts } from "./interiors/rec/roof.ts";
 import type { Walker } from "./walk.ts";
 
 // Joins the screens to the walk: the first screen, the bar at the top, the menu, the map, photo mode and the tips.
@@ -55,6 +58,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     hold();
   }
   function go(view: View, name: string) {
+    stopActivity();
     guide.clear();
     walker.reset();
     walker.teleport(view.x, view.z, view.yaw, view.pitch);
@@ -82,11 +86,11 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     walker.teleport(stop.x, stop.z, stop.yaw, stop.pitch);
     if (shot === "west") walker.teleport(-44, -1, 1.57, 0.075);
     if (shot === "steps") walker.teleport(-43, -1, -1.57, 0.3);
-    return { opening: false, panel: el("panel") as HTMLDialogElement, get redraw() { return false; }, connect() {}, update() {}, afterRender() {} };
+    return { aerial: undefined, opening: false, panel: el("panel") as HTMLDialogElement, get redraw() { return false; }, connect() {}, update() {}, afterRender() {} };
   }
 
   const menu = createMenu(walker, () => {
-    if (!playing) return;
+    if (!playing || aerial.active) return;
     canvas.focus();
     hold();
   }, () => (fresh = 24));
@@ -102,7 +106,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     social.stop();
   }
   function open(screen: Parameters<typeof menu.show>[0], from?: "menu") {
-    stopActivity();
+    hoops.cancelCharge();
     photo.set(false);
     free();
     menu.show(screen, from);
@@ -122,10 +126,28 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     canvas.focus();
   }
 
+  const aerial = createAerial(walker, stopActivity, () => {
+    if (playing) pause();
+  }, id => {
+    const stop = stops.find(s => s.id === id)!;
+    guide.clear();
+    arrive(stop.title);
+    play();
+    if (id === "leeds") guide.startLeeds();
+    if (id === "umc") hints.notice("The grand stair is ahead. Turn left into the corridor for North Dining and the grill", 4);
+  });
+  el("overview").onclick = el("menuOverview").onclick = () => {
+    if (walker.ride || gameday?.play?.on) {
+      play();
+      return hints.notice("Step off your ride or finish the kick first");
+    }
+    menu.close();
+    aerial.open();
+  };
   // Ways in: from the first screen, and again in the menu.
   el("walk").onclick = play;
-  el("startTour").onclick = el("historicTour").onclick = () => guide.startTour("historic");
-  el("southTour").onclick = () => guide.startTour("south");
+  el("startTour").onclick = el("historicTour").onclick = () => { stopActivity(); guide.startTour("historic"); };
+  el("southTour").onclick = () => { stopActivity(); guide.startTour("south"); };
   el("designStudent").onclick = () => open("studio");
   function activity(kind: "hoops" | "social") {
     if (walker.ride || gameday?.play?.on) return hints.notice("Step off your ride or finish the kick first");
@@ -140,6 +162,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     }
   }
   el("startHoops").onclick = el("menuHoops").onclick = () => {
+    stopActivity();
     play();
     if (!walker.ride && !gameday?.play?.on) {
       guide.clear();
@@ -149,10 +172,14 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   };
   el("startSocial").onclick = el("menuSocial").onclick = () => { play(); activity("social"); };
   window.addEventListener("keyup", e => { if (e.code === "Space") hoops.release(); });
-  window.addEventListener("blur", stopActivity);
+  window.addEventListener("blur", hoops.cancelCharge);
+  hints.beforeAction = key => {
+    if (key === "E" || key === "G" || (key === "F" && !social.on)) stopActivity();
+  };
   for (const button of document.querySelectorAll<HTMLElement>("[data-visit]"))
     button.onclick = () => (button.dataset.visit === "game" ? visitGame() : map.visit(button.dataset.visit!));
   function visitGame() {
+    stopActivity();
     guide.clear();
     if (gameday?.day.now === "game") walker.teleport(342, 60, 0.1, 0.12);
     else gameday?.visit();
@@ -189,10 +216,24 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     if (slider) slider.value = String(Math.round(settings.volume * 100));
   }
 
+  // The route up through the east wing is unverified. Offer a shortcut
+  // from the lobby and a return from anywhere on the enclosed roof.
+  function roomAction(rooms: ReturnType<typeof currentRooms>) {
+    const { x, z } = walker.position;
+    if (walker.inside === roofCourts)
+      return { does: "Return to Rec lobby", run: () => go(lobbyEntry, "Rec Center · Lobby") };
+    if (walker.inside === recCenterRooms && Math.hypot(x - lobbyEntry.x, z - lobbyEntry.z) < 2.5)
+      return { does: "Visit rooftop courts", run: () => go(deckEntry, roofCourts.name) };
+    return rooms?.action?.(x, z);
+  }
+  function currentRooms() {
+    const { x, z } = walker.position;
+    return walker.inside && walker.indoors.placeAt(x, z)?.rooms;
+  }
   window.addEventListener(
     "keydown",
     (event) => {
-      if (canvas.inert || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      if (aerial.active || canvas.inert || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
       const { code, target } = event;
       if (menu.panel.open) {
         if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target === el("plan")) return;
@@ -203,6 +244,14 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       if (photo.key(code)) {
         event.preventDefault();
         return;
+      }
+      if (playing && code === "KeyF" && walker.inside) {
+        const action = roomAction(currentRooms());
+        if (action) {
+          event.preventDefault();
+          action.run();
+          return;
+        }
       }
       if (playing && social.on) {
         const move = ["Digit1", "Digit2", "Digit3"].indexOf(code);
@@ -249,13 +298,17 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   }
   function update(dt: number, now: number) {
     walker.update(dt);
+    if (aerial.active) return;
     if (playing) guide.update();
     // H clears the walking view, so it hides this name with the map and place.
     building.update(playing && settings.labels && !body.classList.contains("arrived"), guide.place, now);
     if (!playing) return;
+    const {x,z} = walker.position;
+    const rooms = currentRooms();
+    const action = roomAction(rooms);
+    hints.put("room", "action", action ? { keys: [{ key: "F", ...action }] } : { words: rooms?.prompt?.(x,z) });
     hints.put("social", "action", social.on ? social.hint() : undefined);
     if (dt) tips.update(dt);
-    const { x, z } = walker.position;
     if (now - lastMap > 65) {
       if (!el("radarButton").hidden) map.radar();
       lastMap = now;
@@ -265,7 +318,8 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     }
   }
   return {
-    get opening() { return !playing; },
+    aerial,
+    get opening() { return !playing && !aerial.active; },
     panel: menu.panel,
     /** True while a setting was just changed and the still picture behind the panel is out of date. */
     get redraw() {

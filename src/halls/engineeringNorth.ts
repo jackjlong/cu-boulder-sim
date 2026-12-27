@@ -1,5 +1,6 @@
 import { beside, box, glassDoors, hallSite, railing, row, serviceDoor, vents, type Mass } from "../kit/index.ts";
 import { deck, dresser, duct, grille, joints, pane, run, stack, stone, tiles } from "./parts/engineering.ts";
+import { weathered } from "../engineeringDetail.ts";
 
 // Engineering Center, north of the tower: the Mechanical, Electrical and Aerospace wings and the North Tower. Outlines:
 // survey ways 205668778, 205668776, 205668771 and 205668779. Roofs: laser scan, 2020. The aerial of 2019 shows the south and
@@ -8,7 +9,9 @@ import { deck, dresser, duct, grille, joints, pane, run, stack, stone, tiles } f
 
 const floor = -14;
 const own = dresser(floor);
-const { dress } = own;
+const dress: typeof own.dress = (...wall) => weathered(own.dress(...wall));
+/** Windows of the wings rebuilt by 2023, with dark metal. */
+const fresh = own.dress;
 const roof = -2.57;
 const upper = -3.9, storey = 3.7; // aerial: the heads of three rows of glass on the Electrical Wing
 const rows = [upper, upper - storey, upper - 2 * storey];
@@ -21,7 +24,7 @@ const masses: Mass[] = [
     name: "North Tower", outline: box(647.3, 680.9, 101.1, 110.4), roof: tiles([664.2, 3.65, 105.6, slope, 180]), bands: joints(floor, -2.6),
     faces: [
       { on: "n", bands: joints(floor, -0.15), rows: [
-        ...dress(["n", 101.1, 647.3, 680.9], [3.45], [670.9, 650.9], rebuilt), ...dress(["n", 101.1, 647.3, 680.9], [-0.2], [679.2, 668.4, 666.88, 653.4], rebuilt),
+        ...fresh(["n", 101.1, 647.3, 680.9], [3.45], [670.9, 650.9], rebuilt), ...fresh(["n", 101.1, 647.3, 680.9], [-0.2], [679.2, 668.4, 666.88, 653.4], rebuilt),
         pane(floor, ["n", 101.1, 664.3, 667.6], 0.95, 3.6, 3), pane(floor, ["n", 101.1, 657, 662.6], 0.9, 3.6, 5), pane(floor, ["n", 101.1, 653, 655.2], 0.8, 3.6, 2), pane(floor, ["n", 101.1, 657, 662.6], -2.5, 0.05, 5),
       ] },
       { on: "s", bands: joints(floor, -2.6), rows: [pane(floor, ["s", 110.4, 650, 651.4], -2.2, -0.2), pane(floor, ["s", 110.4, 657.5, 658.9], -2.2, -0.2), pane(floor, ["s", 110.4, 665, 666.4], -2.2, -0.2), ...dress(["s", 110.4, 647.3, 671.5], [-5.5, -9.2], [651, 652.52, 657.8, 659.32, 664.6, 666.12])] },
@@ -76,8 +79,8 @@ const masses: Mass[] = [
     name: "Aerospace Wing", outline: box(622.7, 696.1, 76.33, 101.6), roof: deck(-6.25),
     faces: [
       { on: "n", rows: [
-        ...dress(["n", 76.33, 676.6, 694.05], [-7.3], [691.1, 689.58, 685.5, 683.98, 679.8, 678.28], { glass: 1.8, foot: 2.35, stone: [0.4, 2.3], ends: [0.2, 0.2] }),
-        ...dress(["n", 76.33, 622.7, 643.9], [-7.3], [642.4, 640.88, 636.2, 634.68, 629.6, 628.08], { glass: 1.8, foot: 2.35, stone: [0.4, 2.3], ends: [0.3, 0.1] }),
+        ...fresh(["n", 76.33, 676.6, 694.05], [-7.3], [691.1, 689.58, 685.5, 683.98, 679.8, 678.28], { glass: 1.8, foot: 2.35, stone: [0.4, 2.3], ends: [0.2, 0.2] }),
+        ...fresh(["n", 76.33, 622.7, 643.9], [-7.3], [642.4, 640.88, 636.2, 634.68, 629.6, 628.08], { glass: 1.8, foot: 2.35, stone: [0.4, 2.3], ends: [0.3, 0.1] }),
         ...([[695.32, 695.68, -12.9, 1], [694.25, 694.95, -12.9, 1], [675.17, 675.53, -12, 1], [673.7, 674.9, -12, 1]] as const).map(([p, q, y, n]) => pane(floor, ["n", 76.33, p, q], y, -6.9, n)),
         ...([[670.5, 673.3, 2], [669.33, 670.18, 1], [666.81, 667.46, 1], [665.7, 666.42, 1], [663.87, 665.36, 2], [662.61, 663.53, 1], [661.54, 662.26, 1], [657.93, 659.84, 2], [655.62, 657.46, 2], [649.31, 653.54, 4], [645.11, 646.29, 1]] as const).map(([p, q, n]) => pane(floor, ["n", 76.33, p, q], -9.68, -6.9, n)),
         ...([[667.84, 668.84], [660.22, 661.1], [653.97, 655.21], [647.25, 648.38]] as const).map(([p, q]) => stone(floor, ["n", 76.33, p, q], -9.62, -6.9)),

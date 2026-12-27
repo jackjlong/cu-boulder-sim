@@ -1,0 +1,17 @@
+#!/bin/sh
+# The local checkpoint includes private notes. Protect every outgoing ref, including tags.
+while read -r local_ref tip remote_ref old; do
+  case "$tip" in 0000000000000000000000000000000000000000) continue;; esac
+  for private in 71ac5dab851ffc7883dfe05914925ca4bdd06880; do
+    if git cat-file -e "$private" 2>/dev/null && git merge-base --is-ancestor "$private" "$tip"; then
+      echo "Blocked private checkpoint history on $remote_ref" >&2
+      exit 1
+    fi
+  done
+  range="$tip"
+  if git cat-file -e "$old^{commit}" 2>/dev/null; then range="$old..$tip"; fi
+  if git log -1 --format=%H "$range" -- checks.local HANDOFF.md EVIDENCE.md .env '.env.*' '*.pem' '*.key' 'docs/buildings/*.md' ':(exclude).env.example' | grep -q .; then
+    echo "Review private paths in $local_ref before publication" >&2
+    exit 1
+  fi
+done

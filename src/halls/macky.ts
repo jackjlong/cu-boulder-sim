@@ -8,7 +8,13 @@ import { battlement, buttress, drum, own, pointed, ribs, ring, lantern, standing
 // Positions and heights: laser scan, 2020, half a metre between points. The survey outline sits about 0.8 m north-west of it.
 // South front: a Commons photograph of 2020 (mk60), camera solved, good to 0.2 m. East wing: MCKY-macky-front, good to 0.5 m.
 // West side: MCKY-macky-west, good to 0.5 m.
-// Guesses: the east side of the hall repeats the west side, the west wing repeats the east wing, and the north end is plain.
+// Gables: the points of the scan on all six, with mk60 and MCKY-macky-coloured for the edges of the merlons, good to 0.3 m.
+//   https://commons.wikimedia.org/wiki/File:Macky_Auditorium_at_The_CU-Boulder.jpg (mk60, 2020)
+//   https://commons.wikimedia.org/wiki/File:Mackey_Auditorium_-_Colorado.jpg (MCKY-macky-coloured)
+//   https://commons.wikimedia.org/wiki/File:Macky_Auditorium_CU-Boulder.jpg (MCKY-macky-front, 2020: south end of the east wing)
+//   https://commons.wikimedia.org/wiki/File:Macky_Auditorium_West_side.JPG (MCKY-macky-west, 2013: north end of the west wing)
+// Guesses: the east side of the hall repeats the west side, the west wing repeats the east wing, and the north end has no string course.
+// The far ends of the wing battlements stop at the walls drawn here, up to 1 m past the last point of the scan.
 
 const floor = 2.55; // scan: ground at the front doors 2.4 to 2.5
 const up = (y: number) => y - floor;
@@ -132,30 +138,34 @@ const crown = (at: Pt, foot: number, top: number, r: number): Part => ({ sink })
     })({ sink } as never);
 };
 
-/** Pale battlements on the towers: a sunk tracery wall between piers, stepped up in the middle. */
+/** Pale battlements on the towers: a sunk tracery wall between corner piers. Its eleven panels step down twice from each pier
+ * and rise again to the middle, and every arch follows the step above it. Photographs: MCKY-macky-coloured and MCKY-macky-west. */
+const steps11 = [27.5, 27.05, 26.6, 26.6, 27.05, 27.5, 27.05, 26.6, 26.6, 27.05, 27.5];
 const towerTop = ([-1, 1] as const).flatMap((s): Part[] => {
   const [west, east] = s < 0 ? [-183.4, -173.3] : [-150.5, -140.4];
-  const long = 10.1, deep = 10.55;
-  const run = (length: number): [number, number, number][] => {
-    const parts: [number, number][] = [[1.25, 27.75], [0.9, 26.75], [1.15, 27.05], [length - 9.1, 27.5], [1.15, 27.05], [0.9, 26.75], [1.25, 27.75]];
-    const gap = (length - parts.reduce((sum, [w]) => sum + w, 0)) / 2;
-    parts[2][0] += gap; parts[4][0] += gap;
-    let u = -length / 2;
-    return parts.map(([w, y]) => { const a = u; u += w; return [a, u, y]; });
+  const long = 10.1, deep = 10.55, pier = 1.25;
+  const run = (length: number, far: boolean): [number, number, number][] => {
+    const h = length / 2, pitch = (length - 2 * pier) / 11, at = (i: number) => -h + pier + i * pitch;
+    // From afar the outer step joins its pier and the others make one gap on each side of the middle.
+    if (far) return [[-h, at(1), 27.7], [at(1), at(4), 26.75], [at(4), at(7), 27.2], [at(7), at(10), 26.75], [at(10), h, 27.7]];
+    return [[-h, at(0), 27.75], ...steps11.map((y, i): [number, number, number] => [at(i), at(i + 1), y]).filter(([, , y], i, all) => i === 0 || all[i - 1][2] !== y)
+      .map(([from, to, y]): [number, number, number] => [from, y === 26.6 ? to + pitch : to, y]), [at(11), h, 27.75]];
   };
   const x = (west + east) / 2, z = (towerN + towerS) / 2;
   const sides: [Pt, string, number][] = [[[x, towerS], "s", long], [[x, towerN], "n", long], [[west, z], "w", deep], [[east, z], "e", deep]];
   return sides.flatMap(([at, faces, length]): Part[] => {
     const out = 0.07, f: Pt = [at[0] + (faces === "e" ? out : faces === "w" ? -out : 0), at[1] + (faces === "s" ? out : faces === "n" ? -out : 0)];
     return [
-      battlement({ at: f, faces, foot: 23.5, spans: run(length + 2 * out), deep: 0.85, finish: trim, lip: 0.05 }),
+      (site) => battlement({ at: f, faces, foot: 23.5, spans: run(length + 2 * out, site.sink.far), deep: 0.85, finish: trim, lip: 0.05 })(site),
       own(f, faces, (sink, g) => {
-        const half = length / 2 - 1.35;
+        const half = (length + 2 * out) / 2 - pier, pitch = (half * 2) / 11;
         sink.tone = [0.93, 0.92, 0.9];
-        for (let u = -half; u <= half + 0.01; u += half / 5) block(sink, trim, g, [u - 0.07, u + 0.07], [24.5, 26.55], [0, 0.07], { bottom: false });
-        const pitch = half / 5;
-        ribs(sink, trim, g, Array.from({ length: 10 }, (_, i) => pointed(-half + i * pitch, -half + (i + 1) * pitch, 25.9, 0.45, 2)), 0.09, 0.05, 0.05);
-        ribs(sink, trim, g, Array.from({ length: 20 }, (_, i): [number, number][] => { const a = -half + i * pitch * 0.5; return [[a, i % 2 ? 24.32 : 23.92], [a + pitch * 0.5, i % 2 ? 23.92 : 24.32]]; }), 0.1, 0.05, 0.05);
+        for (let i = 0; i <= 11; i++) {
+          const u = -half + i * pitch, top = Math.min(steps11[i - 1] ?? 99, steps11[i] ?? 99) - 0.4;
+          block(sink, trim, g, [u - 0.07, u + 0.07], [24.5, top], [0, 0.07], { bottom: false });
+        }
+        ribs(sink, trim, g, steps11.map((y, i) => pointed(-half + i * pitch, -half + (i + 1) * pitch, y - 0.85, 0.45, 2)), 0.09, 0.05, 0.05);
+        ribs(sink, trim, g, Array.from({ length: 22 }, (_, i): [number, number][] => { const a = -half + i * pitch * 0.5; return [[a, i % 2 ? 24.32 : 23.92], [a + pitch * 0.5, i % 2 ? 23.92 : 24.32]]; }), 0.1, 0.05, 0.05);
         sink.tone = [1, 1, 1];
         block(sink, trim, g, [-half, half], [24.38, 24.5], [0, 0.09]);
         block(sink, trim, g, [-half, half], [23.74, 23.84], [0, 0.09]);
@@ -164,20 +174,74 @@ const towerTop = ([-1, 1] as const).flatMap((s): Part[] => {
   });
 });
 
-/** Stepped battlements up a gable: level tops, 2 m apart, from the middle down to both ends. */
-const steppedGable = (o: { at: Pt; faces: string; peak: number; fall: number; half: readonly [number, number]; pitch: number; low: number; high: number }): Part => ({ sink, ...rest }) => {
-  const line = (u: number) => o.peak - Math.abs(u) * o.fall;
-  for (const s of [-1, 1]) {
-    const end = s < 0 ? o.half[0] : o.half[1], pitch = sink.far ? o.pitch * 2 : o.pitch;
-    let u = 0.45;
-    for (let k = 0; u < end - 0.05; k++) {
-      const next = Math.min(end, u + pitch / 2), y = line((u + next) / 2) + (k % 2 ? o.high : o.low);
-      // Each stretch starts just under the slope of the roof, so nothing shows below it.
-      battlement({ at: o.at, faces: o.faces, foot: line(next) - 0.35, spans: [s < 0 ? [-next, -u, y] : [u, next, y]], deep: 0.55, finish: stone })({ sink, ...rest });
-      u = next;
+type Tooth = readonly [from: number, to: number];
+/** Battlements that climb a gable. The tops of the merlons and the floors of the gaps between them both run parallel to the roof,
+ * and a pale coping turns down every upright edge. `teeth` are the merlons of one half, measured from the ridge. */
+const rakedGable = (o: {
+  at: Pt; faces: "n" | "s"; peak: number; fall: number; /** Ends west and east of the ridge. */ half: readonly [west: number, east: number];
+  teeth: readonly Tooth[]; merlon: number; gap: number; /** Where the last merlon stops falling. */ level?: number;
+}): Part => own(o.at, o.faces, (sink, f) => {
+  const deep = 1.0, high = 0.13, lip = 0.06, jamb = 0.13;
+  const line = (u: number) => o.peak - u * o.fall;
+  for (const s of [-1, 1] as const) {
+    const end = o.half[f.right[0] * s < 0 ? 0 : 1];
+    const top = (u: number, up: number) => Math.max(line(u) + up, up === o.merlon ? (o.level ?? -Infinity) : -Infinity);
+    // Stretches from the ridge outward: merlon, gap, merlon, and a corner where the last one turns level.
+    const runs: [from: number, to: number, up: number][] = [];
+    o.teeth.forEach(([from, to], i) => {
+      if (i) runs.push([o.teeth[i - 1][1], from, o.gap]);
+      const bend = o.level === undefined ? Infinity : (o.peak + o.merlon - o.level) / o.fall;
+      if (bend > from && bend < to) runs.push([from, bend, o.merlon], [bend, to, o.merlon]); else runs.push([from, to, o.merlon]);
+    });
+    const kept = runs.filter(([from]) => from < end - 0.05).map(([from, to, up]) => [from, Math.min(to, end), up] as const);
+    const p = (u: number, y: number, w: number) => f.at(u * s, y, w);
+    const across = (way: number) => [f.right[0] * s * way, 0, f.right[2] * s * way] as const;
+    const back = [-f.nx, 0, -f.nz] as const;
+    if (sink.far) {
+      // One strip up to the floor of the gaps, with a plain block for each merlon.
+      const box = (from: number, to: number, foot: number, up: number) => {
+        const tops = [from, ...kept.filter(([a]) => a > from && a < to && up === o.merlon).map(([a]) => a), to].map((u) => [u, top(u, up)] as const);
+        for (const [w, way] of [[0, f.out], [-deep, back]] as const) sink.face(stone, [p(from, line(from) + foot, w), p(to, line(to) + foot, w), ...[...tops].reverse().map(([u, y]) => p(u, y, w))], way);
+        for (let i = 1; i < tops.length; i++) { const [[a, ya], [b, yb]] = [tops[i - 1], tops[i]]; sink.face(trim, [p(a, ya, 0), p(b, yb, 0), p(b, yb, -deep), p(a, ya, -deep)], [0, 1, 0]); }
+        for (const [u, way] of [[from, -1], [to, 1]]) if (u > 0) sink.face(trim, [p(u, line(u) + foot, 0), p(u, line(u) + foot, -deep), p(u, top(u, up), -deep), p(u, top(u, up), 0)], across(way));
+      };
+      box(0, end, -0.35, o.gap);
+      for (const [from, to] of o.teeth) if (from < end - 0.05) box(from, Math.min(to, end), o.gap, o.merlon);
+      continue;
     }
+    kept.forEach(([a, b, up], i) => {
+      const [ya, yb] = [top(a, up), top(b, up)];
+      // The wall starts just under the slope of the roof, so nothing shows below it.
+      for (const [w, way] of [[0, f.out], [-deep, back]] as const) sink.face(stone, [p(a, line(a) - 0.35, w), p(b, line(b) - 0.35, w), p(b, yb - high, w), p(a, ya - high, w)], way);
+      sink.face(trim, [p(a, ya, lip), p(b, yb, lip), p(b, yb, -deep - lip), p(a, ya, -deep - lip)], [0, 1, 0]);
+      for (const [w, way] of [[lip, f.out], [-deep - lip, back]] as const) sink.face(trim, [p(a, ya - high, w), p(b, yb - high, w), p(b, yb, w), p(a, ya, w)], way);
+      sink.face(trim, [p(a, ya - high, 0), p(b, yb - high, 0), p(b, yb - high, lip), p(a, ya - high, lip)], [0, -1, 0]);
+      const next = kept[i + 1];
+      if (!next) { sink.face(stone, [p(b, line(b) - 0.35, 0), p(b, line(b) - 0.35, -deep), p(b, yb, -deep), p(b, yb, 0)], across(1)); return; }
+      const yn = top(b, next[2]);
+      if (Math.abs(yn - yb) < 0.01) return;
+      // The upright edge between a merlon and a gap, which looks toward the gap.
+      const way = yn < yb ? 1 : -1, [low, tall] = [Math.min(yn, yb), Math.max(yn, yb)];
+      sink.face(trim, [p(b, low, lip), p(b, low, -deep - lip), p(b, tall, -deep - lip), p(b, tall, lip)], across(way));
+      const inner = b - way * jamb, slope = way * jamb * o.fall;
+      sink.face(trim, [p(b, low - high, lip), p(inner, low - high, lip), p(inner, tall - high + slope, lip), p(b, tall - high, lip)], f.out);
+      sink.face(trim, [p(inner, low - high, 0), p(inner, low - high, lip), p(inner, tall - high + slope, lip), p(inner, tall - high + slope, 0)], across(-way));
+    });
   }
-};
+});
+// Scan and photographs: 2.24 m from merlon to merlon on the hall, about 1.8 m on the wings. The scan has the merlons of the
+// hall 1.65 m over the roof and the gaps 0.65 m, and on the wings 1.0 and 0.45 m.
+const hallTeeth: Tooth[] = [[0, 1.05], [2.02, 3.25], [4.26, 5.49], [6.5, 7.73], [8.74, 9.97], [10.98, 13]];
+const wingTeeth: Tooth[] = [[0, 1.0], [1.6, 2.8], [3.4, 4.6], [5.2, 9]];
+/** Front or back gable of the hall, with the pale post on its point. */
+const hallGable = (x: number, z: number, faces: "n" | "s", half: number): Part[] => [
+  rakedGable({ at: [x, z], faces, peak: 23.5, fall: 0.4964, half: [half, half], teeth: hallTeeth, merlon: 1.65, gap: 0.65 }),
+  own([x, z], faces, (sink, f) => {
+    block(sink, trim, f, [-0.45, 0.45], [22.5, 25.5], [-0.6, 0.12], { back: true, top: false, bottom: false });
+    block(sink, trim, f, [-0.55, 0.55], [25.5, 25.75], [-0.7, 0.22], { back: true, bottom: !sink.far });
+    if (!sink.far && faces === "s") block(sink, trim, f, [-0.3, 0.3], [22.05, 22.5], [0, 0.2]);
+  }),
+];
 /** The string course that follows a gable a metre below its roof, in lengths that step at small carved stops. */
 const rakeCourse = (at: Pt, faces: string, peak: number, fall: number, half: number): Part => own(at, faces, (sink, f) => {
   ribs(sink, trim, f, [[[-half, peak - half * fall], [0, peak], [half, peak - half * fall]]], 0.2, 0.1, 0.1);
@@ -281,7 +345,7 @@ const frontStone: Part[] = [
       block(sink, stone, f, [-0.33, 0.33], [6.18, 6.32], [0, 0.35]);
     }, false),
     own([mid - 0.3, hallS], "s", (sink, f) => {
-      for (const distance of [2.1, 4.15, 6.2, 8.25, 10.3]) {
+      for (const distance of [2.62, 4.86, 7.07, 9.25]) { // mk60 and MCKY-macky-coloured
         const stop = f.shift(side * distance, 22.45 - distance * 0.482);
         block(sink, trim, stop, [-0.12, 0.12], [-0.2, 0.1], [0, 0.25]);
         block(sink, trim, stop, [-0.17, 0.17], [0.1, 0.19], [0, 0.29]);
@@ -425,17 +489,13 @@ export const macky = hallSite(
       ...turretAt.map((at) => crown(at, 27.7, 30.12, 1.84)),
       crown([-176.25, -179.0], 21.5, 23.4, 2.2), crown([-148.7, -179.0], 21.5, 23.4, 2.2),
       ...towerTop,
-      steppedGable({ at: [mid - 0.3, hallS + 0.03], faces: "s", peak: 23.5, fall: 0.4964, half: [11.2, 11.2], pitch: 2.0, low: 0.95, high: 1.6 }),
-      steppedGable({ at: [mid - 0.3, hallN - 0.03], faces: "n", peak: 23.5, fall: 0.4964, half: [12.2, 12.2], pitch: 2.0, low: 0.5, high: 0.9 }),
+      ...hallGable(mid - 0.3, hallS + 0.03, "s", 11.2),
+      // The scan has this ridge 0.3 m further west than the front one.
+      ...hallGable(mid - 0.6, hallN - 0.03, "n", 12.0),
       rakeCourse([mid - 0.3, hallS], "s", 22.45, 0.482, 10.6),
-      // The pale post on the point of the gable, with a carved stop under it.
-      own([mid - 0.3, hallS], "s", (sink, f) => {
-        block(sink, trim, f, [-0.45, 0.45], [22.5, 25.5], [-0.6, 0.12], { back: true });
-        block(sink, trim, f, [-0.55, 0.55], [25.5, 25.75], [-0.7, 0.22], { back: true });
-        if (!sink.far) block(sink, trim, f, [-0.3, 0.3], [22.05, 22.5], [0, 0.2]);
-      }),
-      ...([[-189.75, "west"], [-135.45, "east"]] as const).flatMap(([x], i) => [
-        steppedGable({ at: [x, -112.97], faces: "s", peak: 15.4, fall: 0.489, half: i ? [6.9, 8.4] : [7.25, 6.8], pitch: 1.9, low: 0.55, high: 1.15 }),
+      // Both ends of each wing. The scan shows the same battlements on the north, where MCKY-macky-west sees the west wing.
+      ...([[-189.75, [7.25, 8.2]], [-135.45, [6.9, 8.4]]] as const).flatMap(([x, half]) => [
+        ...([[-112.97, "s"], [-134.78, "n"]] as const).map(([z, faces]) => rakedGable({ at: [x, z], faces, peak: 15.4, fall: 0.489, half, teeth: wingTeeth, merlon: 1.0, gap: 0.45, level: 13.46 })),
         rakeCourse([x, -113.0], "s", 14.65, 0.44, 6.2),
       ]),
       sideTop(hallW, "w"), sideTop(hallE, "e"), wingTop(-1), wingTop(1), porchTop(),

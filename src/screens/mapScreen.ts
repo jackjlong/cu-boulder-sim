@@ -1,3 +1,4 @@
+import { drawIndoorRoutes, indoorFrame } from "./indoorMap.ts";
 import { codeOf, placeName, sites, stops } from "../map.ts";
 import { extent, width, depth } from "../districts.ts";
 import { WALK_LIMITS } from "../motion.ts";
@@ -7,6 +8,7 @@ import { campusPicture, ink, paintCampus } from "../wayfinding/atlas.ts";
 import type { createGuide } from "../wayfinding/guide.ts";
 import type { Walker } from "../walk.ts";
 import { choiceFor, choices, viewOf, type Choice, type Group, type View } from "./choices.ts";
+import { distanceBar, radarScale, radarStep } from "./mapRange.ts";
 
 // The campus map with its search and lists, and the small round map. Both are north up.
 
@@ -56,6 +58,9 @@ export function createMap(options: {
     jump = el("jump"),
     enter = el("goInside");
   const picture = campusPicture();
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let reach = radarScale.walk;
+  let lastRadar = 0;
 
   const landmarks = sites.map((site) => {
     const path = new Path2D();
@@ -151,6 +156,9 @@ export function createMap(options: {
       ctx.strokeStyle = "#fff";
       ctx.stroke(active.path);
     }
+    const room = scale >= 2.5 ? walker.inside : undefined;
+    plan.closest(".mapArea")?.classList.toggle("indoors", !!room?.paths);
+    if (room?.paths) drawIndoorRoutes(ctx, room, walker.position.y, scale);
     ctx.restore();
 
     const taken: number[][] = [];
@@ -166,6 +174,8 @@ export function createMap(options: {
     // The buttons, the legend and the north mark lie over the corners.
     taken.push([0, 0, 176, 50], [0, 50, 50, 94], [w - 34, 0, w, 36], [w - 206, h - 42, w, h]);
     if (w > 480) taken.push([0, h - 42, 262, h]);
+    const bar = distanceBar(scale);
+    taken.push([w - bar.pixels - 34, h - 84, w, h - 42]);
     // Bus stops, then the sights and what can be entered.
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -196,21 +206,45 @@ export function createMap(options: {
       taken.push([x - 8, y - 8, x + 8, y + 8]);
     }
     guide.mark(ctx, false, px, py, scale);
-    const write = (text: string, x: number, z: number, font: string, color: string) => {
+    const write = (text: string, x: number, z: number, font: string, color: string, indoor = false) => {
       ctx.font = font;
       const [tx, ty] = project(x, z);
       const wide = ctx.measureText(text).width;
       // Beside a dot rather than on it.
-      const shift = [0, -16, 16, -27, 27].find((dy) => free(tx, ty + dy, wide, 13));
+      const shifts = [0, -16, 16, -27, 27];
+      let dx = 0;
+      let shift = shifts.find((dy) => free(tx, ty + dy, wide, 13));
+      if (indoor && shift === undefined) {
+        for (const offset of [wide / 2 + 14, -wide / 2 - 14, wide / 2 + 42, -wide / 2 - 42]) {
+          shift = shifts.find((dy) => free(tx + offset, ty + dy, wide, 13));
+          if (shift !== undefined) { dx = offset; break; }
+        }
+      }
       if (shift === undefined) return false;
       ctx.lineJoin = "round";
       ctx.strokeStyle = "#0f2226e6";
       ctx.lineWidth = 3.5;
-      ctx.strokeText(text, tx, ty + shift);
+      ctx.strokeText(text, tx + dx, ty + shift);
       ctx.fillStyle = color;
-      ctx.fillText(text, tx, ty + shift);
+      ctx.fillText(text, tx + dx, ty + shift);
       return true;
     };
+    if (room?.paths) {
+      // Keep room names clear of route lines when space allows.
+      for (const path of room.paths) for (const [i, [x, , z]] of path.entries()) {
+        const [a, , b] = path[i - 1] ?? path[i];
+        const [x0, y0] = project(a, b), [x1, y1] = project(x, z);
+        taken.push([Math.min(x0, x1) - 3, Math.min(y0, y1) - 3, Math.max(x0, x1) + 3, Math.max(y0, y1) + 3]);
+      }
+      for (const door of room.doors) if (door.name)
+        write("Exit", door.x, door.z - 18 / scale, `700 12px ${FONT}`, GOLD, true);
+      for (const { name, plan: [w, e, n, s] } of room.parts ?? [])
+        write(name.split(" · ").at(-1)!, (w + e) / 2, (n + s) / 2, `650 12px ${FONT}`, "#fff", true);
+      if (room.name === "Leeds School of Business") {
+        for (const [label, x, z] of [["Atrium", 632, 356], ["Café", 632, 298], ["Library · Lower level", 624, 321]] as const)
+          write(label, x, z, `650 12px ${FONT}`, "#fff", true);
+      }
+    }
     const said = new Set<string>();
     // The name of the picked place sits above its pin.
     let named = false;
@@ -220,10 +254,13 @@ export function createMap(options: {
       taken.push([ax - 12, ay - 16, ax + 12, ay + 16]);
       named = write(selected!.title, active.x, active.z - 24 / scale, `650 13px ${FONT}`, "#fff");
     }
-    for (const [label, x, z] of LABELS) if (!named || !selected!.title.startsWith(label)) write(label, x, z, `650 12.5px ${FONT}`, "#fff8e6");
+    for (const [label, x, z] of LABELS) {
+      if (room?.paths && room.plan.some(([w, e, n, s]) => x >= w && x <= e && z >= n && z <= s)) continue;
+      if (!named || !selected!.title.startsWith(label)) write(label, x, z, `650 12.5px ${FONT}`, "#fff8e6");
+    }
     if (scale > 0.8)
       for (const l of landmarks) {
-        if (!l.code || said.has(l.code) || l === active) continue;
+        if (!l.code || said.has(l.code) || l === active || l.site.name === room?.name) continue;
         const name = scale > 1.9 ? l.site.name : l.code.toUpperCase();
         if (write(name, l.x, l.z, `600 11px ${FONT}`, "#f2efe2")) said.add(l.code);
       }
@@ -250,9 +287,30 @@ export function createMap(options: {
     ctx.lineTo(w - 13.5, 16);
     ctx.lineTo(w - 22.5, 16);
     ctx.fill();
+    drawBar(ctx, bar, w - 10, h - 48);
     // For the browser checks: the middle of the plan and its pixels for each metre.
     plan.dataset.view = [centre.x, centre.z, scale].map((v) => v.toFixed(4)).join(" ");
-    zoom.textContent = onMain() && scale > least() * 1.4 ? "All campuses" : "Main Campus";
+    zoom.textContent = !room && onMain() && scale > least() * 1.4 ? "All campuses" : "Main Campus";
+  }
+  /** The distance bar, with its bottom right corner at a point above the note in the corner. */
+  function drawBar(ctx: CanvasRenderingContext2D, { pixels, label }: ReturnType<typeof distanceBar>, right: number, bottom: number) {
+    const end = right - 12,
+      start = end - pixels;
+    ctx.fillStyle = "#0d1e22d9";
+    ctx.beginPath();
+    ctx.roundRect(start - 12, bottom - 34, pixels + 24, 34, 9);
+    ctx.fill();
+    ctx.strokeStyle = ctx.fillStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "miter";
+    ctx.beginPath();
+    ctx.moveTo(start, bottom - 13);
+    ctx.lineTo(start, bottom - 8);
+    ctx.lineTo(end, bottom - 8);
+    ctx.lineTo(end, bottom - 13);
+    ctx.stroke();
+    ctx.font = `650 12px ${FONT}`;
+    ctx.fillText(label, (start + end) / 2, bottom - 21);
   }
   function arrow(ctx: CanvasRenderingContext2D, s = 1) {
     ctx.beginPath();
@@ -272,11 +330,23 @@ export function createMap(options: {
   function drawRadar() {
     const ctx = radar.getContext("2d")!;
     const { x, z } = walker.position;
-    const s = 1.65,
+    // The game stands still behind a panel, so a long gap counts as one short step.
+    const now = performance.now();
+    reach = radarStep(reach, !!walker.ride, walker.speed, Math.min(0.1, (now - lastRadar) / 1000), reduced.matches);
+    lastRadar = now;
+    const room = walker.inside;
+    const s = room?.paths ? 4.5 : reach,
       c = radar.width / 2;
     ctx.fillStyle = ink.land;
     ctx.fillRect(0, 0, radar.width, radar.height);
     ctx.drawImage(picture, c + (extent.left - x) * s, c + (extent.top - z) * s, width * s, depth * s);
+    if (room?.paths) {
+      ctx.save();
+      ctx.translate(c - x * s, c - z * s);
+      ctx.scale(s, s);
+      drawIndoorRoutes(ctx, room, walker.position.y, s);
+      ctx.restore();
+    }
     guide.mark(ctx, true, c, c, s);
     ctx.fillStyle = "#fff";
     ctx.textAlign = "center";
@@ -446,6 +516,12 @@ export function createMap(options: {
       search();
       const { x, z } = walker.position;
       const main = Math.abs(x - MAIN.x) < MAIN.wide / 2 && Math.abs(z - MAIN.z) < MAIN.high / 2;
+      const indoor = walker.inside && indoorFrame(walker.inside);
+      if (indoor) {
+        frame(indoor);
+        scale = Math.min(scale, CLOSEST);
+        return;
+      }
       frame(MAIN);
       if (!main) {
         centre = { x, z };
