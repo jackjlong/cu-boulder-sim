@@ -29,3 +29,16 @@ test("windows show on the drawn south face", () => {
   }
   assert.ok(seen > 40, `only ${seen} glass pixels; windows may be buried behind the wall`);
 });
+
+test("a tint changes each color by its own share", () => {
+  const sink = new Sink();
+  sink.tone = [1, 0.5, 0.2];
+  sink.face("limestone", [[0, 0, 0], [10, 0, 0], [10, 10, 0], [0, 10, 0]], [0, 0, 1]);
+  const ground = () => -50;
+  const view = { x: 5, y: 5, z: 8, yaw: 0, pitch: 0, hfov: 40, roll: 0 };
+  const [r, g, b] = paint([sink], ground, view, 9, 9).subarray(40 * 3, 41 * 3);
+  const [r0, g0, b0] = colorOf("limestone");
+  const light = r / r0;
+  // The game multiplies in linear light, where half the light looks about three quarters as bright.
+  assert.ok(Math.abs(g / (g0 * light) - 0.73) < 0.03 && Math.abs(b / (b0 * light) - 0.47) < 0.05, `drawn as ${r}, ${g}, ${b}`);
+});

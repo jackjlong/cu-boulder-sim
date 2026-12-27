@@ -14,6 +14,7 @@ How to use
          "measure": [[px, py, "z", -66.2, "sill"], ...]
        }
      kind is "flat", or "round" for a stitched panorama that keeps verticals straight.
+     npm run look draws flat pictures only. For a round one, use measure.
      start is a rough guess: yaw in radians, hfov in degrees. yaw 0 looks north.
      eye is optional: expected camera height, and how sure you are in metres.
      A coordinate may be null when you do not know it.
@@ -112,6 +113,8 @@ for _ in range(400):
 f = np.exp(p[6])
 hfov = np.degrees(W / f) if round_ else np.degrees(2 * np.arctan(W / 2 / f))
 print("view: [%.2f, %.2f, %.2f, %.4f, %.4f, %.1f] roll %.4f" % (*p[:5], hfov, p[5]))
+if round_:
+    print("  This is a panorama, so npm run look can't draw over it. Use measure.")
 k = 0
 for q in pts:
     print("  off by %6.1f %6.1f px  %s" % (e[k], e[k + 1], q[5] if len(q) > 5 else ""))

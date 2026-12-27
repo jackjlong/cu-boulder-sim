@@ -9,8 +9,6 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
-import { gunzipSync } from "node:zlib";
-import grids from "../data/processed/boulder/main-campus/scan/ground.json" with { type: "json" };
 import { drawHall } from "../src/kit/hall.ts";
 import type { Finish } from "../src/kit/finish.ts";
 import { Sink } from "../src/kit/mesh.ts";
@@ -42,6 +40,7 @@ const srgb = (v: number) => {
   const x = Math.min(1, Math.max(0, v));
   return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055));
 };
+const linear = (v: number) => (v <= 10 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
 
 export function colorOf(finish: Finish): Rgb {
   if (typeof finish !== "string") {
@@ -49,22 +48,6 @@ export function colorOf(finish: Finish): Rgb {
     return [0, 1, 2].map((k) => srgb(finish.mix.reduce((sum, row) => sum + row.color[k] * row.share, 0) / total)) as Rgb;
   }
   return named[finish] ?? unknown;
-}
-
-export function measuredGround() {
-  const grid = grids.grids.find((row) => row.file === "ground.bin.gz")!;
-  const raw = gunzipSync(readFileSync("data/processed/boulder/main-campus/scan/ground.bin.gz"));
-  const cm = new Int16Array(raw.buffer, raw.byteOffset, raw.byteLength / 2).slice();
-  for (let r = 0, i = 0; r < grid.rows; r++)
-    for (let c = 0; c < grid.columns; c++, i++) cm[i] += c ? cm[i - 1] : r ? cm[i - grid.columns] : 0;
-  return (x: number, z: number) => {
-    const u = Math.min(grid.columns - 1.001, Math.max(0, (x - grid.x0) / grid.step));
-    const v = Math.min(grid.rows - 1.001, Math.max(0, (z - grid.z0) / grid.step));
-    const i = Math.floor(u), j = Math.floor(v), k = j * grid.columns + i;
-    const north = cm[k] + (cm[k + 1] - cm[k]) * (u - i);
-    const south = cm[k + grid.columns] + (cm[k + grid.columns + 1] - cm[k + grid.columns]) * (u - i);
-    return (north + (south - north) * (v - j)) / 100;
-  };
 }
 
 const isHall = (value: unknown): value is HallSite => typeof value === "object" && !!value && "plan" in value;
@@ -192,7 +175,7 @@ export function paint(sinks: Sink[], ground: (x: number, z: number) => number, v
 
   for (const sink of sinks)
     for (const { finish, index } of sink.batches.values()) {
-      const base = colorOf(finish), P = sink.position.list, N = sink.normal.list, C = sink.color.list;
+      const base = colorOf(finish).map(linear), P = sink.position.list, N = sink.normal.list, C = sink.color.list;
       for (let i = 0; i < index.length; i += 3) {
         const [a, b, d] = [index.list[i], index.list[i + 1], index.list[i + 2]];
         const A = see(cam, P[a * 3], P[a * 3 + 1], P[a * 3 + 2]);
@@ -203,8 +186,8 @@ export function paint(sinks: Sink[], ground: (x: number, z: number) => number, v
         const nz = (B[0] - A[0]) * (D[1] - A[1]) - (B[1] - A[1]) * (D[0] - A[0]);
         if (nx * A[0] + ny * A[1] + nz * A[2] < 0) continue;
         const light = 0.58 + 0.5 * Math.max(0, N[a * 3] * sun[0] + N[a * 3 + 1] * sun[1] + N[a * 3 + 2] * sun[2]);
-        const tone = C[a * 4] / 200;
-        fill(rgb, depth, cam, [A, B, D], base.map((v) => Math.min(255, Math.round(v * light * tone))) as Rgb);
+        // Corners carry a tint, and 200 leaves the finish as it is. See TONE_ONE in src/kit/mesh.ts.
+        fill(rgb, depth, cam, [A, B, D], base.map((v, k) => Math.min(255, Math.round(srgb((v * C[a * 4 + k]) / 200) * light))) as Rgb);
       }
     }
   return rgb;
@@ -331,15 +314,16 @@ async function main() {
   if (photo && !viewText) throw new Error("A photo needs --view");
 
   mkdirSync(outDir, { recursive: true });
-  const measured = measuredGround();
-  const named = await loadHalls(names);
+  const [{ layLand, measured }, { campusSites, gradedGround }, named] = await Promise.all([import("../src/ground/land.ts"), import("../src/sites.ts"), loadHalls(names)]);
+  const extra = named.filter((hall) => !campusSites.includes(hall));
+  for (const hall of extra) console.log(`NOT IN THE GAME: ${hall.plan.name}. Players won't see it until src/halls.ts lists it.`);
+  // The same ground as in the game, after every site has dug and levelled its part of it.
+  const ground = layLand(gradedGround(measured, [...campusSites, ...extra])).elevationAt;
   const listOnly = names.length === 1 && existsSync(new URL(`../src/halls/lists/${names[0]}.ts`, import.meta.url));
   const groups = !viewText && listOnly ? named.map((hall) => [hall]) : [named];
   let file = "";
 
   for (const halls of groups) {
-    let ground = measured;
-    for (const hall of halls) if (hall.grade) ground = hall.grade(ground);
     const sinks = build(halls, far, ground);
     const stem = (groups.length > 1 ? stemOf(halls[0]) : names.join("-")) + (far ? "-far" : "");
 
