@@ -83,6 +83,14 @@ async function verify(browser, url, output) {
     assert(Math.hypot(pose.x - x, pose.z - z) < 0.02, JSON.stringify([x, z, pose]));
   }
   // Pass `settle` where the lens is still easing back after a sprint.
+  // Watch for the brief peak before sending Space. Under load, press()
+  // can return after the student has landed.
+  async function jumpAbove(page, height) {
+    await Promise.all([
+      page.waitForFunction((target) => window.campusSnapshot().jumpHeight > target, height),
+      page.keyboard.press("Space"),
+    ]);
+  }
   async function visit(page, x, z, yaw, pitch = 0.06, settle = 0) {
     await page.evaluate((args) => window.campusVisit(...args), [x, z, yaw, pitch]);
     await (settle ? page.waitForTimeout(settle) : drawn(page));
@@ -282,8 +290,7 @@ async function verify(browser, url, output) {
   async function norlin(page, prefix) {
     // In the open porch, with the doors close behind the camera.
     await visit(page, -25, -1.95, Math.PI / 2, 0.06, 240);
-    await page.keyboard.press("Space");
-    await page.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.72);
+    await jumpAbove(page, 0.72);
     const pose = await state(page);
     console.log(prefix + "compressed jump", pose.jumpHeight, pose.headNdc, pose.feetNdc);
     standing(pose);
@@ -475,8 +482,7 @@ async function verify(browser, url, output) {
           ].includes(id)
         ) {
           await visit(page, stop.x, stop.z, yaw - Math.PI, 0.06, 240);
-          await page.keyboard.press("Space");
-          await page.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.72);
+          await jumpAbove(page, 0.72);
           standing(await state(page));
           await save(page, "reverse-" + id);
         }
@@ -610,8 +616,7 @@ async function verify(browser, url, output) {
         const pose = await visit(page, x, z, yaw, pitch);
         console.log("Detail", id, pose.x, pose.z, pose.draws, pose.triangles);
         if (["baker", "umc", "c4c"].includes(id)) {
-          await page.keyboard.press("Space");
-          await page.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.72);
+          await jumpAbove(page, 0.72);
         }
         await save(page, id);
       }
@@ -839,8 +844,7 @@ async function verify(browser, url, output) {
     await page.mouse.move(650, 410);
     await page.mouse.up();
     assert(Math.abs((await state(page)).yaw - initial.yaw) > 0.2);
-    await page.keyboard.press("Space");
-    await page.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.5);
+    await jumpAbove(page, 0.5);
     await page.waitForFunction(() => !window.campusSnapshot().airborne);
     await page.keyboard.press("r");
     // The first P hides the interface and the second takes the picture.
@@ -900,8 +904,7 @@ async function verify(browser, url, output) {
     assert.equal(await page.title(), "CU Boulder Sim");
     await save(page, "portable");
     await page.click("#walk");
-    await page.keyboard.press("Space");
-    await page.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.42);
+    await jumpAbove(page, 0.42);
     await save(page, "portable-jump");
     await page.waitForFunction(() => !window.campusSnapshot().airborne);
     await pin(page, "CASE", true);

@@ -3,7 +3,10 @@
 // node --experimental-strip-types scripts/scan/game-surface.ts <output folder>
 import { writeFileSync } from "node:fs";
 import { BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, Vector3, type Object3D } from "three";
-import { createDalWard } from "../../src/dalWard.ts";
+import { champions } from "../../src/stadium/champions.ts";
+import { dalWardHall } from "../../src/stadium/dalHall.ts";
+import { dalWardExtras } from "../../src/stadium/northBoard.ts";
+import { hallPlan } from "../../src/kit/index.ts";
 import { createEngineering } from "../../src/engineering.ts";
 import { createEventsCenter } from "../../src/eventsCenter.ts";
 import { createFiske } from "../../src/fiske.ts";
@@ -99,16 +102,18 @@ withBlankCanvas(() => {
     leeds: () => createLeeds(),
     leedsGrounds: () => createLeedsGrounds(at).group,
     engineering: () => createEngineering(at, buildings),
-    dalWard: () => createDalWard(buildings),
+    northBoard: dalWardExtras,
     eventsCenter: () => createEventsCenter(at, buildings),
     fiske: () => createFiske(at, buildings),
     kittredge: () => createKittredge(at, buildings),
     wolfLaw: () => createWolfLaw(at, buildings),
     skyline: () => eastSkyline(at),
   };
-  for (const hall of halls as readonly HallSite[])
-    landmarks[hall.name] = () => {
-      const { sink } = drawHall(hall.plan, new Sink(), at);
+  // Use the same untextured geometry for the two stadium halls as for the rest of campus.
+  const plans = (halls as readonly HallSite[]).map((hall) => hall.plan);
+  for (const plan of [...plans, hallPlan(dalWardHall), hallPlan(champions)])
+    landmarks[plan.name] = () => {
+      const { sink } = drawHall(plan, new Sink(), at);
       const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(sink.position.done(), 3));
       return new Mesh(geometry.setIndex([...sink.batches.values()].flatMap(({ index }) => [...index.done()])));
     };
