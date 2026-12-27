@@ -3,7 +3,6 @@ import {
   BufferGeometry,
   CanvasTexture,
   Color,
-  CylinderGeometry,
   ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
@@ -16,15 +15,11 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import core from "../data/processed/boulder/main-campus/core/buildings.json" with { type: "json" };
-import neighbors from "../data/processed/boulder/main-campus/core/neighbors.json" with { type: "json" };
 import { tintedMesh, type Tinted } from "./landmarkMesh.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import type { Site } from "./site.ts";
 
-const guggenheim = "Guggenheim Geography";
-const G = -288.3,
-  H = -162.57;
+const H = -162.57;
 const pi = Math.PI;
 const arenaZ = 145.3;
 // Preserve a continuous center aisle between the curved banks. This model
@@ -38,14 +33,6 @@ const banks = [
 function polar(radius: number, angle: number) {
   return { x: H + radius * Math.sin(angle), z: arenaZ + radius * Math.cos(angle) };
 }
-function rectangle(x: number, z: number, w: number, d: number) {
-  return [
-    [-1, -1],
-    [1, -1],
-    [1, 1],
-    [-1, 1],
-  ].map(([a, b]) => ({ x: x + (a * w) / 2, z: z + (b * d) / 2 }));
-}
 const stage = [
   { x: H - 6.6, z: 138.02 },
   { x: H + 6.6, z: 138.02 },
@@ -55,7 +42,6 @@ const stage = [
   })),
 ];
 export const historicRings = [
-  rectangle(G, 69.28, 10.2, 7.37),
   stage,
   ...banks.map(([lo, hi]) =>
     [7.95, 21.46].flatMap((r, i) =>
@@ -189,12 +175,6 @@ export function createHistoric(grade: (x: number, z: number) => number, building
       .setPosition(x, y, z);
     boxes.push({ transform, color: tint });
   }
-  function pillar(x: number, y: number, z: number, r: number, h: number, color: number) {
-    paint(ornament, new CylinderGeometry(r * 0.96, r, h, 14).translate(x, y, z), color);
-  }
-  function stone(x: number, y: number, z: number, w: number, h: number, d: number, tint = 0xffffff) {
-    paint(walls, new BoxGeometry(w, h, d).translate(x, y, z), tint);
-  }
   function slab(path: { x: number; z: number }[], y: number, top: number, color: number) {
     const shape = new Shape();
     path.forEach(({ x, z }, i) => (i ? shape.lineTo(x, -z) : shape.moveTo(x, -z)));
@@ -203,59 +183,6 @@ export function createHistoric(grade: (x: number, z: number) => number, building
       new ExtrudeGeometry(shape, { depth: top - y, bevelEnabled: false }).rotateX(-pi / 2).translate(0, y, 0),
       color,
     );
-  }
-  function shell(name: string, top: number, tint: number) {
-    const ring = [...core.buildings, ...neighbors.buildings].find((b) => b.name === name)!.ring;
-    slab(
-      ring.map(([x, z]) => ({ x, z })),
-      Math.min(...ring.map(([x, z]) => grade(x, z))) - 1.5,
-      top,
-      tint,
-    );
-  }
-  function hip(x: number, y: number, z: number, w: number, d: number, rise: number) {
-    const g = new BoxGeometry(w, rise, d);
-    const p = g.getAttribute("position");
-    const offset = Math.min(w, d) * 0.49;
-    for (let i = 0; i < p.count; i++)
-      if (p.getY(i) > 0) {
-        p.setX(i, p.getX(i) - Math.sign(p.getX(i)) * offset);
-        p.setZ(i, p.getZ(i) - Math.sign(p.getZ(i)) * offset);
-      }
-    g.computeVertexNormals();
-    paint(roofs, g.translate(x, y + rise * 0.5, z), 0x65a8d4);
-    box(x, y - 0.12, z, w + 0.06, 0.25, d + 0.06, coal);
-  }
-  function gable(x: number, y: number, z: number, w: number, h: number, d: number) {
-    const shape = new Shape();
-    shape.moveTo(-w / 2, 0);
-    shape.lineTo(0, h);
-    shape.lineTo(w / 2, 0);
-    shape.closePath();
-    paint(
-      walls,
-      new ExtrudeGeometry(shape, { depth: d, bevelEnabled: false }).translate(x, y, z - d),
-      0xfff9ed,
-    );
-    for (const s of [-1, 1])
-      box(
-        x + s * w * 0.25,
-        y + h / 2,
-        z - d / 2,
-        Math.hypot(w * 0.5, h) + 0.4,
-        0.27,
-        d + 0.29,
-        coal,
-        0,
-        -s * Math.atan2(h, w * 0.5),
-      );
-  }
-  function windowAt(x: number, y: number, z: number, w: number, h: number, a = 0) {
-    const u = Math.sin(a),
-      v = Math.cos(a);
-    panes.face(sash, x + 0.065 * u, y, z + 0.065 * v, w, h, a);
-    box(x, y - h / 2 - 0.064, z, w + 0.18, 0.16, 0.32, cream, a);
-    box(x, y + h / 2 + 0.085, z, w + 0.26, 0.21, 0.24, cream, a);
   }
   function doorway(x: number, y: number, z: number, w: number, h: number) {
     box(x, y + h * 0.5 - 0.12, z, w + 0.22, h + 0.32, 0.16, coal);
@@ -266,94 +193,6 @@ export function createHistoric(grade: (x: number, z: number) => number, building
     }
     box(x, y + h + 0.17, z, w + 0.8, 0.29, 0.4, cream);
   }
-
-  // Four Ionic columns and a dark pediment, following the broad south stairs
-  // and inscription in CU's Guggenheim Geography comparison photographs.
-  const gy = grade(G, 70),
-    gz = 65.69,
-    landing = gy + 2.14;
-  shell(guggenheim, gy + 11.88, 0xfff6d8);
-  hip(-287.95, gy + 11.87, 56.89, 38.24, 18.9, 4.41);
-  hip(-288, gy + 11.89, 47.31, 12.35, 5.31, 1.71);
-  for (const y of [2.19, 6.92, 11.28, 11.55]) {
-    box(-287.95, gy + y, 56.97, 36.93, 0.18, 17.68, y > 11.45 ? coal : cream);
-  }
-  for (const s of [-1, 1]) {
-    for (let i = -2; i <= 2; i++) {
-      const x = s > 0 ? -269.56 : -306.34,
-        z = 56.95 + i * 3.32;
-      for (const y of [1.11, 4.47, 8.92]) windowAt(x, gy + y, z, 1.52, y < 2 ? 1.15 : 2.64, (s * pi) / 2);
-    }
-    for (const d of [3.32, 6.54, 9.81, 13.08, 16.34]) {
-      const x = G + s * d;
-      for (const y of [1.1, 4.43, 8.9]) {
-        if (d > 4 || y > 2) windowAt(x, gy + y, gz, 1.52, y < 2 ? 1.14 : 2.64);
-        windowAt(x, gy + y, 48.53 + (x + 300) * -0.014 - (d < 6 ? 3.32 : 0), 1.54, y < 2 ? 1.14 : 2.64, pi);
-      }
-    }
-  }
-  for (let i = -28; i <= 28; i++) box(G + i * 0.66, gy + 11.54, 66.08, 0.19, 0.32, 0.61, cream);
-  windowAt(G, gy + 8.9, gz, 1.51, 2.64);
-  doorway(G, landing, gz, 2.12, 3.18);
-  stone(G, gy + 0.56, 67.01, 10.23, 3.12, 2.91, 0xfff7db);
-  box(G, landing - 0.08, 67.06, 10.37, 0.23, 3.12, cream);
-  // The deep eave shadows the entire run. Keep a thin contrasting
-  // nosing so the individual steps still read from the south lawn.
-  for (let i = 0; i < 12; i++) {
-    const y = gy - 0.09 + i * 0.184,
-      z = 72.77 - i * 0.375;
-    box(G, y, z, 9.17, 0.42, 0.41, 0xb29f89);
-    box(G, y + 0.195, z + 0.04, 9.19, 0.053, 0.39, cream);
-  }
-  for (const s of [-1, 1]) {
-    for (const d of [1.38, 4.12]) {
-      const x = G + s * d;
-      pillar(x, gy + 6.36, 68, 0.47, 8.44, cream);
-      for (const [y, r] of [
-        [2.24, 0.59],
-        [2.44, 0.535],
-        [10.42, 0.56],
-        [10.62, 0.66],
-      ])
-        pillar(x, gy + y, 68, r, 0.18, cream);
-      for (const t of [-1, 1]) {
-        for (const r of [0.256, 0.146])
-          paint(
-            ornament,
-            new CylinderGeometry(r, r, r > 0.2 ? 0.8 : 0.89, 12)
-              .rotateX(pi / 2)
-              .translate(x + t * 0.47, gy + 10.51, 68),
-            r > 0.2 ? cream : 0x9a7d5c,
-          );
-      }
-    }
-    for (const d of [1.56, 4.31]) {
-      for (const [y, z] of [
-        [gy + 0.39, 72.16],
-        [gy + 1.17, 70.59],
-        [gy + 2.03, 68.84],
-      ])
-        box(G + s * d, y + 0.27, z, 0.07, 1.23, 0.07, coal);
-      box(G + s * d, gy + 2.01, 70.52, 5.01, 0.083, 0.076, coal, pi / 2, 0.457);
-    }
-    stone(G + s * 4.84, gy + 0.69, 70.52, 0.55, 2.54, 4.18, 0xfff4cc);
-    box(G + s * 4.84, gy + 1.97, 70.52, 0.61, 0.14, 4.26, cream);
-  }
-  box(G, gy + 11.16, 67, 10.52, 0.95, 3.42, cream);
-  panes.lettering(0, G, gy + 11.19, 68.75, 8.85, 0.55);
-  box(G, gy + 11.83, 67, 11.49, 0.42, 3.97, coal);
-  gable(G, gy + 12.02, 68.88, 11.6, 2.62, 3.8);
-  for (let i = -12; i <= 12; i++) box(G + i * 0.439, gy + 11.75, 69, 0.175, 0.16, 0.24, cream);
-  paint(
-    ornament,
-    new CylinderGeometry(0.42, 0.42, 0.18, 18).rotateX(pi / 2).translate(G, gy + 13.02, 68.92),
-    bronze,
-  );
-  paint(
-    ornament,
-    new CylinderGeometry(0.27, 0.27, 0.19, 18).rotateX(pi / 2).translate(G, gy + 13.02, 68.95),
-    cream,
-  );
 
   // Stage and timber seating in the Mary Rippon court. Individual rows
   // share the trim batch and follow the same sectors as their barriers.
@@ -396,7 +235,7 @@ export function createHistoric(grade: (x: number, z: number) => number, building
   panes.lettering(1, H, y + 4.75, 139.25, 4.82, 0.61);
   doorway(H, y + 0.78, 138.18, 2.08, 3.14);
   for (const [index, [lo, hi]] of banks.entries()) {
-    const last = historicRings[index + 2];
+    const last = historicRings[index + 1];
     slab(last, y - 1, y + 0.04, 0xbdb3a3);
     for (let i = 0; i < 13; i++) {
       const radius = 8.5 + i * 1.03;
@@ -420,6 +259,7 @@ export function createHistoric(grade: (x: number, z: number) => number, building
   }
   group.add(tintedMesh(new BoxGeometry(), new MeshStandardMaterial({ roughness: 0.68 }), boxes), panes.build());
   for (const parts of [walls, roofs, ornament]) {
+    if (!parts.length) continue;
     const geometry = mergeGeometries(parts);
     let material: MeshStandardMaterial;
     if (parts === ornament) material = new MeshStandardMaterial({ roughness: 0.74 });
@@ -442,10 +282,9 @@ export function createHistoric(grade: (x: number, z: number) => number, building
 }
 
 export const historicSite: Site = {
-  name: "Guggenheim and the Mary Rippon theater",
-  footprints: [guggenheim],
+  name: "Mary Rippon theater",
   rings: historicRings,
-  // The theater seats and Guggenheim's front.
+  // The theater seats.
   clear: [
     [-181, -144, 137, 174],
     [-294, -282, 66, 97],

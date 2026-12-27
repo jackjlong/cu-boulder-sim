@@ -50,7 +50,7 @@ export type Landmark = Place & {
   aliases?: string;
 };
 const bronze = northRings[0].map(({ x, z }) => [x, z]);
-const theater = historicRings.slice(1).map((r) => r.map(({ x, z }) => [x, z]));
+const theater = historicRings.map((r) => r.map(({ x, z }) => [x, z]));
 export const sites: Landmark[] = [
   {
     name: "Dalton Trumbo Fountain Court",

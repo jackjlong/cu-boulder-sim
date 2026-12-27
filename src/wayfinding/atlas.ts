@@ -38,7 +38,7 @@ const codes = new Set(Object.values(buildingCodes));
 const plazas = JSON.parse(plazasRaw) as GeoCollection<PlazaProps>;
 const lawns = JSON.parse(greensRaw) as GeoCollection<GreenProps>;
 const bronze = northRings[0].map(({ x, z }) => [x, z]);
-const theater = historicRings.slice(1).map((r) => r.map(({ x, z }) => [x, z]));
+const theater = historicRings.map((r) => r.map(({ x, z }) => [x, z]));
 
 type Paint = (ctx: CanvasRenderingContext2D) => void;
 const outline = (line: number[][]) => {
