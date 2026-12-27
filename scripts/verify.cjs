@@ -480,7 +480,6 @@ async function verify(browser, url, output) {
               ["atlas", 92.62, 96, Math.PI, 102.42],
               ["case", 41.35, 290, 0, 278.18],
               ["umc", -60.56, 250, 0, 239.2],
-              ["rec", 108.39, -81, 0, -97.77],
               ["balch", 250.19, -10, 0, -38.28],
               ["baker", 258.5, 250, 0, 222.26],
               ["c4c", 502.5, 426, Math.PI, 460.71],
@@ -930,22 +929,29 @@ async function verify(browser, url, output) {
     await page.waitForFunction(() => window.campusSnapshot().distance < 4.1);
     await norlin(page, "");
     await crossings(page);
-    // Folsom's south side: the middle gate is open, and the wall beside it stops a runner.
-    const charge = async (x, z) => {
-      await visit(page, x, 46, 0, 0.18);
+    // An open entrance lets a runner in, and the wall beside it stops them.
+    const charge = async (x, from, line) => {
+      await visit(page, x, from, 0, 0.18);
       await page.keyboard.down("Shift");
       await page.keyboard.down("w");
-      await page.waitForFunction((line) => window.campusSnapshot().z < line, z, { timeout: 12000 });
+      await page.waitForFunction((line) => window.campusSnapshot().z < line, line, { timeout: 12000 });
       await page.waitForTimeout(360);
       await page.keyboard.up("w");
       await page.keyboard.up("Shift");
       return state(page);
     };
-    const gate = await charge(336, 30);
+    // The middle gate on Folsom's south side.
+    const gate = await charge(336, 46, 30);
     assert(gate.y > -7.9, `the gate leads to the concourse, not to ${gate.y}`);
-    const barrier = await charge(344, 33);
+    const barrier = await charge(344, 46, 33);
     assert(barrier.z > 32 && barrier.z < 33, `the wall let the runner reach ${barrier.z}`);
     console.log("Stadium stop", barrier.x, barrier.z);
+    // The Recreation Center's doors open by themselves onto its lobby.
+    const lobby = await charge(106.7, -81, -100);
+    await page.waitForFunction(() => document.querySelector("#nearby").textContent === "Rec Center · Lobby");
+    const front = await charge(112, -88, -97.6);
+    assert(Math.abs(front.z + 97.77) < 0.11, `the wall let the runner reach ${front.z}`);
+    console.log("Recreation Center lobby and wall", lobby.z, front.z);
     await page.close();
     console.log("Desk movement, zoom, jump, collision, map search and postcard passed.");
   }
