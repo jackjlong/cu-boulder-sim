@@ -19,15 +19,15 @@ OWN = {
     "Folsom Field": ("src/folsom.ts", "measured", "photographs"),
     "Dal Ward Athletic Center": ("src/dalWard.ts", "part measured", "field and street side"),
     "Champions Center": ("src/dalWard.ts", "part measured", "field and street side"),
-    "Wolf Law": ("src/wolfLaw.ts", "measured", "five photographs"),
-    "Fiske Planetarium": ("src/fiske.ts", "part measured", "entrance side"),
-    "CU Events Center": ("src/eventsCenter.ts", "part measured", "one distant aerial"),
-    "Kittredge Central": ("src/kittredge.ts", "part measured", "one photograph"),
-    "Buckingham Hall": ("src/kittredge.ts", "part measured", "one photograph"),
-    "Kittredge West Hall": ("src/kittredge.ts", "part measured", "fitted by eye"),
-    "Andrews Hall": ("src/kittredge.ts", "generic", "own shape, no photograph"),
-    "Smith Hall": ("src/kittredge.ts", "generic", "own shape, no photograph"),
-    "Arnett Hall": ("src/kittredge.ts", "generic", "own shape, no photograph"),
+    "Wolf Law": ("src/halls/wolfLaw.ts", "measured", "laser scan and four photographs"),
+    "Fiske Planetarium": ("src/halls/fiske.ts", "part measured", "laser scan and one photograph"),
+    "CU Events Center": ("src/halls/eventsCenter.ts", "part measured", "laser scan and one aerial"),
+    "Kittredge Central": ("src/halls/kittredgeCentral.ts", "measured", "laser scan and photographs"),
+    "Buckingham Hall": ("src/halls/buckingham.ts", "measured", "laser scan and one photograph"),
+    "Kittredge West Hall": ("src/halls/kittredgeWest.ts", "measured", "laser scan and three photographs"),
+    "Andrews Hall": ("src/halls/andrews.ts", "part measured", "laser scan and estimated details"),
+    "Smith Hall": ("src/halls/smith.ts", "part measured", "laser scan and estimated details"),
+    "Arnett Hall": ("src/halls/arnett.ts", "measured", "laser scan and one photograph"),
     "Joint Institute for Lab Astrophysics": ("src/halls/jila.ts", "measured", "laser scan and three photographs"),
     "Eaton Humanities": ("src/halls/humanities.ts", "part measured", "laser scan and estimated details"),
     "Claire Small Arts and Sciences": ("src/halls/clareSmall.ts", "measured", "laser scan and one photograph"),
@@ -100,16 +100,25 @@ OWN = {
     "Willard Hall": ("src/halls/willard.ts", "part measured", "laser scan and estimated details"),
     "Gates Woodruff Women’s Studies Cottage": ("src/halls/woodruffCottage.ts", "part measured", "laser scan and estimated details"),
 }
-ENGINEERING = "ECAD ITLL DLC ECCE ECCR ECCS ECEE ECME ECNT ECOT ECST ECSL".split()
+ENGINEERING = {
+    "engineeringTower": "ECOT",
+    "engineeringWest": "ECCR ECCS",
+    "engineeringSouth": "ECAD ECCE ECSL ECST",
+    "engineeringNorth": "ECEE ECME ECNT",
+    "itll": "ITLL",
+    "dlc": "DLC",
+}
 SHARED = (HALLS + "buildings.ts", "generic", "plain shared hall")
 
 
 def builder(b):
     if b["name"] in OWN:
         return OWN[b["name"]]
-    if b["code"] in ENGINEERING or b["name"] == "ITLL to DLC link":
-        seen = b["code"] in ("ECOT", "ECCR", "ECNT", "ECST", "ECAD")
-        return "src/engineering.ts", "measured" if seen else "part measured", "five photographs, mostly tower and west wing"
+    code = "DLC" if b["name"] == "ITLL to DLC link" else b["code"]
+    for file, codes in ENGINEERING.items():
+        if code in codes.split():
+            seen = file in ("engineeringTower", "engineeringWest", "engineeringSouth")
+            return f"src/halls/{file}.ts", "measured" if seen else "part measured", "laser scan and photographs"
     if b["source"].startswith("districts"):
         return "src/perimeter.ts", "generic", "eastSkyline massing"
     return SHARED

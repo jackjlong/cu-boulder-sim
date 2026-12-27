@@ -7,12 +7,8 @@ import { champions } from "../../src/stadium/champions.ts";
 import { dalWardHall } from "../../src/stadium/dalHall.ts";
 import { dalWardExtras } from "../../src/stadium/northBoard.ts";
 import { hallPlan } from "../../src/kit/index.ts";
-import { createEngineering } from "../../src/engineering.ts";
-import { createEventsCenter } from "../../src/eventsCenter.ts";
-import { createFiske } from "../../src/fiske.ts";
 import { createFolsom } from "../../src/folsom.ts";
 import { createHistoric } from "../../src/historic.ts";
-import { createKittredge } from "../../src/kittredge.ts";
 import { createLeeds, createLeedsGrounds } from "../../src/leeds/index.ts";
 import { createNorth } from "../../src/north.ts";
 import { halls } from "../../src/halls.ts";
@@ -26,7 +22,6 @@ import { measured } from "../../src/ground/land.ts";
 import { gradedGround } from "../../src/sites.ts";
 import { withBlankCanvas } from "../../src/testWorld.ts";
 import { createVarsity } from "../../src/varsity.ts";
-import { createWolfLaw } from "../../src/wolfLaw.ts";
 import { createCoreBuildings } from "../../src/worlds/boulder/main-campus/core/buildings.ts";
 
 // Lettering and carved panels draw on canvases, which Node lacks. Only shapes matter here.
@@ -101,12 +96,7 @@ withBlankCanvas(() => {
     folsom: () => createFolsom(at, buildings),
     leeds: () => createLeeds(),
     leedsGrounds: () => createLeedsGrounds(at).group,
-    engineering: () => createEngineering(at, buildings),
     northBoard: dalWardExtras,
-    eventsCenter: () => createEventsCenter(at, buildings),
-    fiske: () => createFiske(at, buildings),
-    kittredge: () => createKittredge(at, buildings),
-    wolfLaw: () => createWolfLaw(at, buildings),
     skyline: () => eastSkyline(at),
   };
   // Use the same untextured geometry for the two stadium halls as for the rest of campus.
