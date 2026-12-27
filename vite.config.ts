@@ -10,6 +10,8 @@ function credits() {
 
 export default defineConfig({
   base: "./",
+  // One character past Latin-1 makes the browser keep the whole script at two bytes a character. Write those as escapes.
+  esbuild: { charset: "ascii" },
   server: { host: "127.0.0.1", port: 5173 },
   build: {
     target: "es2022",
