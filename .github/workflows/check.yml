@@ -48,7 +48,7 @@ jobs:
       - name: Install Chromium
         run: |
           npm install --no-save --no-audit --no-fund playwright@1.66.1
-          npx playwright install --with-deps --only-shell chromium
+          npx playwright install --only-shell chromium
       - run: npm run check:open -- pictures
       - name: Save the pictures it measured
         if: failure()
