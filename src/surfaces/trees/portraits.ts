@@ -46,6 +46,7 @@ import {
 } from "three/webgpu";
 import { sunDirection, type F, type V2, type V3 } from "../frame.ts";
 import { SurfaceMaterial } from "../material.ts";
+import { drawOnce } from "../once.ts";
 import { cutoutMap, surfaceMap } from "../textures.ts";
 import { barkTone, leafGlow, leafLight, leafTone, leaves, swapped, ticking } from "./foliage.ts";
 import type { Species, TreeModel } from "./grow.ts";
@@ -143,8 +144,7 @@ export function createPortraits(trees: Portrait[], { from, band, until, shadowRa
       const before = { target: renderer.getRenderTarget(), mrt: renderer.getMRT(), colour: renderer.getClearColor(new Color() as never).clone(), alpha: renderer.getClearAlpha() };
       renderer.setMRT(null);
       renderer.setClearColor(new Color(0, 0, 0), 0);
-      renderer.setRenderTarget(atlas);
-      renderer.render(scene, new OrthographicCamera());
+      drawOnce(renderer, atlas, scene, new OrthographicCamera());
       renderer.setRenderTarget(before.target);
       renderer.setMRT(before.mrt);
       renderer.setClearColor(before.colour, before.alpha);

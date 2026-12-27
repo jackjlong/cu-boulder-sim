@@ -2,6 +2,7 @@ import { cameraPosition, cos, float, Fn, fract, interleavedGradientNoise, mix, n
 import { Color, DoubleSide, RedFormat, HalfFloatType, LinearFilter, MeshBasicNodeMaterial, NoBlending, OrthographicCamera, RenderTarget, Vector3, type Node, type NodeBuilder, type Object3D, type Scene, type WebGPURenderer } from "three/webgpu";
 import type { F } from "./frame.ts";
 import { isLeafy } from "./material.ts";
+import { drawOnce } from "./once.ts";
 import { frameTick } from "./softShadow.ts";
 
 // How much open sky a point sees. A height picture taken once from straight above is enough to dim the fill light under
@@ -72,8 +73,7 @@ export function surveySky(renderer: WebGPURenderer, scene: Scene, solids: Object
   scene.overrideMaterial = height;
   renderer.shadowMap.enabled = false;
   renderer.setClearColor(new Color(0, 0, 0), 1);
-  renderer.setRenderTarget(target);
-  renderer.render(scene, camera);
+  drawOnce(renderer, target, scene, camera);
   renderer.setRenderTarget(before.target);
   renderer.setClearColor(before.colour, before.alpha);
   renderer.shadowMap.enabled = before.shadows;
