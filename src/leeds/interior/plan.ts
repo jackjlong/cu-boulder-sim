@@ -35,6 +35,11 @@ export const S = {
   bigTile: { color: 0xeae9e7, joint: [1.2, 1.2, 0.022], seam: 0.55, rough: 0.95 },
   honey: { color: 0xc08a4c, wood: -0.35, joint: [1.2, 2.4, 0.012], seam: 0.5, rough: 0.5 },
   navy: { color: 0x27476b },
+  /** Navy tile under the undergraduate counters, from the 2025 suite photos. */
+  navyTile: { color: 0x1c3348, joint: [0.15, 0.075, 0.006, 0.5], seam: 0.55, rough: 0.35 },
+  /** Living wall of the graduate suite. Fibre stands in for the moss clumps. */
+  moss: { color: 0x3d6a32, fiber: 0.85, rough: 0.95 },
+  mossDark: { color: 0x2a4a24, fiber: 0.9, rough: 1 },
   felt: { color: 0x202226, rough: 1, fiber: 0.5 },
   dark: { color: 0x0b0b0c, rough: 1 },
   slatBack: { color: 0x16110d, rough: 1 },
