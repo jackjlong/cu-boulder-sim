@@ -1,4 +1,4 @@
-import { cameraPosition, cos, float, Fn, fract, interleavedGradientNoise, mix, normalWorldGeometry, positionWorld, screenCoordinate, sin, smoothstep, texture, uniform, vec2 } from "three/tsl";
+import { cameraPosition, cos, float, Fn, fract, interleavedGradientNoise, mix, normalWorldGeometry, positionWorld, renderGroup, screenCoordinate, sin, smoothstep, texture, uniform, vec2 } from "three/tsl";
 import { Color, DoubleSide, RedFormat, HalfFloatType, LinearFilter, MeshBasicNodeMaterial, NoBlending, OrthographicCamera, RenderTarget, Vector3, type Node, type NodeBuilder, type Object3D, type Scene, type WebGPURenderer } from "three/webgpu";
 import type { F } from "./frame.ts";
 import { isLeafy } from "./material.ts";
@@ -9,8 +9,8 @@ import { frameTick } from "./softShadow.ts";
 
 export const target = new RenderTarget(1, 1, { type: HalfFloatType, format: RedFormat, depthBuffer: true });
 target.texture.minFilter = target.texture.magFilter = LinearFilter;
-const corner = uniform(new Vector3(0, 0, 1));
-const ready = uniform(0);
+const corner = uniform(new Vector3(0, 0, 1)).setGroup(renderGroup);
+const ready = uniform(0).setGroup(renderGroup);
 
 // Materials cannot write numbers below zero, so heights are stored this much higher.
 const LIFT = 100;

@@ -1,4 +1,4 @@
-import { uniform, Fn, fog, pmremTexture, positionWorld, cameraPosition } from "three/tsl";
+import { uniform, Fn, fog, pmremTexture, positionWorld, cameraPosition, renderGroup } from "three/tsl";
 import {
   BackSide,
   DirectionalLight,
@@ -40,7 +40,7 @@ export function sunAt(when: Date, target = new Vector3()) {
 }
 
 /** Sky fill against direct sun. Fitted to shaded stone in the June 2025 photo. */
-export const fillStrength = uniform(0.85);
+export const fillStrength = uniform(0.85).setGroup(renderGroup);
 
 /** Late September, 2:40 in the afternoon: the campus standard. */
 export const campusTime = new Date("2025-09-26T20:40:00Z");

@@ -1,11 +1,11 @@
-import { positionLocal, positionPrevious, sin, uniform, vec3, Fn } from "three/tsl";
+import { positionLocal, positionPrevious, renderGroup, sin, uniform, vec3, Fn } from "three/tsl";
 import type { F, V3 } from "../frame.ts";
 
 /** Seconds, now and one frame ago. The second one keeps moving leaves sharp in the temporal pass. */
-export const windNow = uniform(0);
-export const windBefore = uniform(0);
+export const windNow = uniform(0).setGroup(renderGroup);
+export const windBefore = uniform(0).setGroup(renderGroup);
 /** 0 still air, 1 a gentle breeze, 3 a gusty afternoon. */
-export const windStrength = uniform(1);
+export const windStrength = uniform(1).setGroup(renderGroup);
 
 const push = (p: V3, time: F, amount: F, flutter: F) => {
   const phase = p.x.mul(0.13).add(p.z.mul(0.17));

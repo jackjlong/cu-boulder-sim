@@ -1,10 +1,12 @@
-import { float, Fn, fract, interleavedGradientNoise, screenCoordinate, texture, uniform, vec2, vogelDiskSample } from "three/tsl";
+import { float, Fn, fract, interleavedGradientNoise, renderGroup, screenCoordinate, texture, uniform, vec2, vogelDiskSample } from "three/tsl";
 import type { DepthTexture, LightShadow, NodeBuilder } from "three/webgpu";
 import { isLeafy } from "./material.ts";
 import type { F, V3 } from "./frame.ts";
 
-/** Changes every frame, so the temporal pass averages the shadow samples into a clean soft edge. */
-export const frameTick = uniform(0);
+/** Changes every frame, so the temporal pass averages the shadow samples into a clean soft edge.
+ * Like every number that is the same for a whole picture, it is in the render group: sent once for each picture and
+ * shader, and not again for each object. */
+export const frameTick = uniform(0).setGroup(renderGroup);
 
 /** Soft sun edge: seven taps on a turning disk, or four on leaves, where the sprays hide the grain. `radius` is in shadow map pixels. */
 export const softShadow = Fn(({ depthTexture, shadowCoord, shadow }: { depthTexture: DepthTexture; shadowCoord: V3; shadow: LightShadow }, builder: NodeBuilder) => {

@@ -15,6 +15,7 @@ import {
   positionGeometry,
   positionPrevious,
   positionWorld,
+  renderGroup,
   smoothstep,
   texture,
   uniform,
@@ -62,7 +63,7 @@ const CELL = 256;
 const SINK = 0.3;
 
 /** Where the walker's camera is. Shadow cameras draw the cards too, so `cameraPosition` will not do. */
-export const treeEye = uniform(new Vector3());
+export const treeEye = uniform(new Vector3()).setGroup(renderGroup);
 
 export type Portrait = { x: number; y: number; z: number; yaw: number; wide: number; tall: number; season: [number, number, number]; species: Species; model: TreeModel };
 

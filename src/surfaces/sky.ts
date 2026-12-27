@@ -11,6 +11,7 @@ import {
   output,
   positionWorld,
   cameraPosition,
+  renderGroup,
   smoothstep,
   uniform,
   vec2,
@@ -24,14 +25,14 @@ import { sunDirection, type F, type V3 } from "./frame.ts";
 // Units: a white card square to the sun has brightness 1.
 
 /** Brightness of the sky straight up, as a share of a sunlit white card. High, dry Boulder air keeps it low. */
-export const zenith = uniform(0.135);
+export const zenith = uniform(0.135).setGroup(renderGroup);
 /** How much of the sky the clouds may cover, 0 to 1. */
-export const cloudiness = uniform(0.2);
+export const cloudiness = uniform(0.2).setGroup(renderGroup);
 /** The backdrop and reflections are shown this much brighter than the fill light, as phone cameras do. */
-export const skyGain = uniform(2.15);
+export const skyGain = uniform(2.15).setGroup(renderGroup);
 export const sunTint = new Color(1.0, 0.945, 0.865);
 /** Light thrown back by lawns, walks and walls, seen from below the horizon. */
-export const groundGlow = uniform(new Color(0.215, 0.19, 0.15));
+export const groundGlow = uniform(new Color(0.215, 0.19, 0.15)).setGroup(renderGroup);
 
 /** Clear sky without sun or clouds: the CIE clear-sky brightness curve with colours measured on the reference photo. */
 export const clearSky = Fn(([direction]: [V3]) => {
@@ -96,7 +97,7 @@ export const skyline = (direction: V3) => {
 };
 
 /** Distance over which clear air hides about two thirds of what lies behind it, in metres. */
-export const hazeRange = uniform(5200);
+export const hazeRange = uniform(5200).setGroup(renderGroup);
 
 /** Share of a thing `metres` away that the air hides. The shader below draws the same curve. */
 export const hazeShare = (metres: number) => 1 - Math.exp(-metres / hazeRange.value);
