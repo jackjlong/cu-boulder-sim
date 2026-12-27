@@ -211,6 +211,8 @@ The campus always runs at one quality level, for a keyboard and a mouse or track
 
 Run from the repository root with the locked dependencies installed.
 
+`npm run look -- hale` draws a hall on the processor, with no browser: south, north, west, east and a slanted view from above, on one labelled sheet. Name several halls, or a list such as `quad`. `--far` draws the distant version. `--photo <file> --view "x,y,z,yaw,pitch,hfov[,roll]"` puts the photo on the left and the hall on the right; `python3 scripts/photo_camera.py` works that camera out from a few points. Pictures go in `checks.local/look/`. The drawing has no textures, light or shadows, so the finished hall still needs one look in the game.
+
 1. `npm run check` runs `scripts/check.mjs`, which type-checks the app, runs every `*.test.ts` file under `src` and validates core buildings, landscape and grounds, all at once. The core check also builds district batches on a slope and inspects geometry and visibility ranges.
 2. `npm run offline` builds the static site and the portable file. It checks relative bundle paths, image bytes and embedded credits. CI runs both steps with Node 22. The single JavaScript chunk exceeds Vite's default warning threshold.
 3. For interactive changes use the existing separate Playwright WebKit installation. If needed, point `NODE_PATH` at its node_modules directory. No browser dependency is bundled with the app.
