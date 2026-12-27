@@ -1,12 +1,12 @@
 import type { Builder } from "../build.ts";
 import type { P3 } from "../collider.ts";
-import { Piece, downlight, flight, rail, beam } from "../parts.ts";
+import { Piece, downlight, flight, rail, beam, tube } from "../parts.ts";
 import type { Skin } from "../skins.ts";
 import { exitSign, framed, plate, shutDoor, skirting } from "../../leeds/interior/common.ts";
 import { S } from "../../leeds/interior/plan.ts";
 import { balustrade, bench, dishLamp, easel, fig, galleries, greyStone, LEVELS, maple, PIER, PIER_TOP, pier, PIERS, redSlab, relief, shopFront, splitStone, stairRiser, stairTread } from "./atriumParts.ts";
 import { daylight, honeyRail, limestone } from "./finishes.ts";
-import { ATRIUM as A, CORRIDOR, LANDING, ROOF_LIGHT, STAIR, UP, X, Y } from "./plan.ts";
+import { ATRIUM as A, CORRIDOR, LANDING, PORCH, PORCH_FLOOR, ROOF_LIGHT, STAIR, UP, X, Y } from "./plan.ts";
 
 /** PHOTO: the balcony's wood front is about 1.7 m deep, which leaves 3 m under it. */
 const UNDER = UP - 1.7;
@@ -52,6 +52,26 @@ export function closedFront(b: Builder, axis: "x" | "z", at: number, face: 1 | -
   plate(b, axis, at, face, (from + to) / 2, y + high + 0.28, title, Math.min(3.6, to - from), 0.2 + 0.2 * title.length, { back: "#2a2320" }, 160);
 }
 
+/** PHOTO: a pale disc low on the maple fascia, about two fifths of the fascia depth.
+ * GUESS: a clock. The hands and hour marks are decorative and the time is fixed. */
+function balconyClock(b: Builder) {
+  const x = -82.15, y = UNDER + 0.37, z = STAIR.head;
+  const rim: Skin = { color: 0xada89e, rough: 0.32 };
+  const face: Skin = { color: 0xfffaf0, rough: 0.65 };
+  tube(b, rim, [[x, y, z], [x, y, z - 0.08]], 0.32, 32);
+  tube(b, face, [[x, y, z - 0.08], [x, y, z - 0.09]], 0.295, 32);
+  // Facing south, increasing hours go toward the west from twelve.
+  const point = (hour: number, radius: number, depth: number): P3 => {
+    const angle = hour * Math.PI / 6;
+    return [x - radius * Math.sin(angle), y + radius * Math.cos(angle), z - depth];
+  };
+  for (let i = 0; i < 12; i++) {
+    tube(b, S.frameBlack, [point(i, i % 3 ? 0.24 : 0.21, 0.1), point(i, 0.27, 0.1)], 0.009, 4);
+  }
+  tube(b, S.frameBlack, [point(0, 0, 0.11), point(10 + 1 / 6, 0.15, 0.11)], 0.018);
+  tube(b, S.frameBlack, [point(0, 0, 0.12), point(2, 0.21, 0.12)], 0.012);
+}
+
 function stair(b: Builder) {
   const { west, east, foot, head, steps, run, rise } = STAIR;
   const inner = west + CURB;
@@ -60,6 +80,16 @@ function stair(b: Builder) {
   flight(b, { foot: [x, Y, foot], ...each });
   b.floor(stairTread, inner, east, LANDING.north, LANDING.south, LANDING.y);
   flight(b, { foot: [x, LANDING.y, LANDING.south], ...each });
+  // PHOTO: light catches the step edges even above eye level. GUESS: a narrow rounded lip.
+  // Keep the walk slope and the flat surfaces used for foot contact unchanged.
+  const lip: Skin = { color: 0xa47867, rough: 0.34 };
+  for (const [z, y] of [[foot, Y], [LANDING.south, LANDING.y]]) {
+    for (let i = 0; i < steps; i++) {
+      const level = y + (i + 1) * rise - 0.012;
+      const front = z + i * run;
+      tube(b, lip, [[inner, level, front], [east - PIER.out, level, front]], 0.012);
+    }
+  }
   // The closed side toward the passage. It follows the step edges.
   const edge: [number, number][] = [
     [foot, Y + rise],
@@ -146,14 +176,17 @@ export function* atrium(b: Builder) {
 
   // The surveyed doors. Outside is halls/umc.
   b.wall(limestone, "z", A.north, 1, A.west, A.east, Y, A.lobbyTop, [[X - 1.015, X + 1.015, Y, Y + 2.38]]);
-  b.shapes.face("floor", [
-    [X - 1, 2.29, 169.6],
-    [X + 1, 2.29, 169.6],
-    [X + 1, Y, 176.12],
-    [X - 1, Y, 176.12],
-  ]);
+  // The porch is drawn by halls/umc. These shapes hold the walker and the camera to it as drawn.
+  for (let i = 1; i < PORCH_FLOOR.length; i++) {
+    const [[z0, y0], [z1, y1]] = [PORCH_FLOOR[i - 1], PORCH_FLOOR[i]];
+    b.shapes.face("floor", [[PORCH.west - 0.05, y0, z0], [PORCH.east + 0.05, y0, z0], [PORCH.east + 0.05, y1, z1], [PORCH.west - 0.05, y1, z1]]);
+  }
+  const low = Y - 0.7;
+  b.shapes.box("wall", -86.08, PORCH.west, low, PORCH.high, PORCH.front, 176.3);
+  b.shapes.box("wall", PORCH.east, -74.6, low, PORCH.high, PORCH.front, 176.3);
+  b.shapes.box("wall", X - 1.015, X + 1.015, Y + 2.38, PORCH.high, PORCH.back, 176.3);
   for (const s of [-1, 1]) {
-    b.shapes.box("wall", X + s, X + s * 1.2, Y - 0.6, Y + 3, 170.7, 176.5);
+    b.shapes.box("wall", X + s, s < 0 ? PORCH.west : PORCH.east, low, PORCH.high, PORCH.back, 176.5);
     b.box(S.frameBlack, X + s * 1.015 - 0.045, X + s * 1.015 + 0.045, Y, Y + 2.4, 176.07, 176.39);
   }
   b.box(S.frameBlack, X - 1.05, X + 1.05, Y + 2.35, Y + 2.41, 176.07, 176.39);
@@ -190,6 +223,7 @@ export function* atrium(b: Builder) {
   // The second floor starts at the head of the stair. PHOTO: a deep wood front under black bars.
   b.floor(redSlab, A.west, A.east, STAIR.head, A.south, UP);
   b.ceiling(S.white, A.west, STAIR.west, STAIR.head, A.south, UNDER);
+  balconyClock(b);
   b.wall(maple, "z", STAIR.head, -1, A.west, STAIR.west, UNDER, UP);
   b.box(honeyRail, A.west + PIER.out, STAIR.west, UP - 0.05, UP + 0.035, STAIR.head - 0.04, STAIR.head + 0.1);
   b.box(honeyRail, A.west + PIER.out, STAIR.west, UNDER - 0.015, UNDER + 0.07, STAIR.head - 0.02, STAIR.head);

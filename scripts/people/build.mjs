@@ -17,6 +17,9 @@ const R = (n) => bone[n];
 const chain = (y) => { const a = smooth(0.98, 1.1, y), b = smooth(1.12, 1.27, y); return [[R("pelvis"), 1 - a], [R("spine"), a * (1 - b)], [R("chest"), a * b]]; };
 const side = (x) => (x < 0 ? "L" : "R");
 const share = (list, k) => list.map(([b, w]) => [b, w * k]);
+/** Share of the forearm at `s` metres down the arm. Wide, so a running arm bends in a curve. Skin and sleeve must agree. */
+// `far` pieces are drawn without src/people/bend.ts, and there a wide blend would only make the arm thinner.
+const elbow = (s, far) => { const w = far ? 0.04 : 0.09; return smooth(-w, w, s - 0.285); };
 const holds = {
   head: () => [[R("head"), 1]],
   neck: (x, y) => { const a = smooth(1.425, 1.5, y), b = smooth(1.53, 1.59, y); return [[R("chest"), 1 - a], [R("neck"), a * (1 - b)], [R("head"), a * b]]; },
@@ -34,15 +37,15 @@ const holds = {
     void f;
     return [[R("fore" + s), fore], [R("hand" + s), (1 - fore) * (1 - thumb) * (1 - fing)], [R("fingers" + s), fing], [R("thumb" + s), thumb]];
   },
-  top: (x, y, z, f) => {
+  top: (x, y, z, f, far) => {
     f(x, y, z);
-    const s = side(x), on = smooth(-0.022, 0.022, f.body - f.sleeve), t = on * smooth(-0.045, 0.08, f.s);
+    const s = side(x), seam = far ? 0.022 : 0.032, on = smooth(-seam, seam, f.body - f.sleeve), t = on * (far ? smooth(-0.045, 0.08, f.s) : smooth(-0.06, 0.09, f.s));
     const c = smooth(0.06, 0.15, Math.abs(x)) * smooth(1.28, 1.41, y) * 0.75 * (1 - t);
-    const e = smooth(-0.04, 0.04, f.s - 0.285), h = smooth(0.52, 0.55, f.s) * 0.7;
+    const e = elbow(f.s, far), h = smooth(0.52, 0.55, f.s) * 0.7;
     const low = (1 - t) * smooth(1.0, 0.9, y) * 0.5 * smooth(0.02, 0.07, Math.abs(x));
     return [[R("fore" + s), t * e * (1 - h)], [R("hand" + s), t * e * h], [R("arm" + s), t * (1 - e)], [R("clav" + s), c], [R("thigh" + s), low], ...share(chain(y), 1 - t - c - low)];
   },
-  arm: (x, y, z, f) => { f(x, y, z); const s = side(x), e = smooth(-0.04, 0.04, along(x, y, z) - 0.285); return [[R("arm" + s), 1 - e], [R("fore" + s), e]]; },
+  arm: (x, y, z, f, far) => { f(x, y, z); const s = side(x), e = elbow(along(x, y, z), far); return [[R("arm" + s), 1 - e], [R("fore" + s), e]]; },
   leg: (x, y, z) => {
     const r = smooth(-0.016, 0.016, x), t = smooth(0.985, 0.845, y), k = smooth(0.545, 0.45, y), a = smooth(0.13, 0.07, y) * 0.55;
     const pelvis = 1 - t, sp = smooth(0.99, 1.06, y) * 0.5;
@@ -164,7 +167,7 @@ function carveFan() {
       const p = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]], l = Math.hypot(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]) || 1;
       for (let j = 0; j < 3; j++) N[i * 3 + j] /= l;
       const d = parts.map(([zone, , f]) => f(...p) - (zone === "hair" ? 0.004 : 0)), k = d.indexOf(Math.min(...d)), [zone, hold, f] = parts[k];
-      const w = holds[hold](...p, f).filter((e) => e[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 2), sum = w.reduce((q, e) => q + e[1], 0);
+      const w = holds[hold](...p, f, true).filter((e) => e[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 2), sum = w.reduce((q, e) => q + e[1], 0);
       W.push(w.map(([b, q]) => [b, q / sum]));
       Z.push(body.zones.indexOf(zone));
       A[i] = 0.55 + 0.45 * smooth(0.5, 1.5, p[1]);
@@ -218,7 +221,7 @@ function carve(name) {
         dark += k * clamp((h - d) / h);
       }
       A[i] = Math.exp(-dark * 1.15);
-      let w = holds[hold](x, y, z, f).filter((e) => e[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      let w = holds[hold](x, y, z, f, at === 3).filter((e) => e[1] > 0.004).sort((a, b) => b[1] - a[1]).slice(0, 3);
       const sum = w.reduce((k, e) => k + e[1], 0);
       W.push(w.map(([b, k]) => [b, k / sum]));
     }

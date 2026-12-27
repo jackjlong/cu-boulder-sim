@@ -1,11 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { BufferGeometry, Float32BufferAttribute, FrontSide, Ray, Vector3 } from "three";
+import { BufferGeometry, Float32BufferAttribute, FrontSide, Group, Ray, Vector3 } from "three";
 import { MeshBVH } from "three-mesh-bvh";
 import { umc } from "../halls/umc.ts";
 import { drawHall } from "../kit/hall.ts";
 import { Sink } from "../kit/mesh.ts";
 import { advance, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
+import { layLand, measured } from "../ground/land.ts";
+import { gradedGround } from "../sites.ts";
+import { createStride } from "../stride.ts";
 import { campusWorld } from "../testWorld.ts";
 import { Builder, bakeKey } from "./build.ts";
 import { createRoomCamera } from "./camera.ts";
@@ -13,7 +16,7 @@ import { Collider } from "./collider.ts";
 import { foodCourt, diningEntry, lunchTray } from "./foodCourt.ts";
 import { wayOut } from "./guide.ts";
 import { roomName } from "./list.ts";
-import { ATRIUM, BOOTH_X, booths, CORRIDOR, COUNTER, COUNTER_STEP, GRILL, NORTH, NORTH_DOORS, STAIR, UP, X, Y } from "./umc/plan.ts";
+import { ATRIUM, BOOTH_X, booths, CORRIDOR, COUNTER, COUNTER_STEP, GRILL, NORTH, NORTH_DOORS, PORCH, STAIR, UP, X, Y } from "./umc/plan.ts";
 import { collect, counters } from "./umc/room.ts";
 import baked from "./umc/tex/umc.json" with { type: "json" };
 
@@ -65,6 +68,27 @@ test("lunch goes from the fountain court to the grill, across to North Dining an
   assert.equal(meal.tray.visible, true);
   follow(p, [[NORTH_DOORS[0], 187.6], [NORTH_DOORS[0], lane], [X, lane], [X, 178], [-80.45, 169]]);
   assert.ok(p.z < 169.6);
+});
+
+test("the whole width of the north porch can be walked, both ways, on the ground that is drawn", () => {
+  const ground = layLand(gradedGround(measured)).elevationAt;
+  // West of the middle, on it and east of it, where the drawn opening is clear of its walls and rails.
+  for (const x of [-82.1, X, -79.1]) {
+    const line = [[x, 168], [x, 172.5], [X, 175.2], [X, 179]] as const;
+    for (const way of [line, [...line].reverse()])
+      for (const [speed, hz] of [[WALK, 60], [RUN, 30]] as const) {
+        const [x0, z0] = way[0];
+        const p: Feet = { x: x0, y: z0 < 170 ? ground(x0, z0) : Y, z: z0 };
+        for (const { x, y, z } of follow(p, way.slice(1), speed, hz)) if (within(x, z) && z < PORCH.back) assert.ok(Math.abs(y! - ground(x, z)) < 0.02, `floor ${y} at ${x}, ${z}, drawn at ${ground(x, z)}`);
+      }
+  }
+  // The side walls and the fixed leaves beside the doors hold.
+  for (const [vx, vz] of [[-RUN, 0], [RUN, 0], [-RUN, RUN], [RUN, RUN]]) {
+    const p: Feet = { x: X + Math.sign(vx) * 1.4, y: 2.56, z: 174 };
+    const v = { x: 0, z: 0 };
+    for (let i = 0; i < 60; i++) advance(p, v, { x: vx, z: vz }, 1 / 30, world);
+    assert.ok(p.x > PORCH.west + 0.25 && p.x < PORCH.east - 0.25 && p.z < PORCH.back, `through the porch at ${p.x}, ${p.z}`);
+  }
 });
 
 test("each UMC counter serves its own order and the booth accepts one tray at a time", () => {
@@ -135,6 +159,38 @@ test("soles rest on the drawn steps", () => {
   assert.ok(levels.size > 25, `${levels.size} steps`);
 });
 
+test("planted feet hold their tread going up and down both UMC flights", () => {
+  const x = (STAIR.west + STAIR.east) / 2;
+  for (const hz of [30, 60, 120]) for (const speed of [WALK, RUN]) for (const up of [true, false]) {
+    const group = new Group();
+    const start = up ? STAIR.foot - 2 : STAIR.head + 2;
+    const end = up ? STAIR.head + 2 : STAIR.foot - 2;
+    group.position.set(x, up ? Y : UP, start);
+    group.rotation.y = up ? Math.PI : 0;
+    const tread = (x: number, z: number) => collider.treadAt(x, group.position.y, z);
+    const stride = createStride(group, (x, z) => collider.floorAt(x, group.position.y, z)!, tread);
+    stride.animate(1 / hz, 0);
+    let last = stride.feet();
+    const flights = new Set<boolean>();
+    for (const frame of follow({ x, y: group.position.y, z: start }, [[x, end]], speed, hz)) {
+      const pace = Math.abs(frame.z - group.position.z) * hz;
+      group.position.set(frame.x, frame.y!, frame.z);
+      stride.animate(1 / hz, pace);
+      const feet = stride.feet();
+      feet.forEach((foot, i) => {
+        if (!foot.down) return;
+        if (last[i].down) assert.deepEqual(foot, last[i]);
+        const height = tread(foot.x, foot.z);
+        if (height === null) return;
+        assert.ok(Math.abs(foot.y - height) < 0.001, `contact at ${foot.z} at ${hz} Hz`);
+        flights.add(height > (UP + Y) / 2);
+      });
+      last = feet;
+    }
+    assert.equal(flights.size, 2, `missed flight at ${speed} m/s and ${hz} Hz`);
+  }
+});
+
 test("the camera stays inside along every line", () => {
   const eye = new Vector3();
   for (const path of foodCourt.paths!)
@@ -166,7 +222,7 @@ test("nobody falls or gets out except by the north doors, wherever they wander",
       const was = { ...p };
       advance(p, v, { x: Math.sin(yaw) * RUN, z: Math.cos(yaw) * RUN }, 1 / 30, world);
       if (!within(p.x, p.z)) {
-        assert.ok(Math.hypot(p.x - X, p.z - 169.6) < 2, `left the building at ${was.x.toFixed(2)}, ${was.z.toFixed(2)}`);
+        assert.ok(p.z < PORCH.front && p.x > PORCH.west - 0.3 && p.x < PORCH.east + 0.3, `left the building at ${was.x.toFixed(2)}, ${was.z.toFixed(2)}`);
         break;
       }
       assert.ok(Math.abs(p.y! - was.y!) < 0.3, `fell at ${was.x.toFixed(2)}, ${was.z.toFixed(2)}`);

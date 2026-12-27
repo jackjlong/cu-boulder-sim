@@ -55,6 +55,11 @@ export function westArrival(b: Builder, aisle: number) {
     b.reveal(S.white, "x", 612, x0, hole, false);
     b.floor(S.stone, 612, x0, hole[0], hole[1], L2);
   }
+  // The outer face of this wall, for a camera that looks in from the porch.
+  for (const [from, to] of [[z0, pair[0]], [pair[1], SINGLE[0]], [SINGLE[1], z1]]) b.shapes.face("wall", [[612, L2, from], [612, L2, to], [612, TOP, to], [612, TOP, from]]);
+  b.shapes.face("wall", [[612, HEAD, z0], [612, HEAD, z1], [612, TOP, z1], [612, TOP, z0]]);
+  // The north wall of the porch, with its open doorway, as drawn in wing.ts. It stops the camera only: the outline stops the walker.
+  for (const [from, to, low] of [[608.15, 609.425, L2], [609.425, 611.275, -5.27], [611.275, 612, L2]] as const) b.shapes.box("lid", from, to, low, TOP, 344.2, 344.7);
   // The porch outside has its own drawn floor. This one only carries the walker up to the edge of the plan.
   const step: P3[] = [[611.2, L2, pair[1]], [612, L2, pair[1]], [612, L2, pair[0]], [611.2, L2, pair[0]]];
   b.shapes.face("floor", step);

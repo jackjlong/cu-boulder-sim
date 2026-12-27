@@ -101,28 +101,48 @@ export function footAt(phase: number, speed: number): Step {
 /** Half the gap between the feet. */
 export const footGap = (speed: number) => lerp(0.085, 0.045, Math.min(1, speed / 4));
 
+/**
+ * How far the upper body has gone from walking to running, and from a jog's swing to a run's. The legs change over
+ * quickly because they must. The arms and shoulders take a wider range of speeds, so a burst into a run does not whip them.
+ */
+const style = (speed: number) => ({ running: ease((speed - gaits[1].speed) / 2.1), fast: ease((speed - gaits[2].speed) / 2.2) });
+/** Turn of the hips, against the shoulders, that a run adds at each heel strike. */
+const COUNTER = 0.075;
+/** Share of the shoulders' turn that the neck and head take back out, to keep the eyes ahead. */
+const STEADY = 0.6;
+
 /** The swing of trunk, head and arms at `phase`, where 0 is the left heel strike. Leaves the legs alone. */
 export function trunkAt(phase: number, speed: number, pose: Pose, arms = 1) {
   const { i, t, size, over } = band(speed);
-  const running = ease((speed - 1.85) / 1.2);
+  const { running, fast } = style(speed);
   const drive = running * (0.55 + 0.45 * over) * arms;
   const swing = Math.cos(2 * Math.PI * phase);
   const walk = (1 - running) * size * arms;
-  const get = (k: number, still = size) => lerp(wave(gaits[i].turn, phase, k, still), wave(gaits[i + 1].turn, phase, k, still), t);
+  // Up to a brisk walk the recordings follow the legs. Beyond it they follow the upper body's own, slower change.
+  const mixed = (read: (gait: Gait) => number) => i === 0 ? lerp(read(gaits[0]), read(gaits[1]), t)
+    : lerp(read(gaits[1]), lerp(read(gaits[2]), read(gaits[3]), fast), running);
+  const get = (k: number, still = size) => mixed((gait) => wave(gait.turn, phase, k, still));
+  const counter = running * COUNTER * swing;
+  let shoulders = 0;
   for (let n = 0; n < keys.length; n++) {
     const b = keys[n], arm = n > 4;
     let x = get(n * 3, arm ? size * arms : size), y = get(n * 3 + 1, arm ? size * arms : size), z = get(n * 3 + 2, arm ? size * arms : size);
     // Marker offsets in the recordings bend every neck the same wrong way, so only the movement is kept there.
-    if (b === bone.neck) x += -lerp(gaits[i].turn[0][n * 3], gaits[i + 1].turn[0][n * 3], t) - 0.1;
-    if (b === bone.head) x += -lerp(gaits[i].turn[0][n * 3], gaits[i + 1].turn[0][n * 3], t) + 0.1 + over * 0.08;
+    if (b === bone.neck) x += -mixed((gait) => gait.turn[0][n * 3]) - 0.1;
+    if (b === bone.head) x += -mixed((gait) => gait.turn[0][n * 3]) + 0.1 + over * 0.08;
     if (b === bone.pelvis) x = x * 0.7 - over * 0.05;
     if (b === bone.spine) x -= over * 0.06;
+    // Hips turn against the shoulders. The spine and chest give the turn back, so the shoulders keep their recorded swing.
+    if (b === bone.pelvis) y -= counter;
+    if (b === bone.spine || b === bone.chest) y += counter / 2;
+    if (b === bone.pelvis || b === bone.spine || b === bone.chest) shoulders += y - mixed((gait) => gait.turn[0][n * 3 + 1]);
+    if (b === bone.neck || b === bone.head) y -= shoulders * STEADY / 2;
     pose.turns[b] = fromVector(x, y, z);
     // Drive the elbow back at same-side heel strike, then lift the hand on recovery.
     if (b === bone.armL || b === bone.armR) {
       const side = b === bone.armL ? -1 : 1;
       // Clear the hips on the backswing and let the wrist trail the shoulder.
-      const pitch = -0.17 + running * 0.05 + side * swing * (drive * 0.31 + walk * 0.055);
+      const pitch = -0.17 + running * (0.1 + over * 0.02) + side * swing * (drive * 0.31 + walk * 0.055);
       const away = side * walk * (0.04 - side * swing * 0.018);
       pose.turns[b] = mul(mul(turn(0, 0, 1, away), turn(1, 0, 0, pitch)), pose.turns[b]);
     }
@@ -130,7 +150,7 @@ export function trunkAt(phase: number, speed: number, pose: Pose, arms = 1) {
       const side = b === bone.foreL ? -1 : 1;
       // Open at the back, then tuck through the low point. The rest arm is 35° off vertical.
       const back = Math.max(0, -side * swing);
-      const bend = drive * (0.28 - 0.4 * back * back) + walk * (0.055 + side * 0.045 * Math.sin(2 * Math.PI * phase));
+      const bend = drive * (0.23 - 0.32 * back * back) + walk * (0.055 + side * 0.045 * Math.sin(2 * Math.PI * phase));
       pose.turns[b] = mul(turn(0.82, side * 0.57, 0, bend), pose.turns[b]);
     }
   }

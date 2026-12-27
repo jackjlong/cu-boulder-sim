@@ -1,6 +1,7 @@
 // node scripts/people/look.mjs <out.png> <sheet>   A quick picture of the figures without a browser. Sheets are at the end.
 import { readFileSync, writeFileSync } from "node:fs";
 import { deflateSync } from "node:zlib";
+import { bend as flex } from "../../src/people/bend.ts";
 import { readPieces } from "../../src/people/pieces.ts";
 import * as sk from "../../src/people/skeleton.ts";
 import { gaitPose, strideAt } from "../../src/people/gait.ts";
@@ -61,13 +62,12 @@ function draw(cv, [ox, oy, ow, oh], list, level, pose, { yaw = 0, pitch = 0.05, 
     const R = face && (zone === "face" || zone === "hair" || zone === "frame" || zone === "skin") ? Float32Array.from({ length: n * 3 }) : l.position;
     if (R !== l.position) for (let i = 0; i < n; i++) { const o = [...l.position.slice(i * 3, i * 3 + 3)]; R.set(o[1] > 1.5 ? bend(o, face) : o, i * 3); }
     for (let i = 0; i < n; i++) {
-      const v = [0, 0, 0], q = [0, 0, 0];
+      const v = flex({ position: R, bones: l.bones, weights: l.weights }, i, m, level < 3), q = [0, 0, 0];
       for (let k = 0; k < 3; k++) {
         const w = l.weights[i * 4 + k] / 255;
         if (!w) continue;
         const o = l.bones[i * 4 + k] * 12;
         for (let a = 0; a < 3; a++) {
-          v[a] += w * (m[o + a * 4] * R[i * 3] + m[o + a * 4 + 1] * R[i * 3 + 1] + m[o + a * 4 + 2] * R[i * 3 + 2] + m[o + a * 4 + 3]);
           q[a] += w * (m[o + a * 4] * l.normal[i * 3] + m[o + a * 4 + 1] * l.normal[i * 3 + 1] + m[o + a * 4 + 2] * l.normal[i * 3 + 2]);
         }
       }

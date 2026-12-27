@@ -9,6 +9,11 @@
 export const X = -80.665,
   Y = 2.72,
   UP = 7.42;
+/** MODEL: the open porch in halls/umc.ts, between its side walls, from its front to the wall that holds the doors. */
+export const PORCH = { west: -82.775, east: -78.125, front: 170.87, back: 175.87, high: 9.9 } as const;
+/** SURVEY: the ground under the porch as drawn, from the edge of the plan south to the doors. The last rise is the edge of the atrium slab. */
+export const PORCH_FLOOR = [[169.6, 2.221], [172.1, 2.465], [PORCH.back, 2.655], [176.08, Y]] as const;
+
 /** GUESS: ordinary ceilings on the first floor. The scan's low roof leaves room for them. */
 export const HIGH = 3.74;
 export const top = Y + HIGH;

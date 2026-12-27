@@ -20,7 +20,7 @@ import type { DoorSpec } from "./doors.ts";
 import type { Interior, Plan } from "./interior.ts";
 import { glassLeaf } from "../leeds/interior/common.ts";
 import { S } from "../leeds/interior/plan.ts";
-import { ATRIUM, BOOTH_X, booths, CORRIDOR, COUNTER, COUNTER_STEP, GRILL, LANDING, NORTH, NORTH_DOORS, ROWS, seatGap, STAFF, STAIR, UP, windowX, X, Y } from "./umc/plan.ts";
+import { ATRIUM, BOOTH_X, booths, CORRIDOR, COUNTER, COUNTER_STEP, GRILL, LANDING, NORTH, NORTH_DOORS, PORCH, PORCH_FLOOR, ROWS, seatGap, STAFF, STAIR, UP, windowX, X, Y } from "./umc/plan.ts";
 import { collect, grid } from "./umc/room.ts";
 
 export const diningEntry = { x: X, z: 179.6, yaw: Math.PI, pitch: 0.02 };
@@ -121,7 +121,7 @@ export const foodCourt: Interior = {
   doors: [door],
   shell: [],
   hollow: [],
-  plan: [[X - 1.14, X + 1.14, 169.6, 177], ...rooms],
+  plan: [[PORCH.west, PORCH.east, PORCH_FLOOR[0][0], 177], ...rooms],
   dug: rooms,
   paths: [
     // In from the fountain and down the corridor.

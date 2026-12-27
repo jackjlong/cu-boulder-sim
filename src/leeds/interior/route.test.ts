@@ -8,6 +8,8 @@ import { advance, RUN, WALK, type Feet, type Indoors } from "../../motion.ts";
 import { throughRooms, wayOut } from "../../interiors/guide.ts";
 import { campusWorld } from "../../testWorld.ts";
 import { followRoute, walkingGrid } from "../../wayfinding/routes.ts";
+import { walkLeeds } from "../grounds.ts";
+import { arch } from "../wing.ts";
 import { collect, leeds } from "./index.ts";
 import baked from "./tex/leeds.json" with { type: "json" };
 
@@ -133,6 +135,13 @@ test("the west doors lead in from the arched porch, through the lobby and on to 
   assert(walkingGrid(campusWorld).route({ x: 593, z: 372 }, west), "no way to the porch");
   const inside = [[610.9, west.y, west.z], [614.4, west.y, 347.4], [616, west.y, 348.8], [625.17, west.y, 348.8]] as const;
   for (const line of [inside, [...inside].reverse()]) for (const [speed, hz] of [[WALK, 60], [RUN, 30]] as const) follow(line, speed, hz);
+  // The porch floor is flush with the lobby, and a camera on the porch does not enter the wall beside the doors.
+  const porch = walkLeeds(() => -9.5);
+  for (let x = arch.x; x < arch.back; x += 0.1) assert.equal(porch(x, west.z), leeds.entry);
+  for (const z of [345.6, 348.7, 350]) {
+    const [from, to] = [new Vector3(610.5, west.y + 1.5, z), new Vector3(614, west.y + 1.7, z)];
+    assert(from.clone().lerp(to, rooms.sweep(from, to, 0.17)).x < arch.back - 0.16, `the camera enters the wall at ${z}`);
+  }
   // The walls hold on both sides of the doorway, and the single leaf beside it stays shut.
   for (const z of [345.6, 348.7, 349.45]) {
     const p: Feet = { x: 613.2, y: west.y, z };
