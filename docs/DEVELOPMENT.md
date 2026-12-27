@@ -68,7 +68,7 @@ Rules:
 
 #### Moving a core hall into its own file
 
-Halls such as Carlson are drawn by `core/halls.ts` and its neighbors into shared batches. To take one out, create its file with a site that claims the name, and either
+Halls such as Denison are drawn by `core/halls.ts` and its neighbors into shared batches. To take one out, create its file with a site that claims the name, and either
 
 - keep the shared facade parts: set `facade: (f) => { ... }` and move the hall's function there. Begin with `const g = withFronts(f)` and end with `finishDoors(g)` to keep its row in `fronts`, which draws the front steps and lets the walker climb them. Or
 - draw a new model: set `build`, and delete the hall's row from `fronts`. Supply the steps, `walk` and `low` yourself.
@@ -191,7 +191,7 @@ Rules:
 
 ### Changing a facade
 
-Read the building's ring and entrances in the processed data first. In `core/`, `footprints.ts` exposes that data without a renderer. `buildings.ts` first asks the site that claims a footprint. It dispatches the rest to `quad`, `eastern`, `southern`, `science`, `residences`, `central`, `labs` and `halls` in order. A builder returning true owns the whole facade, including entrances. Unclaimed halls use the shared fallback.
+Read the building's ring and entrances in the processed data first. In `core/`, `footprints.ts` exposes that data without a renderer. `buildings.ts` first asks the site that claims a footprint. It dispatches the rest to `quad`, `southern`, `science`, `residences`, `central` and `halls` in order. A builder returning true owns the whole facade, including entrances. Unclaimed halls use the shared fallback.
 
 Import the shared contract from `facade.ts` in district modules. Append geometry to its material buckets and instances. The dispatcher closes each footprint's material ranges once. `batches.ts` turns the result into shared meshes. This keeps district code independent and lets visibility trim whole buildings. A site with its own mesh claims its `footprints`, which keeps them out of the ordinary wall pass.
 

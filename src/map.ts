@@ -3,6 +3,7 @@ import { sites as districts, surfaces, works, extent, width, depth } from "./dis
 import { basinRing } from "./trumbo.ts";
 import { historicRings } from "./historic.ts";
 import { northRings } from "./north.ts";
+import { buffPool, poolYard } from "./halls/recCenter.ts";
 import { franklinField, perimeterRoads } from "./perimeter.ts";
 import { roads, SPAWN } from "./campus.ts";
 import { folsomOutline, folsomNorth, folsomPitch } from "./folsom.ts";
@@ -55,8 +56,7 @@ type Landmark = Place & {
   extra?: number[][][];
   aliases?: string;
 };
-const pool = northRings[0].map(({ x, z }) => [x, z]);
-const bronze = northRings[1].map(({ x, z }) => [x, z]);
+const bronze = northRings[0].map(({ x, z }) => [x, z]);
 const theater = historicRings.slice(1).map((r) => r.map(({ x, z }) => [x, z]));
 const sites: Landmark[] = [
   {
@@ -72,7 +72,7 @@ const sites: Landmark[] = [
     aliases: "outdoor theater shakespeare",
     entrances: [{ x: -162.57, z: 167 }],
   },
-  { name: "Buff Pool", ring: pool, entrances: [{ x: 77, z: -111 }] },
+  { name: "Buff Pool", ring: poolYard, entrances: [{ x: 77, z: -107.6 }] },
   { name: "Monarch of the Plains", aliases: "buffalo bison bronze", ring: bronze },
   ...coreBuildings.map((building) => ({
     ...building,
@@ -437,7 +437,7 @@ export function campusMap(
   fillArea(folsomNorth, "#c69a77");
   for (const outline of theater) fillArea(outline, "#c69a77");
   fillArea(basinRing, "#408eaf");
-  fillArea(pool, "#408eaf");
+  fillArea(buffPool, "#408eaf");
   fillArea(bronze, "#665338");
   fillArea(lakeOutline, "#408eaf");
   base.fillStyle = pathInk;

@@ -417,7 +417,7 @@ Use these after the priority landmarks. Historic west halls already have dedicat
 
 **Remaining differences.** The terrain survey is coarse, so Bear Peak is rounder than the real one. Tree cover outside the photograph and the low country north, south and east of campus are guesses. Smaller slabs behind other slabs are missing.
 
-`halls.ts` draws Denison, Carlson, Economics, Curtis, Clare Small, Environmental Design, Armory, Reed, Crosman, Brackett, Aden, Cockerell, Mathematics, Eaton, the Woodruff cottage, Duane D-Wing, Wardenburg, University Club, Information Science, Regent, Continuing Education, CIRES, the Ramirez temporary building, OB1, IBS and University Admin Center / Annex. Regent, Eaton and Clare Small follow photographs, and `labs.ts` carries the JILA towers from photographs of all four sides. Entrance steps now meet their doors and the ground and can be walked. The other halls still use the shared facade parts. Carlson's low side walls beside its steps do not stop the walker.
+`halls.ts` draws Denison, Economics, Curtis, Environmental Design, Armory, Reed, Crosman, Brackett, Aden, Cockerell, Eaton, the Woodruff cottage, University Club, Information Science, Regent, Continuing Education, the Ramirez temporary building, OB1, IBS and University Admin Center / Annex. Regent and Eaton follow photographs. The science halls, Carlson, Clare Small, Mathematics, Wardenburg, CIRES and the Recreation Center have their own files in `src/halls/`, built from the laser scan and photographs. Entrance steps now meet their doors and the ground and can be walked. The other halls still use the shared facade parts.
 
 ---
 
@@ -452,7 +452,7 @@ Use these after the priority landmarks. Historic west halls already have dedicat
 | Dal Ward | `src/dalWard.ts` | Field side and street side | Height against the field |
 | Kittredge | `src/kittredge.ts` | Central and Buckingham. West by eye | Andrews, Smith, Arnett elevations |
 | Fiske | `src/fiske.ts` | Entrance side, two photographs | Uphill sides |
-| JILA | `core/labs.ts` | All four sides | Small trim |
+| JILA | `src/halls/jila.ts` | Tower from the east, X-Wing from the west and south | South and west sides of the tower |
 | Eaton, Clare Small | `core/halls.ts` | Entrance sides | Other faces |
 | Regent | `core/halls.ts` | One photograph, fitted by eye | Other three faces |
 | Events Center | `src/eventsCenter.ts` | One distant aerial | Any street photograph |

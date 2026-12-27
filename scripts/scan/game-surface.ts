@@ -92,7 +92,7 @@ withBlankCanvas(() => {
   const landmarks: Record<string, () => Object3D> = {
     arts: () => createArts(at, buildings),
     historic: () => createHistoric(at, buildings),
-    north: () => createNorth(at, buildings),
+    north: () => createNorth(at),
     south: () => createSouth(at),
     sewall: () => createSewall(at),
     folsom: () => createFolsom(at, buildings),

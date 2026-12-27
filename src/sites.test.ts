@@ -5,8 +5,8 @@ import { treeBlocker } from "./planting.ts";
 import type { Site } from "./site.ts";
 import { campusSites, claims, collisionRings, gradedGround, walkingSurface } from "./sites.ts";
 import { buildFacadeBatches } from "./worlds/boulder/main-campus/core/buildings.ts";
+import { openRing } from "./worlds/boulder/main-campus/core/facade.ts";
 import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
-import { halls } from "./worlds/boulder/main-campus/core/halls.ts";
 
 const slope = (x: number, z: number) => z * 0.01 - x * 0.018;
 
@@ -20,18 +20,30 @@ test("each claimed footprint is on the map and belongs to one site", () => {
 });
 
 test("a claimed core building is drawn by its site and by nothing else", () => {
-  const name = "Carlson Gymnasium";
+  // A made-up site and no others, so that this holds however many halls have files of their own.
+  const { id, name } = coreBuildings[0];
   // Text, because comparing these long lists item by item takes seconds.
-  const drawing = (...extra: Site[]) => JSON.stringify(buildFacadeBatches(slope, [...campusSites, ...extra]));
-  const before = drawing();
-  // The hook a hall uses to leave halls.ts. The same drawing code gives the same walls.
-  assert(drawing({ name, footprints: [name], facade: halls }) === before);
-  let drawn = 0;
-  const without = drawing({ name, footprints: [name], facade: () => drawn++ });
-  assert.equal(drawn, 1);
-  assert(without.length < before.length);
+  const drawing = (...sites: Site[]) => JSON.stringify(buildFacadeBatches(slope, sites));
+  const unclaimed = drawing();
   // A site that draws its own mesh leaves the shared batches alone.
-  assert(drawing({ name, footprints: [name] }) === without);
+  const without = drawing({ name: "Made up", footprints: [id] });
+  assert(without.length < unclaimed.length);
+  assert(drawing({ name: "Made up", footprints: [name] }) === without, "a claim by name and one by id differ");
+  // A site with a facade draws into the shared batches, once, and gets its own building to do it.
+  const drawn: string[] = [];
+  const mark = [0, 1, 2].map((i) => ({ x: 98765.5, y: i, z: i * i }));
+  const own = drawing({
+    name: "Made up",
+    footprints: [id],
+    facade: (f) => {
+      drawn.push(f.building.id);
+      assert.deepEqual(f.ring.map(({ x, z }) => [x, z]), openRing(f.building.ring).map(({ x, z }) => [x, z]));
+      f.walls.face(mark, { x: 1, y: 0, z: 0 });
+    },
+  });
+  assert.deepEqual(drawn, [id]);
+  assert.equal(own.match(/[[,]98765\.5,/g)?.length, 3);
+  assert(own.length > without.length && own.length < without.length + 200);
 });
 
 test("sites add up: grades, walks, rings and tree openings", () => {
