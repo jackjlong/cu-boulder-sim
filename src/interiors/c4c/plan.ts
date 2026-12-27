@@ -39,6 +39,9 @@ export const THICK = 0.4;
 export const MARKET = { w: 492.9, e: 528.6, n: 470.45, s: 487.6, nook: 516, far: 465.3, face: 528.95 } as const;
 /** Windows on the east court, as in halls/c4c.ts: three arches and a narrow light at each end. */
 export const court = { arches: [472.75, 475.85, 478.95], w: 1.72, sill: -2.35, apex: 0.6, lights: [470.25, 481.45], lw: 0.76, lh: 1.95 } as const;
+/** The two floors of rooms behind the atrium's windows: where they start and end behind the wall face, and each floor and ceiling.
+ * The depth is a GUESS. They are seen through glass and cannot be entered. */
+export const gallery = { near: 0.26, deep: 1.7, floors: [[2.4, 5.5], [7, 8.75]] } as const;
 /** The two groups of clerestory lights in the south gable of the atrium. */
 export const clerestory = { at: [500.3, 504.7], w: 3.5, sill: 11.45, head: 13.55 } as const;
 /** The stair down to the first floor. It is roped off, because the floor below is not built. */
@@ -60,6 +63,10 @@ export const S = {
   carpet: { color: 0x3f4a3a, fiber: 1.3, rough: 1 },
   bronze: { color: 0x5b5045, metal: 0.45, rough: 0.42 },
   iron: { color: 0x1c1a1a, rough: 0.55, metal: 0.3 },
+  galleryOrange: { color: 0xb9562a, rough: 0.8, glow: 0.1 },
+  galleryCream: { color: 0xd9cda6, glow: 0.12 },
+  galleryCeiling: { color: 0xd6d1c2, joint: [0.61, 0.61, 0.015], seam: 0.7, glow: 0.16 },
+  galleryFloor: { color: 0x4c4a40, fiber: 0.8, rough: 1, glow: 0.04 },
   office: { color: 0x8a6846, rough: 0.6, glow: 0.05 },
   branch: { color: 0xa9c4bb, rough: 0.35, glow: 0.1 },
   sky: { color: 0xdfe8f2, glow: 0.75 },
@@ -69,6 +76,9 @@ export const S = {
   amberGlow: { color: 0xffc23c, glow: 1.1 },
   lime: { color: 0x9aba2c, rough: 0.7 },
   tiles: { color: 0x949181, joint: [0.61, 0.61, 0.02], seam: 0.45, vary: 0.34, fiber: 0.25, rough: 0.95 },
+  tileRose: { color: 0x94766a, fiber: 0.3, rough: 0.95 },
+  tileSage: { color: 0x99935a, fiber: 0.3, rough: 0.95 },
+  tileGrey: { color: 0x85868a, fiber: 0.3, rough: 0.95 },
   butter: { color: 0xeadfbd },
   brown: { color: 0x4a3128 },
   mosaic: { color: 0x9c9a62, joint: [0.075, 0.022, 0.003, 0.5], seam: 0.5, vary: 0.4, rough: 0.25, polish: 0.04 },
@@ -81,5 +91,12 @@ export const S = {
   tealGlow: { color: 0x37b9a8, rough: 0.5, glow: 0.12 },
   red: { color: 0xb3281e, rough: 0.3 },
   urn: { color: 0x85796a, fiber: 0.5, rough: 0.95 },
+  ivy: { color: 0x24391d, rough: 0.9 },
+  ivyLight: { color: 0x6f9348, rough: 0.7 },
+  charcoal: { color: 0x25272b, rough: 0.5 },
+  yellowTile: { color: 0xe6b41c, joint: [0.1, 0.3, 0.004], seam: 0.78, rough: 0.3, glow: 0.04 },
+  brick: { color: 0x8b4a36, joint: [0.2, 0.068, 0.01, 0.5], seam: 1.35, vary: 0.2, rough: 0.9 },
+  ringBlue: { color: 0x7389b8, rough: 0.55 },
+  stalk: { color: 0x8d6a38, rough: 0.6 },
   salad: { color: 0x5f8f2c, vary: 0.4, joint: [0.06, 0.06, 0.004, 0.5], rough: 0.8 },
 } satisfies Record<string, Skin>;

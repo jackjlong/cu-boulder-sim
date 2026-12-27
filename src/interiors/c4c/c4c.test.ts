@@ -14,7 +14,7 @@ import { interiors, roomName } from "../list.ts";
 import { slices } from "./face.ts";
 import { c4c, c4cEntry, collect } from "./index.ts";
 import { windows } from "./market.ts";
-import { ATRIUM, DRUM, entry, MARKET, NORTH, Y } from "./plan.ts";
+import { ATRIUM, CLEAR, DRUM, entry, MARKET, NORTH, Y } from "./plan.ts";
 import baked from "./tex/c4c.json" with { type: "json" };
 
 const builder = new Builder();
@@ -131,12 +131,21 @@ test("nobody falls or gets out except by the doors, wherever they wander", () =>
     const [x, y, z] = starts[k % starts.length];
     const p: Feet = { x, y, z }, v = { x: 0, z: 0 };
     let yaw = random() * 7;
+    let outsideDoor = z < NORTH && entry.some((e) => Math.abs(x - e) <= CLEAR / 2);
     for (let i = 0; i < 700; i++) {
       if (i % 25 === 0) yaw += (random() - 0.5) * 3;
       const was = { ...p };
       advance(p, v, { x: Math.sin(yaw) * RUN, z: Math.cos(yaw) * RUN }, 1 / 30, world);
+      // Check the crossing at the actual wall. A diagonal sprint can leave
+      // the narrow approach sideways after it clears the jamb.
+      if (was.z >= NORTH && p.z < NORTH) {
+        const atWall = was.x + (p.x - was.x) * (NORTH - was.z) / (p.z - was.z);
+        outsideDoor = entry.some((e) => Math.abs(atWall - e) <= CLEAR / 2);
+        assert(outsideDoor, "crossed the north wall at " + atWall);
+      }
+      if (p.z >= NORTH) outsideDoor = false;
       if (!within(p.x, p.z)) {
-        assert(p.z < 446.6 && entry.some((e) => Math.abs(p.x - e) < 1.2), `left the building at ${was.x.toFixed(2)}, ${was.z.toFixed(2)}`);
+        assert(outsideDoor && p.z < NORTH && entry.some((e) => Math.abs(p.x - e) < 1.2), `left the building at ${was.x.toFixed(2)}, ${was.z.toFixed(2)}`);
         break;
       }
       assert(Math.abs(p.y! - Y) < 0.06, `floor ${p.y} at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);

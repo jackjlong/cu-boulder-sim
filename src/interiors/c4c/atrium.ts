@@ -1,8 +1,7 @@
 import type { Builder } from "../build.ts";
 import type { P3 } from "../collider.ts";
-import { Piece, plant, tube } from "../parts.ts";
-import type { Skin } from "../skins.ts";
-import { plate } from "../../leeds/interior/common.ts";
+import { Piece, tube } from "../parts.ts";
+import { galleries, grilles, menuBoard, sign, track, urn } from "./detail.ts";
 import { Face, type Gap } from "./face.ts";
 import { lantern } from "./lobby.ts";
 import { ATRIUM as A, bays, clerestory, S, THICK, X, Y } from "./plan.ts";
@@ -35,13 +34,14 @@ function side(b: Builder, wall: Face, from: number, to: number, high: number, { 
     put(high);
   }
   for (const gap of ways) wall.frame(S.timber, gap, 0.16, 0.07, THICK + 0.07, { foot: false });
+  galleries(b, wall, from, to);
   for (const gap of arches) {
     wall.frame(S.timber, gap, 0.2, 0.07, 0.25).bars(S.bronze, gap, [-0.7, 0, 0.7].map((d) => gap.at + d), [], -0.12, 0.07);
-    wall.sheet(S.office, gap, -0.24);
+    wall.frame(S.bronze, gap, 0, -0.08, 0.2, { inset: 0.07 }).sheet(S.glass, gap, -0.2, "glass");
   }
   for (const gap of uppers) {
     wall.frame(S.timber, gap, 0.12, 0.06, 0.25).bars(S.bronze, gap, [gap.at], [], -0.12, 0.07);
-    wall.sheet(S.office, gap, -0.24);
+    wall.frame(S.bronze, gap, 0, -0.08, 0.2, { inset: 0.06 }).sheet(S.glass, gap, -0.2, "glass");
   }
 }
 
@@ -57,35 +57,12 @@ function branches(b: Builder, wall: Face, at: number, w: number) {
   }
 }
 
-/** A painted board that hangs from an iron bracket on a pier. Names are those of the photographs. */
-function sign(b: Builder, wall: Face, s: number, lines: readonly string[]) {
-  const y = 0.28;
-  tube(b, S.iron, [wall.point(s, y, 0), wall.point(s, y, 1.25)], 0.016, 6);
-  for (let i = 0; i < 4; i++) {
-    const d = 0.18 + i * 0.27;
-    tube(b, S.iron, Array.from({ length: 9 }, (_, k): P3 => wall.point(s, y + 0.13 - 0.1 * Math.cos((k / 8) * 5.6), d + 0.1 * Math.sin((k / 8) * 5.6))), 0.008, 4);
-  }
-  tube(b, S.iron, [wall.point(s, y + 0.42, 0), wall.point(s, y + 0.26, 0.5), wall.point(s, y + 0.05, 1.15)], 0.012, 5);
-  for (const d of [0.32, 1.02]) tube(b, S.iron, [wall.point(s, y, d), wall.point(s, y - 0.12, d)], 0.007, 4);
-  wall.box(S.urn, s - 0.02, s + 0.02, y - 0.52, y - 0.12, 0.2, 1.14);
-  // Read from both sides, across the way the wall runs.
-  const mid = wall.at + 0.67 * wall.face;
-  for (const f of [-1, 1] as const) plate(b, wall.axis === "z" ? "x" : "z", s + f * 0.012, f, mid, y - 0.32, lines, 0.9, 0.37, { ink: "#2b1d12", back: "#d9c08c", size: 0.7 }, 230);
-}
-
 function bench(b: Builder, x: number, z: number, yaw: number) {
   const p = new Piece(b, x, Y, z, yaw);
   p.box(S.walnut, -0.85, 0.85, 0.4, 0.46, -0.24, 0.24).box(S.walnut, -0.85, 0.85, 0.46, 0.92, 0.18, 0.25).box(S.walnut, -0.5, 0.5, 0.92, 1.0, 0.18, 0.25);
   for (const s of [-0.85, 0.85]) p.box(S.walnut, s - 0.08, s + 0.08, 0, 0.4, -0.22, 0.24).drum(S.walnut, s, -0.12, 0.46, 0.68, 0.085, 14).drum(S.walnut, s, 0.2, 0.46, 0.98, 0.075, 14);
   p.block(-0.93, 0.93, -0.26, 0.27);
 }
-function urn(b: Builder, x: number, z: number, seed: number) {
-  const p = new Piece(b, x, Y, z);
-  p.box(S.urn, -0.27, 0.27, 0, 0.12, -0.27, 0.27).box(S.urn, -0.2, 0.2, 0.12, 0.5, -0.2, 0.2).box(S.urn, -0.25, 0.25, 0.5, 0.56, -0.25, 0.25);
-  plant(new Piece(b, x, Y + 0.5, z), S.leaf, S.urn, S.soil, 0.85, 0.3, 0.5, seed);
-  p.block(-0.28, 0.28, -0.28, 0.28);
-}
-
 export function* atrium(b: Builder) {
   const { w, e, n, s, lift, back, flat, eave, ridge } = A;
   b.enter("atrium", [w, e, Y, eave, n, s], [X, Y + 1.5, 473.4]);
@@ -104,6 +81,7 @@ export function* atrium(b: Builder) {
       uppers: mid.map((z) => ({ at: z, w: 2, low: 7.15, high: 8.55 })),
       foot: [[n, middle - 1.66], [middle + 1.66, s]],
     });
+    for (const z of mid) grilles(b, wall, n, (s - n) / Math.round((s - n) / 0.72), z);
     // Above the core roof the walls carry on under the raised roof.
     wall.wall(S.panel, lift, back, flat, eave);
     for (let k = 0; k <= 15; k++) {
@@ -120,11 +98,7 @@ export function* atrium(b: Builder) {
     for (const [i, z] of [470.75, 475.95].entries()) urn(b, x + face * 0.42, z, i + face * 5);
     // Track lamps on arms.
     for (const z of [469.8, 472, 475, 478.6]) {
-      tube(b, S.steel, [wall.point(z, 0.72, 0.05), wall.point(z, 1.15, 0.95)], 0.028, 6);
-      for (const t of [0.45, 0.7, 0.95]) {
-        const at = wall.point(z, 0.72 + 0.43 * t - 0.07, 0.05 + 0.9 * t);
-        new Piece(b, at[0], at[1], at[2]).drum(S.steel, 0, 0, -0.03, 0.05, 0.055, 12).drum(S.bulb, 0, 0, -0.035, -0.03, 0.045, 12);
-      }
+      track(b, wall, z);
       b.lamp(S.bulb, wall.point(z, 1.0, 0.85), [0.3, 0, 0], [0, 0, 0.3], 1.5, [1, 0.88, 0.68], false);
     }
   }
@@ -169,11 +143,6 @@ export function* atrium(b: Builder) {
   sign(b, west, middle - 1.75, ["DESSERTS"]);
   sign(b, south, X + 0.62, ["SMOKE N’ GRILL", "KOSHER"]);
   sign(b, south, X - 0.62, ["ASIAN SHI PIN", "PERSIAN GHAZAL"]);
-  // Curved boards with the day's menus beside each way in.
-  for (const [x, z] of [[498.75, 470.05], [506.25, 470.05], [502.5, 479.95]]) {
-    const p = new Piece(b, x, Y, z);
-    p.box(S.navy as Skin, -0.24, 0.24, 0.03, 1.75, -0.05, 0.05).box(S.base, -0.28, 0.28, 0, 0.03, -0.16, 0.16).block(-0.28, 0.28, -0.16, 0.16);
-    for (const f of [-1, 1] as const) plate(b, "z", z + f * 0.05, f, x, Y + 1.58, ["Welcome"], 0.44, 0.16, { back: "#27303c" }, 200);
-    for (const f of [-1, 1] as const) p.box(S.white, -0.17, 0.17, 0.95, 1.4, f > 0 ? 0.05 : -0.056, f > 0 ? 0.056 : -0.05);
-  }
+  // Boards with the day's menus beside each way in.
+  for (const [x, z] of [[498.75, 470.05], [506.25, 470.05], [502.5, 479.95]]) menuBoard(b, x, z);
 }

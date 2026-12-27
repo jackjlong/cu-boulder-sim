@@ -4,6 +4,7 @@ import { chair, Piece, postTable, roundTable, strip, tube } from "../parts.ts";
 import type { Skin } from "../skins.ts";
 import { diffuser, light, plate, skirting } from "../../leeds/interior/common.ts";
 import { middle, portal, southWays } from "./atrium.ts";
+import { checker, hotCounters, timberTrees, wholesomeName } from "./detail.ts";
 import { Face, type Gap } from "./face.ts";
 import { ATRIUM as A, court, MARKET as M, S, THICK, TOP, X, Y } from "./plan.ts";
 
@@ -135,9 +136,7 @@ function wholesomeField(b: Builder) {
   }
   // The name and a sheaf beside the way in from the atrium, and shelves of bread.
   const wall = new Face(b, "x", inner.e, 1);
-  plate(b, "x", inner.e, 1, 478, 0.1, ["wholesome", "field"], 1.9, 0.75, { ink: "#4a3128", back: "#eadfbd", weight: 700 }, 150);
-  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) tube(b, S.timber, [wall.point(479.25, -0.15 + k * 0.11, 0.02), wall.point(479.25 + s * 0.11, -0.03 + k * 0.11, 0.02)], 0.018, 5);
-  tube(b, S.timber, [wall.point(479.25, -0.55, 0.02), wall.point(479.25, 0.4, 0.02)], 0.012, 5);
+  wholesomeName(b, wall);
   wall.box(S.timberLevel, 477, 479.4, Y, Y + 0.86, 0, 0.5, "block").box(S.quartz, 476.95, 479.45, Y + 0.86, Y + 0.9, 0, 0.54).box(S.timberLevel, 477, 479.4, Y + 1.3, Y + 1.34, 0, 0.32);
   for (let i = 0; i < 9; i++) wall.box([S.amber, S.disc, S.walnut][i % 3], 477.1 + i * 0.25, 477.31 + i * 0.25, Y + (i % 2 ? 0.9 : 1.34), Y + (i % 2 ? 1.05 : 1.46), 0.06, 0.27);
 }
@@ -305,14 +304,13 @@ export function* market(b: Builder) {
   westCounters(b);
   yield;
   dining(b);
+  checker(b, M.w, inner.w, M.n, M.s);
+  checker(b, inner.e, M.e, M.n, M.s);
+  checker(b, M.nook, M.e, M.far, M.n);
+  timberTrees(b, new Face(b, "z", M.s, -1));
   // The wall of the kitchens north of the way in. The plan has counters set at an angle here. GUESS: one long front.
-  const north = new Face(b, "z", M.n, 1);
-  north.box(S.brown, inner.e, 515.6, TOP - 0.6, TOP, 0, 0.95).box(S.amber, inner.e, 515.6, Y + 0.95, TOP - 0.6, 0, 0.04);
-  north.box(S.walnut, inner.e, 515.6, Y, Y + 0.92, 0, 0.95).box(S.iron, inner.e, 515.6, Y + 0.92, Y + 0.97, 0, 1.02);
+  hotCounters(b, new Face(b, "z", M.n, 1), inner.e, 515.6);
   b.shapes.box("block", inner.e, 515.6, Y, Y + 1.6, M.n, M.n + 1.02);
-  plate(b, "z", M.n + 0.95, 1, 509.7, TOP - 0.3, ["LATIN COMIDA"], 2.6, 0.38, { ink: "#f0b429", back: "#3b2a22" }, 150);
-  plate(b, "z", M.n + 0.95, 1, 513.6, TOP - 0.3, ["ITALIAN CIBO"], 2.6, 0.38, { ink: "#f3ead6", back: "#3b2a22" }, 150);
-  for (let i = 0; i < 16; i++) new Piece(b, 507.8 + i * 0.49, Y, M.n + 0.5).drum([S.steel, S.quartz, S.red, S.steel][i % 4], 0, 0, 0.97, 1.03 + 0.06 * (i % 3), 0.15, 14);
   for (let x = 508.4; x < 515.4; x += 1.4) light(b, x, TOP - 0.6, M.n + 0.6, 0.6);
   for (const [x, z] of [[509, 473.6], [511.5, 473.6], [514, 473.6], [516.8, 473.6], [519.4, 473.6], [512, 477], [518, 470.6], [517.6, 467.6], [513.6, 485.8], [517, 485.8], [520.3, 485.8], [507, 486.2], [521.6, 480.2], [496.4, 472], [496.4, 474.6], [496.4, 477.2], [496.4, 480], [496.4, 483.4], [494.4, 483.2]]) light(b, x, TOP, z, 1.7);
   for (const [x, z] of [[511.6, 475.6], [520.4, 477.8], [496.3, 482]]) diffuser(b, x, TOP, z);

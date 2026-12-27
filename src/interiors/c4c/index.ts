@@ -7,12 +7,19 @@ import type { P3 } from "../collider.ts";
 import type { DoorSpec } from "../doors.ts";
 import type { Interior, Space } from "../interior.ts";
 import { atrium, middle, southWays } from "./atrium.ts";
+import { galleryHollow } from "./detail.ts";
 import { slices } from "./face.ts";
 import { hostDoors, lobby } from "./lobby.ts";
 import { market, rounds, windows } from "./market.ts";
 import { ATRIUM as A, CLEAR, clerestory, DRUM, entry, grid, HALL_E, HALL_N, HALL_S, HALL_W, INNER, MARKET as M, NORTH, PASS, S, STAIR, TOP, X, Y } from "./plan.ts";
 
 export { grid };
+
+// The soffit, glass and serving shelves hide several layers of light probes.
+// The kitchen front is inside even where a probe lands in a cabinet.
+export function enclosed(x: number, y: number, z: number) {
+  return y > Y && y < TOP && x > A.e && x < M.nook && z > M.n && z < M.n + 2;
+}
 /** Where the map puts a visitor: past both pairs of doors, looking at the rotunda. */
 export const c4cEntry = { x: X, z: 452.6, yaw: Math.PI, pitch: 0.06 };
 
@@ -40,6 +47,7 @@ const hollow: readonly Space[] = [
   [PASS.w - 0.1, PASS.e + 0.1, low, TOP, DRUM.back, PASS.s + 0.1],
   [A.w - 0.35, A.e + 0.35, low, 10.85, A.n - 0.3, A.s + 0.35],
   [A.w - 0.05, A.e + 0.05, A.flat, A.eave + 0.05, A.lift - 0.1, A.back + 0.05],
+  ...galleryHollow,
   // Under the slopes, in steps, so that the roof itself stays whole.
   ...[1, 2, 3, 4].map((i): Space => [A.w + i * 0.88, A.e - i * 0.88, A.eave, A.eave + i * 0.32, A.lift - 0.1, A.back + 0.05]),
   [M.w - 0.1, M.e + 0.02, low, TOP + 0.08, M.n - 0.05, M.s + 0.1],
