@@ -11,11 +11,12 @@
     "check": "node scripts/check.mjs"
   },
   "dependencies": {
-    "three": "^0.170.0"
+    "three": "^0.188.0",
+    "three-mesh-bvh": "^0.10.1"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
-    "@types/three": "^0.170.0",
+    "@types/three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^6.0.6"
   }

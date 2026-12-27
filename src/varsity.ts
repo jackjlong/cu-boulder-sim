@@ -4,124 +4,89 @@ import {
   Color,
   DoubleSide,
   CylinderGeometry,
-  Vector3,
-  Quaternion,
   ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
   IcosahedronGeometry,
   Matrix4,
   Mesh,
-  MeshLambertMaterial,
   MeshStandardMaterial,
   PlaneGeometry,
-  ShaderMaterial,
   Shape,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { Reflector } from "three/addons/objects/Reflector.js";
-import { breezeTime, breezeVertex } from "./breeze.ts";
-import { glsl, palette, skyGlsl, sunOffset } from "./look.ts";
+import { MeshBasicNodeMaterial } from "three/webgpu";
+import {
+  Fn,
+  cameraPosition,
+  clamp,
+  color,
+  dot,
+  float,
+  length,
+  max,
+  mix,
+  positionLocal,
+  positionWorld,
+  pow,
+  reflect,
+  sin,
+  smoothstep,
+  texture,
+  vec2,
+  vec3,
+  vec4,
+} from "three/tsl";
+import { breezeTime, campusBreeze } from "./breeze.ts";
+import { mirrorStrength, mirrorTarget, mirrorView } from "./mirror.ts";
+import { palette } from "./look.ts";
+import { UNLIT, clearSky, sandstone as sandstoneFinish, skyGain, sunDirection, withNodes } from "./surfaces/index.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import {
   bridgeAngle,
   bridgePoint,
+  bridgeWalk,
   deck,
+  excludesTree,
   lakeOutline,
+  lakeRings,
   lakeTerrain,
   waterLevel,
 } from "./varsitySite.ts";
+import type { Site } from "./site.ts";
 
 // Planar reflections only near the lake. Ripple phase stays fixed in world
 // space when rotating or switching between the two follow distances.
 function water() {
-  const lake = new Reflector(new PlaneGeometry(93, 72), {
-    textureWidth: 512,
-    textureHeight: 384,
-    multisample: 0,
-    clipBias: 0.0001,
-  });
+  const material = new MeshBasicNodeMaterial({ fog: false });
+  const lake = new Mesh(new PlaneGeometry(93, 72), material);
   lake.name = "varsity-lake";
   lake.rotation.x = -Math.PI / 2;
   lake.position.set(-295, waterLevel, -115);
-  const mat = lake.material as ShaderMaterial;
-  mat.uniforms.breezeTime = breezeTime;
-  mat.uniforms.strength = { value: 0 };
-  mat.vertexShader = `
-    uniform mat4 textureMatrix;
-    varying vec4 projected;
-    varying vec3 world;
-    void main(){
-      world=(modelMatrix*vec4(position,1.)).xyz;
-      projected=textureMatrix*vec4(position,1.);
-      gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
-    }
-  `;
-  mat.fragmentShader = `
-    uniform sampler2D tDiffuse;
-    uniform float strength,breezeTime;
-    varying vec4 projected;
-    varying vec3 world;
-    ${skyGlsl}
-    void main(){
-      vec2 p=world.xz;
-      vec3 view=normalize(cameraPosition-world);
-      float t=breezeTime;
-      float w=sin(dot(p,vec2(2.9,4.7))+1.6*t);
-      float a=sin(dot(p,vec2(12.7,-5.7))+2.7*t+1.2*w);
-      float b=sin(dot(p,vec2(6.3,21.5))-3.8*t+1.7*w);
-      float c=sin(dot(p,vec2(24.4,19.4)) + 4.23*t+a);
-      // Suppress high-frequency shimmer where the projected ripples
-      // become sub-pixel. Distant trees and arches stay legible.
-      float detail=1.-smoothstep(7.,39.,length(cameraPosition-world));
-      vec2 wave=vec2(a+w*.57,b+c*.62+w*.5)*(.20+.8*detail);
-      vec3 normal=normalize(vec3(wave.x*.039,1.,wave.y*.047));
-      vec3 ray=reflect(-view,normal);
-      float fresnel=.29+.55*pow(1.-max(0.,dot(normal,view)),3.);
-      vec3 reflected=paintedSky(ray);
-      if(strength>0.){
-        vec2 uv=projected.xy/projected.w+wave*vec2(.0035,.006);
-        reflected=mix(reflected,texture2D(tDiffuse,clamp(uv,.002,.998)).rgb,strength);
-      }
-      vec3 pool=${glsl(palette.water)}*.62*(.94+.065*a+.05*w);
-      vec3 color=mix(pool,reflected,fresnel);
-      float sparkle=pow(max(0.,dot(ray,normalize(vec3(${sunOffset.toArray().map((v) => v.toFixed(1))})))),210.);
-      gl_FragColor=vec4(color+vec3(2.7,2.4,1.9)*sparkle,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
-    }
-  `;
-  const mirror = lake.onBeforeRender;
-  // Keep the last projected view between updates. The surface still ripples
-  // every frame. Skip the second render when the camera is settled.
-  const previousPosition = new Vector3(),
-    previousRotation = new Quaternion();
-  let last = -Infinity,
-    aspect = 0;
-  lake.onBeforeRender = function (...args) {
-    const camera = args[2];
-    const d = camera.position.distanceTo(lake.position);
-    mat.uniforms.strength.value = Math.min(1, Math.max(0, (89 - d) / 20));
-    if (d >= 89) return;
-    const now = performance.now(),
-      elapsed = now - last;
-    const moved = camera.position.distanceToSquared(previousPosition);
-    const turned = camera.quaternion.angleTo(previousRotation);
-    const resized = Math.abs(aspect - camera.projectionMatrix.elements[0]) > 0.02;
-    // Reproject immediately after a teleport or fast turn.
-    if (
-      !resized &&
-      moved < 1 &&
-      turned < 0.16 &&
-      (elapsed < 50 || (elapsed < 480 && moved < 0.0064 && turned < 0.014))
-    )
-      return;
-    previousPosition.copy(camera.position);
-    previousRotation.copy(camera.quaternion);
-    last = now;
-    aspect = camera.projectionMatrix.elements[0];
-    mirror.call(lake, ...args);
-  };
+  const p = positionWorld.xz,
+    t = breezeTime;
+  const w = sin(dot(p, vec2(2.9, 4.7)).add(t.mul(1.6)));
+  const a = sin(dot(p, vec2(12.7, -5.7)).add(t.mul(2.7)).add(w.mul(1.2)));
+  const b = sin(dot(p, vec2(6.3, 21.5)).sub(t.mul(3.8)).add(w.mul(1.7)));
+  const c = sin(dot(p, vec2(24.4, 19.4)).add(t.mul(4.23)).add(a));
+  // Suppress high-frequency shimmer where the projected ripples
+  // become sub-pixel. Distant trees and arches stay legible.
+  const detail = float(1).sub(smoothstep(7, 39, length(cameraPosition.sub(positionWorld))));
+  const wave = vec2(a.add(w.mul(0.57)), b.add(c.mul(0.62)).add(w.mul(0.5))).mul(detail.mul(0.8).add(0.2));
+  const at = mirrorView.mul(vec4(positionWorld, 1));
+  // Row zero of a drawn picture is its top.
+  const uv = at.xy.div(at.w).mul(vec2(0.5, -0.5)).add(0.5);
+  const mirror = texture(mirrorTarget.texture, clamp(uv.add(wave.mul(vec2(0.0035, -0.006))), 0.002, 0.998));
+  material.colorNode = Fn(() => {
+    const view = cameraPosition.sub(positionWorld).normalize();
+    const normal = vec3(wave.x.mul(0.039), 1, wave.y.mul(0.047)).normalize().toVar();
+    const ray = reflect(view.negate(), normal).toVar();
+    const fresnel = pow(float(1).sub(max(0, dot(normal, view))), 3).mul(0.55).add(0.29);
+    const reflected = mix(clearSky(ray).mul(skyGain), mirror.rgb, mirrorStrength);
+    const pool = color(palette.water).mul(0.62 * UNLIT).mul(a.mul(0.065).add(w.mul(0.05)).add(0.94));
+    const sparkle = pow(max(0, dot(ray, sunDirection)), 210);
+    return mix(pool, reflected, fresnel).add(vec3(2.7, 2.4, 1.9).mul(sparkle));
+  })();
   return lake;
 }
 
@@ -214,7 +179,7 @@ function bridge() {
   block(lamp - 0.44, 3.79, 1.64, 0.65, 1.44, 0.025, 0xd9bb79);
   const shell = mergeGeometries(stones).applyMatrix4(grade);
   projectFinish(shell, "sandstone");
-  const sandstone = new Mesh(shell, new MeshStandardMaterial({ color: 0xb48667 }));
+  const sandstone = new Mesh<BufferGeometry, MeshStandardMaterial>(shell, sandstoneFinish());
   const trim = new Mesh(
     mergeGeometries(accents).applyMatrix4(grade),
     new MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }),
@@ -285,20 +250,11 @@ function shoreline() {
   reeds.setAttribute("position", new Float32BufferAttribute(stalks, 3));
   reeds.setAttribute("color", new Float32BufferAttribute(colors, 3));
   reeds.computeVertexNormals();
-  const grass = new MeshLambertMaterial({ vertexColors: true, side: DoubleSide });
-  grass.onBeforeCompile = (shader) => {
-    shader.uniforms.breezeTime = breezeTime;
-    shader.vertexShader =
-      breezeVertex +
-      shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        `
-      vec3 transformed=position;
-      transformed.xz+=campusBreeze(position.xz)*max(0.,position.y+1.55)*.1;
-    `,
-      );
-  };
-  const bed = new Mesh(mergeGeometries(rocks), new MeshLambertMaterial({ vertexColors: true }));
+  const grass = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.7 });
+  // Bend from the root, which stays under the water.
+  const bend = campusBreeze(positionLocal.xz).mul(max(0, positionLocal.y.sub(waterLevel))).mul(0.1);
+  withNodes(grass, { positionNode: positionLocal.add(vec3(bend.x, 0, bend.y)) });
+  const bed = new Mesh(mergeGeometries(rocks), new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
   const sedges = new Mesh(reeds, grass);
   bed.receiveShadow = sedges.receiveShadow = true;
   bed.castShadow = true;
@@ -315,3 +271,14 @@ export function createVarsity(base: (x: number, z: number) => number) {
     terrain: lakeTerrain(base),
   };
 }
+
+export const varsitySite: Site = {
+  name: "Varsity Lake",
+  grade: lakeTerrain,
+  walk: bridgeWalk,
+  low: lakeRings,
+  clear: [excludesTree, [-312, -298, -104, -86], [-291, -278, -156, -137]],
+  // Thin the invented trees on the banks, keeping about one in three.
+  clearPlanted: [(x, z) => x > -350 && x < -247 && z > -167 && z < -78 && Math.round(z * 100) % 3 !== 0],
+  props: (ground) => ({ ...createVarsity(ground), cull: "none" }),
+};

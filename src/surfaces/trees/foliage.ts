@@ -1,0 +1,106 @@
+import { attribute, bool, cameraViewMatrix, cross, float, fract, interleavedGradientNoise, screenCoordinate, mix, normalize, normalWorldGeometry, smoothstep, texture, uv, varying, vec3, vec4 } from "three/tsl";
+import { DoubleSide } from "three/webgpu";
+import type { F, V3 } from "../frame.ts";
+import { SurfaceMaterial, shared } from "../material.ts";
+import { frameTick } from "../softShadow.ts";
+import { cutoutMap, surfaceMap } from "../textures.ts";
+import type { Species } from "./grow.ts";
+import { windy } from "./wind.ts";
+
+const ashBarkUrl = new URL("../tex/bark-ash.jpg", import.meta.url).href;
+const pineBarkUrl = new URL("../tex/bark-pine.jpg", import.meta.url).href;
+const leavesUrl = new URL("../tex/leaves.webp", import.meta.url).href;
+
+type Tone = [number, number, number];
+type Leaf = { summer: Tone; autumn: Tone; through: number; gloss: number };
+
+// Linear reflectance of single leaves. Summer greens fitted to the June 2025 photo, golds to the October 2015 one.
+export const leaves: Record<Species, Leaf> = {
+  ash: { summer: [0.085, 0.150, 0.030], autumn: [0.66, 0.36, 0.030], through: 1.0, gloss: 0.8 },
+  maple: { summer: [0.075, 0.135, 0.030], autumn: [0.52, 0.115, 0.022], through: 0.8, gloss: 0.8 },
+  locust: { summer: [0.120, 0.185, 0.035], autumn: [0.74, 0.47, 0.045], through: 1.1, gloss: 0.8 },
+  lilac: { summer: [0.062, 0.114, 0.026], autumn: [0.24, 0.22, 0.05], through: 0.8, gloss: 0.7 },
+  pine: { summer: [0.086, 0.136, 0.052], autumn: [0.22, 0.15, 0.05], through: 0.6, gloss: 0.85 },
+  spruce: { summer: [0.088, 0.132, 0.132], autumn: [0.15, 0.2, 0.18], through: 0.25, gloss: 0.7 },
+};
+
+const barks: Record<"pine" | "spruce" | "other", Tone> = { pine: [0.215, 0.135, 0.105], spruce: [0.19, 0.15, 0.125], other: [0.235, 0.205, 0.17] };
+export const barkTone = (species: Species) => vec3(...barks[species === "pine" || species === "spruce" ? species : "other"]);
+
+/** Bark at a brightness of 0 to 1, one half being its usual tone. Ponderosa plates are orange and their furrows grey. */
+export const barkLight = (species: Species, value: F) => {
+  const tone = barkTone(species).mul(value.mul(2));
+  return (species === "pine" ? tone.mul(mix(vec3(0.72, 0.95, 1.12), vec3(1.16, 1.0, 0.86), smoothstep(0.2, 0.62, value))) : tone) as V3;
+};
+
+/** Color of a leaf. `own` is a random number for each spray, `open` its place in the crown, `season` as on the instance. */
+export function leafTone(species: Species, own: F, open: F, season: V3) {
+  const look = leaves[species];
+  // Leaves in full sun and at the ends of branches turn first.
+  const order = own.mul(0.65).add(open.oneMinus().mul(0.35));
+  const turned = smoothstep(order.sub(0.16), order.add(0.16), season.x.mul(1.35).sub(0.17));
+  const fresh = vec3(...look.summer).mul(mix(vec3(1), vec3(1.35, 1.12, 0.85), own.mul(0.55).add(season.y)));
+  return mix(fresh, vec3(...look.autumn).mul(own.mul(0.35).add(0.8)), turned).mul(season.z) as V3;
+}
+/** Light that comes through a leaf is yellower than light off its face. */
+export const leafGlow = (species: Species, colour: V3) => colour.mul(vec3(1.05, 1.25, 0.55)).mul(leaves[species].through) as V3;
+/** Light and dark within one spray. */
+export const leafLight = (texel: F, own: F) => texel.mul(1.45).add(0.12).mul(own.mul(0.24).add(0.88)) as F;
+
+/** A threshold that changes every frame settles into the true cover. */
+export const ticking = (salt = 0) => fract(interleavedGradientNoise(screenCoordinate.xy.add(salt)).add(frameTick.mul(0.61803))) as F;
+/** Trees change models by swapping pixels. `share` above 0 keeps that share, below 0 it drops it. */
+export const swapped = (share: F) => {
+  const noise = ticking(37);
+  return share.greaterThan(0).select(noise.lessThan(share), noise.greaterThanEqual(share.negate()));
+};
+
+const inView = (world: V3) => normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz);
+
+/** Leaves. Reads the per-tree attribute `season`: how far turned, warmth, brightness. */
+export const foliageMaterial = (species: Species) =>
+  new SurfaceMaterial("leaves", { name: "foliage-" + species, side: DoubleSide, alphaTest: 0.42 }, shared("leaves", species, () => foliageNodes(species)));
+
+function foliageNodes(species: Species) {
+  const look = leaves[species];
+  const map = cutoutMap(leavesUrl, 4);
+  const leaf = attribute<"vec4">("leaf", "vec4");
+  const season = varying(attribute<"vec4">("season", "vec4"));
+  const texel = texture(map, uv()).bias(float(-0.9)).toVar();
+  const open = leaf.x;
+  const colour = leafTone(species, leaf.y as F, open as F, season.xyz as V3).mul(leafLight(texel.r as F, leaf.y as F)).toVar();
+
+  const colorNode = vec4(colour, texel.a);
+  // Thin sprays are partly clear from afar.
+  const alphaTestNode = ticking().mul(0.7).add(0.13);
+  const roughnessNode = float(look.gloss);
+  const throughNode = leafGlow(species, colour as V3);
+  const n = normalWorldGeometry;
+  const across = varying(attribute<"vec3">("across", "vec3"));
+  const upward = cross(n, across);
+  const normalNode = inView(n.add(across.mul(texel.g.sub(0.5).mul(1.5))).add(upward.mul(texel.b.sub(0.5).mul(1.5))) as V3);
+  // The inside of a crown sees little sky.
+  const aoNode = mix(0.28, 1, open.mul(open));
+  const positionNode = windy(leaf.z as F, leaf.w.mul(leaf.z) as F);
+  return { colorNode, alphaTestNode, roughnessNode, throughNode, normalNode, aoNode, positionNode, maskNode: swapped(season.w as F), maskShadowNode: bool(true) };
+}
+
+export const barkMaterial = (species: Species) => new SurfaceMaterial("bark", { name: "bark-" + species }, shared("bark", species, () => barkNodes(species)));
+
+function barkNodes(species: Species) {
+  const pine = species === "pine";
+  const map = surfaceMap(pine ? pineBarkUrl : ashBarkUrl);
+  const texel = texture(map, uv()).toVar();
+  const n = normalWorldGeometry;
+  const t = normalize(vec3(n.z, 0, n.x.negate().add(1e-4)));
+  const b = cross(n, t);
+  const colorNode = barkLight(species, texel.b as F);
+  const roughnessNode = float(0.95);
+  const tilt = texel.xy.mul(2).sub(1).mul(1.1);
+  const normalNode = inView(n.add(t.mul(tilt.x)).add(b.mul(tilt.y)) as V3);
+  const sway = attribute<"float">("sway", "float");
+  const aoNode = mix(1, 0.45, sway);
+  const positionNode = windy(sway as F, float(0) as unknown as F);
+  const share = varying(attribute<"vec4">("season", "vec4").w);
+  return { colorNode, roughnessNode, normalNode, aoNode, positionNode, maskNode: swapped(share as F), maskShadowNode: bool(true) };
+}

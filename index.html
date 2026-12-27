@@ -2,8 +2,24 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>CU Boulder Sim</title>
+    <!-- The game needs a keyboard and a mouse or trackpad. A device with only a touchscreen gets this note
+         instead. Browsers fetch tags they see ahead of the parser, but not tags inside a template, so the
+         page starts with an open one after this script. On a computer the script comments that template out.
+         On a touchscreen it stays, and nothing after it loads. -->
+    <script>
+      const touchOnly = matchMedia("(any-pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+      document.write(!touchOnly ? "<" + "!--" : `
+        <body style="margin: 0; background: #192c32; color: white; font: 18px/1.5 system-ui; text-align: center">
+          <main id="computerOnly" style="max-width: 32em; margin: auto; padding: 22vh 24px 24px">
+            <p style="margin: 0; color: #ffd36b; font-weight: 700">CU Boulder Sim</p>
+            <h1 style="margin: 12px 0; font: 40px/1.1 Georgia, serif">Come back on a computer</h1>
+            <p>You walk around this campus with a keyboard and a mouse or trackpad, so it does not run on phones
+            or tablets. Open this page on a laptop or desktop to explore.</p>
+          </main>`);
+    </script>
+    <template> -->
     <link rel="icon" href="./mark.svg" />
     <!-- Keep the recovery action usable even if the stylesheet is unavailable. -->
     <style>
@@ -19,6 +35,17 @@
   <body>
     <canvas id="view" inert tabindex="0" aria-label="Walk around the University of Colorado Boulder campus"></canvas>
     <div id="hud" inert>
+      <section id="intro">
+        <div class="kicker">Boulder, Colorado</div>
+        <h1 id="place">Norlin Quad</h1>
+        <p class="lead">Walk around the CU Boulder campus in 3D.</p>
+        <div class="actions">
+          <button id="walk">Explore campus <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg></button>
+          <button data-visit="leeds">Leeds School of Business</button>
+          <button data-visit="game">Game day at Folsom</button>
+        </div>
+        <p class="tip"><kbd>W A S D</kbd> to walk, drag to look around</p>
+      </section>
       <header>
         <div class="brand">
           <img src="./mark.svg" alt="" width="39" height="30" />
@@ -37,110 +64,162 @@
         </div>
         <div id="buildingName" role="status"></div>
         <nav aria-label="Explore campus">
-          <button id="photo" aria-label="Save postcard" title="Take postcard (P)">
-            <svg viewBox="0 0 24 24">
+          <button id="photo" aria-label="Photo mode" title="Photo mode (P)">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
               <path d="M3 6h4l2-3h6l2 3h4v14H3z" />
               <circle cx="12" cy="13" r="4" />
             </svg>
           </button>
           <button id="map" aria-label="Campus map" title="Campus map (M)">
-            <svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17" /></svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3zM9 2v17M15 5v17" /></svg>
             <span>Campus map</span>
           </button>
           <button id="help" aria-label="Controls" title="Controls">
-            <svg viewBox="0 0 24 24">
+            <svg aria-hidden="true" viewBox="0 0 24 24">
               <circle cx="12" cy="12" r="10" />
               <path d="M9 9a3 3 0 1 1 4 2.8q-1 .4-1 2M12 17v.1" />
             </svg>
           </button>
           <button id="full" aria-label="Fullscreen" title="Fullscreen">
-            <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6" /></svg>
+          </button>
+          <button id="home" aria-label="Menu" title="Menu (Esc)">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
         </nav>
       </header>
-      <section id="intro">
-        <div class="kicker">CU Boulder</div>
-        <h1 id="place">Norlin Quad</h1>
-        <div class="actions">
-          <button id="walk">
-            Explore campus <svg viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
-          </button>
+      <button id="radarButton" aria-label="Open the campus map"><canvas id="radar" width="240" height="240"></canvas></button>
+      <!-- One place for every hint. The place name keeps the left, and game day keeps the right for its sound. -->
+      <div id="dock">
+        <div id="bearing"><span id="direction"></span><span id="nearby"></span></div>
+        <div id="hints">
+          <div id="hint" role="status" hidden></div>
+          <div id="gameStatus" hidden></div>
         </div>
-        <div class="tip desktop">WASD to move · Drag to look · Space to jump</div>
-        <div class="tip touch">Move on the left · Look on the right</div>
-      </section>
-      <button id="radarButton" aria-label="Local map"><canvas id="radar" width="240" height="240"></canvas></button>
-      <button id="jump" class="touch" aria-label="Jump">Jump ↑</button>
-      <button id="home" aria-label="Menu">Menu</button>
-      <div id="bearing"><span id="direction"></span><span id="nearby"></span></div>
-      <div id="dragHint" role="status" hidden>Drag to look around · WASD to move</div>
+      </div>
+      <div id="photoBar" role="group" aria-label="Photo mode" hidden>
+        <button id="take"><kbd>P</kbd> Take picture</button>
+        <button id="leavePhoto"><kbd>Esc</kbd> Leave</button>
+      </div>
+      <div id="said" class="unseen" role="status"></div>
       <footer>
-        Independent recreation · Unaffiliated with CU Boulder ·
+        Independent recreation, unaffiliated with CU Boulder ·
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
           >© OpenStreetMap contributors</a
         >
       </footer>
     </div>
-    <dialog id="panel" inert aria-labelledby="panelTitle">
-      <button class="close" aria-label="Close">
-        <svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
-      </button>
-      <div class="kicker">CU Boulder</div>
-      <h2 id="panelTitle"></h2>
-      <div id="destinations">
+    <dialog id="panel" inert tabindex="-1" aria-labelledby="panelTitle">
+      <div class="panelHead">
+        <button id="back" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg>Menu</button>
+        <h2 id="panelTitle"></h2>
+        <button id="close" class="close" aria-label="Close">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5" /></svg>
+        </button>
+      </div>
+      <div id="pause" hidden>
+        <button id="continue" class="gold">Resume</button>
+        <button data-screen="destinations">Campus map<kbd>M</kbd></button>
+        <button data-screen="instructions">Controls</button>
+        <button data-screen="settings">Settings</button>
+        <button data-screen="credits">Credits</button>
+        <h3>Go to</h3>
+        <div class="places">
+          <button data-visit="quad">Norlin Quad</button>
+          <button data-visit="leeds">Leeds School of Business</button>
+          <button data-visit="game">Game day at Folsom</button>
+        </div>
+      </div>
+      <div id="destinations" hidden>
         <div class="mapArea">
           <canvas
             id="plan"
-            width="1060"
-            height="960"
-            aria-label="Campus paths and buildings. North is up. Select a numbered stop to visit."
+            tabindex="0"
+            role="img"
+            aria-label="Campus map. North is up. Arrow keys move it, plus and minus zoom. Every place is also in the list."
           ></canvas>
+          <div class="zoom">
+            <button id="zoomIn" aria-label="Zoom in">+</button>
+            <button id="zoomOut" aria-label="Zoom out">−</button>
+          </div>
           <button id="mapScale">All campuses</button>
-          <small>© OpenStreetMap contributors · Straight-line previews</small>
+          <div class="legend" aria-hidden="true"><i class="sight"></i>Sight<i class="open"></i>Open inside<i class="bus"></i>Bus stop</div>
+          <small>© OpenStreetMap contributors</small>
         </div>
         <div class="listArea">
-          <label for="lookup">Find a place</label>
-          <input type="search" id="lookup" placeholder="Name or abbreviation" autocomplete="off" />
+          <label class="unseen" for="lookup">Find a place</label>
+          <input type="search" id="lookup" placeholder="Find a place or building code" autocomplete="off" spellcheck="false" />
           <div id="walkChoice">
             <div id="mapLabel" role="status"></div>
-            <button id="pinDestination" aria-describedby="mapLabel" hidden>Walk here</button>
+            <div class="choose">
+              <button id="pinDestination" class="gold" aria-describedby="mapLabel" hidden>Walk here</button>
+              <button id="jump" aria-describedby="mapLabel" hidden>Jump there</button>
+              <button id="goInside" aria-describedby="mapLabel" hidden>Go inside</button>
+            </div>
           </div>
           <div id="matches" hidden></div>
-          <div id="quick">Jump to a viewpoint</div>
+          <div id="groups" role="group" aria-label="Lists">
+            <button data-group="sights">Sights</button>
+            <button data-group="halls">Halls</button>
+            <button data-group="bus">Bus</button>
+            <button data-group="far">Farther</button>
+          </div>
           <div id="stops"></div>
         </div>
       </div>
-      <div id="result">
+      <div id="result" hidden>
         <img id="preview" alt="Your campus postcard" />
-        <a id="save" download="CU Boulder Sim.png">Save PNG</a>
-        <button id="resume">Explore campus</button>
+        <a id="save" class="gold" download="CU Boulder Sim.png">Save PNG</a>
+        <button id="again">Take another</button>
+        <button id="resume">Back to campus</button>
       </div>
-      <div id="instructions">
-        <dl>
-          <dt>Walk</dt>
-          <dd>W A S D or arrows</dd>
-          <dt>Run</dt>
-          <dd>Hold Shift</dd>
-          <dt>Look</dt>
-          <dd>Mouse drag or I J K L</dd>
-          <dt>Touch</dt>
-          <dd>Push farther to run, look on right</dd>
-          <dt>Jump</dt>
-          <dd>Space</dd>
-          <dt>Camera distance</dt>
-          <dd>V, wheel or pinch</dd>
-          <dt>Campus map</dt>
-          <dd>M</dd>
-          <dt>Reset to quad</dt>
-          <dd>R</dd>
-          <dt>Postcard</dt>
-          <dd>P</dd>
-          <dt>Menu</dt>
-          <dd>Esc</dd>
-        </dl>
-        <button id="viewMode"></button>
-        <button id="landmarks">Hide minimap and location</button>
-        <button id="reset">Return to Norlin Quad</button>
+      <div id="instructions" hidden>
+        <div id="keys"></div>
+      </div>
+      <div id="settings" hidden>
+        <h3>Looking</h3>
+        <label for="set-mouse">Mouse speed<output id="mouse-value"></output></label>
+        <input id="set-mouse" type="range" step="0.05" />
+        <label class="check"><input id="set-invert" type="checkbox" /><span>Invert up and down</span></label>
+        <label class="check"><input id="set-capture" type="checkbox" /><span>Look without holding the button<small>The game takes the mouse. Press Esc to free it.</small></span></label>
+        <label for="set-view">Field of view<output id="view-value"></output></label>
+        <input id="set-view" type="range" step="1" />
+        <div class="line"><span id="cameraLabel">Camera</span><button id="viewMode" aria-describedby="cameraLabel"></button></div>
+        <h3>Screen and sound</h3>
+        <div class="line">
+          <label for="set-hour">Time of day</label>
+          <select id="set-hour">
+            <option value="midday">Midday</option>
+            <option value="afternoon">Afternoon</option>
+            <option value="evening">Evening</option>
+          </select>
+        </div>
+        <label for="set-volume">Sound volume<output id="volume-value"></output></label>
+        <input id="set-volume" type="range" step="0.05" aria-describedby="soundNote" />
+        <small id="soundNote">Only game day has sound. Turn it on at the stadium.</small>
+        <div class="line">
+          <label for="set-motion">Motion</label>
+          <select id="set-motion">
+            <option value="system">Same as this computer</option>
+            <option value="less">Reduced</option>
+            <option value="full">Full</option>
+          </select>
+        </div>
+        <label class="check"><input id="set-labels" type="checkbox" /><span>Small map and place names</span></label>
+        <label class="check"><input id="set-tips" type="checkbox" /><span>Tips for new players<small>Turn off and on to see them again.</small></span></label>
+      </div>
+      <div id="credits" hidden>
+        <p><strong>Independent recreation, unaffiliated with CU Boulder.</strong> Made by Jack Long. The university does not run, review or endorse it.</p>
+        <h3>Campus</h3>
+        <p>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License 1.0</a>.</p>
+        <p>Ground, roofs and trees are measured from the May 2020 laser scan and ground heights of the <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3D Elevation Program</a>. Data courtesy of the U.S. Geological Survey.</p>
+        <p>The mountains use <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Mapzen Terrain Tiles</a>. United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain credits</a>.</p>
+        <p>Tree kinds learned from the City of Boulder <a href="https://gis.bouldercolorado.gov/ags_svr2/rest/services/parks/TreesOpenData/MapServer/0" target="_blank" rel="noopener">tree inventory</a>, CC0. Building codes from the public <a href="https://www.colorado.edu/space-optimization/media/150" target="_blank" rel="noopener">Master Building List</a>.</p>
+        <h3>Materials and people</h3>
+        <p>Tree bark from <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven</a>, CC0: <a href="https://polyhaven.com/a/pine_bark" target="_blank" rel="noopener">Pine Bark</a> by Dimitrios Savva and <a href="https://polyhaven.com/a/tree_bark_03" target="_blank" rel="noopener">Tree Bark 03</a> by Rob Tuytel. Other textures are made by this project.</p>
+        <p>Walking and running use data obtained from <a href="http://mocap.cs.cmu.edu/" target="_blank" rel="noopener">mocap.cs.cmu.edu</a>, the CMU Graphics Lab Motion Capture Database. The database was created with funding from NSF EIA-0196217.</p>
+        <h3>Software</h3>
+        <p><a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener">three.js</a> and <a href="https://github.com/gkjohnson/three-mesh-bvh" target="_blank" rel="noopener">three-mesh-bvh</a>, MIT License. The full notices are at the top of the game's script file.</p>
       </div>
     </dialog>
     <div id="loading">
@@ -157,6 +236,7 @@
           <p id="loadingMessage">Loading campus…</p>
           <noscript>Enable JavaScript and reopen this page to explore campus.</noscript>
         </div>
+        <div id="loadingBar" aria-hidden="true"><i></i></div>
         <button id="retry" type="button" aria-describedby="loadingTitle loadingMessage" hidden>Try again</button>
       </div>
     </div>

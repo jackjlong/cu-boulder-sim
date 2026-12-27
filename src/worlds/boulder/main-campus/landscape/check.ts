@@ -1,125 +1,41 @@
 /**
- * Confirms tree placement stays on the real green polygons and is dense
- * enough to read as a campus canopy. Run with:
+ * Confirms that the baked trees stand where trees can stand. Run with:
  * node --experimental-strip-types src/worlds/boulder/main-campus/landscape/check.ts
  */
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
-import { fileURLToPath } from "node:url"
-import { placeCampusTrees } from "./placeTrees.ts"
-import type { GreenCollection, MappedTreeCollection, ZoneCollection } from "./types.ts"
+import assert from "node:assert/strict"
+import { readFileSync } from "node:fs"
+import { turfMap } from "../../../../ground/paint.ts"
+import { groundTrees } from "../../../../ground/trees.ts"
+import { ringSet } from "../../../../rings.ts"
+import { ringOf, sites } from "../../../../districts.ts"
+import { coreBuildings } from "../core/footprints.ts"
 
-const root = fileURLToPath(new URL("../../../../../", import.meta.url))
-const data = root + "data/processed/boulder/main-campus/landscape/"
+const trees = groundTrees()
+const scan = JSON.parse(readFileSync(new URL("../../../../../data/processed/boulder/main-campus/scan/trees.json", import.meta.url), "utf8")).trees as number[][]
+const scanned = trees.filter((tree) => tree.mapped)
+// Every scanned tree is kept but those that turned out to be cars, lamps or a crown far over a road.
+assert(scanned.length > scan.length * 0.92 && scanned.length <= scan.length, `${scanned.length} of ${scan.length} scanned trees`)
 
-const zones = JSON.parse(readFileSync(data + "tree-zones.geojson", "utf8")) as ZoneCollection
-const mapped = JSON.parse(readFileSync(data + "mapped-trees.geojson", "utf8")) as MappedTreeCollection
-const greens = JSON.parse(readFileSync(data + "greens.geojson", "utf8")) as GreenCollection
+const inHall = ringSet([...coreBuildings.map(({ ring }) => ringOf(ring as unknown as number[][])), ...sites.map(({ ring }) => ringOf(ring))])
+const inside = trees.filter(({ x, z }) => inHall(x, z))
+assert.equal(inside.length, 0, `trees inside a hall, the first at ${inside[0]?.x}, ${inside[0]?.z}`)
 
-function openRing(ring: number[][]): number[][] {
-  if (ring.length > 1 && ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]) {
-    return ring.slice(0, -1)
-  }
-  return ring
+// A tree is within 3 m of its scanned place.
+const cells = new Map<string, number[][]>()
+for (const spot of scan) {
+  const key = Math.floor(spot[0] / 4) + "," + Math.floor(spot[1] / 4)
+  cells.set(key, [...(cells.get(key) ?? []), spot])
 }
-
-function inRing(x: number, z: number, ring: number[][]): boolean {
-  let inside = false
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const xi = ring[i][0]
-    const zi = ring[i][1]
-    const xj = ring[j][0]
-    const zj = ring[j][1]
-    if (zi > z !== zj > z && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) inside = !inside
-  }
-  return inside
-}
-
-function inGeom(x: number, z: number, geometry: GreenCollection["features"][number]["geometry"]): boolean {
-  const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates
-  for (const rings of polygons) {
-    const outer = openRing(rings[0])
-    if (!inRing(x, z, outer)) continue
-    let holed = false
-    for (const hole of rings.slice(1)) {
-      if (inRing(x, z, openRing(hole))) holed = true
-    }
-    if (!holed) return true
-  }
-  return false
-}
-
-const trees = placeCampusTrees(zones, mapped)
-const procedural = trees.filter((tree) => !tree.mapped)
-const conifer = trees.filter((tree) => tree.form === "conifer").length
-let outside = 0
-for (const tree of procedural) {
-  const onZone = zones.features.some((feature) => inGeom(tree.x, tree.z, feature.geometry))
-  if (!onZone) outside++
-}
-let mappedOffLawn = 0
-for (const tree of trees) {
-  if (tree.mapped && !greens.features.some((feature) => inGeom(tree.x, tree.z, feature.geometry))) mappedOffLawn++
-}
-
-const landmarks = JSON.parse(readFileSync(data + "landmarks.json", "utf8")) as {
-  landmarks: Array<{ name: string; x: number; z: number }>
-}
-const quadNames = ["Norlin Quad", "Norlin Quadrangle", "Sewall Field", "Farrand Field", "Hawthorne Lawn"]
-const quadsOnLawn = quadNames.filter((name) => {
-  const mark = landmarks.landmarks.find((item) => item.name === name)
-  return mark ? inGeom(mark.x, mark.z, greens.features[0].geometry) : false
+const moved = scanned.filter(({ x, z }) => {
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) if (cells.get(Math.floor(x / 4) + i + "," + (Math.floor(z / 4) + j))?.some(([a, b]) => Math.hypot(a - x, b - z) < 3)) return false
+  return true
 })
-const minSep = 2.3
-let closePairs = 0
-const cell = 3
-const buckets = new Map<string, typeof procedural>()
-for (const tree of procedural) {
-  const key = `${Math.floor(tree.x / cell)},${Math.floor(tree.z / cell)}`
-  const list = buckets.get(key)
-  if (list) list.push(tree)
-  else buckets.set(key, [tree])
-}
-for (const tree of procedural) {
-  const cx = Math.floor(tree.x / cell)
-  const cz = Math.floor(tree.z / cell)
-  for (let ix = cx - 1; ix <= cx + 1; ix++) {
-    for (let iz = cz - 1; iz <= cz + 1; iz++) {
-      for (const other of buckets.get(`${ix},${iz}`) ?? []) {
-        if (other === tree) continue
-        if (other.x > tree.x || (other.x === tree.x && other.z >= tree.z)) continue
-        const d = Math.hypot(tree.x - other.x, tree.z - other.z)
-        if (d < minSep) closePairs++
-      }
-    }
-  }
-}
+assert.equal(moved.length, 0, "trees far from their scanned place")
 
-const summary = {
-  trees: trees.length,
-  mapped: trees.length - procedural.length,
-  procedural: procedural.length,
-  conifer,
-  broadleaf: trees.length - conifer,
-  outsideProcedural: outside,
-  mappedOffLawn,
-  quadsOnLawn,
-  closePairs,
-}
-console.log(JSON.stringify(summary, null, 2))
-
-// Placement is a fixed hash, so the count only moves with the data or the rules.
-if (trees.length !== 8956) throw new Error(`expected 8956 trees, placed ${trees.length}`)
-if (outside > 0) throw new Error("procedural trees landed off the green zones")
-if (mappedOffLawn > 0) throw new Error("mapped trees are off the lawn")
-if (quadsOnLawn.length !== quadNames.length) {
-  throw new Error(`named quads missing from the lawn: ${quadNames.filter((name) => !quadsOnLawn.includes(name)).join(", ")}`)
-}
-if (closePairs > 0) throw new Error("procedural trees are closer than the spacing allows")
-if (summary.mapped !== mapped.features.length) throw new Error("mapped trees were dropped")
-
-mkdirSync("/tmp/osm", { recursive: true })
-writeFileSync(
-  "/tmp/osm/tree-points.json",
-  JSON.stringify(trees.map((tree) => [Math.round(tree.x * 10) / 10, Math.round(tree.z * 10) / 10, tree.form === "conifer" ? 1 : 0, tree.mapped ? 1 : 0])),
-)
-console.log("ok")
+// The open lawns are lawn, and few trunks stand in paving: those are the ones in plazas.
+const turf = turfMap()
+for (const [name, x, z] of [["Norlin Quad", -110, -5], ["Farrand Field", 280, 300], ["Benson lawn", 430, 125]] as const) assert(turf(x, z) > 0, name)
+for (const [name, x, z] of [["Colorado Avenue", 230, 47], ["fountain court", -60, 150], ["Regent Drive", 814, 200]] as const) assert.equal(turf(x, z), 0, name)
+const onPaving = scanned.filter(({ x, z }) => turf(x, z) === 0 && turf(x + 1.6, z) + turf(x - 1.6, z) + turf(x, z + 1.6) + turf(x, z - 1.6) === 0).length
+assert(onPaving < scanned.length * 0.06, `${onPaving} trunks in the middle of paving`)
+console.log(JSON.stringify({ trees: trees.length, scanned: scanned.length, conifer: trees.filter(({ form }) => form === "conifer").length, onPaving }))

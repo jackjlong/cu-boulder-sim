@@ -1,0 +1,182 @@
+import { uniform, Fn, fog, pmremTexture, positionWorld, cameraPosition } from "three/tsl";
+import {
+  BackSide,
+  DirectionalLight,
+  Mesh,
+  MeshBasicNodeMaterial,
+  PMREMGenerator,
+  Quaternion,
+  Scene,
+  SphereGeometry,
+  Vector3,
+  type Object3D,
+  PerspectiveCamera,
+  type WebGPURenderer,
+} from "three/webgpu";
+import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
+import { SHADE, SHADE_LAYER } from "./trees/forest.ts";
+import { sunDirection, type V3 } from "./frame.ts";
+import { skyOpen, surveySky } from "./shelter.ts";
+import { frameTick, softShadow } from "./softShadow.ts";
+import { fullSky, haze, surroundings, sunTint } from "./sky.ts";
+
+/** Direction to the sun over Boulder at a moment in time. x is east and z is south. Good to about 0.2 degrees. */
+export function sunAt(when: Date, target = new Vector3()) {
+  const rad = Math.PI / 180;
+  const days = when.getTime() / 86400000 - 10957.5;
+  const g = (357.529 + 0.98560028 * days) * rad;
+  const q = 280.459 + 0.98564736 * days;
+  const longitude = (q + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * rad;
+  const tilt = (23.439 - 3.6e-7 * days) * rad;
+  const right = Math.atan2(Math.cos(tilt) * Math.sin(longitude), Math.cos(longitude));
+  const up = Math.asin(Math.sin(tilt) * Math.sin(longitude));
+  const sidereal = ((18.697374558 + 24.06570982441908 * days) * 15 - 105.2635) * rad;
+  const hour = sidereal - right;
+  const lat = 40.0055 * rad;
+  const height = Math.asin(Math.sin(lat) * Math.sin(up) + Math.cos(lat) * Math.cos(up) * Math.cos(hour));
+  const east = -Math.cos(up) * Math.sin(hour);
+  const north = Math.sin(up) * Math.cos(lat) - Math.cos(up) * Math.cos(hour) * Math.sin(lat);
+  return target.set(east, Math.sin(height), -north).normalize();
+}
+
+/** Sky fill against direct sun. Fitted to shaded stone in the June 2025 photo. */
+export const fillStrength = uniform(0.85);
+
+/** Late September, 2:40 in the afternoon: the campus standard. */
+export const campusTime = new Date("2025-09-26T20:40:00Z");
+
+/** Cascades fitted to a lens of our own. The game widens its view a little at a run, and refitting the shadow maps
+ * for that would make every edge crawl. */
+class SteadyCascades extends CSMShadowNode {
+  lens = new PerspectiveCamera(60, 16 / 9, 0.1, 14500);
+  _init(builder: { renderer: unknown }) {
+    // @ts-expect-error three keeps this method out of its types
+    super._init({ camera: this.lens, renderer: builder.renderer });
+  }
+}
+/** Fields of view, in degrees, that the shadow maps are fitted to. */
+const LENSES = [24, 40, 60, 90, 120];
+/** The tree shadows that can fall in each shadow map. */
+const CASTERS = [[SHADE.near], [SHADE.near, SHADE.middle, SHADE.far], [SHADE.middle, SHADE.far]];
+
+export type LightOptions = {
+  when?: Date;
+  /** Sun shadows reach this far from the eye, in metres. */
+  shadowRange?: number;
+  shadowSize?: number;
+};
+
+/** Sun with cascaded shadows, sky backdrop, soft fill from the sky and ground, and distant haze. */
+export function createLight(
+  scene: Scene,
+  camera: PerspectiveCamera,
+  renderer: WebGPURenderer,
+  { when = campusTime, shadowRange = 260, shadowSize = 2048 }: LightOptions = {},
+) {
+  const sun = new DirectionalLight(sunTint, Math.PI);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(shadowSize, shadowSize);
+  sun.shadow.bias = -0.00012;
+  sun.shadow.normalBias = 0.03;
+  sun.shadow.radius = 2.4;
+  sun.shadow.camera.near = 1;
+  sun.shadow.camera.far = 700;
+  const cascades = new SteadyCascades(sun, {
+    cascades: 3,
+    maxFar: shadowRange,
+    mode: "custom",
+    lightMargin: 180,
+    customSplitsCallback: (_count: number, _near: number, far: number, breaks: number[]) => {
+      breaks.push(16 / far, 70 / far, 1);
+    },
+  });
+  cascades.fade = true;
+  sun.shadow.shadowNode = cascades as never;
+  sun.shadow.filterNode = softShadow as never;
+  scene.add(sun, sun.target);
+
+  const backdrop = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
+  backdrop.colorNode = Fn(() => fullSky(positionWorld.sub(cameraPosition).normalize() as V3, true))();
+  const dome = new Mesh(new SphereGeometry(1, 48, 24), backdrop);
+  dome.name = "sky";
+  dome.frustumCulled = false;
+  // Keep the sky first. With anything else first the shadow maps cost the GPU about 4 ms more, measured on an M3 Pro.
+  dome.renderOrder = -10;
+  scene.add(dome);
+
+  const air = haze();
+  scene.fogNode = fog(air.tone, air.amount);
+
+  // The fill light is the same sky, blurred by three into every roughness.
+  const small = new Scene();
+  const all = new MeshBasicNodeMaterial({ side: BackSide, fog: false });
+  all.colorNode = Fn(() => surroundings(positionWorld.normalize() as V3))();
+  small.add(new Mesh(new SphereGeometry(10, 48, 32), all));
+  const blur = new PMREMGenerator(renderer);
+  let fill = null as ReturnType<typeof blur.fromScene> | null;
+  let fillNode = null as ReturnType<typeof pmremTexture> | null;
+
+  /** Move the sun. The fill light is redrawn, so do not call this every frame. */
+  const setTime = (moment: Date) => {
+    sunAt(moment, sunDirection.value);
+    sun.position.copy(sunDirection.value).multiplyScalar(300);
+    fill?.dispose();
+    fill = blur.fromScene(small, 0, 0.1, 100);
+    for (const { shadow } of cascades.lights) shadow!.needsUpdate = true;
+    if (fillNode) fillNode.value = fill.texture;
+    else {
+      fillNode = pmremTexture(fill.texture);
+      scene.environmentNode = fillNode.mul(skyOpen).mul(fillStrength) as never;
+    }
+  };
+  setTime(when);
+  const placed = new Vector3(1e6);
+  const facing = new Quaternion();
+
+  return {
+    sun,
+    cascades,
+    setTime,
+    /** Record what covers the ground, so porches and courts lose sky light. `solids` are children of the scene. */
+    survey: (solids: Object3D[], centre: { x: number; z: number }, span?: number, size?: number) => surveySky(renderer, scene, solids, centre, span, size),
+    /** Call each frame before drawing. */
+    update() {
+      const { lens } = cascades;
+      const fov = LENSES.find((wide) => wide >= camera.fov + 0.01) ?? 150;
+      const aspect = Math.max(camera.aspect, 1.2);
+      if (lens.fov !== fov || Math.abs(lens.aspect - aspect) > 0.01) {
+        lens.fov = fov;
+        lens.aspect = aspect;
+        lens.updateProjectionMatrix();
+        cascades.updateFrustums();
+      }
+      lens.position.copy(camera.position);
+      lens.quaternion.copy(camera.quaternion);
+      lens.updateMatrixWorld();
+      frameTick.value = (frameTick.value + 1) % 64;
+      // The nearest shadow map is drawn every frame and the two wider ones take turns. The lens they are fitted to is
+      // wider than the view, so what a turn brings in is already covered. A jump draws them all.
+      const jumped = placed.distanceToSquared(lens.position) > 4 || facing.angleTo(lens.quaternion) > 0.2;
+      placed.copy(lens.position);
+      facing.copy(lens.quaternion);
+      cascades.lights.forEach(({ shadow }, i) => {
+        shadow!.camera.layers.mask = 1;
+        shadow!.camera.layers.enable(SHADE_LAYER);
+        for (const layer of CASTERS[i]) shadow!.camera.layers.enable(layer);
+        shadow!.autoUpdate = i === 0;
+        if (jumped || frameTick.value % 2 === i % 2) shadow!.needsUpdate = true;
+      });
+      dome.position.copy(camera.position);
+      dome.scale.setScalar(camera.far * 0.9);
+      dome.updateMatrixWorld();
+    },
+    /** Draw something else, such as a reflection, with the shadow maps left as they are. */
+    hold(draw: () => void) {
+      const maps = cascades.lights.map((light) => light.shadow!);
+      const before = maps.map((map) => [map.autoUpdate, map.needsUpdate]);
+      for (const map of maps) map.autoUpdate = map.needsUpdate = false;
+      draw();
+      maps.forEach((map, i) => ([map.autoUpdate, map.needsUpdate] = before[i]));
+    },
+  };
+}

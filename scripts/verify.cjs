@@ -83,6 +83,14 @@ async function verify(browser, url, output) {
     assert(Math.hypot(pose.x - x, pose.z - z) < 0.02, JSON.stringify([x, z, pose]));
   }
   // Pass `settle` where the lens is still easing back after a sprint.
+  // Watch for the brief peak before sending Space. Under load, press()
+  // can return after the student has landed.
+  async function jumpAbove(page, height) {
+    await Promise.all([
+      page.waitForFunction((target) => window.campusSnapshot().jumpHeight > target, height),
+      page.keyboard.press("Space"),
+    ]);
+  }
   async function visit(page, x, z, yaw, pitch = 0.06, settle = 0) {
     await page.evaluate((args) => window.campusVisit(...args), [x, z, yaw, pitch]);
     await (settle ? page.waitForTimeout(settle) : drawn(page));
@@ -117,16 +125,49 @@ async function verify(browser, url, output) {
     ["leeds", "Leeds School of Business", 632, 408],
     ["fiske-stop", "Fiske Planetarium", 588, 567],
   ];
-  // Pick a stop on the open map and check that it leads where it says.
-  async function goToStop(page, i, touch = false) {
-    const [, title, x, z] = stops[i];
-    const button = page.locator("#stops button").nth(i);
-    await (touch ? button.tap() : button.click());
+  const farther = new Set(["creek", "east", "seec", "village", "cinc"]);
+  // The map lists the stops of the other campuses on a tab of their own.
+  async function countStops(page) {
+    assert.match(await page.locator('#panel [data-visit="game"]').textContent(), /game day/i);
+    let count = 0;
+    for (const group of ["far", "sights"]) {
+      await page.click(`#groups [data-group="${group}"]`);
+      count += await page.locator("#stops button").count();
+    }
+    return count;
+  }
+  // Pick a stop on the open map, jump there and check that it leads where it says.
+  async function goToStop(page, i) {
+    const [name, title, x, z] = stops[i];
+    await page.click(`#groups [data-group="${farther.has(name) ? "far" : "sights"}"]`);
+    await page.click(`#stops [data-id="${name.replace("-stop", "")}"]`);
+    await page.click("#jump");
+    assert(await page.isHidden("#panel") && await page.isHidden("#walk"));
     await drawn(page);
     assert.equal(await page.locator("#place").textContent(), title);
     const pose = await state(page);
     standing(pose, x, z);
     return pose;
+  }
+  // Click a place on the plan, given in metres.
+  async function clickPlan(page, x, z) {
+    await drawn(page);
+    const box = await page.locator("#plan").boundingBox();
+    const [cx, cz, scale] = (await page.getAttribute("#plan", "data-view")).split(" ").map(Number);
+    await page.mouse.click(box.x + box.width / 2 + (x - cx) * scale, box.y + box.height / 2 + (z - cz) * scale);
+  }
+  async function openSettings(page) {
+    await page.click("#home");
+    await page.click('#pause [data-screen="settings"]');
+  }
+  // Pictures of the campus have no tips on them.
+  async function quiet(page) {
+    await openSettings(page);
+    await page.uncheck("#set-tips");
+    await page.click(".close");
+    // Nearby rides still offer actions when coaching tips are off.
+    assert.equal(await page.isChecked("#set-tips"), false);
+    await page.waitForSelector('#hint[data-rank="tip"]', { state: "hidden" });
   }
   if (process.env.CROSS_CAMPUS) {
     const page = await browser.newPage();
@@ -144,64 +185,56 @@ async function verify(browser, url, output) {
     return;
   }
   if (process.env.DISTRICTS) {
-    const both = async (portrait) => {
-      const page = await browser.newPage({
-        viewport: portrait ? { width: 390, height: 844 } : { width: 1440, height: 900 },
-        deviceScaleFactor: portrait ? 2 : 1,
-        hasTouch: portrait,
-        reducedMotion: "reduce",
-      });
-      const prefix = portrait ? "phone-" : "";
-      await ready(page, pathToFileURL(path.resolve(snapshot)).href);
-      await page.click("#walk");
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    await ready(page, pathToFileURL(path.resolve(snapshot)).href);
+    await page.click("#walk");
+    await page.click("#map");
+    await save(page, "local");
+    await page.click("#mapScale");
+    await save(page, "all");
+    await page.click(".close");
+    // Hide the minimap from the Settings panel here, and bring it back with H below.
+    await openSettings(page);
+    await page.uncheck("#set-labels");
+    await page.click(".close");
+    assert(await page.isHidden("#bearing") && await page.isHidden("#radarButton"));
+    await page.click("#map");
+    assert.equal(await countStops(page), stops.length);
+    await page.click(".close");
+    for (const [i, [id]] of stops.entries()) {
       await page.click("#map");
-      await save(page, prefix + "local");
-      await page.click("#mapScale");
-      await save(page, prefix + "all");
-      await page.click(".close");
-      if (portrait) {
-        await page.tap("#help");
-        await page.tap("#landmarks");
-      } else await page.keyboard.press("h");
-      assert(await page.isHidden("#bearing") && await page.isHidden("#radarButton"));
-      assert.equal(await page.locator("#stops button").count(), stops.length);
-      for (const [i, [id]] of stops.entries()) {
-        await page.click("#map");
-        const pose = await goToStop(page, i);
-        await page.click("#walk");
-        console.log(prefix + id, pose.x, pose.z, pose.y, pose.triangles);
-        await save(page, prefix + id);
-      }
-      for (const [name, x, z, yaw, pitch] of [
-        ["engineering-passage", 796, 156, 1.57, 0.17],
-        ["bridge-19", 97, -294, 0, 0.12],
-        ["bridge-east", 1714, -305, 0.32, 0.1],
-        ["north-main", -213, -100, Math.PI, 0.23],
-        ["oblique", -178, -23, 0.78, 0.2],
-        ["fiske", 580, 567, -1.57, 0.13],
-        ["stearns", 1600, 1107, 0, 0.32],
-      ]) {
-        await visit(page, x, z, yaw, pitch);
-        await save(page, prefix + name);
-      }
-      await page.keyboard.press("h");
-      assert(await page.isVisible("#bearing") && await page.isVisible("#radarButton"));
-      await page.close();
-    };
-    await together([() => both(false), () => both(true)]);
+      const pose = await goToStop(page, i);
+      console.log(id, pose.x, pose.z, pose.y, pose.triangles);
+      await save(page, id);
+    }
+    for (const [name, x, z, yaw, pitch] of [
+      ["engineering-passage", 796, 156, 1.57, 0.17],
+      ["bridge-19", 97, -294, 0, 0.12],
+      ["bridge-east", 1714, -305, 0.32, 0.1],
+      ["north-main", -213, -100, Math.PI, 0.23],
+      ["oblique", -178, -23, 0.78, 0.2],
+      ["fiske", 580, 567, -1.57, 0.13],
+      ["stearns", 1600, 1107, 0, 0.32],
+    ]) {
+      await visit(page, x, z, yaw, pitch);
+      await save(page, name);
+    }
+    await page.keyboard.press("h");
+    assert(await page.isVisible("#bearing") && await page.isVisible("#radarButton"));
+    await page.close();
     assert.deepEqual(errors, []);
     return;
   }
   const meters = async (page) => parseInt(await page.textContent("#destinationMeters"), 10);
-  async function pin(page, query, touch = false) {
+  async function pin(page, query, mouse = false) {
     const before = await state(page);
-    if (touch) await page.tap("#map");
+    if (mouse) await page.click("#map");
     else await page.keyboard.press("m");
     await page.fill("#lookup", query);
-    if (touch) {
-      await page.locator("#matches button").first().tap();
-      await save(page, query === "CASE" ? "phone-case" : "phone-lookup");
-      await page.tap("#pinDestination");
+    if (mouse) {
+      await page.locator("#matches button").first().click();
+      await save(page, query === "CASE" ? "portable-case" : "portable-lookup");
+      await page.click("#pinDestination");
     } else {
       await page.keyboard.press("Enter");
     }
@@ -241,13 +274,9 @@ async function verify(browser, url, output) {
     assert.equal((await state(page)).yaw, turned.yaw);
     await pin(page, "C4C");
     assert.match(await page.textContent("#destinationName"), /Center for Community/);
-    // Click inside the library footprint (local origin), away from stops 1 and 2.
+    // Click inside the library footprint, away from its stop.
     await page.click("#map");
-    const plan = await page.locator("#plan").boundingBox();
-    await page.mouse.click(
-      plan.x + (plan.width * (530 - 73 * 1.06)) / 1060,
-      plan.y + (plan.height * (480 - 105 * 1.06)) / 960,
-    );
+    await clickPlan(page, 0, 0);
     assert.match(await page.textContent("#mapLabel"), /Norlin Library/);
     await page.click("#pinDestination");
     assert.match(await page.textContent("#destinationName"), /Norlin Library/);
@@ -261,9 +290,9 @@ async function verify(browser, url, output) {
     console.log("Pin, bearing, search preview, cancel and reset passed.");
   }
   async function norlin(page, prefix) {
-    await visit(page, -29, -1.03, Math.PI / 2, 0.06, 240);
-    await page.keyboard.press("Space");
-    await page.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.72);
+    // In the open porch, with the doors close behind the camera.
+    await visit(page, -25, -1.95, Math.PI / 2, 0.06, 240);
+    await jumpAbove(page, 0.72);
     const pose = await state(page);
     console.log(prefix + "compressed jump", pose.jumpHeight, pose.headNdc, pose.feetNdc);
     standing(pose);
@@ -315,7 +344,7 @@ async function verify(browser, url, output) {
     ["regent-lot", 185, 424, -2.1, 0.06],
     ["euclid-west", -246, 351, 1.52, 0.06],
     ["college-west", -327, 152, 1.52, 0.06],
-    ["broadway-crossing", -127, 284, 2.43, 0.04],
+    ["broadway-crossing", -128, 284, 2.43, 0.04], // Keep the camera off the trunk at (-126.6, 283.9).
     ["norlin-open", -100.75, -1.12, -Math.PI / 2, 0.06],
     ["norlin-mid", -70, -1.12, -Math.PI / 2, 0.06],
     ["norlin-left", -58, -29, -2, 0.19],
@@ -346,7 +375,7 @@ async function verify(browser, url, output) {
     ["fifteenth", -246, 372, -3.1, 0.03],
     ["south-broadway", 86, 437, 2.52, 0.08],
     ["east-rim", 516, 4, -1.57, 0.04],
-    ["engineering", 531, 52, -1.94, 0.1],
+    ["engineering", 531, 49, -1.94, 0.1],
     ["leeds", 533, 322, -1.59, 0.09],
     ["koenig", -364, -138, 1.5, 0.08],
     ["umc-left", -78, 264, -0.58, 0.17],
@@ -365,10 +394,10 @@ async function verify(browser, url, output) {
     }
     async function approaches(districtsOnly) {
       const doors = [
-        ["university-theatre", -215.49, 32, Math.PI, 45.06],
+        ["university-theatre", -215.49, 32, Math.PI, 45.33],
         ["ekeley", -80.47, 101, 0, 90.37],
         ["ketchum", 105, 69.03, Math.PI / 2, 92.04, "x"],
-        ["mckenna", -204, -101.44, Math.PI / 2, -216.89, "x"],
+        ["mckenna", -204, -101.44, Math.PI / 2, -216.78, "x"],
         ["buchanan", -214, 164.88, Math.PI / 2, -225.75, "x"],
         ["muenzinger", 164.87, 44, 0, 30.99],
         ["benson", 441.05, 105, 0, 92.21],
@@ -377,29 +406,29 @@ async function verify(browser, url, output) {
         ["jila", 172, 221.73, -Math.PI / 2, 184.53, "x"],
         ["hale", -350.17, -34, 0, -44.17],
         ["ramaley", 84, -2.58, -Math.PI / 2, 94.47, "x"],
-        ["henderson", -163.04, 219, 0, 205.61],
+        ["henderson", -162.3, 219, 0, 205.14],
         ["cristol", -79.96, 96, Math.PI, 107.99],
-        ["libby", 383.15, 173, Math.PI, 187.01],
+        ["libby", 381.2, 173, Math.PI, 190.78],
         ["willard", 373, 388.54, -Math.PI / 2, 384.99, "x"],
         ["hallett", 502.44, 387, Math.PI, 400.75],
-        ["cheyenne", 258.25, 360, Math.PI, 373.01],
+        ["cheyenne", 256.6, 360, Math.PI, 376.78],
         ["trumbo", -89, 154.74, -Math.PI / 2, -79.65, "x"],
         ...(districtsOnly
           ? []
           : [
               ["woodbury", -125.61, -35, 0, -54.7],
-              ["guggenheim", -288.3, 90, 0, 73.385],
+              ["guggenheim", -287.5, 90, 0, 66.52],
               ["hellems", -162.57, 77, Math.PI, 109.4],
               ["theatre", -162.57, 169, 0, 150.22],
               ["imig", 159.72, 350, 0, 339.97],
               ["farrand-hall", 364, 298.08, -Math.PI / 2, 377.58, "x"],
               ["atlas", 92.62, 96, Math.PI, 102.42],
               ["case", 41.35, 290, 0, 278.18],
-              ["umc", -60.56, 250, 0, 239.76],
+              ["umc", -60.56, 250, 0, 239.2],
               ["rec", 108.39, -81, 0, -97.77],
               ["balch", 250.19, -10, 0, -38.28],
               ["baker", 258.5, 250, 0, 222.26],
-              ["c4c", 501.86, 426, Math.PI, 448.33],
+              ["c4c", 501.86, 426, Math.PI, 446.63],
             ]),
       ];
       for (const [id, x, z, yaw, end, axis = "z"] of doors.filter(mine)) {
@@ -455,8 +484,7 @@ async function verify(browser, url, output) {
           ].includes(id)
         ) {
           await visit(page, stop.x, stop.z, yaw - Math.PI, 0.06, 240);
-          await page.keyboard.press("Space");
-          await page.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.72);
+          await jumpAbove(page, 0.72);
           standing(await state(page));
           await save(page, "reverse-" + id);
         }
@@ -470,7 +498,7 @@ async function verify(browser, url, output) {
     }
     async function tour() {
       if (await page.locator("#walk").isVisible()) await page.click("#walk");
-      await page.waitForSelector("#dragHint", { state: "hidden" });
+      await quiet(page);
       await page.mouse.move(1, 1);
       const detailViews = [
         ["university-theatre", -215.49, 24, 3.14, 0.25],
@@ -522,7 +550,7 @@ async function verify(browser, url, output) {
         ["practice", 511, -37, -0.07, 0.19],
         ["champions", 462, -125, 0.63, 0.32],
         ["broadway", -251, 200, -2.5, 0.05],
-        ["hill", -201, 325, 0.6, 0.07],
+        ["hill", -203, 325, 0.6, 0.07], // Clear of the surveyed trunk at (-200.8, 324.9).
         ["vac", 36, 184, 0.13, 0.21],
         ["duane", 275, 43, 2.7, 0.39],
         ["gamow", 250, 0, -3.02, 0.36],
@@ -581,17 +609,16 @@ async function verify(browser, url, output) {
         ["practice", 511, -37, -0.07, 0.19],
         ["champions", 462, -125, 0.63, 0.32],
         ["franklin", 495, 30, 0, 0.045],
-        ["umc", -60.56, 239.77, -Math.PI, 0.06],
+        ["umc", -60.56, 239.21, -Math.PI, 0.06],
         ["baker", 258.5, 222.27, -Math.PI, 0.06],
-        ["c4c", 501.86, 448.32, 0, 0.06],
+        ["c4c", 501.86, 446.62, 0, 0.06],
         ["terrace", -62, 250, 0, 0.21],
         ["hill", -251, 200, -2.5, 0.05],
       ]) {
         const pose = await visit(page, x, z, yaw, pitch);
         console.log("Detail", id, pose.x, pose.z, pose.draws, pose.triangles);
         if (["baker", "umc", "c4c"].includes(id)) {
-          await page.keyboard.press("Space");
-          await page.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.72);
+          await jumpAbove(page, 0.72);
         }
         await save(page, id);
       }
@@ -720,12 +747,13 @@ async function verify(browser, url, output) {
     await page.keyboard.down("w");
     await page.waitForSelector('#destinationGuide[data-state="arrived"]', { timeout: 10000 });
     await save(page, "arrived");
-    await page.waitForFunction(() => window.campusSnapshot().x > -27.41);
+    await page.waitForFunction(() => window.campusSnapshot().x > -23.44);
     await page.keyboard.up("w");
     await page.waitForFunction(() => window.campusSnapshot().speed === 0);
     const door = await state(page);
     console.log("Approach", foot.x, foot.y, "Door", door.x, door.y);
-    assert(Math.abs(door.x + 27.39) < 0.02 && door.y - foot.y > 1);
+    // Through the portico to the doors in its back wall. The steps rise 0.96 m in the scan.
+    assert(Math.abs(door.x + 23.42) < 0.02 && door.y - foot.y > 0.9);
     await save(page, "door");
     await page.waitForSelector("#destinationGuide", { state: "hidden", timeout: 6000 });
     console.log("Norlin walk, distance and arrival passed.");
@@ -794,7 +822,7 @@ async function verify(browser, url, output) {
       assert(result.includes(name), term + " matched " + result);
     }
     await page.fill("#lookup", "");
-    assert.equal(await page.locator("#stops button").count(), stops.length);
+    assert.equal(await countStops(page), stops.length);
     for (const [i, [id]] of stops.entries()) {
       if (i) await page.click("#map");
       await goToStop(page, i);
@@ -802,14 +830,11 @@ async function verify(browser, url, output) {
       console.log(id, await page.locator("#place").textContent());
     }
     await page.click("#map");
-    // The last stop is in the northern research district. Return to the core map.
-    await page.locator("#stops button").first().click();
+    // Go back to the quad, then jump to the library from its marker on the plan.
+    await goToStop(page, 0);
     await page.click("#map");
-    const box = await page.locator("#plan").boundingBox();
-    await page.mouse.click(
-      box.x + (box.width * (530 - 134 * 1.06)) / 1060,
-      box.y + (box.height * (480 - 112 * 1.06)) / 960,
-    );
+    await clickPlan(page, -61, -7);
+    await page.click("#jump");
     assert.equal(await page.locator("#place").textContent(), "Norlin Library");
     await page.keyboard.press("v");
     await page.waitForFunction(() => window.campusSnapshot().distance < 4.1);
@@ -821,10 +846,12 @@ async function verify(browser, url, output) {
     await page.mouse.move(650, 410);
     await page.mouse.up();
     assert(Math.abs((await state(page)).yaw - initial.yaw) > 0.2);
-    await page.keyboard.press("Space");
-    await page.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.5);
+    await jumpAbove(page, 0.5);
     await page.waitForFunction(() => !window.campusSnapshot().airborne);
     await page.keyboard.press("r");
+    // The first P hides the interface and the second takes the picture.
+    await page.keyboard.press("p");
+    assert(await page.isHidden("header") && await page.isHidden("#dock") && await page.isVisible("#take"));
     await page.keyboard.press("p");
     await page.waitForSelector("#save");
     assert(
@@ -841,77 +868,82 @@ async function verify(browser, url, output) {
     await page.click("#resume");
     await page.click("#help");
     await save(page, "controls");
+    await page.click(".close");
+    await openSettings(page);
     await page.click("#viewMode");
+    await page.click(".close");
     await page.waitForFunction(() => window.campusSnapshot().distance < 4.1);
     await norlin(page, "");
     await crossings(page);
-    await visit(page, 336, 46, 0, 0.18);
-    await page.keyboard.down("Shift");
-    await page.keyboard.down("w");
-    await page.waitForFunction(() => window.campusSnapshot().z < 35.5, null, { timeout: 12000 });
-    await page.waitForTimeout(360);
-    await page.keyboard.up("w");
-    await page.keyboard.up("Shift");
-    const barrier = await state(page);
-    assert(barrier.z > 34.8 && barrier.z < 35.5);
+    // Folsom's south side: the middle gate is open, and the wall beside it stops a runner.
+    const charge = async (x, z) => {
+      await visit(page, x, 46, 0, 0.18);
+      await page.keyboard.down("Shift");
+      await page.keyboard.down("w");
+      await page.waitForFunction((line) => window.campusSnapshot().z < line, z, { timeout: 12000 });
+      await page.waitForTimeout(360);
+      await page.keyboard.up("w");
+      await page.keyboard.up("Shift");
+      return state(page);
+    };
+    const gate = await charge(336, 30);
+    assert(gate.y > -7.9, `the gate leads to the concourse, not to ${gate.y}`);
+    const barrier = await charge(344, 33);
+    assert(barrier.z > 32 && barrier.z < 33, `the wall let the runner reach ${barrier.z}`);
     console.log("Stadium stop", barrier.x, barrier.z);
     await page.close();
     console.log("Desk movement, zoom, jump, collision, map search and postcard passed.");
   }
-  async function phoneCheck() {
+  // The standalone file, with the mouse, and with every request to the web blocked.
+  async function portableCheck() {
     assert(fs.existsSync(snapshot));
-    const phone = await browser.newPage({
-      viewport: { width: 390, height: 844 },
-      hasTouch: true,
-      isMobile: true,
-    });
-    await phone.route(/^https?:/, (route) => route.abort());
-    phone.on("request", (r) => {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.route(/^https?:/, (route) => route.abort());
+    page.on("request", (r) => {
       if (/^https?:/.test(r.url())) errors.push(r.url());
     });
-    await ready(phone, pathToFileURL(path.resolve(snapshot)).href);
-    assert.equal(await phone.title(), "CU Boulder Sim");
-    await save(phone, "phone");
-    await phone.tap("#walk");
-    await phone.tap("#jump");
-    await phone.waitForFunction(() => window.campusSnapshot().jumpHeight > 0.42);
-    await save(phone, "phone-jump");
-    await phone.waitForFunction(() => !window.campusSnapshot().airborne);
-    await pin(phone, "CASE", true);
-    await save(phone, "phone-guide");
-    await phone.tap("#clearDestination");
-    assert(await phone.isHidden("#destinationGuide"));
-    await pin(phone, "Norlin Library", true);
-    await phone.keyboard.down("w");
-    await phone.waitForFunction(() => window.campusSnapshot().x > -98);
-    await phone.keyboard.up("w");
-    assert((await meters(phone)) < 73);
-    await phone.tap("#map");
-    await save(phone, "phone-map");
-    const fit = await phone.locator("#panel").evaluate((e) => [e.scrollHeight, e.clientHeight]);
-    console.log("Portrait map content, available", fit);
+    await ready(page, pathToFileURL(path.resolve(snapshot)).href);
+    assert.equal(await page.title(), "CU Boulder Sim");
+    await save(page, "portable");
+    await page.click("#walk");
+    await jumpAbove(page, 0.42);
+    await save(page, "portable-jump");
+    await page.waitForFunction(() => !window.campusSnapshot().airborne);
+    await pin(page, "CASE", true);
+    await save(page, "portable-guide");
+    await page.click("#clearDestination");
+    assert(await page.isHidden("#destinationGuide"));
+    await pin(page, "Norlin Library", true);
+    await page.keyboard.down("w");
+    await page.waitForFunction(() => window.campusSnapshot().x > -98);
+    await page.keyboard.up("w");
+    assert((await meters(page)) < 73);
+    await page.click("#map");
+    await save(page, "portable-map");
+    const fit = await page.locator("#panel").evaluate((e) => [e.scrollHeight, e.clientHeight]);
+    console.log("Map content, available", fit);
     assert(fit[0] <= fit[1] + 1);
-    assert.equal(await phone.locator("#stops button").count(), stops.length);
-    await goToStop(phone, 1, true);
-    assert.equal((await state(phone)).x, -61);
-    assert(await phone.locator("#destinationGuide").evaluate((el) => el.hidden));
-    console.log("Offline touch pin, cancel, movement and quick jump passed.");
-    await phone.keyboard.down("w");
-    await phone.waitForFunction(() => window.campusSnapshot().x > -60);
-    await phone.keyboard.up("w");
-    await norlin(phone, "phone-");
+    assert.equal(await countStops(page), stops.length);
+    await goToStop(page, 1);
+    assert.equal((await state(page)).x, -61);
+    assert(await page.locator("#destinationGuide").evaluate((el) => el.hidden));
+    console.log("Offline pin, cancel, movement and quick jump passed.");
+    await page.keyboard.down("w");
+    await page.waitForFunction(() => window.campusSnapshot().x > -60);
+    await page.keyboard.up("w");
+    await norlin(page, "portable-");
     for (let i = 6; i < 12; i++) {
-      await phone.tap("#map");
-      await goToStop(phone, i, true);
-      await save(phone, "phone-" + stops[i][0]);
+      await page.click("#map");
+      await goToStop(page, i);
+      await save(page, "portable-" + stops[i][0]);
     }
-    await phone.close();
-    console.log("Offline phone controls and movement passed.");
+    await page.close();
+    console.log("Offline controls and movement passed.");
   }
   const quarters = (part) => [0, 1, 2, 3].map((share) => () => desktop(part, share));
   const { env } = process;
   const jobs = [];
-  if (env.PHONE_ONLY) jobs.push(phoneCheck);
+  if (env.PORTABLE_ONLY) jobs.push(portableCheck);
   else if (env.APPROACHES) jobs.push(...quarters("doors"));
   else if (env.DETAIL || env.PROFILE || env.UMC || env.QUAD) jobs.push(desktop);
   else if (env.TOUR || env.EXTRA) jobs.push(...quarters("tour"));
@@ -919,7 +951,7 @@ async function verify(browser, url, output) {
   else {
     jobs.push(desktop, ...quarters("doors"), () => desktop("avenue"));
     if (!env.SKIP_TOUR) jobs.push(...quarters("tour"));
-    jobs.push(phoneCheck);
+    jobs.push(portableCheck);
   }
   await together(jobs);
   assert.deepEqual(errors, []);

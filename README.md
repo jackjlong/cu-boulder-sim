@@ -8,46 +8,49 @@ Explore the University of Colorado Boulder in a third-person simulator by Jack L
 
 ## Open the campus
 
-**With the standalone file**, open **CU Boulder Sim.html** in Safari with WebGL 2 enabled. The campus works offline.
+**With the standalone file**, open **CU Boulder Sim.html** in a current version of Chrome, Edge or Safari. The campus works offline.
 
 **From source**, follow the [build steps](#develop-locally). On macOS, **Play CU Boulder Sim.command** also builds the site and prints a local URL to paste into Safari. It leaves browser choice to you.
 
-Choose **Explore campus** to begin.
+Choose **Explore campus**, **Leeds School of Business** or **Game day at Folsom** to begin. Short tips show the first keys, one at a time. The campus is made for computers, with a keyboard and a mouse or trackpad. A phone or tablet shows a short note instead.
 
 ### If the campus does not open
 
 During a slow start you can wait for the remaining images. After 15 seconds the screen also offers **Try again**. It reloads the page and starts a new walk. Your current position and walking pin will be lost.
 
-- **WebGL 2 unavailable** means the browser could not start 3D graphics. Close other graphics-heavy tabs or try a device with WebGL 2 support.
+- **3D graphics unavailable** means the browser could not start WebGPU or WebGL 2. Close other graphics-heavy tabs or try a current version of Chrome, Edge or Safari.
 - **Missing campus image** means a terrain or texture file did not load. Check the connection for the hosted version. For offline play, reopen an intact standalone file.
-- **[Graphics interrupted](docs/recovery.jpg)** can appear during a walk. Press **Enter** or tap **Try again** to restart.
+- **[Graphics interrupted](docs/recovery.jpg)** can appear during a walk. Press **Enter** or choose **Try again** to restart.
 
 ### Controls
 
-| Action | Desktop | Touch |
-| --- | --- | --- |
-| Move | WASD or arrows | Drag on the left |
-| Run | Hold Shift while moving | Push beyond the stick rim until it turns gold |
-| Look around | Drag or use I J K L | Drag on the right |
-| Camera distance | Wheel or V | Pinch on the right or use Controls |
-| Jump | Space | Jump button |
-| Map | M or click the minimap | Tap the map icon or minimap |
-| Hide or restore minimap and location | H while walking | Controls → Hide or show minimap and location |
-| Save a view | P, then Save PNG | Camera icon, then Save PNG |
-| Return to the quad | R | Controls → Return to Norlin Quad |
-| Show location title | Esc | Menu |
+| Action | Keys and mouse |
+| --- | --- |
+| Move | WASD or arrows |
+| Run | Hold Shift while moving |
+| Look around | Drag or use I J K L |
+| Camera distance | Wheel or V |
+| Jump | Space |
+| Hoverboard | B on or off. Space hops, holding it climbs, C comes down |
+| Scooter | T brings one. E rides a parked one, or steps off |
+| Campus bus | E gets on at a stop, or off at the next one. F sits or stands, V looks from outside |
+| Map | M or click the minimap |
+| Hide or restore minimap and location | H while walking |
+| Photo mode | P hides the interface, P again takes the picture, then Save PNG |
+| Return to the quad | R |
+| Menu, settings and credits | Esc |
 
 ## Walk to a place
 
-Press **M** or tap the map. Search for a name or select an outline. Choose **Walk here** to keep your position and start the guide. From the search box, you can also press **Enter** to walk to the highlighted result.
+Press **M** or click the minimap. Search for a name or select an outline. Choose **Walk here** to keep your position and start the guide. From the search box, you can also press **Enter** to walk to the highlighted result.
 
-Try **Norlin Library** from the opening view. Walk straight across the quad and watch the distance count down from 74 m. The gold arrow turns with your view. The minimap stays north up, with a white arrow for your heading and a gold marker for your destination. The guide clears after you arrive within four metres. [See the guide in portrait view](docs/walking-guide.jpg).
+Try **Norlin Library** from the opening view. Walk straight across the quad and watch the distance count down from 74 m. The gold arrow turns with your view. The minimap stays north up, with a white arrow for your heading and a gold marker for your destination. The guide clears after you arrive within four metres.
 
 - **Change your mind** by choosing **Walk here** again for another place. Browsing alone keeps your current destination. Use **×** to clear it.
-- **Jump to a viewpoint** using any of the 23 numbered stops. Jumping to a viewpoint or resetting to the quad clears the guide.
+- **Jump there** takes you to the front of a place at once, and **Go inside** to the rooms of Leeds or the stadium. Jumping or resetting to the quad clears the guide.
 - **Follow the gold line** around buildings, water and trees. The preview gives a straight-line distance. After you confirm, the arrow points to the next turn and the distance follows the suggested walk. If the guide reads **Direct**, it could only find a bearing. It will try again as you move.
 - **See where you are.** A building's name appears as you walk up to it.
-- **Switch maps** with **All campuses**. **Local map** returns to the selected place or your current area. On a phone, scroll the numbered list for more stops.
+- **Move the map** by dragging, and zoom with the wheel. **All campuses** shows the whole area and **Main Campus** comes back.
 
 This is a game. Paths can cut across grass and roads, and the model simplifies underpasses, entrances and work zones. Use [CU’s map](https://www.colorado.edu/map/) for real visits.
 
@@ -69,7 +72,7 @@ This is a game. Paths can cut across grass and roads, and the model simplifies u
 - **Historic buildings** — Walk south from the west end of the quad for Hellems and follow the center aisle between the curved seating banks to Mary Rippon’s stage. Look for the four columns at Guggenheim farther west. Woodbury faces Norlin Quad from the north.
 - **Fountain Court** — Follow the paths around the UMC to its north side. Look over the fountain toward the square tower at Cristol. Type **Trumbo** in the map to find the basin.
 - **Science and housing** — Walk north from the UMC to Cristol, or west for Henderson and the steep gables of Hale. For Ramaley start behind Norlin, east of the library. From Farrand Field head north for Libby or south for Cheyenne Arapaho. Willard and Hallett are farther southeast.
-- **University Theatre and McKenna** — Start at Old Main, turn south and cross the quad for the pale theatre front with two rows of arches. For McKenna, go northwest of Old Main toward Varsity Lake. Look back at the arcade from the east.
+- **University Theatre and McKenna** — Start at Old Main, turn south and cross the quad for the pale theatre front with two rows of arches. For McKenna, go northwest of Old Main toward Varsity Lake. The arcade is on its west court, and you can walk into it.
 - **Science walk** — Start at Folsom Field, follow Colorado Avenue east and look south for Benson’s arched window between two stone globes. To the west, look for the light upper band of Gold Biosciences behind the bronze buffalo. Search for **JILA** to find the tall glazing and balcony near Imig.
 
 Search by a CU building code such as **LIBR**, **MCKY**, **ECOT**, **ONKA** or **WLAW**. The map also recognizes **Mary Rippon**, **Warner Imig**, **ATLAS**, **Guggenheim**, **Gamow**, **Buff Pool**, **Franklin Field**, **C4C**, **JILA**, **LASP**, **CASE**, **VAC** and **IPF**.

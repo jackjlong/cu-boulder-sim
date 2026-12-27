@@ -1,7 +1,7 @@
 import {
+  Color,
   BoxGeometry,
   BufferGeometry,
-  CanvasTexture,
   CylinderGeometry,
   DoubleSide,
   ExtrudeGeometry,
@@ -11,17 +11,17 @@ import {
   Matrix4,
   Mesh,
   MeshStandardMaterial,
-  RepeatWrapping,
   Shape,
   ShapeGeometry,
   SphereGeometry,
-  SRGBColorSpace,
 } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import sites from "../data/processed/boulder/districts/sites.json" with { type: "json" };
+import { concrete as boardFormed, sandstone } from "./surfaces/index.ts";
 import { campusMaterial, finish, extruded, lengthSection, lettering, masonryKit, surface, type P2, type P3, type Side } from "./masonry.ts";
-import { buildCourt } from "./engineeringCourt.ts";
+import { buildCourt, courtRails, courtWalk, gradeEngineering } from "./engineeringCourt.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
+import type { Site } from "./site.ts";
 
 type Elevation = (x: number, z: number) => number;
 type Ring = number[][];
@@ -74,85 +74,6 @@ type Shed = {
   low: P2;
   from: number;
 };
-
-/** Cast concrete with the narrow vertical boards and storey joints of the photos. */
-function boardFormedTexture() {
-  const size = 1024;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  let seed = 1965;
-  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-  ctx.fillStyle = "#b3aea5";
-  ctx.fillRect(0, 0, size, size);
-  const boards = 44;
-  const w = size / boards;
-  for (let i = 0; i < boards; i++) {
-    for (const half of [0, 1]) {
-      const tone = Math.round((rand() - 0.5) * 9);
-      ctx.fillStyle = `rgb(${179 + tone},${174 + tone},${165 + tone})`;
-      ctx.fillRect(i * w, (half * size) / 2, w, size / 2);
-    }
-    ctx.fillStyle = `rgba(74,70,64,${0.07 + rand() * 0.13})`;
-    ctx.fillRect(i * w, 0, 2, size);
-  }
-  // Rain streaks run down from each storey joint.
-  for (let i = 0; i < 230; i++) {
-    const x = rand() * size;
-    const top = rand() < 0.6 ? (rand() < 0.5 ? 0 : size / 2) : rand() * size;
-    const length = 60 + rand() * 300;
-    const streak = ctx.createLinearGradient(0, top, 0, top + length);
-    const ink = rand() < 0.68 ? "72,66,58" : "226,221,211";
-    streak.addColorStop(0, `rgba(${ink},${0.07 + rand() * 0.12})`);
-    streak.addColorStop(1, `rgba(${ink},0)`);
-    ctx.fillStyle = streak;
-    ctx.fillRect(x, top, 3 + rand() * 13, length);
-  }
-  for (const y of [0, size / 2]) {
-    ctx.fillStyle = "rgba(66,60,52,0.62)";
-    ctx.fillRect(0, y, size, 3.4);
-    ctx.fillStyle = "rgba(236,230,220,0.35)";
-    ctx.fillRect(0, y + 3.4, size, 2);
-  }
-  return repeating(canvas);
-}
-
-/** Thin buff and pink Lyons courses, laid flat and uneven. */
-function buffSandstoneTexture() {
-  const size = 1024;
-  const canvas = document.createElement("canvas");
-  canvas.width = canvas.height = size;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#7d6b58";
-  ctx.fillRect(0, 0, size, size);
-  const tones = ["#bfa68a", "#ae937a", "#cfb99c", "#a18674", "#c2a792", "#b69b78", "#d3c1a6", "#987d69", "#bb9f8f"];
-  let seed = 1111;
-  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
-  for (let y = 0; y < size; ) {
-    const h = size - y < 34 ? size - y : 14 + Math.floor(rand() * 20);
-    const start = -Math.floor(rand() * 90);
-    for (let x = start; x < size; ) {
-      const w = 46 + Math.floor(rand() * 150);
-      ctx.fillStyle = tones[Math.floor(rand() * tones.length)];
-      ctx.fillRect(x + 1.2, y + 1.2, w - 2.4, h - 2.4);
-      ctx.fillStyle = "rgba(255,246,228,0.16)";
-      ctx.fillRect(x + 1.2, y + 1.2, w - 2.4, 2.4);
-      ctx.fillStyle = "rgba(70,50,34,0.2)";
-      ctx.fillRect(x + 1.2, y + h - 4, w - 2.4, 2.6);
-      x += w;
-    }
-    y += h;
-  }
-  return repeating(canvas);
-}
-
-function repeating(canvas: HTMLCanvasElement) {
-  const map = new CanvasTexture(canvas);
-  map.colorSpace = SRGBColorSpace;
-  map.wrapS = map.wrapT = RepeatWrapping;
-  map.anisotropy = 8;
-  return map;
-}
 
 /** One texture repeat is two storeys, so the joints fall on floor lines. */
 function projectConcrete(geometry: BufferGeometry) {
@@ -236,24 +157,9 @@ export function createEngineering(elevationAt: Elevation, buildings: Group) {
   group.position.y = lift;
   const ground: Elevation = (x, z) => elevationAt(x, z) - lift;
 
-  const boards = boardFormedTexture();
-  const concrete = new MeshStandardMaterial({
-    name: "eng-concrete",
-    color: 0xffffff,
-    map: boards,
-    bumpMap: boards,
-    bumpScale: 0.5,
-    roughness: 0.94,
-  });
-  const courses = buffSandstoneTexture();
-  const stone = new MeshStandardMaterial({
-    name: "eng-sandstone",
-    color: 0xffffff,
-    map: courses,
-    bumpMap: courses,
-    bumpScale: 0.5,
-    roughness: 0.94,
-  });
+  const concrete = boardFormed({ name: "eng-concrete" });
+  // Paler and more buff than the campus mix.
+  const stone = sandstone({ name: "eng-sandstone", color: new Color(1.02, 1.08, 1.18) });
   const tile = campusMaterial(buildings, "terracotta-roofs").clone();
   tile.name = "eng-tile";
   tile.side = DoubleSide;
@@ -998,3 +904,12 @@ export function createEngineering(elevationAt: Elevation, buildings: Group) {
   flush();
   return group;
 }
+
+export const engineeringSite: Site = {
+  name: "Engineering Center",
+  footprints: [...engineeringIds],
+  grade: gradeEngineering,
+  walk: courtWalk,
+  low: courtRails,
+  build: (ground, buildings) => ({ group: createEngineering(ground, buildings) }),
+};

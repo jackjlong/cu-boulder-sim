@@ -6,23 +6,16 @@ import {
   SRGBColorSpace,
   BufferGeometry,
   DoubleSide,
-  FrontSide,
   Group,
   InstancedMesh,
   Matrix4,
   Mesh,
-  MeshStandardMaterial,
+  type MeshStandardMaterial,
 } from "three";
 import { glassMaterial, palette, tint } from "../../../../look.ts";
-import { norlinFinishes, projectFinish, westTerrace } from "./norlin.ts";
-import type { Bucket, Bay, Facade, FacadeBatches } from "./facade.ts";
-
-const TRIM = { color: palette.limestone, roughness: 0.78, metalness: 0 };
-
-// Smooth tan concrete, matched to the shaded beam in the Regent photograph.
-const PRECAST = { color: palette.concrete, roughness: 0.86, metalness: 0 };
-
-const DOOR = { color: palette.ink, roughness: 0.5, metalness: 0.06 };
+import { limestone, metal, plain } from "../../../../surfaces/index.ts";
+import { norlinFinishes } from "./norlin.ts";
+import type { Bucket, Bay, FacadeBatches } from "./facade.ts";
 
 function bayMatrix(bay: Bay, target: Matrix4) {
   target.set(
@@ -115,7 +108,6 @@ function openBackBox(): BufferGeometry {
 function addMesh(group: Group, name: string, bucket: Bucket, material: MeshStandardMaterial, cast: boolean) {
   const geometry = bucket.geometry();
   if (!geometry) return;
-  if (material.map) projectFinish(geometry, name === "terracotta-roofs" ? "tile" : "sandstone");
   const mesh = new Mesh(geometry, material);
   mesh.name = name;
   mesh.castShadow = cast;
@@ -123,14 +115,13 @@ function addMesh(group: Group, name: string, bucket: Bucket, material: MeshStand
   group.add(mesh);
 }
 
-/** Submit shared draws in stable material order, including the unique Norlin entrance. */
-export function renderBatches(batches: FacadeBatches, elevationAt: Facade["elevationAt"]): Group {
-  const { walls, buff, rose, slate, tile, trim, precast, doors, glass, frames, recesses } = batches;
+/** Submit shared draws in stable material order. */
+export function renderBatches(batches: FacadeBatches): Group {
+  const { walls, buff, rose, slate, tile, trim, doors, glass, frames, recesses } = batches;
   const group = new Group();
   group.name = "main-campus-buildings";
 
   const finishes = norlinFinishes();
-  group.add(westTerrace(elevationAt, finishes));
 
   addMesh(group, "sandstone-walls", walls, finishes.sandstone, true);
   const brick = finishes.sandstone.clone();
@@ -141,17 +132,15 @@ export function renderBatches(batches: FacadeBatches, elevationAt: Facade["eleva
   addMesh(group, "rose-walls", rose, roseStone, true);
   const tileMat = finishes.tile;
   tileMat.side = DoubleSide;
-  tileMat.shadowSide = FrontSide;
   addMesh(group, "terracotta-roofs", tile, tileMat, true);
-  addMesh(group, "limestone-trim", trim, new MeshStandardMaterial(TRIM), true);
-  addMesh(group, "precast-concrete", precast, new MeshStandardMaterial(PRECAST), true);
-  addMesh(group, "doors", doors, new MeshStandardMaterial(DOOR), true);
-  addMesh(group, "hill-roofs", slate, new MeshStandardMaterial({ color: 0x504c48, metalness: 0, roughness: 0.94 }), true);
+  addMesh(group, "limestone-trim", trim, limestone(), true);
+  addMesh(group, "doors", doors, metal({ color: palette.ink, roughness: 0.5, metalness: 0.06 }), true);
+  addMesh(group, "hill-roofs", slate, plain({ color: 0x504c48, roughness: 0.94 }), true);
 
   const recessGeo = openBackBox();
   const windows = sash();
-  addInstances(group, "window-frames", recessGeo, new MeshStandardMaterial(TRIM), frames, true);
-  addInstances(group, "window-recesses", recessGeo, new MeshStandardMaterial({ ...TRIM, color: 0xc8b9a3 }), recesses, true);
+  addInstances(group, "window-frames", recessGeo, limestone(), frames, true);
+  addInstances(group, "window-recesses", recessGeo, limestone({ color: 0xc8b9a3 }), recesses, true);
   addInstances(group, "window-bays", windows.geometry, windows.material, glass, false);
 
   return group;

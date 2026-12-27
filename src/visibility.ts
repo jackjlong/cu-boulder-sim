@@ -1,7 +1,6 @@
 import {
   Box3,
   BufferAttribute,
-  DynamicDrawUsage,
   Frustum,
   Matrix4,
   Sphere,
@@ -44,6 +43,9 @@ export function wallScreen(wall: Box3) {
   };
 }
 
+/** Tells whether something is where it can throw a shadow into the picture. */
+export type Casters = Pick<Frustum, "intersectsBox">;
+
 /** The horizontal mirror sees the same scene reflected across the water.
  * Use both frusta near the lake. The one-off library probe renders before
  * any culling. Offscreen casters can still shadow visible surfaces. */
@@ -54,6 +56,7 @@ export function cameraVolumes(wall?: Box3, westWalls: Box3[] = []) {
   );
   const eye=new Vector3();
   const lateral = new Vector3();
+  const ball = new Sphere();
   function behindLibrary(x: number, y0: number, z0: number, y1: number, z1: number) {
     for (const face of west) if (face.hides(z0, y0, z1, y1, -x)) return true;
     return false;
@@ -105,6 +108,10 @@ export function cameraVolumes(wall?: Box3, westWalls: Box3[] = []) {
       }
       return true;
     },
+    /** Whether a building can throw its shadow into the picture. Sun shadows end 260 m out. */
+    intersectsBox(b: Box3) {
+      return b.distanceToPoint(eye) < 300 && this.castsIntoView(b.getBoundingSphere(ball));
+    },
     sphere(s: Sphere, limit?: number) {
       if (limit !== undefined && this.reach < Infinity && s.center.distanceTo(eye) - s.radius > limit) return false;
       if (lake && reflection.intersectsSphere(s)) return true;
@@ -134,14 +141,15 @@ export type Volumes = ReturnType<typeof cameraVolumes>;
  * anything touching the directional light volume for its shadow pass. */
 export function landmarkVisibility(landmarks: Object3D[], limit?: number) {
   const bounds = landmarks.map((object) => new Box3().setFromObject(object).expandByScalar(1));
-  return (view: Volumes, shadow: Frustum) => {
+  return (view: Volumes, shadow: Casters) => {
     for (let i = 0; i < landmarks.length; i++) {
       landmarks[i].visible = view.box(bounds[i], limit) || shadow.intersectsBox(bounds[i]);
     }
   };
 }
 
-/** Send items `from` up to `to`. A hidden mesh uploads nothing, so also keep
+/** Send items `from` up to `to`. Leave `usage` alone: the renderer sends all of a
+ * `DynamicDrawUsage` buffer again at every frame, changed or not. A hidden mesh uploads nothing, so also keep
  * whatever is still waiting from an earlier frame. */
 function uploadSpan(attribute: BufferAttribute | null | undefined, from: number, to: number) {
   if (!attribute || to <= from) return;
@@ -165,7 +173,6 @@ export function dynamicVisibility(mesh: InstancedMesh, padding = 0, limit?: numb
   const transform = new Matrix4();
   const matrix = mesh.instanceMatrix;
   const range = mesh.geometry.getAttribute("treeRange") as BufferAttribute | undefined;
-  matrix.setUsage(DynamicDrawUsage);
   mesh.geometry.computeBoundingSphere();
   let total = 0,
     visible = 0,
@@ -282,46 +289,15 @@ export function buildingVisibility(geometry: BufferGeometry, ends: number[], lim
   return indexVisibility(geometry, tiles, limit);
 }
 
-/** The GPU wraps the same 1 m squares around the eye. Retain the entire
- * strip at each wrap seam, where one batch can appear on both sides.
- * The caller supplies a bound on the height of the ground under the patch. */
-export function grassVisibility(geometry: BufferGeometry, reach: number) {
-  const side = reach * 2;
-  const cells = Array.from({ length: side * side }, () => [] as number[]);
-  const centers = geometry.getAttribute("center");
-  for (let i = 0; i < centers.count; i++) {
-    cells[Math.floor(centers.getY(i)) * side + Math.floor(centers.getX(i))].push(i);
-  }
-  const tiles = cells.map((ids) => ({ box: new Box3(), data: new Uint32Array(ids), active: true }));
-  geometry.setIndex(cells.flat());
-  const filter = indexVisibility(geometry, tiles);
-  const wrap = (n: number, origin: number) => n - side * Math.floor((n - origin + reach) / side);
-  return (view: Volumes, eye: Vector3, low: number, high: number) => {
-    for (let i = 0; i < tiles.length; i++) {
-      const x = wrap(i % side, eye.x),
-        z = wrap(Math.floor(i / side), eye.z);
-      const splitX = x + 1 >= eye.x + reach - 0.001;
-      const splitZ = z + 1 >= eye.z + reach - 0.001;
-      // Allow room for the blade tips and their maximum wind movement.
-      const box = tiles[i].box;
-      box.min.set(splitX ? eye.x - reach : x, low, splitZ ? eye.z - reach : z);
-      box.max.set(splitX ? eye.x + reach : x + 1, high, splitZ ? eye.z + reach : z + 1);
-      box.expandByScalar(0.12);
-    }
-    filter(view);
-  };
-}
-
 function indexVisibility(
   geometry: BufferGeometry,
   tiles: { box: Box3; data: ArrayLike<number>; active: boolean }[],
   limit?: number,
 ) {
   const indices = geometry.getIndex()!;
-  indices.setUsage(DynamicDrawUsage);
   // Where each tile sits in the packed index, or -1 when it is not there.
   const offsets = tiles.map(() => -1);
-  return (view: Volumes, shadow?: Frustum) => {
+  return (view: Volumes, shadow?: Casters) => {
     let changed = false;
     for (const tile of tiles) {
       const active = view.box(tile.box, limit) || !!shadow?.intersectsBox(tile.box);
@@ -366,8 +342,6 @@ export function instanceVisibility(mesh: InstancedMesh, span = 24, limit?: numbe
   const allColors = mesh.instanceColor?.array.slice();
   let source = allMatrices;
   let colors = allColors;
-  mesh.instanceMatrix.setUsage(DynamicDrawUsage);
-  mesh.instanceColor?.setUsage(DynamicDrawUsage);
   mesh.frustumCulled = false;
   // `offset` is where a run sits in the packed buffer, or -1 when it is not there.
   const runs: { box: Box3; start: number; end: number; active: number; offset: number }[] = [];
@@ -425,7 +399,7 @@ export function instanceVisibility(mesh: InstancedMesh, span = 24, limit?: numbe
       return current;
     });
   }
-  const filter = (view: Volumes, shadow: Frustum) => {
+  const filter = (view: Volumes, shadow: Casters) => {
     let changed = false;
     for (const run of runs) {
       const active = view.box(run.box, limit) ? 1 : mesh.castShadow && shadow.intersectsBox(run.box) ? 2 : 0;

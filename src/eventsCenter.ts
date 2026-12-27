@@ -6,8 +6,10 @@ import {
   MeshStandardMaterial,
 } from "three";
 import sites from "../data/processed/boulder/districts/sites.json" with { type: "json" };
-import { boardFormed, projectConcrete } from "./fiske.ts";
+import { projectConcrete } from "./fiske.ts";
+import { concrete as boardFormed } from "./surfaces/index.ts";
 import { campusMaterial, finish, extruded, masonryKit, surface, type Elevation, type P2, type P3 } from "./masonry.ts";
+import type { Site } from "./site.ts";
 
 type Ring = number[][];
 
@@ -206,3 +208,9 @@ export function createEventsCenter(ground: Elevation, buildings: Group) {
   flush();
   return group;
 }
+
+export const eventsCenterSite: Site = {
+  name: "CU Events Center",
+  footprints: [...eventsCenterIds],
+  build: (ground, buildings) => ({ group: createEventsCenter(ground, buildings) }),
+};

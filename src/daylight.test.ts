@@ -1,68 +1,38 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import {
-  BoxGeometry,
-  Color,
-  DirectionalLight,
-  FogExp2,
-  Group,
-  HemisphereLight,
-  Mesh,
-  MeshStandardMaterial,
-  Scene,
-  ShaderChunk,
-  type WebGLRenderer,
-} from "three";
-import { campusDaylight } from "./daylight.ts";
-import {
-  air,
-  applyLook,
-  glassMaterial,
-  harmonize,
-  installLook,
-  light,
-  palette,
-  sunOffset,
-} from "./look.ts";
-import { withBlankCanvas } from "./testWorld.ts";
+import { BoxGeometry, Color, DataTexture, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
+import type { Node } from "three/webgpu";
+import { applyLook, glassMaterial, harmonize, palette } from "./look.ts";
+import { REAL } from "./surfaces/plain.ts";
+import { campusTime, haze, hazeRange, hazeShare, limestone, metal, plain, sandstone, sunAt, tile } from "./surfaces/index.ts";
 
 const luminance = ({ r, g, b }: Color) => 0.213 * r + 0.715 * g + 0.072 * b;
+const degrees = 180 / Math.PI;
 
-test("one sun, one shade and one haze cover the whole campus", () => {
-  const scene = new Scene();
-  const sun = new DirectionalLight();
-  const renderer = {} as WebGLRenderer;
-  const daylight = campusDaylight(scene, renderer, sun);
-  withBlankCanvas(daylight.prepareSky);
-  assert(scene.getObjectByName("Campus sky"));
-  assert.equal(scene.children.filter((child) => child instanceof HemisphereLight).length, 1);
-  assert.equal((scene.fog as FogExp2).density, air.density);
-  assert.equal(scene.environmentIntensity, light.environment);
-  assert.equal(renderer.toneMappingExposure, light.exposure);
-  assert.deepEqual(sun.position, sunOffset);
-});
-
-test("shade is cooler than sunlight and never close to black", () => {
-  const sun = new Color(light.sun).multiplyScalar(light.sunIntensity / Math.PI);
-  const shade = new Color(light.skyFill)
-    .lerp(new Color(light.groundFill), 0.5)
-    .multiplyScalar(light.fillIntensity / Math.PI);
-  const lit = sun.clone().add(shade);
-  const contrast = luminance(lit) / luminance(shade);
-  assert(contrast > 2.2 && contrast < 5, "contrast " + contrast);
-  assert(shade.b / shade.r > lit.b / lit.r + 0.15);
+test("the sun stands where the almanac puts it over Boulder", () => {
+  const place = (when: string | Date) => {
+    const { x, y, z } = sunAt(new Date(when), new Vector3());
+    return { up: Math.asin(y) * degrees, bearing: (Math.atan2(x, -z) * degrees + 360) % 360 };
+  };
+  // Declination 23.43 at the June solstice, so noon stands at 90 - 40.0055 + 23.43.
+  const noon = place("2025-06-21T19:03:00Z");
+  assert(Math.abs(noon.up - 73.4) < 0.3, "noon height " + noon.up);
+  assert(Math.abs(noon.bearing - 180) < 2, "noon bearing " + noon.bearing);
+  // The campus standard: 107 minutes after solar noon with the sun 1.3 degrees below the equator.
+  const usual = place(campusTime);
+  assert(Math.abs(usual.up - 42) < 1 && Math.abs(usual.bearing - 217) < 2, JSON.stringify(usual));
+  assert(place("2025-12-21T06:00:00Z").up < 0, "sun up at night");
 });
 
 test("haze keeps landmarks at 700 m and separates the mountains without erasing them", () => {
-  installLook();
-  const formula = /float haze = ([\d.]+) \* \(1\. - exp\(-fogDensity \* length\(vFogRay\)\)\);/;
-  const most = Number(ShaderChunk.fog_fragment.match(formula)?.[1]);
-  const hazeAt = (metres: number) => most * (1 - Math.exp(-metres * air.density));
-  assert.equal(most, air.most);
-  assert(hazeAt(40) < 0.02);
-  assert(hazeAt(700) < 0.25);
-  assert(hazeAt(2200) > hazeAt(700) + 0.2);
-  assert(hazeAt(9000) <= air.most && air.most < 0.9);
+  assert(hazeShare(40) < 0.02);
+  assert(hazeShare(700) < 0.25);
+  assert(hazeShare(2200) > hazeShare(700) + 0.2);
+  assert(hazeShare(9000) < 0.9);
+  // The shader reads the same distance.
+  const parts: Node[] = [];
+  (haze().amount as unknown as Node).traverse((part) => parts.push(part));
+  assert(parts.includes(hazeRange as unknown as Node), "the haze shader does not use hazeRange");
 });
 
 test("the look pulls stray tints toward the palette, keeps wall/roof separation and leaves glass alone", () => {
@@ -93,13 +63,27 @@ test("the look pulls stray tints toward the palette, keeps wall/roof separation 
   assert.equal(glass.color.getHex(), original);
 });
 
-test("the shared shader parts match Three.js and installLook is idempotent", () => {
-  installLook();
-  installLook();
-  assert.match(ShaderChunk.lights_physical_pars_fragment, /smoothstep\( -\.02/);
-  assert.match(ShaderChunk.lights_lambert_pars_fragment, /smoothstep\( -\.02/);
-  assert.match(ShaderChunk.tonemapping_pars_fragment, /CustomToneMapping/);
-  assert.match(ShaderChunk.map_fragment, /LOOK_FINISH/);
-  assert.match(ShaderChunk.opaque_fragment, /LOOK_GLASS/);
-  assert.match(ShaderChunk.fog_fragment, /hazeTone/);
+test("walls of one finish share a shader, whatever their tint, and applying the look twice changes nothing", () => {
+  const shader = (material: unknown) => (material as { colorNode: Node }).colorNode;
+  for (const make of [sandstone, limestone, tile, metal, plain]) {
+    const first = shader(make());
+    assert(first, make.name + " has no pattern");
+    assert.equal(shader(make({ color: 0x808080 })), first, make.name + " builds a shader for each tint");
+  }
+
+  const stone = sandstone({ color: 0xccbbaa });
+  const bare = new MeshStandardMaterial({ color: palette.concrete });
+  const sign = new MeshStandardMaterial({ map: new DataTexture(new Uint8Array(4), 1, 1) });
+  const group = new Group().add(...[stone, bare, sign].map((material) => new Mesh(new BoxGeometry(), material)));
+  const pattern = shader(stone);
+  applyLook(group);
+  // Shared stone keeps its measured color. Bare paint gets wear. A printed sign only reflects like a real one.
+  assert.equal(stone.color.getHex(), 0xccbbaa);
+  assert.equal(shader(bare), shader(plain()));
+  assert(Math.abs(sign.color.r - REAL) < 1e-6);
+  const state = () => [stone, bare, sign].map((m) => [m.color.getHex(), m.version, shader(m) === undefined]);
+  const once = state();
+  applyLook(group);
+  assert.deepEqual(state(), once);
+  assert.equal(shader(stone), pattern);
 });

@@ -2,15 +2,13 @@
  * The historic-core footprints stay on the surveyed rings.
  * Run: node --experimental-strip-types src/worlds/boulder/main-campus/core/check.ts
  */
-import { mackyWalk, mackyRails, mackyTurrets } from "./quad.ts";
 import { Bucket } from "./facade.ts";
 import { buildFacadeBatches } from "./buildings.ts";
-import { regentPlanters, regentWalk } from "./halls.ts";
+import { regent } from "../../../../halls/regent.ts";
 import perimeter from "../../../../../data/processed/boulder/main-campus/core/perimeter.json" with { type: "json" };
 import { sites, ringOf, surfaces } from "../../../../districts.ts";
-import { oldMainDetails } from "../../../../oldMain.ts";
 import { advance } from "../../../../motion.ts";
-import { continuousHeight, interpolateCells } from "../../../../terrain.ts";
+import { measured } from "../../../../ground/land.ts";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
@@ -142,16 +140,12 @@ for (const b of neighbors.buildings) {
     if (obstructed([entry.x, entry.z], entry.walk)) errors.push("obstructed frontage walk for " + b.name);
   }
 }
-// A single high cell must extend across empty blocks instead of falling
-// to zero. Keep the outdoor practice surface flat across the full pitch.
-const sample = interpolateCells(new Map([["0,0", 7]]), 12);
-if (sample(-355, 282) !== 7) errors.push("terrain drops at survey edge");
-const surface = continuousHeight(sample, 12);
-for (const [x, z] of perimeter.pitch.ring) {
-  if (surface(x, z) !== -11) errors.push("Franklin Field is not level");
-}
-const centroid = (surface(246, 216) + surface(249, 213) + surface(249, 216)) / 3;
-if (Math.abs(centroid - surface(248, 215)) > 1e-6) errors.push("Baker grade diverges from ground triangle");
+// The turf of Franklin Field falls about 1.5 m from the south-west to the north-east in the laser scan. No bump or hole.
+for (let x = 482; x <= 530; x += 4)
+  for (let z = -78; z <= 32; z += 4) {
+    const fall = Math.hypot(measured(x + 2, z) - measured(x - 2, z), measured(x, z + 2) - measured(x, z - 2)) / 4;
+    if (fall > 0.05) errors.push(`Franklin Field is uneven at ${x}, ${z}`);
+  }
 // Exercise the actual district builders without a browser. Vary the grade to
 // catch invalid sill heights and check the index spans used by visibility.
 const batches = buildFacadeBatches((x, z) => z * 0.01 - x * 0.018);
@@ -167,42 +161,14 @@ for (const bays of [batches.glass, batches.frames, batches.recesses]) {
   if (!bays.length || bays.some((bay) => !Object.values(bay).every(Number.isFinite)))
     errors.push("invalid facade instances");
 }
-// Walk both Old Main stairs to the mapped thresholds, check a sideways
-// approach into each handrail and return along the same centerline.
-const hall = all.find((b) => b.role === "old-main")!;
-const ground = (_x: number, z: number) => 2 + z * 0.025;
-const stairs = oldMainDetails(ground);
-const grade = stairs.walk(ground);
-const site = { rings: [...stairs.rings, hall.ring.map(([x, z]) => ({ x, z }))], nearTrunks: [] };
-for (const door of hall.entrances) {
-  const side = door.z < -60 ? -1 : 1;
-  const walker = { x: door.x, z: door.z + side * 6 };
-  let previous = grade(walker.x, walker.z);
-  for (let i = 0; i < 60; i++) {
-    const v = { x: 0, z: -side };
-    advance(walker, { ...v }, v, 0.1, site);
-    const current = grade(walker.x, walker.z);
-    if (!Number.isFinite(current) || Math.abs(current - previous) > 0.14) errors.push("Old Main stair gap");
-    previous = current;
-  }
-  if (Math.abs(walker.z - door.z) > 0.55 || previous < ground(door.x, door.z) + 1)
-    errors.push("Old Main door unreachable");
-  const lateral = { ...walker };
-  advance(lateral, { x: 1, z: 0 }, { x: 1, z: 0 }, 3, site);
-  if (lateral.x - door.x > 1.5) errors.push("Old Main rail crossed");
-  advance(walker, { x: 0, z: side }, { x: 0, z: side }, 6, site);
-  if (grade(walker.x, walker.z) !== ground(walker.x, walker.z)) errors.push("Old Main stair exit blocked");
-}
-
 // Climb Regent's front steps from the lawn to the mapped north door.
 const regentHall = all.find((b) => b.name === "Regent Administrative Building")!;
 const regentDoor = regentHall.entrances.find((e) => e.z < 460)!;
-const lawn = (_x: number, z: number) => 2.1 + (z - 426) * 0.088;
-const climb = regentWalk(lawn);
+const climb = regent.walk!(measured);
 {
   const p = { x: 326.5, z: 420 };
   const v = { x: 0, z: 1 };
-  const plaza = { rings: [...regentPlanters, regentHall.ring.map(([x, z]) => ({ x, z }))], nearTrunks: [] };
+  const plaza = { rings: [...(regent.low ?? []), ...(regent.rings ?? []), regentHall.ring.map(([x, z]) => ({ x, z }))], nearTrunks: [] };
   let previous = climb(p.x, p.z);
   for (let i = 0; i < 360; i++) {
     advance(p, { ...v }, v, 0.1, plaza);
@@ -212,27 +178,6 @@ const climb = regentWalk(lawn);
   if (Math.abs(p.z - regentDoor.z) > 0.8) errors.push("Regent door unreachable");
 }
 
-// CU's Macky entrance waypoint projects onto the raised landing.
-const macky = all.find((b) => b.role === "macky")!;
-const court = {
-  rings: [...mackyRails, ...mackyTurrets, macky.ring.map(([x, z]) => ({ x, z }))],
-  nearTrunks: [],
-};
-const landing = mackyWalk(() => 0);
-const visitor = { x: -162.39849, z: -109 };
-advance(visitor, { x: 0, z: -1 }, { x: 0, z: -1 }, 6.69823, court);
-if (Math.abs(visitor.z + 115.69823) > 0.01 || landing(visitor.x, visitor.z) < 0.7)
-  errors.push("Macky stair approach blocked");
-for (const s of [-1, 1]) {
-  const approach = { x: -162.45 + s * 19, z: -112.1 };
-  advance(approach, { x: -s, z: 0 }, { x: -s, z: 0 }, 19, court);
-  if (Math.abs(approach.x + 162.45) > 0.5 || landing(approach.x, approach.z) < 0.7)
-    errors.push("Macky ramp blocked");
-  for (let i = 0; i <= 60; i++) {
-    const x = -162.45 + s * (5.3 + 0.21 * i);
-    if (Math.abs(landing(x, -113) - 0.8 * (1 - i / 60)) > 0.01) errors.push("Macky ramp gap");
-  }
-}
 if (errors.length) {
   console.error(errors.join("\n"));
   process.exit(1);

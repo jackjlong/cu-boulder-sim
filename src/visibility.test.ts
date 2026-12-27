@@ -13,7 +13,7 @@ import {
   InstancedBufferAttribute,
   Matrix4,
   MeshBasicMaterial,
-  MeshStandardMaterial,
+  DoubleSide,
   PerspectiveCamera,
   PlaneGeometry,
   Raycaster,
@@ -25,14 +25,15 @@ import {
   buildingVisibility,
   landmarkVisibility,
   terrainVisibility,
-  grassVisibility,
   dynamicVisibility,
   instanceVisibility,
 } from "./visibility.ts";
-import { lawnBlades } from "./terrain.ts";
+import { createForest, createGrass } from "./surfaces/index.ts";
+import { randomFrom } from "./surfaces/trees/grow.ts";
 import { waterLevel } from "./varsitySite.ts";
-import { createUmc, umcScreen } from "./umc.ts";
-import { withBlankCanvas } from "./testWorld.ts";
+import { umc, umcScreen } from "./halls/umc.ts";
+import { drawHall } from "./kit/hall.ts";
+import { Sink } from "./kit/mesh.ts";
 
 function setup() {
   const view = cameraVolumes();
@@ -230,32 +231,29 @@ test("the UMC wall hides only objects entirely behind the opaque facade", () => 
   }
 });
 
-test("the UMC screen is covered by drawn walls from every place that switches it on", (t) => {
-  // Three.js warns about each box masonryKit already split into faces.
-  t.mock.method(console, "warn", () => {});
-  const { min, max } = umcScreen;
-  const core = new Group();
-  for (const name of ["sandstone-walls", "terracotta-roofs", "limestone-trim"]) {
-    const source = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
-    source.name = name;
-    core.add(source);
-  }
-  const { group, screen } = withBlankCanvas(() => createUmc(core, () => 0));
-  assert.equal(screen, umcScreen);
-  group.updateMatrixWorld(true);
-  const ray = new Raycaster();
-  for (const z of [241, 340])
-    for (const eyeX of [min.x + 0.1, max.x - 0.1])
-      for (const eyeY of [1.7, 14.9])
-        for (let i = 0; i <= 6; i++)
-          for (let j = 0; j <= 3; j++) {
-            const eye = new Vector3(eyeX, eyeY, z);
-            const at = new Vector3(min.x + ((max.x - min.x) * i) / 6, min.y + ((max.y - min.y) * j) / 3, min.z);
-            ray.set(eye, at.clone().sub(eye).normalize());
-            const hit = ray.intersectObject(group).some((h) => h.point.z > max.z);
-            assert(hit, "see-through at " + JSON.stringify({ eye, at }));
-          }
-});
+for (const far of [false, true]) {
+  test(`the UMC screen is covered by the ${far ? "distant" : "nearby"} hall from every active viewpoint`, () => {
+    const { min, max } = umcScreen;
+    const sink = new Sink(far);
+    drawHall(umc.plan, sink, () => 0);
+    const geometry = new BufferGeometry();
+    geometry.setAttribute("position", new Float32BufferAttribute(sink.position.done(), 3));
+    geometry.setIndex([...sink.batches.values()].flatMap(({ index }) => [...index.done()]));
+    const group = new Mesh(geometry, new MeshBasicMaterial({ side: DoubleSide }));
+    const ray = new Raycaster();
+    for (const z of [241, 340])
+      for (const eyeX of [min.x + 0.1, max.x - 0.1])
+        for (const eyeY of [1.7, 14.9])
+          for (let i = 0; i <= 6; i++)
+            for (let j = 0; j <= 3; j++) {
+              const eye = new Vector3(eyeX, eyeY, z);
+              const at = new Vector3(min.x + ((max.x - min.x) * i) / 6, min.y + ((max.y - min.y) * j) / 3, min.z);
+              ray.set(eye, at.clone().sub(eye).normalize());
+              const hit = ray.intersectObject(group).some((h) => h.point.z > max.z);
+              assert(hit, "see-through at " + JSON.stringify({ eye, at }));
+            }
+  });
+}
 
 test("rigid landmarks behind walls still cast local shadows and return on exit", () => {
   const { camera } = setup();
@@ -343,57 +341,83 @@ test("instance batches cull in world coordinates and restore tint and light-only
   assert.equal(tint.getHex(), 0xff0000);
 });
 
-test("wrapped grass retains every blade in view across grid seams, slopes and turns", () => {
-  const geometry = new BufferGeometry();
-  const centers = [];
-  for (let i = 0; i < 196; i++)
-    for (const t of [0.001, 0.5, 0.999]) {
-      for (let j = 0; j < 3; j++) centers.push((i % 14) + t, Math.floor(i / 14) + 1 - t);
-    }
-  geometry.setAttribute("center", new Float32BufferAttribute(centers, 2));
-  const cull = grassVisibility(geometry, 7);
+test("every tree in view is drawn whole, by one model or by two that share its pixels", () => {
+  const random = randomFrom(3);
+  const species = ["ash", "maple", "locust", "pine", "spruce", "lilac"] as const;
+  const trees = Array.from({ length: 400 }, (_, i) => ({
+    species: species[i % species.length],
+    x: random() * 240 - 120,
+    y: random() * 6,
+    z: random() * 240 - 120,
+    height: 3 + random() * 14,
+  }));
+  const forest = createForest(trees, { steps: [26, 72] });
+  const camera = new PerspectiveCamera(62, 1.6, 0.1, 2000);
   const view = cameraVolumes();
-  const camera = new PerspectiveCamera(62, 1.6, 0.1, 600);
-  const wrap = (v: number, c: number) => v - 14 * Math.floor((v - c + 7) / 14);
-  let saved = false;
-  for (const origin of [-100.75, -70.002, -1, 0, 0.001, 287.707, 490.9999]) {
-    for (const angle of [0, 0.9, Math.PI, -1.88]) {
-      camera.position.set(origin, 2.1, origin / 2);
-      camera.rotation.set(-0.32, angle, 0, "YXZ");
-      view.update(camera);
-      cull(view, camera.position, -0.5, 0.5);
-      const selected = new Set(geometry.index!.array.slice(0, geometry.drawRange.count));
-      if (selected.size < centers.length / 4) saved = true;
-      for (let i = 0; i < centers.length / 2; i += 3) {
-        const pos = new Vector3(
-          wrap(centers[i * 2], origin),
-          Math.sin(i) * 0.5,
-          wrap(centers[i * 2 + 1], origin / 2),
-        );
-        if (view.sphere(new Sphere(pos, 0.08)))
-          assert(selected.has(i) && selected.has(i + 1) && selected.has(i + 2));
+  const at = new Vector3();
+  let changing = 0;
+  for (const [x, z, yaw] of [[0, 0, 0], [0, 0, Math.PI], [-60, 30, 1.2], [90, -80, 2.4]]) {
+    camera.position.set(x, 4, z);
+    camera.rotation.set(-0.05, yaw, 0, "YXZ");
+    camera.updateMatrixWorld();
+    view.update(camera);
+    forest.update(camera, 0, view);
+    const drawn = new Map<string, { share: number; casts: number }>();
+    for (const child of forest.group.children) {
+      if (!(child instanceof InstancedMesh) || !child.visible || !child.name.includes("-leaves-")) continue;
+      const matrix = new Matrix4();
+      const season = child.geometry.getAttribute("season");
+      for (let i = 0; i < child.count; i++) {
+        child.getMatrixAt(i, matrix);
+        at.setFromMatrixPosition(matrix);
+        const key = at.x.toFixed(3) + "," + at.z.toFixed(3);
+        const entry = drawn.get(key) ?? { share: 0, casts: 0 };
+        if (child.castShadow) entry.casts++;
+        else {
+          // Above zero a model keeps that share of its pixels. Below zero it gives that share away.
+          const share = season.getW(i);
+          entry.share += share > 0 ? share : 1 + share;
+          if (share !== 1) changing++;
+        }
+        drawn.set(key, entry);
       }
     }
+    for (const tree of trees) {
+      const away = Math.hypot(tree.x - x, tree.z - z);
+      const entry = drawn.get(tree.x.toFixed(3) + "," + tree.z.toFixed(3));
+      const seen = view.sphere(new Sphere(at.set(tree.x, tree.y + tree.height / 2, tree.z), tree.height / 2));
+      // Flat pictures take over from 65 m on, fading in within the shader.
+      if (seen && away < 65) assert(entry && Math.abs(entry.share - 1) < 1e-5, `${tree.species} at ${away.toFixed(1)} m drawn ${entry?.share}`);
+      if (seen && away < 72) assert.equal(entry?.casts, 1, "one shadow for each tree");
+      if (away > 79) assert(!entry);
+    }
   }
-  assert(saved);
+  assert(changing > 10, "no tree was between two models");
 });
 
-test("mobile turf retains three tapered blades per root with packed, unclipped colors", () => {
-  const plane = new Mesh(new PlaneGeometry(6, 6, 2, 2), new MeshStandardMaterial());
-  const { geometry } = lawnBlades(plane, true).mesh;
-  const color = geometry.getAttribute("color");
-  const center = geometry.getAttribute("center");
-  const position = geometry.getAttribute("position");
-  assert.equal(position.count, 9000 * 9);
-  assert.equal(color.count, position.count);
-  assert(color.normalized && color.array instanceof Uint8Array);
-  assert.equal(color.array.byteLength, position.count * 3);
-  for (let i = 0; i < position.count; i += 3) {
-    const root = i - (i % 9);
-    assert.equal(center.getX(i), center.getX(root));
-    assert.equal(center.getY(i), center.getY(root));
-    assert(position.getY(i) < 0 && position.getY(i + 2) > 0);
-    const green = color.getY(i + 2) * 0.5;
-    assert(green > color.getY(i) * 0.5 && green >= 0.23 && green <= 0.46);
+test("grass stands on the drawn ground and only where grass is mown", () => {
+  const blades = createGrass({ height: (x) => x * 0.05, cover: (x) => (x > 0 ? 1 : 0) });
+  const camera = new PerspectiveCamera(62, 1.6, 0.1, 600);
+  camera.position.set(3, 2, -5);
+  camera.updateMatrixWorld();
+  blades.update(camera);
+  const { map, corner, unit, cells } = blades.ground;
+  const data = map.image.data as Float32Array;
+  let grown = 0;
+  for (let row = 0; row < cells; row += 5)
+    for (let i = 0; i < cells; i += 5) {
+      const x = corner.x + (i + 0.5) * unit;
+      const o = (row * cells + i) * 2;
+      assert(Math.abs(data[o] - x * 0.05) < 1e-3);
+      assert.equal(data[o + 1], x > 0 ? 1 : 0);
+      grown += data[o + 1];
+    }
+  assert(grown > 0);
+  // Blades taper: the tip is a point and the root is not.
+  for (const { geometry } of blades.group.children as Mesh[]) {
+    const blade = geometry.getAttribute("blade");
+    const index = geometry.index!;
+    const tips = Array.from({ length: index.count / 3 }, (_, t) => [0, 1, 2].filter((c) => blade.getX(index.getX(t * 3 + c)) === 1).length);
+    assert(tips.every((count) => count <= 1) && tips.includes(1));
   }
 });

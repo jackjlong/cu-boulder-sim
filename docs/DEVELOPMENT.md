@@ -7,24 +7,90 @@ Vite replaces `dist/` on each build. Never use a generated HTML file as source.
 ## How a frame reaches the screen
 
 1. `index.html` provides the canvas and controls. `src/main.ts` loads the static or embedded media, starts Three.js and coordinates the frame.
-2. `src/campus.ts` assembles the world. Ground, footprints, surroundings and walking constraints share local metres. Positive x points east, positive y up and positive z south.
+2. `src/campus.ts` assembles the world from the list in `src/sites.ts`. Ground, footprints, surroundings and walking constraints share local metres. Positive x points east, positive y up and positive z south.
 3. `src/walk.ts` reads input. `src/motion.ts` resolves movement, jumps, collisions and camera clearance. `src/student.ts` poses the avatar.
 4. `src/visibility.ts` limits geometry for the camera and sun. Check shadows, reflections and the transition between visible building ranges when changing it.
-5. `src/navigation.ts` connects the menu, controls and map. `src/map.ts` owns search, projections and the two north-up maps. `src/postcard.ts` produces the saved view.
+5. `src/navigation.ts` joins the screens in `src/screens/`: the menu, settings, map, photo mode, tips and the one hint area. A ride or game puts its hint there with `hints.put(source, rank, line)`. `src/map.ts` owns the places and their names, and `src/wayfinding/atlas.ts` draws the plan. `src/postcard.ts` produces the saved view.
 
 ### One look
 
-`src/look.ts` owns the palette, light, haze and drawing distances. `installLook()` changes the shared shader parts before anything compiles, and `applyLook()` pulls each material toward its palette family before the first frame. The [style guide](STYLE.md) has the rules.
+`src/surfaces/` owns the light, sky, haze, film tone, materials, trees and grass. Its [README](../src/surfaces/README.md) lists the calls, and `lab.html` shows them alone. `src/palette.ts` owns the paint colors. Before the first frame `applyLook()` in `src/look.ts` pulls bare materials toward their palette family and gives them light wear. The [style guide](STYLE.md) has the rules.
+
+### Sites
+
+A site is one building, or one outdoor place, in its own module. It exports an object that says what it adds, and `campusSites` in `src/sites.ts` lists them all. `campus.ts` loops over that list and names no building, apart from the two walls it uses to skip hidden geometry. To replace a building, edit its file. To add one, write its file and add one line at the end of the list.
+
+```ts
+// src/exampleHall.ts
+import type { Elevation, Site } from "./site.ts";
+
+function createExampleHall(ground: Elevation, buildings: Group) {
+  const group = new Group();
+  group.name = "example-hall";
+  // Add meshes here. campusMaterial(buildings, "sandstone-walls") borrows the shared stone.
+  return group;
+}
+
+export const exampleHallSite: Site = {
+  name: "Example Hall",
+  footprints: ["Example Hall"],
+  low: [[{ x: 10, z: 4 }, { x: 12, z: 4 }, { x: 12, z: 4.2 }, { x: 10, z: 4.2 }]],
+  walk: (base) => (x, z) => (x > 10 && x < 12 && z > 0 && z < 4 ? Math.max(base(x, z), 1.2) : base(x, z)),
+  clear: [[8, 14, 0, 20]],
+  build: (ground, buildings) => ({ group: createExampleHall(ground, buildings) }),
+};
+```
+
+If `walk` is a smooth slope over drawn steps, add `treads: (base) => (x, z) => height or null` with the level top of each step. The student's feet then land on them. A `walk` that goes up in steps needs no `treads`.
+
+`src/site.ts` documents every field. All but `name` are optional.
+
+| Field | What it does |
+| --- | --- |
+| `footprints` | Mapped buildings this site draws, by core name, core id (`"way/123"`) or district number. The generic passes then skip them. The mapped outline of a core or district building still blocks the walker by itself. |
+| `build` | Makes the building, after the shared halls. Its fixed meshes are merged by material. |
+| `props` | Makes outdoor pieces that need only the ground, before trees are placed. It can return its own rings, a walking surface and an `animate` step. |
+| `facade` | Draws a claimed core footprint into the shared batches instead. See below. |
+| `rings`, `low`, `high` | Outlines that stop walker and camera, walker only, camera only. Trees keep off `rings`. |
+| `ownWalls` | Set it when `rings` holds every wall of the building. The mapped outlines of its `footprints` then stop nobody, so porches and passages stay open. |
+| `shade` | Outlines with soft shade at the ground. The same as `rings` unless given. |
+| `grade`, `walk` | Wrap the ground height, or only the walker's height. |
+| `field` | Sports turf. |
+| `clear`, `clearPlanted` | Ground with no trees, or with surveyed trees only. An area is `[west, east, north, south]`, a circle or a function. |
+| `trees` | Trees placed by hand. |
+
+Rules:
+
+- A site module must not import `campus.ts`, `terrain.ts`, `perimeter.ts` or `sites.ts`. Those read the list, and a loop between them stops the page from loading.
+- Leave the order of the list alone. The comment above it says what depends on it.
+- A tree opening must not draw random numbers. `src/planting.ts` draws them in a fixed order for the whole campus.
+- `src/sites.test.ts` checks that each footprint exists and has one owner. `src/testWorld.ts` builds its walls from the same list, so new rings reach the walking tests by themselves.
+
+#### Moving a core hall into its own file
+
+For a hall such as Denison, put the model in `src/halls/` and register it in the appropriate list under `src/halls/lists/`. Claim the surveyed footprint in the site. For an open passage, provide complete collision rings and set `ownWalls` so the survey outline does not block the passage. Test both the walk through it and a solid wall beside it.
 
 ### Digging into the ground
 
-The survey grid is smooth: 3 m apart near the quad and 9 m farther out. To dig a hole such as the Folsom bowl or the Engineering court, wrap the elevation function as `gradeFolsom` and `gradeEngineering` do in `src/campus.ts`. The drawn ground and the walker then share one surface. Never delete terrain triangles, because `terrainVisibility()` needs the full grid. Stairs and decks wrap `elevationAt` in the returned world, as `courtWalk` does. Walls that should stop the walker go in the `rings` list there.
+The land is one net of right triangles, `src/ground/heights.json`, made from the laser scan by `scripts/ground/heights.ts`. Triangles are down to 1 m near walks, walls and banks, and larger where the ground is even. `src/ground/land.ts` reads it. The picture, the walker and the rides use the same triangles. Outside the scan (x -420 to 1000, z -330 to 950) the heights come from the 24 m grid of the districts, bent to meet the scan. Leeds keeps a finer patch of its own, `src/leedsGround.ts`.
+
+Everything painted on or standing on the ground is baked too, by `node --experimental-strip-types scripts/ground/paint.ts` in about 12 seconds. Run it again when the outline of a hall, a walk or a street changes. It writes these files into `src/ground/`:
+
+- `tex/campus.png`: how far each point lies from the edge of a street, a walk or a bed. `paint.ts` turns that into sharp edges at any distance. One picture holds everything, because a material may only read sixteen.
+- `marks.json`: kerbs and road paint. `street.ts` builds them square by square as the walker comes near.
+- `trees.json`, `turf.json` and `low.json`: trees, where grass blades stand, and the walls, steps and shrubs of the scan.
+
+It reads `scripts/ground/measured.json`, which `measure_paving.py`, `measure_marks.py`, `measure_low.py` and `pack.py` made from the brightness and the shapes in the laser scan. Those need the raw scan, which is not in the repository.
+
+The land beyond campus is `src/foothills.ts`, from `country.json` and `tex/country.png`. `scripts/ground/country.py <folder>` downloads the public elevation data and `scripts/ground/country.ts <folder>` bakes it. Land farther than 9 km is drawn nearer and smaller, so it fits in front of the camera's far plane.
+
+To dig a hole such as the Folsom bowl, give the site a `grade` that wraps the elevation function, as `gradeBowl` does. It is applied to every corner of the net. Then run `node --experimental-strip-types scripts/ground/heights.ts`, which makes the net fine along the new edges. `src/ground/land.test.ts` fails if you forget. Stairs and decks go in `walk`, as `courtWalk` does. Walls that should stop only the walker go in `low`.
 
 ### Daylight and sky
 
-`src/daylight.ts` sets one sun, one fill light and one haze for the whole campus from the values in `src/look.ts`. Nothing changes as the student walks. The direction of the sun is fixed so the moving shadow camera, the painted sky, the lake and the reflected view agree. `src/terrain.ts` takes its grass, path and road colors from the same palette.
+`createLight()` sets one sun, one sky, its fill light and one haze for the whole campus. The sun stands where the almanac puts it at `campusTime`. Three shadow maps cover 16, 70 and 260 m. The nearest is drawn every frame and the two wider ones take turns. During startup `light.survey()` looks down on the campus once and records what covers the ground, so porches and courts lose sky light.
 
-During startup `prepareSky()` paints the clouds once on a canvas. No sky image is downloaded. A single sky box draws the gradient and clouds at the far plane after opaque geometry. Prepare the sky before `captureQuad()` in `src/reflections.ts` takes the library reflection, or the glass will miss it. There is no separate color grade: `installLook()` puts the tone curve and haze in the shared shader parts and stops with an error if Three.js has changed one it edits. Check this when upgrading Three.js.
+`createPipeline()` draws the scene, adds contact shade, smooths it over time, applies the film curve and sharpens a little. Smoothing needs to know where every point was in the last frame. Anything drawn to a side picture must use `drawTo`, so its shaders are shared with the main view.
 
 ### Startup and recovery
 
@@ -32,7 +98,17 @@ The small script in `index.html` runs independently of the application bundle. I
 
 `src/startup.ts` controls the status text, retry focus and whether the campus can receive input. The canvas, controls and dialog start inert. The window keyboard handlers also check this state. `src/main.ts` counts completed image requests, then has `src/programs.ts` start every shader program together and holds the opening draw until they are built. It releases the controls after that draw and its one-time redraw. The library reflection uses a wider set of tree instances than the player sees. The redraw lets Three.js upload the filtered instance buffers, including for stills. A 15-second delay offers a choice to wait or reload. It does not cancel pending requests.
 
-A failed image can still trigger the loading manager’s completion callback. Preserve the first error and prevent both late completion and queued animation callbacks from revealing a broken scene. Losing the WebGL context also closes the dialog. Retry reloads the same URL and creates a fresh renderer and walk.
+A failed image can still trigger the loading manager’s completion callback. Preserve the first error and prevent both late completion and queued animation callbacks from revealing a broken scene. Losing the graphics device also closes the dialog. Retry reloads the same URL and creates a fresh renderer and walk.
+
+### Rides
+
+`src/rides/` holds the hoverboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
+
+- `hoverboard.ts`, `scooter.ts` and `busDriver.ts` are plain maths with no scene, and `rides.test.ts` rides them. `boardModel.ts`, `scooterModel.ts` and `busModel.ts` draw them.
+- `loop.json` is the line the front axle of a bus follows. `node --experimental-strip-types scripts/bus-loop.ts` makes it from the mapped streets. Run that again if a street on the loop moves, then run the tests. `clearOfBuses` in `route.ts` drops any tree that stands on the line.
+- The stops are `busStops` in `busDriver.ts`. Those marked `real` are named on CU's pages. The Folsom Field and Leeds stops, and one bus driving this whole circle, are ours.
+- The flying board keeps above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and the board cannot climb until it is done.
+- `pose.ts` fits the poses in `src/people/postures.ts` to the rides. `people.places` lists the people near the player. Buses stop for them, and `courtesy.ts` steers boards and scooters around them.
 
 ### Walking destinations
 
@@ -42,27 +118,94 @@ The outer mesh, routes and collision code use the same east-positive x and south
 
 `src/wayfinding/guide.ts` keeps the map preview separate from the active pin. Confirming the preview resumes play with the same walker. Only the navigation controller handles resets and viewpoint jumps. Update the guide after movement and paint markers before the numbers and player arrow.
 
+### Walking inside a building
+
+`src/interiors/` lets the walker into a building through its own doors, with no loading screen. `src/interiors/list.ts` lists the buildings. The first is `src/leeds/interior/`: read it as the full example.
+
+- `world.ts` builds the rooms a few milliseconds at a time once the walker is within 70 m, draws them within 160 m, and picks what stops the walker.
+- `collider.ts` holds floors, walls, furniture and ceilings as plain triangles. The walker carries a height, so floors can lie above each other. A step of up to 0.36 m is climbed. Use a smooth ramp for a stair, which `flight()` adds by itself. `flight()` also records the drawn steps, and `walker.treads(x, z)` gives the one under a sole on the walker's own level.
+- `camera.ts` keeps the camera in the room. Outdoors nothing changes.
+- `hollow.ts` cuts the outside model where the rooms are. Nobody edits the outside model for this.
+- `build.ts` and `parts.ts` collect walls, floors, lamps, signs and furniture. `assemble.ts` turns them into a few meshes for each part of the building.
+- `surface.ts` lights them. Sunlight is live. Lamps, sky and bounced light are worked out beforehand by `scripts/interiors/bake.mjs` and stored in three pictures.
+- `guide.ts` leads the map guide through the rooms to the door that suits the place.
+
+A small building:
+
+```ts
+// src/shed/interior/index.ts
+const S = { wall: { color: 0xeeeeea }, floor: { color: 0x716b66, polish: 0.04 }, tube: { color: 0xfff6e6, glow: 2 }, oak: { color: 0xc3945a, wood: 0.4 } } satisfies Record<string, Skin>;
+export const grid: GridBox = { min: [0, 0, 0], cells: [12, 5, 10], step: 0.85 };
+const doors = [{ spec: { x: 5, y: 0, z: 8.1, width: 1.8, way: "z", leaves: 2, name: "Shed, south door" }, leaf: glassLeaf(S.oak, S.oak) }] as const;
+
+export function* collect(b: Builder) {
+  // Name, bounds and the point its mirrors are seen from.
+  b.enter("hall", [0, 10, 0, 3, 0, 8], [5, 1.5, 4]);
+  b.floor(S.floor, 0, 10, 0, 8.7, 0);
+  b.ceiling(S.wall, 0, 10, 0, 8, 3);
+  // Skin, the axis it faces, where it stands, the side the room is on, from, to, low, high, holes.
+  b.wall(S.wall, "z", 8, -1, 0, 10, 0, 3, [[4, 6, 0, 2.4]]);
+  b.wall(S.wall, "z", 0, 1, 0, 10, 0, 3);
+  b.wall(S.wall, "x", 0, 1, 0, 8, 0, 3);
+  b.wall(S.wall, "x", 10, -1, 0, 8, 0, 3);
+  strip(b, S.tube, 5, 3, 4, 2.4, "x", 1);
+  table(new Piece(b, 3, 0, 4), S.oak, S.oak, 1.6, 0.8, 0.74);
+  yield;
+}
+
+export const shed: Interior = {
+  name: "Shed",
+  plan: [[0, 10, 0, 8], [4, 6, 8, 8.8]],                 // rooms, and the doorway to 0.6 m outside
+  entry: 0,
+  doors: doors.map(({ spec }) => spec),
+  shell: ["shed-outside"],                                // the group that draws the outside
+  hollow: [[0, 10, -0.1, 3.1, 0, 8], [4, 6, 0, 2.4, 8, 8.5]], // rooms, and each opening through the wall
+  dug: [[0.2, 9.8, 0.2, 7.8]],                            // ground not to draw, where floors lie below it
+  paths: [[[5, 0, 8.6], [5, 0, 2]]],                      // lines for the map guide
+  *build() {
+    const builder = new Builder();
+    yield* collect(builder);
+    return yield* assemble({ builder, grid, doors, light: { light: "...", grid: "...", mirrors: "..." } });
+  },
+};
+```
+
+Rules:
+
+- Add the building to `list.ts`, to `BUILDINGS` in `bake.mjs` and its `tex` folder to `IMPORTED` in `scripts/offline.mjs`. Then run `node --experimental-strip-types scripts/interiors/bake.mjs shed draft`, and without `draft` before you commit. Bake again after any change to walls, lamps, colors or furniture: the pictures only fit the rooms they were made from, and a test checks that.
+- `collect` runs in Node for the baker and the tests. It must not touch the page. Anything that needs a renderer comes in through `build(tools)`, as the seated people of Leeds do.
+- Outer walls must stop the walker, because the building's outline no longer does inside `plan`. Windows made with `glazing()` stop them too. Give stairs and balconies a `rail()`.
+- A door is a destination when it has a `name`. Set `place` to the map's name for the building if that differs.
+- Copy `src/leeds/interior/route.test.ts`. It walks every line of `paths` both ways, checks the camera, and sends random walkers around to find gaps and drops.
+
 ## Where campus changes belong
 
 | Change | Start here |
 | --- | --- |
 | Buildings, roads, landscape, exterior context | `data/processed/boulder/main-campus/` contains the local records. See [source credits](../THIRD_PARTY.md). |
-| Additional districts | `scripts/districts.py` writes the data. `src/districts.ts` defines terrain sampling, work fences, crossings and planting. `src/perimeter.ts` and `src/districtFronts.ts` build the exterior mesh. |
+| Additional districts | `scripts/districts.py` writes the data. `src/districts.ts` defines work fences, crossings and planting. `src/perimeter.ts` and `src/districtFronts.ts` build the exterior mesh. |
 | Core buildings | `src/worlds/boulder/main-campus/core/` owns the footprint catalogue, district builders, shared facade parts and render batches. |
 | Grounds, trees | The sibling `grounds/` and `landscape/` directories own generation and validation. |
-| Measured landmarks | `src/koelbel.ts`, `src/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
-| Other landmarks | `src/varsitySite.ts` defines the lake and crossing. `src/varsity.ts`, `src/sewall.ts`, `src/arts.ts` and `src/historic.ts` build individual sites. Check `src/campus.ts` for their collision rings. |
+| The list of sites, tree openings, collision | `src/sites.ts`, `src/site.ts`, `src/planting.ts` and `core/hallsSite.ts`. See [Sites](#sites). |
+| Measured landmarks | `src/leeds/` (Koelbel and Rustandy) with the ground around it in `src/leedsGround.ts`, `src/halls/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
+| Halls built from the laser scan | One file each in `src/halls/`, drawn with the parts in `src/kit/` and listed in `src/halls.ts`. Those round the Norlin Quad are in `src/halls/lists/quad.ts`. Their doors, stairs and porches are walked in `src/quad.test.ts`. |
+| Other landmarks | `src/varsitySite.ts` defines the lake and crossing. `src/varsity.ts`, `src/sewall.ts`, `src/historic.ts` and the arts halls in `src/halls/lists/south.ts` build individual sites. |
+| Rooms and doors | `src/interiors/` and `src/leeds/interior/`. See [Walking inside a building](#walking-inside-a-building). |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
-| Environment | `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
+| Environment | `src/surfaces/`, `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
 | Browser and offline builds | `vite.config.ts`, `scripts/offline.mjs`, `public/` and `THIRD_PARTY.md` |
 
 ### Changing a facade
 
-Read the building's ring and entrances in the processed data first. In `core/`, `footprints.ts` exposes that data without a renderer. `buildings.ts` dispatches footprints to `quad`, `eastern`, `southern`, `science`, `residences`, `central`, `labs` and `halls` in order. A builder returning true owns the whole facade, including entrances. Unclaimed halls use the shared fallback.
+Read the building's ring and entrances in the processed data first. In `core/`, `footprints.ts` exposes that data without a renderer. `buildings.ts` first asks the site that claims a footprint. A site with its own model supplies the whole facade, including entrances. Unclaimed halls use the shared fallback.
 
-Import the shared contract from `facade.ts` in district modules. Append geometry to its material buckets and instances. The dispatcher closes each footprint's material ranges once. `batches.ts` turns the result into shared meshes. This keeps district code independent and lets visibility trim whole buildings. A site with its own standalone renderer must stay out of the ordinary wall pass.
+Import the shared contract from `facade.ts` in district modules. Append geometry to its material buckets and instances. The dispatcher closes each footprint's material ranges once. `batches.ts` turns the result into shared meshes. This keeps district code independent and lets visibility trim whole buildings. A site with its own mesh claims its `footprints`, which keeps them out of the ordinary wall pass.
 
 Check the doorway both from the path and while jumping away from the wall. The camera, player and visible trim need to agree. Verify from ground level before relying on a map outline.
+
+### Computers only
+
+The campus always runs at one quality level, for a keyboard and a mouse or trackpad. The script at the top of `index.html` decides who gets it. A device whose only pointer is a touchscreen gets a short note, and nothing after the open `<template>` loads. A touchscreen laptop or a tablet with a mouse still plays. Keep the script and template ahead of every tag that fetches a file. The narrow rules in `src/style.css` are for small windows and zoomed pages.
 
 ## Verification sequence
 
@@ -76,7 +219,7 @@ Run from the repository root with the locked dependencies installed.
 npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"
 ```
 
-The runner serves the production build on loopback, checks keyboard pinning, turning, walking to Norlin, arrival, cancellation, resets, map stops, doors and postcards, then opens the standalone file in a portrait touch viewport with HTTP requests blocked. Use `GUIDE_ONLY=1` for the desktop walk from the quad to the library, `SKIP_TOUR=1` to omit the extra stills, `PHONE_ONLY=1` for the portable view or `PROFILE=1` for six short route samples. Each map stop must show its own name and place. The default run uses up to four pages at once, so take the frame intervals it prints from `GUIDE_ONLY=1` instead. Run timings sequentially. Callback intervals alone cannot establish sustained frame rate on a physical device.
+The runner serves the production build on loopback, checks keyboard pinning, turning, walking to Norlin, arrival, cancellation, resets, map stops, doors and postcards, then opens the standalone file in a 1280 × 800 window with HTTP requests blocked. Use `GUIDE_ONLY=1` for the desktop walk from the quad to the library, `SKIP_TOUR=1` to omit the extra stills, `PORTABLE_ONLY=1` for the standalone file or `PROFILE=1` for six short route samples. Each map stop must show its own name and place. The default run uses up to four pages at once, so take the frame intervals it prints from `GUIDE_ONLY=1` instead. Run timings sequentially. Callback intervals alone cannot establish sustained frame rate on a physical device.
 
 The runner stops if `dist/` is older than the source it was built from. A portable file from another path skips this check. The runner serves on port 5187, or the next free port when another run has it.
 
@@ -90,7 +233,7 @@ DISTRICTS=1 npm run check:browser -- "$PWD/checks.local/districts" "dist/CU Boul
 BENCHMARK=districts npm run check:browser -- "$PWD/checks.local/timing" "dist/CU Boulder Sim.html"
 ```
 
-The district run captures two map scales, every numbered stop and seven extra views on desktop and portrait. For timings, the runner drives one eastbound sprint in each of four districts per viewport, with a 10 m warmup followed by 32 m of sampling. Keep timing runs separate from other graphics workloads. Use multiple matched rounds in both orders for comparisons.
+The district run captures two map scales, every numbered stop and seven extra views at 1440 × 900. For timings, the runner drives one eastbound sprint in each of four districts, with a 10 m warmup followed by 32 m of sampling. Keep timing runs separate from other graphics workloads. Use multiple matched rounds in both orders for comparisons.
 
 ### Comparing Norlin Quad rendering
 
@@ -101,13 +244,13 @@ BENCHMARK=1 npm run check:browser -- "$PWD/checks.local/before" "$BASELINE_HTML"
 BENCHMARK=1 npm run check:browser -- "$PWD/checks.local/after" "dist/CU Boulder Sim.html"
 ```
 
-Each profile starts a fresh page. The portrait viewport is 390 × 844 with touch enabled and device pixel ratio 2. The app caps its drawing ratio at 1.65. Desktop uses 1440 × 900 at ratio 1. Both profiles exercise the same Shift + W input across the lawn, starting at x = −100.75 m and z = −1.12 m facing east. Each of three runs discards 10 m of acceleration and warmup, then samples the next 32 m. The student and pedestrians keep animating. A tap starts portrait play and the runner checks for the Jump button. Movement timing uses keyboard events on both profiles.
+The run starts a fresh page at 1440 × 900 and device pixel ratio 1. The app caps its drawing ratio at 2. It holds Shift + W across the lawn, starting at x = −100.75 m and z = −1.12 m facing east. Each of three runs discards 10 m of acceleration and warmup, then samples the next 32 m. The student and pedestrians keep animating.
 
 - `benchmark.json` contains the actual canvas sizes, raw animation callback intervals, positions, main draw counts and triangles. Compare median, 95th percentile and the fractions over 33 and 50 ms. Check the endpoints and variation across trials.
 - A fourth run measures WebGL calls separately to keep instrumentation out of timing. Divide the submitted totals by its own frame count. On this path the offscreen draws are sun shadows. Startup totals also include the library reflection. Buffer updates measure bytes submitted through WebGL, excluding textures. Allocation, memory residency, power and GPU time require different measurements.
 - `BENCHMARK=stills` captures controls and four frozen views without the sprints. `BENCHMARK=shadows` instead advances the scene clock by 50 ms at each of twelve poses, then holds it for a screenshot. This exercises the live shadow pass after turns, a return view, an oblique approach and the lake mirror. The final five views cross the west end of the quad and return. Compare `approach` with `leaving` for a consistent halfway blend and `east` with `reentry` for the restored sky. Leaves and people can move between captures. Compare each PNG with its counterpart at the same viewport. Never use the controlled clock for timing.
 
-For trees and pedestrians, `dynamicVisibility` puts visible instances first, followed by any others that can cast into the view. Sweeping their bounding spheres along the sunlight preserves shadows from behind the camera. The extra metre covers filtering and normal bias. Uploads include the complete populated portion of each buffer so a turn can expose an already sorted instance. A camera change refreshes the shadow map immediately, which can increase work during stationary turns. The reflection probe and lake retain all local casters.
+For pedestrians, `dynamicVisibility` puts visible instances first, followed by any others that can cast into the view. Sweeping their bounding spheres along the sunlight preserves shadows from behind the camera. The extra metre covers filtering and normal bias. Uploads include the complete populated portion of each buffer so a turn can expose an already sorted instance. A camera change refreshes the shadow map immediately, which can increase work during stationary turns. The reflection probe and lake retain all local casters.
 
 ### Checking startup failures
 
@@ -117,7 +260,7 @@ Run this separately after the production build using the same WebKit installatio
 RECOVERY_ONLY=1 npm run check:browser -- "$PWD/checks.local/recovery" "dist/CU Boulder Sim.html"
 ```
 
-The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each case checks disabled gameplay, a retry, a rendered avatar and a working map. The last case holds the terrain request past the retry prompt and then lets it finish. The event test leaves the host graphics device alone. GitHub Actions runs the source and packaging checks. These browser checks run locally.
+The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each case checks disabled gameplay, a retry, a rendered avatar and a working map. The last case holds the terrain request past the retry prompt and then lets it finish. The event test leaves the host graphics device alone. Two more pages imitate a phone, one for the site and one for the standalone file. They must show the note about using a computer without requesting any game file. GitHub Actions runs the source and packaging checks. These browser checks run locally.
 
 ## Coordinating a change
 

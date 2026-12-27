@@ -15,26 +15,47 @@ Campus ground heights use [USGS 3DEP](https://www.usgs.gov/3d-elevation-program)
 samples. See `data/processed/boulder/main-campus/grounds/sources.json` for the
 grid and local origin.
 
-The Front Range uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
-The western terrain image combines Terrarium tiles at zoom 12, columns 849–850
-and rows 1549–1551. It stores cropped, resampled elevation in five-metre steps
-above 1,500 metres.
+The files in `data/processed/boulder/main-campus/scan/` are measured from the
+[USGS 3DEP](https://www.usgs.gov/3d-elevation-program) laser scan
+CO_DRCOG_2020_B20, flown in May 2020. Data courtesy of the U.S. Geological Survey,
+public domain. Building records there use outlines, ids and names
+© OpenStreetMap contributors, ODbL 1.0. The broadleaf or conifer guess was
+trained on the City of Boulder [tree inventory](https://gis.bouldercolorado.gov/ags_svr2/rest/services/parks/TreesOpenData/MapServer/0), CC0.
 
-United States 3DEP (formerly NED) and global GMTED2010 and SRTM terrain data
-courtesy of the U.S. Geological Survey. See [terrain credits](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+The land round campus and the Front Range use bare-earth heights of the
+[USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program), which are
+in the public domain. Rock, trees and grass there were told apart in the
+public-domain [NAIP aerial](https://naip-usdaonline.hub.arcgis.com/) of the US
+Department of Agriculture. The game holds only that sorting, not the picture.
+
+Kinds of 632 street trees come from the City of Boulder's open tree inventory
+(CC0).
 
 ## Materials
 
-The two WebP textures are compressed versions of [Poly Haven CC0 assets](https://polyhaven.com/license).
+Tree bark uses strips of two [Poly Haven CC0 assets](https://polyhaven.com/license),
+repacked by `scripts/surfaces/bark.py`.
 
-- [Leafy Grass](https://polyhaven.com/a/leafy_grass) covers lawns.
-- [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) covers walks.
+- [Pine Bark](https://polyhaven.com/a/pine_bark) by Dimitrios Savva covers pines.
+- [Tree Bark 03](https://polyhaven.com/a/tree_bark_03) by Rob Tuytel covers the other trees.
+
+All other surface textures are drawn from random numbers by the scripts in `scripts/surfaces/`.
+
+## People
+
+The walking and running curves in `src/people/data/gaits.json` are averages of recordings in the
+[CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/). The data used in this project was
+obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217. Its site says
+the data is free for all uses and may be included in products, but may not be resold directly, even in converted
+form. `scripts/people/motion.py` lists the recordings and turns them into six waves per joint. The original
+files are not in this repository. The figures, clothes and other poses are made by the scripts in `scripts/people/`.
 
 ## Rendering
 
 [Three.js](https://github.com/mrdoob/three.js) powers the renderer.
+[three-mesh-bvh](https://github.com/gkjohnson/three-mesh-bvh) finds walls and floors for walking indoors.
 The static JavaScript bundle and standalone HTML include these credits and
-the MIT license from the installed Three.js package.
+the MIT licenses from both installed packages.
 
 ## Additional districts
 

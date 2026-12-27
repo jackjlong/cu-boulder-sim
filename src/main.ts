@@ -1,22 +1,32 @@
-import { sunOffset } from "./daylight.ts";
-import { canopyFocus } from "./worlds/boulder/main-campus/landscape/createLandscape.ts";
+import { canopyFocus } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 import { breezeTime } from "./breeze.ts";
 import { addSwifts } from "./air.ts";
 import { createPeople } from "./people.ts";
-import { linkPrograms } from "./programs.ts";
+import { drawMirror } from "./mirror.ts";
+import { linkPrograms, showAll } from "./programs.ts";
 import { quadView } from "./reflections.ts";
-import { Clock, type FogExp2, LoadingManager, PerspectiveCamera, WebGLRenderer } from "three";
+import { LoadingManager, PerspectiveCamera } from "three";
+import { campusTime, createPipeline, exposure, hazeRange } from "./surfaces/index.ts";
+import { WebGPURenderer } from "three/webgpu";
 import { createCampus } from "./campus.ts";
 import { createWalker } from "./walk.ts";
 import { createStudent } from "./student.ts";
+import { createRides } from "./rides/index.ts";
 import { startupScreen } from "./startup.ts";
 import { setupNavigation } from "./navigation.ts";
+import { hints } from "./screens/hintArea.ts";
+import { onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
+import { createGameDay } from "./gameday/index.ts";
+
+/** The most pixels drawn for one frame. A dense display shows them scaled up, which the smoothing pass hides well. */
+const MAX_PIXELS = 2.4e6;
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
 const startup = startupScreen(canvas);
-const shot = new URLSearchParams(location.search).get("shot");
+const query = new URLSearchParams(location.search);
+const shot = query.get("shot");
 
-function start() {
+async function start() {
   // A failed stylesheet can still have an empty CSSStyleSheet in WebKit.
   // Check the layout the simulator actually needs, including in the inline build.
   if (getComputedStyle(canvas).position !== "fixed") {
@@ -24,50 +34,70 @@ function start() {
     return;
   }
 
-  const context = canvas.getContext("webgl2", { antialias: true, powerPreference: "high-performance" });
-  if (!context) {
+  // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that.
+  const renderer = new WebGPURenderer({
+    canvas,
+    // The smoothing pass in the picture pipeline does this better.
+    antialias: false,
+    powerPreference: "high-performance",
+    forceWebGL: query.has("webgl"),
+  });
+  renderer.onDeviceLost = () => startup.fail("context");
+  try {
+    await renderer.init();
+  } catch (cause) {
     startup.fail("webgl");
+    console.warn(cause);
     return;
   }
-  const renderer = new WebGLRenderer({ canvas, context });
   const manager = new LoadingManager();
   manager.onError = () => startup.fail("asset");
   manager.onProgress = (_, loaded, total) => startup.progress(loaded, total);
   const embedded = document.getElementById("local-assets")?.textContent;
   if (embedded) {
     const assets: Record<string, string> = JSON.parse(embedded);
-    manager.setURLModifier((url) => assets[url] ?? url);
+    // Bundled pictures go by file name, because their folder depends on how the page was opened.
+    manager.setURLModifier((url) => assets[url] ?? assets[url.slice(url.lastIndexOf("/") + 1)] ?? url);
   }
-  const world = createCampus(renderer, manager);
-  const camera = new PerspectiveCamera(52, 1, 0.1, 14500);
+  const camera = new PerspectiveCamera(settings.view, 1, 0.1, 14500);
+  const world = createCampus(renderer, manager, camera);
   const walker = createWalker(canvas, world);
   const navigation = setupNavigation(canvas, walker, shot, world);
-  const student = createStudent(world.elevationAt);
+  const student = createStudent(world.elevationAt, walker.treads);
   world.scene.add(student.group);
   const people = createPeople(world);
-  const view = quadView(renderer, world);
-  let linked: (() => boolean) | undefined;
+  const rides = createRides(world, walker, student, canvas, people);
+  const picture = createPipeline(renderer, world.scene, camera);
+  const view = quadView(world, picture.drawTo);
+  // Game day at Folsom Field. It does nothing until the player starts it.
+  const gameday = shot ? undefined : createGameDay({ canvas, world, walker, student, camera, prepare: () => picture.main.compileAsync(renderer), riding: () => rides.on });
+  navigation.connect(rides, gameday);
+  const lake = world.scene.getObjectByName("varsity-lake")!;
 
   function resize() {
     if (startup.failed) return;
     camera.aspect = innerWidth / innerHeight;
-    camera.fov = camera.aspect < 0.85 ? 67 : 52;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 720 ? 1.65 : 2));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(MAX_PIXELS / (innerWidth * innerHeight))));
     renderer.setSize(innerWidth, innerHeight);
   }
   window.addEventListener("resize", resize);
   resize();
 
-  const clock = new Clock();
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let lastFrame: number | undefined;
+  /** Totals of the last frame, shadows included. The renderer clears its own before the next one. */
+  let drawn = { triangles: 0, draws: 0 };
   const flight = addSwifts(world.scene);
   let strideZoom = 0;
-  let shadowAge = 0;
 
   let treeX = Infinity,
     treeZ = Infinity;
-  const { sun, scene } = world;
+  const { light, scene } = world;
+  /** The other times of day in Settings, on the date of the campus standard. */
+  const hours = { midday: "2025-09-26T19:00:00Z", evening: "2025-09-26T23:20:00Z" };
+  const keepTime = () => light.setTime(settings.hour === "afternoon" ? campusTime : new Date(hours[settings.hour]));
+  if (settings.hour !== "afternoon" && !shot) keepTime();
+  onSetting((key) => key === "hour" && keepTime());
 
   // Inspection can hold the camera where a reference photo was taken, so a
   // facade is compared from the same spot through the same lens. `shift` moves
@@ -75,11 +105,24 @@ function start() {
   type Lens = { x: number; y: number; z: number; yaw: number; pitch: number; fov: number; shift?: number; clear?: boolean };
   let pinned: Lens | undefined;
   let shifted = 0;
-  let haze = 0;
-  if (new URLSearchParams(location.search).has("inspect")) {
+  const clearAir = hazeRange.value;
+  let hour = campusTime.getTime();
+  if (query.has("inspect")) {
     Object.assign(window, {
+      /** For measuring what each part of the picture costs. */
+      campusParts: { world, picture, renderer },
       campusVisit: walker.teleport,
+      campusRides: rides,
+      campusGameDay: gameday,
+      campusHints: hints,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
+      /** The sun and camera exposure of a reference photo, or the campus standard. */
+      campusLight: (when?: string, gain = 1.35) => {
+        const moment = when ? new Date(when) : campusTime;
+        if (moment.getTime() !== hour) light.setTime(moment);
+        hour = moment.getTime();
+        exposure.value = gain;
+      },
       campusGround: () => ({ rings: world.rings, trunks: world.trunks, walks: world.walks }),
       campusSnapshot: () => ({
         headNdc: walker.position
@@ -95,22 +138,24 @@ function start() {
         distance: walker.distance,
         airborne: walker.airborne,
         jumpHeight: walker.jumpHeight,
-        triangles: renderer.info.render.triangles,
-        draws: renderer.info.render.calls,
+        ...drawn,
+        backend: "isWebGPUBackend" in renderer.backend ? "WebGPU" : "WebGL 2",
       }),
     });
   }
 
   function render(dt: number) {
+    rides.update(dt);
     navigation.update(dt, performance.now());
     const feet = walker.position;
     if (!shot && !reduced.matches) breezeTime.value += dt;
+
     flight(breezeTime.value);
-    world.updateFlag();
+    world.animate();
     // A subtle widening at a sprint eases back out as the runner coasts.
-    const desired = reduced.matches ? 0 : Math.max(0, Math.min(1, (walker.speed - 2) / 3.4)) * 2.6;
-    strideZoom += (desired - strideZoom) * (1 - Math.exp(-4 * dt));
-    const fov = pinned?.fov ?? (camera.aspect < 0.85 ? 67 : 52) + strideZoom;
+    const desired = rides.on ? rides.widening : reduced.matches ? 0 : Math.max(0, Math.min(1, (walker.speed - 2) / 3.4)) * 2.6;
+    strideZoom += (desired - strideZoom) * (reduced.matches ? 1 : 1 - Math.exp(-4 * dt));
+    const fov = pinned?.fov ?? settings.view + strideZoom;
     const shift = pinned?.shift ?? 0;
     if (Math.abs(camera.fov - fov) > 0.01 || shift !== shifted) {
       camera.fov = fov;
@@ -122,84 +167,81 @@ function start() {
       }
     }
     people.update(dt, feet.x, feet.z);
-    // Fix the light projection between tree batches to avoid shimmering.
+    rides.meet();
     const moved = (feet.x - treeX) ** 2 + (feet.z - treeZ) ** 2 > 36;
     if (moved) {
       treeX = feet.x;
       treeZ = feet.z;
       world.compact(treeX, treeZ);
-      sun.target.position.set(treeX, feet.y - walker.jumpHeight + 6, treeZ);
-      sun.position.copy(sun.target.position).add(sunOffset);
-      sun.target.updateMatrixWorld();
-      sun.updateMatrixWorld();
-      sun.shadow.updateMatrices(sun);
     }
     walker.placeCamera(camera);
+    rides.placeCamera(camera, dt);
     if (pinned) {
       camera.position.set(pinned.x, pinned.y, pinned.z);
       camera.rotation.set(pinned.pitch, pinned.yaw, 0, "YXZ");
       camera.updateMatrixWorld();
     }
     canopyFocus.value.copy(feet).y += 0.95;
-    student.group.visible = !pinned;
+    student.group.visible = !pinned && rides.seen;
     student.group.position.copy(feet);
     student.group.rotation.y = walker.yaw;
-    student.animate(dt, walker.speed, walker.jumpHeight);
-    // A stationary avatar only needs occasional leaf and pedestrian
-    // shadow refreshes. Keep the runner, takeoff and landing in sync.
-    shadowAge += dt;
-    sun.shadow.needsUpdate = moved || walker.airborne || walker.speed > 0.02 || shadowAge >= 1 / 24;
-    if (sun.shadow.needsUpdate) shadowAge = 0;
-    const fog = scene.fog as FogExp2;
-    if (pinned?.clear) {
-      haze = fog.density || haze;
-      fog.density = 0;
-    } else fog.density ||= haze;
+    student.animate(dt, rides.on ? 0 : walker.speed, walker.jumpHeight);
+    rides.pose(dt);
+    rides.hint();
+    gameday?.update(dt, !!pinned);
+    hazeRange.value = pinned?.clear ? 1e7 : clearAir;
+    light.update();
     if (!startup.ready) {
-      view.capture();
+      // Uploads the trees and people that the library windows look at.
+      people.cull(world.cull(view.probe));
+      light.hold(view.capture);
     }
     people.cull(world.cull(camera, pinned?.clear));
-    renderer.render(scene, camera);
-    if (!startup.ready) {
-      // The library reflection's shadow pass uploaded the unculled instance
-      // buffers. Draw once more with the player's visible subset before
-      // revealing the scene, including views that never animate (?shot).
-      renderer.render(scene, camera);
-      startup.reveal();
-    }
+    light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
+    picture.render();
+    drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
+    if (!startup.ready) startup.reveal();
     navigation.afterRender();
   }
 
+  let stills = 0;
   function frame() {
     if (startup.failed) return;
     try {
-      if (!linked) {
-        world.daylight.prepareSky();
-        linked = linkPrograms(renderer, scene, camera, view);
-      }
-      // Hold the first draw until every program is built. The clock starts
-      // after the wait, so stills and the opening frame begin at zero.
-      if (!startup.ready && !linked()) {
-        requestAnimationFrame(frame);
-        return;
-      }
-      const dt = Math.min(clock.getDelta(), 0.1);
+      const now = performance.now();
+      const dt = Math.min((now - (lastFrame ?? now)) / 1000, 0.1);
+      lastFrame = now;
       if (!navigation.panel.open) render(dt);
+      else if (navigation.redraw) render(0);
     } catch (cause) {
-      startup.fail("scene");
-      console.error(cause);
+      broken(cause);
       return;
     }
-    if (!shot) requestAnimationFrame(frame);
+    // A still needs some frames for the smoothing pass to settle.
+    if (!shot || ++stills < 48) requestAnimationFrame(frame);
+  }
+  // Hold the first draw until every shader is built. The clock starts after
+  // the wait, so stills and the opening frame begin at zero.
+  async function open() {
+    world.paintTrees(renderer);
+    // Before anything is hidden, because the picture covers the whole core campus.
+    light.survey(world.solids, { x: 200, z: 140 }, 1400, 4096);
+    await linkPrograms(renderer, scene, picture.main);
+    // One hidden frame with everything in it builds the shadow shaders too.
+    const restore = showAll(scene);
+    light.update();
+    picture.render();
+    restore();
+    requestAnimationFrame(frame);
   }
   manager.onLoad = () => {
-    if (!startup.failed) requestAnimationFrame(frame);
+    if (!startup.failed) open().catch(broken);
   };
 }
 
-try {
-  start();
-} catch (cause) {
+function broken(cause: unknown) {
   startup.fail("scene");
   console.error(cause);
 }
+
+start().catch(broken);

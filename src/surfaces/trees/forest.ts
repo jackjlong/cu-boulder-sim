@@ -1,0 +1,221 @@
+import { bool } from "three/tsl";
+import {
+  BufferGeometry,
+  DynamicDrawUsage,
+  Frustum,
+  Group,
+  InstancedBufferAttribute,
+  InstancedMesh,
+  Matrix4,
+  Quaternion,
+  Sphere,
+  Vector3,
+  type Node,
+  type PerspectiveCamera,
+  type WebGPURenderer,
+} from "three/webgpu";
+import type { SurfaceMaterial } from "../material.ts";
+import { barkMaterial, foliageMaterial } from "./foliage.ts";
+import { growTree, randomFrom, type Species, type TreeModel } from "./grow.ts";
+import { createPortraits, treeEye, type Portrait } from "./portraits.ts";
+import { windBefore, windNow } from "./wind.ts";
+
+export type Planting = {
+  species: Species;
+  x: number;
+  /** Ground height at the trunk. */
+  y: number;
+  z: number;
+  height: number;
+  /** Crown radius in metres. Left out, the species' own shape is kept. */
+  radius?: number;
+  /** 0 summer green to 1 fully turned. */
+  turned?: number;
+};
+
+type Placed = { matrix: Matrix4; season: [number, number, number]; root: Vector3; centre: Vector3; reach: number };
+type Batch = { meshes: InstancedMesh[]; season: InstancedBufferAttribute; count: number };
+
+/** Layers that only shadow cameras draw. Trees throw their shadows from lighter models, sorted by distance, so each
+ * shadow map draws only the trees that can reach it. */
+export const SHADE = { near: 1, middle: 2, far: 3 };
+/** Every shadow map draws this layer and the eye does not. For buildings whose shadow has a simpler shape of its own. */
+export const SHADE_LAYER = 4;
+/** Trees nearer than this can shade the first 16 m, even with the sun low. */
+const NEAR_SHADE = 40;
+
+export type ForestOptions = {
+  /** Different shapes grown per species. */
+  shapes?: number;
+  /** Metres at which trees change from the full model to the lighter one, and then to a flat picture. */
+  steps?: [number, number];
+  /** Trees farther than this throw no shadow, in metres. */
+  shadowRange?: number;
+  /** Trees farther than this are not drawn, in metres. */
+  until?: number;
+  /** Where leaves and wood may be drawn, such as not in front of the walker. */
+  mask?: Node<"bool">;
+};
+
+/** A test for what is in sight, such as the game's own view volumes. */
+export type Sight = { sphere(s: Sphere): boolean; castsIntoView(s: Sphere): boolean };
+
+/** Any number of trees and shrubs, instanced, each drawn at the detail its distance needs. */
+export function createForest(
+  plantings: Planting[],
+  { shapes = 2, steps = [22, 44], shadowRange = 260, until = 1500, mask }: ForestOptions = {},
+) {
+  const group = new Group();
+  group.name = "forest";
+  const random = randomFrom(5);
+  const kinds = new Map<string, { model: TreeModel; species: Species; placed: Placed[] }>();
+  const portraits: Portrait[] = [];
+  const turn = new Quaternion();
+  const axis = new Vector3(0, 1, 0);
+  for (const plant of plantings) {
+    const shape = Math.floor(random() * shapes);
+    const key = plant.species + shape;
+    let kind = kinds.get(key);
+    if (!kind) kinds.set(key, (kind = { model: growTree(plant.species, shape + 1), species: plant.species, placed: [] }));
+    const tall = plant.height / kind.model.height;
+    const wide = plant.radius ? plant.radius / kind.model.radius : tall * (0.94 + random() * 0.12);
+    const yaw = random() * Math.PI * 2;
+    turn.setFromAxisAngle(axis, yaw);
+    const root = new Vector3(plant.x, plant.y, plant.z);
+    const season: Placed["season"] = [plant.turned ?? 0, (random() - 0.5) * 0.3, 0.88 + random() * 0.24];
+    kind.placed.push({
+      matrix: new Matrix4().compose(root, turn, new Vector3(wide, tall, wide)),
+      season,
+      root,
+      centre: root.clone().setY(plant.y + plant.height / 2),
+      reach: Math.hypot(plant.height / 2, kind.model.radius * wide * 1.15),
+    });
+    portraits.push({ x: plant.x, y: plant.y, z: plant.z, yaw, wide, tall, season, species: plant.species, model: kind.model });
+  }
+  const [close, middle] = steps;
+  const bands = [3, 6];
+  const far = createPortraits(portraits, { from: middle, band: bands[1], until, shadowRange, shadeLayer: SHADE.far });
+  group.add(far.group);
+
+  const materials = new Map<Species, [SurfaceMaterial, SurfaceMaterial]>();
+  const masked = (material: SurfaceMaterial & { maskNode?: unknown; maskShadowNode?: unknown }) => {
+    if (mask) {
+      material.maskNode = mask.and(material.maskNode as Node<"bool">);
+      material.maskShadowNode = bool(true);
+    }
+    return material;
+  };
+  const batches: { placed: Placed[]; seen: Batch[]; shade: Batch[] }[] = [];
+  for (const { model, species, placed } of kinds.values()) {
+    let pair = materials.get(species);
+    if (!pair) materials.set(species, (pair = [masked(barkMaterial(species)), masked(foliageMaterial(species))]));
+    const batch = (level: number, layer = 0): Batch => {
+      const shade = layer > 0;
+      const { wood, leaves } = model.levels[level];
+      const season = new InstancedBufferAttribute(new Float32Array(placed.length * 4), 4).setUsage(DynamicDrawUsage);
+      const parts = [[wood, pair![0]], [leaves, pair![1]]] as [BufferGeometry, SurfaceMaterial][];
+      // Small shrubs keep no wood in the far model.
+      const meshes = parts.filter(([geometry]) => geometry.index!.count).map(([source, material]) => {
+        // Same numbers on the card, but each batch has its own list of trees.
+        const geometry = new BufferGeometry();
+        geometry.setIndex(source.index);
+        for (const name in source.attributes) geometry.setAttribute(name, source.attributes[name]);
+        geometry.setAttribute("season", season);
+        const mesh = new InstancedMesh(geometry, material, placed.length);
+        mesh.name = `${species}-${source === leaves ? "leaves" : "wood"}-${level}${shade ? "-shade-" + layer : ""}`;
+        mesh.instanceMatrix.setUsage(DynamicDrawUsage);
+        mesh.castShadow = shade;
+        mesh.receiveShadow = !shade;
+        if (shade) mesh.layers.set(layer);
+        mesh.frustumCulled = false;
+        mesh.count = 0;
+        mesh.visible = false;
+        group.add(mesh);
+        return mesh;
+      });
+      return { meshes, season, count: 0 };
+    };
+    batches.push({ placed, seen: [batch(0), batch(1)], shade: [batch(1, SHADE.near), batch(2, SHADE.near), batch(2, SHADE.middle)] });
+  }
+
+  const frustum = new Frustum();
+  const view = new Matrix4();
+  const ball = new Sphere();
+  const before = new Matrix4();
+  const lens = new Matrix4();
+  const add = (batch: Batch, tree: Placed, share: number) => {
+    for (const mesh of batch.meshes) tree.matrix.toArray(mesh.instanceMatrix.array, batch.count * 16);
+    batch.season.setXYZW(batch.count++, ...tree.season, share);
+  };
+  /** 0 before a change of model, 1 after it. */
+  const past = (away: number, step: number) => {
+    const t = Math.min(1, Math.max(0, (away - steps[step] + bands[step]) / (2 * bands[step])));
+    return t * t * (3 - 2 * t);
+  };
+  const own: Sight = {
+    sphere: (s) => frustum.intersectsSphere(s),
+    castsIntoView: (s) => frustum.intersectsSphere(ball.set(s.center, s.radius * 2.4)),
+  };
+  const bound = new Sphere();
+  /** Pick a model for every tree in the view. Trees just outside it only throw their shadows in. */
+  function sort(camera: PerspectiveCamera, sight: Sight) {
+    if (before.equals(camera.matrixWorld) && lens.equals(camera.projectionMatrix)) return;
+    before.copy(camera.matrixWorld);
+    lens.copy(camera.projectionMatrix);
+    treeEye.value.copy(camera.position);
+    if (sight === own) {
+      camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+      frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse), camera.coordinateSystem);
+    }
+    const { x, z } = camera.position;
+    for (const { placed, seen, shade } of batches) {
+      for (const batch of seen) batch.count = 0;
+      for (const batch of shade) batch.count = 0;
+      for (const tree of placed) {
+        const dx = tree.root.x - x;
+        const dz = tree.root.z - z;
+        const reach = middle + bands[1];
+        if (dx * dx + dz * dz > reach * reach) continue;
+        const away = Math.sqrt(dx * dx + dz * dz);
+        bound.center.copy(tree.centre);
+        bound.radius = tree.reach;
+        if (sight.sphere(bound)) {
+          const first = past(away, 0);
+          const second = past(away, 1);
+          // Two neighbors share a tree while it changes, one taking the pixels the other leaves.
+          if (first < 1) add(seen[0], tree, first ? -first : 1);
+          if (first > 0 && second < 1) add(seen[1], tree, first < 1 ? first : second ? -second : 1);
+        }
+        if (away < middle && sight.castsIntoView(bound)) add(shade[away < close ? 0 : away < NEAR_SHADE ? 1 : 2], tree, 1);
+      }
+      for (const { meshes, season, count } of [...seen, ...shade]) {
+        for (const mesh of meshes) {
+          mesh.count = count;
+          mesh.visible = count > 0;
+          upload(mesh.instanceMatrix, count);
+        }
+        upload(season, count);
+      }
+    }
+  }
+
+  return {
+    group,
+    /** Paint the distant trees. Call once, after `surfacesReady()` and before the first frame. */
+    prepare: (renderer: WebGPURenderer) => far.paint(renderer),
+    /** Call each frame. `seconds` is the running clock for the wind. */
+    update(camera: PerspectiveCamera, seconds: number, sight: Sight = own) {
+      windBefore.value = windNow.value;
+      windNow.value = seconds;
+      sort(camera, sight);
+    },
+  };
+}
+
+/** Send only the trees in use. */
+function upload(attribute: InstancedBufferAttribute, count: number) {
+  if (!count) return;
+  attribute.clearUpdateRanges();
+  attribute.addUpdateRange(0, count * attribute.itemSize);
+  attribute.needsUpdate = true;
+}

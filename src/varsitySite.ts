@@ -32,7 +32,8 @@ export const lakeOutline: number[][] = [
 ];
 export const bridgeEnds = [lakeOutline[14], lakeOutline[22]];
 export const bridgeAngle = Math.atan2(8.96, 20.04);
-export const waterLevel = -1.55;
+// The scan has the water at 0.0 and the deck rising from 2.24 in the west to 2.52 in the east.
+export const waterLevel = 0;
 const c = Math.cos(bridgeAngle),
   s = Math.sin(bridgeAngle);
 export const bridgePoint = (u: number, v: number) => ({
@@ -95,36 +96,21 @@ export function excludesTree(x: number, z: number) {
   return shoreDistance(x, z) < 1.5 || (Math.abs(along(x, z)) < 19 && Math.abs(across(x, z)) < 3.3);
 }
 
-export const deck = (u: number) => 0.82 + 0.038 * u;
+export const deck = (u: number) => 2.38 + 0.01 * u;
 export function lakeTerrain(base: Elevation): Elevation {
-  const sample: Elevation = (x, z) => {
+  return (x, z) => {
     const y = base(x, z),
       d = shoreDistance(x, z);
     if (d >= 12) return y;
     const u = along(x, z),
       v = Math.abs(across(x, z));
-    const bank = waterLevel + 0.24 + Math.max(-0.8, d * 0.235);
-    const grade = bank + (y - bank) * smooth((d - 2) / 10);
+    // The scan stops at the water. Dig the bed below it, and keep the shore just above it.
+    const grade = d < 0 ? Math.min(y, waterLevel - 0.1 + Math.max(-0.8, d * 0.25)) : Math.max(y, waterLevel + 0.05 + Math.min(d, 2) * 0.06);
     // Raise abutments gently. Extend a level patch past each end so
     // the terrain's triangles and the walking surface meet at the sill.
     const edge = Math.max(v - 2.8, Math.abs(u) - 17, 11.6 - Math.abs(u));
     const target = deck(u) - 0.013;
     return grade + (target - grade) * (1 - smooth(edge / 5));
-  };
-  // On steep banks sample the same 3 m triangles as campusSurface.
-  // Otherwise a player or tree can stand above a concave section.
-  return (x, z) => {
-    const d = shoreDistance(x, z);
-    if (d >= 18 || (x % 3 === 0 && z % 3 === 0)) return sample(x, z);
-    const a = Math.floor(x / 3) * 3,
-      b = Math.floor(z / 3) * 3,
-      f = (x - a) / 3,
-      g = (z - b) / 3;
-    const h =
-      f + g < 1
-        ? sample(a, b) * (1 - f - g) + sample(a + 3, b) * f + sample(a, b + 3) * g
-        : sample(a + 3, b + 3) * (f + g - 1) + sample(a, b + 3) * (1 - f) + sample(a + 3, b) * (1 - g);
-    return d < 15 ? h : h + (sample(x, z) - h) * smooth((d - 15) / 3);
   };
 }
 export function bridgeWalk(base: Elevation): Elevation {
