@@ -1,10 +1,11 @@
 // Opens the built game and fails if a shader breaks, or if the ground or the walls are not drawn.
-// node scripts/open.cjs [folder for pictures] [built site]. Without a built site it builds one, away from dist/.
+// node scripts/open.cjs [folder for pictures] [built site]. Without a built site it builds one in a folder of its own.
 // Needs the separate Playwright installation, like verify.cjs, but with Chromium. Chromium can run WebGPU on the
 // processor alone, so this gives the same answer on a laptop and on GitHub.
 const { chromium } = require("playwright");
 const path = require("node:path");
 const fs = require("node:fs");
+const os = require("node:os");
 
 const software = ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--use-angle=swiftshader", "--disable-gpu-watchdog"];
 // Name, x, z and yaw.
@@ -100,12 +101,11 @@ function prepare() {
     window.campusVisit(x, z, yaw, 0.06);
     // The halls near the camera are built during this frame.
     await draw([]);
-    const ground = [],
-      walls = [];
+    const found = { ground: [], walls: [] };
     for (const solid of parts.world.solids)
       solid.traverse((object) => {
-        if (/^(core|leeds)-ground$/.test(object.name)) ground.push(object);
-        else if (/^kit-(sandstone|sandstoneThin|boards)$/.test(object.material?.name)) walls.push(object);
+        if (/^(core|leeds)-ground$/.test(object.name)) found.ground.push(object);
+        else if (/^kit-(sandstone|sandstoneThin|boards)$/.test(object.material?.name)) found.walls.push(object);
       });
     const sky = await draw([]);
     const share = async (objects) => {
@@ -115,7 +115,9 @@ function prepare() {
         if (Math.abs(pixels[i] - sky[i]) + Math.abs(pixels[i + 1] - sky[i + 1]) + Math.abs(pixels[i + 2] - sky[i + 2]) > 24) changed++;
       return changed / (pixels.length / 4);
     };
-    return { ground: await share(ground), walls: await share(walls), picture: png(await draw([...ground, ...walls])) };
+    const missing = Object.keys(found).filter((kind) => !found[kind].length);
+    const shares = { ground: await share(found.ground), walls: await share(found.walls) };
+    return { missing, shares, picture: png(await draw(Object.values(found).flat())) };
   };
 }
 
@@ -125,7 +127,8 @@ function prepare() {
   const start = performance.now();
   const say = (...words) => console.log(((performance.now() - start) / 1000).toFixed(1).padStart(6) + " s ", ...words);
   const { build, preview } = await import("vite");
-  const outDir = path.resolve(process.argv[3] || "node_modules/.cache/open");
+  // Checkouts can share one node_modules, so a build kept in there could be another agent's.
+  const outDir = process.argv[3] ? path.resolve(process.argv[3]) : fs.mkdtempSync(path.join(os.tmpdir(), "open-"));
   if (!process.argv[3]) await build({ logLevel: "warn", build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: Infinity } });
   const server = await preview({ logLevel: "warn", build: { outDir }, preview: { host: "127.0.0.1", port: 5287, open: false } });
   const problems = new Set();
@@ -147,11 +150,12 @@ function prepare() {
       problems.add(possible ? "The game is not drawing with WebGPU, so this is not what most players see." : "TEST MACHINE, not the game: this browser has no WebGPU here, so nothing was measured.");
     }
     for (const [name, x, z, yaw] of problems.size ? [] : views) {
-      const { picture, ...shares } = await page.evaluate((place) => window.measure(...place), [x, z, yaw]);
+      const { missing, shares, picture } = await page.evaluate((place) => window.measure(...place), [x, z, yaw]);
       fs.writeFileSync(path.join(output, name + ".png"), Buffer.from(picture.split(",")[1], "base64"));
       say(name, ...Object.entries(shares).map(([kind, share]) => `${kind} ${(share * 100).toFixed(1)}%`));
       for (const [kind, share] of Object.entries(shares))
-        if (share < least[kind]) problems.add(`${name}: ${kind} ${(share * 100).toFixed(1)}% of the picture, expected at least ${least[kind] * 100}%.`);
+        if (missing.includes(kind)) problems.add(`${name}: found no ${kind} to measure. If the name changed, change it in scripts/open.cjs too. If not, nothing builds it any more.`);
+        else if (share < least[kind]) problems.add(`${name}: ${kind} ${(share * 100).toFixed(1)}% of the picture, expected at least ${least[kind] * 100}%.`);
     }
   } catch (error) {
     problems.add(error.message);
@@ -165,6 +169,7 @@ function prepare() {
     await browser?.close();
     server.httpServer.closeAllConnections();
     server.httpServer.close();
+    if (!process.argv[3]) fs.rmSync(outDir, { recursive: true, force: true });
   }
   // GitHub shows a line that starts with ::error:: beside the red mark.
   for (const problem of problems) console.log((process.env.GITHUB_ACTIONS ? "\n::error::" : "\nPROBLEM ") + problem);
