@@ -45,7 +45,9 @@ const holds = {
   },
   top: (x, y, z, f, far) => {
     f(x, y, z);
-    const s = side(x), seam = far ? 0.022 : 0.032, on = smooth(-seam, seam, f.body - f.sleeve), t = on * (far ? smooth(-0.045, 0.08, f.s) : smooth(-0.06, 0.09, f.s));
+    // A tee needs a tighter blend to stay with the bare arm at the cuff.
+    const seam = far ? 0.022 : f.shortSleeve ? 0.032 : 0.044;
+    const s = side(x), on = smooth(-seam, seam, f.body - f.sleeve), t = on * (far ? smooth(-0.045, 0.08, f.s) : smooth(-0.06, 0.09, f.s));
     const c = smooth(0.06, 0.15, Math.abs(x)) * smooth(1.28, 1.41, y) * 0.75 * (1 - t);
     const e = elbow(f.s, crook(x, y, z), far), h = smooth(0.52, 0.55, f.s) * 0.7;
     const low = (1 - t) * smooth(1.0, 0.9, y) * 0.5 * smooth(0.02, 0.07, Math.abs(x));

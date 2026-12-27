@@ -3,7 +3,8 @@ import test from "node:test";
 import { Group } from "three";
 import { advance, RUN, WALK } from "../motion.ts";
 import { createStride } from "../stride.ts";
-import { footAt, gaitPose, stanceAt, strideAt } from "./gait.ts";
+import { easePlayer, footAt, gaitPose, stanceAt, strideAt } from "./gait.ts";
+import { stand } from "./postures.ts";
 import { bone, flip, mul, place, spin, toVector, type Bone, type Quat, type Vec } from "./skeleton.ts";
 
 const degrees = 180 / Math.PI;
@@ -14,6 +15,22 @@ function sway(speed: number, read: (turns: Quat[]) => number) {
   const all = Array.from({ length: 80 }, (_, i) => read(place(gaitPose(i / 80, speed)).turns));
   return (Math.max(...all) - Math.min(...all)) / 2;
 }
+
+test("the player's relaxed stance and arm swing leave planted feet unchanged", () => {
+  for (const speed of [0, WALK, RUN]) for (let i = 0; i < 16; i++) {
+    const pose = speed ? gaitPose(i / 16, speed) : stand(i / 16);
+    const before = place(pose);
+    easePlayer(pose, speed);
+    const after = place(pose);
+    for (const joint of [bone.pelvis, bone.footL, bone.footR, bone.toesL, bone.toesR]) {
+      assert.deepEqual(after.at[joint], before.at[joint]);
+      assert.deepEqual(after.turns[joint], before.turns[joint]);
+    }
+    if (!speed) for (const hand of [bone.handL, bone.handR]) {
+      assert(after.at[hand][2] < before.at[hand][2], "hands rest forward of the hips");
+    }
+  }
+});
 
 test("stride, stance and foot placement keep their values", () => {
   // Read from the gait before the upper body changed.

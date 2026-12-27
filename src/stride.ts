@@ -1,5 +1,5 @@
 import type { Group } from "three";
-import { footAt, footGap, footTurn, looseHands, roll, standOn, stanceAt, strideAt, trunkAt } from "./people/gait.ts";
+import { easePlayer, footAt, footGap, footTurn, looseHands, roll, standOn, stanceAt, strideAt, trunkAt } from "./people/gait.ts";
 import { flightSeconds, jumpPose } from "./people/jumpPose.ts";
 import { stand } from "./people/postures.ts";
 import { ANKLE, BALL, HEEL, LEG, blend, bone, copyPose, mul, newPlaced, newPose, turn, type Quat, type Vec } from "./people/skeleton.ts";
@@ -186,6 +186,8 @@ export function createStride(group: Group, grade: (x: number, z: number) => numb
     looseHands(pose, lerp(0.42, 0.95, clamp((upperPace - 2) / 1.5, 0, 1)));
     const amount = ease(pace / 0.95);
     blend(still, pose, amount, pose);
+    // Ease the base pose before jump recovery and mounted poses blend over it.
+    easePlayer(pose, upperPace);
     const glance = moving ? clamp(off * 0.5, -0.5, 0.5) : clamp(wrap(group.rotation.y - facing), -0.75, 0.75);
     // The eyes get there before the head. Left alone they wander a little.
     gaze += ((moving ? 0 : Math.sin(time * 0.37) * 0.35) - glance * 1.6 - gaze) * (1 - Math.exp(-dt * 12));

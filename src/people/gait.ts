@@ -199,6 +199,44 @@ export function standOn(pose: Pose, placed: Placed, ankles: [Vec, Vec], turns: [
 }
 
 const scratch = newPlaced();
+/**
+ * Soften the player's idle arms and give walking or running a less locked upper body.
+ * Hips, legs and the pack stay as they were, so foot planting and bag swing do not change.
+ */
+export function easePlayer(pose: Pose, speed: number) {
+  const still = 1 - ease(Math.max(0, speed) / 0.95);
+  const moving = 1 - still;
+  const run = ease((speed - 2.4) / 1.6);
+  if (still > 0.001) {
+    // Open the arms off the jacket, carry the hands a little forward, and keep a soft elbow.
+    for (const s of [-1, 1] as const) {
+      const clav = s < 0 ? bone.clavL : bone.clavR, arm = clav + 1, fore = clav + 2;
+      pose.turns[clav] = mul(turn(0, 0, 1, -s * 0.035 * still), pose.turns[clav]);
+      pose.turns[arm] = mul(mul(turn(0, 0, 1, s * 0.07 * still), turn(1, 0, 0, 0.08 * still)), pose.turns[arm]);
+      pose.turns[fore] = mul(turn(0.82, s * 0.57, 0, 0.1 * still), pose.turns[fore]);
+    }
+    pose.turns[bone.spine] = mul(turn(1, 0, 0, 0.016 * still), pose.turns[bone.spine]);
+  }
+  if (moving > 0.001) {
+    const placed = place(pose, scratch);
+    const swing = Math.tanh((placed.at[bone.handL][2] - placed.at[bone.handR][2]) / 0.52);
+    const walk = moving * (1 - run), drive = moving * run;
+    for (const s of [-1, 1] as const) {
+      const clav = s < 0 ? bone.clavL : bone.clavR, arm = clav + 1, fore = clav + 2;
+      // Same-side heel strike already sends that hand back. Add a little more of that swing, and keep the elbow off the pack.
+      const back = s < 0 ? swing : -swing;
+      pose.turns[clav] = mul(mul(turn(0, 1, 0, -back * (walk * 0.03 + drive * 0.028)), turn(0, 0, 1, -s * 0.018 * moving)), pose.turns[clav]);
+      pose.turns[arm] = mul(mul(turn(0, 0, 1, s * walk * 0.025), turn(1, 0, 0, -back * (walk * 0.065 + drive * 0.012))), pose.turns[arm]);
+      pose.turns[fore] = mul(turn(0.82, s * 0.57, 0, walk * 0.035 + drive * 0.015), pose.turns[fore]);
+    }
+    // Chest follows the shoulders a little. The neck and head take most of that turn back so the view stays quiet.
+    const twist = swing * (walk * 0.028 + drive * 0.024);
+    pose.turns[bone.chest] = mul(turn(0, 1, 0, twist), pose.turns[bone.chest]);
+    pose.turns[bone.neck] = mul(turn(0, 1, 0, -twist * 0.45), pose.turns[bone.neck]);
+    pose.turns[bone.head] = mul(turn(0, 1, 0, -twist * 0.4), pose.turns[bone.head]);
+  }
+}
+
 /** A whole walking or running figure on level ground, moving toward -z while it stays at the origin. For clips baked ahead. */
 export function gaitPose(phase: number, speed: number, { arms = 1, pose = newPose() } = {}): Pose {
   trunkAt(phase, speed, pose, arms);

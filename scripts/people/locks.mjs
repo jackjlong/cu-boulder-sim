@@ -11,16 +11,16 @@ function dice(seed) { let s = seed * 7919 + 17; return () => { s = (Math.imul(s,
 const CROWN = [0.012, 1.752, 0.052], TIE = [0, 1.69, 0.103];
 /** The way hair lies at a place on the head, before it is pressed onto the scalp. */
 const flows = {
-  short: ([x, y, z]) => { const front = smooth(0.0, -0.07, z) * smooth(1.69, 1.725, y); return add(unit([x - CROWN[0], (y - CROWN[1]) * 0.7 - 0.02, z - CROWN[2]]), [0.75, 0.5, -0.1], front); },
-  neat: ([x, y, z]) => { const s = x < 0.03 ? -1 : 1, top = smooth(1.68, 1.73, y); return unit([s * lerp(0.25, 1, top), lerp(-1, -0.05, top), lerp(0.5, 0.42, top) + (z > 0.05 ? -0.35 : 0)]); },
+  short: ([x, y, z]) => { const front = smooth(0.0, -0.07, z) * smooth(1.69, 1.725, y), back = smooth(0.02, 0.08, z); return add(unit([x - CROWN[0], (y - CROWN[1]) * 0.7 - 0.02 - 0.42 * back, z - CROWN[2]]), [0.75, 0.5, -0.1], front); },
+  neat: ([x, y, z]) => { const s = x < 0.03 ? -1 : 1, top = smooth(1.68, 1.73, y), back = smooth(0.02, 0.08, z); return unit([s * lerp(0.25, 1, top), lerp(-1, -0.05, top) - 0.28 * back, lerp(0.5, 0.42, top) + (z > 0.05 ? -0.35 : 0)]); },
   long: ([x, y, z], r) => { const s = x < 0.012 ? -1 : 1, top = smooth(1.69, 1.745, y); if (z < -0.035 && y < 1.712) return unit([s * 1.1, -0.75, 0.5]); return unit([s * lerp(0.03, 1, top), lerp(-1, -0.12, top), lerp(0.04, 0.5, top) * (z < 0.05 ? lerp(0.45, 1, smooth(-0.06, 0.02, z)) : 0.4) + (r - 0.5) * 0.12]); },
   tied: ([x, y, z]) => unit([TIE[0] - x, TIE[1] - y, TIE[2] - z]),
   down: ([x, , z]) => unit([x * 2, -1, z * 0.6]),
 };
 /** How each style is laid: which way it runs, metres long, metres wide, how many for near and next, and how far the ends lift. */
 const lays = {
-  short: { flow: "short", long: [0.036, 0.06], wide: 0.0118, many: [330, 110], lift: 0.0042, rings: 4, bend: 0.0035 },
-  neat: { flow: "neat", long: [0.05, 0.085], wide: 0.012, many: [300, 100], lift: 0.0026, rings: 5, bend: 0.002 },
+  short: { flow: "short", long: [0.038, 0.064], wide: 0.0118, many: [330, 110], lift: 0.0050, rings: 4, bend: 0.0035 },
+  neat: { flow: "neat", long: [0.052, 0.088], wide: 0.012, many: [300, 100], lift: 0.0032, rings: 5, bend: 0.002 },
   long: { flow: "long", long: [0.34, 0.46], wide: 0.019, many: [260, 84], lift: 0.004, rings: 11 },
   wavy: { flow: "long", long: [0.32, 0.44], wide: 0.021, many: [260, 84], lift: 0.007, rings: 12, wave: 0.0055 },
   bob: { flow: "long", long: [0.2, 0.28], wide: 0.018, many: [260, 84], lift: 0.004, rings: 9 },
