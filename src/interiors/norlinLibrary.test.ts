@@ -202,3 +202,15 @@ test("the baked light was made from these rooms", () => {
   assert.equal(baked.rooms, bakeKey(fresh), "Run node --experimental-strip-types scripts/interiors/bake.mjs norlin");
   assert(!baked.draft, "Bake again without `draft`");
 });
+
+test("a jump on the west porch keeps the full player in view beneath the lintel", () => {
+  const lens = createRoomCamera(), eye = new Vector3();
+  for (let frame = 0; frame <= 60; frame++) {
+    const lift = 0.8 * Math.sin(Math.PI * frame / 60);
+    const pitch = lens.place(eye, rooms, { x: -25, z: MID }, Y, lift, Math.PI / 2, 0.06, 6.2, 52, 1 / 60);
+    for (const height of [0, 1.85]) {
+      const angle = Math.atan2(Y + lift + height - eye.y, eye.x + 25);
+      assert(Math.abs(angle - pitch) < 26 * Math.PI / 180, JSON.stringify({ frame, height, angle, pitch }));
+    }
+  }
+});
