@@ -1,7 +1,9 @@
 import { float, floor, Fn, mix, mx_noise_float, select, smoothstep, varyingProperty, vec3, vec4 } from "three/tsl";
 import { BufferAttribute, DoubleSide, InstancedBufferAttribute, InstancedBufferGeometry, MeshStandardMaterial, type Node } from "three/webgpu";
 import { column, zoneNames, type FigureMaterial } from "../people/figure.ts";
+import type { Level } from "../people/pieces.ts";
 import { bone, type Bone } from "../people/skeleton.ts";
+import { pieces } from "../people/stock.ts";
 
 // Helmets, hats, pads, instruments and pom-poms. Each is one shape on the resting body with the same corner data as the clothes in
 // src/people/figure.ts, so it bends with its wearer and one draw covers everyone who has one.
@@ -62,6 +64,18 @@ class Shape {
       const a = first + i * (sides + 1) + j, b = a + sides + 1;
       this.index.push(a, a + 1, b + 1, a, b + 1, b);
     }
+  }
+  /** A carved piece from src/people, made `more` metres thicker. */
+  piece(level: Level, more: number, what: Stuff) {
+    const first = this.position.length / 3, n = level.position.length / 3;
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < 3; k++) { this.position.push(level.position[i * 3 + k] + level.normal[i * 3 + k] * more); this.normal.push(Math.round(level.normal[i * 3 + k] * 127)); }
+      this.normal.push(0);
+      for (let k = 0; k < 3; k++) { this.bones.push(level.bones[i * 4 + k]); this.weights.push(level.weights[i * 4 + k]); }
+      this.bones.push(0); this.weights.push(0);
+      this.kind.push(stuff[what], column.bag, 0, level.shade[i]);
+    }
+    for (const v of level.index) this.index.push(first + v);
   }
   /** Turned shape about an axis: pairs of distance along it and radius. */
   turned(from: P, axis: P, profile: [number, number][], on: Weights, what: Stuff | ((along: number) => Stuff), sides = 16, paint: Paint = "bag") {
@@ -139,8 +153,8 @@ function cowboy(band: Stuff) {
 function cap() {
   const s = new Shape(), y0 = 1.668;
   s.sheet(9, 24, (u, v) => {
-    const a = v * Math.PI * 2, e = u * Math.PI / 2, r = Math.pow(Math.cos(e), 0.72), z = Math.cos(a);
-    return [Math.sin(a) * 0.1 * r, y0 + 0.012 * Math.max(0, -z) + 0.124 * Math.sin(e), z * (z > 0 ? 0.134 : 0.112) * r];
+    const a = v * Math.PI * 2, e = u * Math.PI / 2, r = Math.pow(Math.cos(e), 0.8), z = Math.cos(a);
+    return [Math.sin(a) * 0.099 * r, y0 + (0.012 * Math.max(0, -z) - 0.02 * Math.max(0, z)) * (1 - u) + 0.112 * Math.sin(e), z * (z > 0 ? 0.134 : 0.112) * r];
   }, head, "cloth", { paint: "trim", shade: (_u, v) => (Math.abs(((v * 6) % 1) - 0.5) > 0.47 ? 0.75 : 1) });
   for (const [lift, shade] of [[0.002, 1], [-0.004, 0.45]] as const) s.sheet(4, 12, (u, v) => {
     const x = (v - 0.5) * 2, out = Math.sqrt(1 - x * x * 0.82);
@@ -212,13 +226,15 @@ function skirt() {
   (u) => (u > 0.85 ? "gold" : u > 0.7 ? "white" : "black"));
   return s;
 }
-/** Work gloves over closed hands. */
+/** Work gloves: the carved hands a little thicker, with a cuff that stands off the wrist. */
 function gloves() {
-  const s = new Shape();
-  for (const k of [-1, 1]) s.sheet(10, 8, (u, v) => {
-    const a = u * Math.PI * 2, e = (v - 0.5) * Math.PI;
-    return [k * 0.505 + Math.sin(a) * Math.cos(e) * 0.036, 0.925 + Math.sin(e) * 0.062, -0.022 + Math.cos(a) * Math.cos(e) * 0.048];
-  }, [[k < 0 ? "handL" : "handR", 1]], "gold");
+  const s = new Shape(), hands = pieces.get("m-hands")!.levels[1]!;
+  s.piece(hands, 0.006, "gold");
+  for (const k of [-1, 1]) {
+    // The cuff runs from the heel of the hand up the forearm.
+    const a: P = [k * 0.473, 0.968, -0.006], b: P = [k * 0.446, 1.026, -0.001], on: Weights = k < 0 ? [["foreL", 0.6], ["handL", 0.4]] : [["foreR", 0.6], ["handR", 0.4]];
+    s.turned(a, b.map((v, i) => v - a[i]) as P, [[0, 0.036], [0.014, 0.041], [0.045, 0.051], [0.068, 0.058], [0.07, 0.055], [0.04, 0.047]], on, "gold", 14);
+  }
   return s;
 }
 /** A flag's pole, held upright. The cloth is drawn by src/gameday/props.ts. */
@@ -236,7 +252,7 @@ export type Gear = keyof typeof gears;
 export const gearGeometry = (name: Gear, people: number) => gears[name]().geometry(people);
 
 // The figure's own numbers for the picture, by the names src/people/figure.ts gives them.
-const restAt = varyingProperty("vec3", "vPersonRest");
+const restAt = varyingProperty("vec4", "vPersonRest").xyz;
 const paintOf = varyingProperty("vec4", "vPersonPaint");
 const about = varyingProperty("vec4", "vPersonAbout");
 

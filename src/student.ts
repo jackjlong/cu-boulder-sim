@@ -43,7 +43,7 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
 
   const feet: Foot[] = ([-1, 1] as const).map((side) => ({ side, x: 0, z: 0, y: 0, yaw: 0, mode: "down", from: { x: 0, z: 0, y: 0, yaw: 0 }, time: 0, slack: { x: 0, z: 0, y: 0 }, shift: 0 }));
   const pose = newPose(), placed = newPlaced();
-  let phase = 0, time = 0, facing = 0, pace = 0, moving = false, landed = 9, launch = 0, high = 0, bank = 0, climb = 0, stairs = 0, dip = 0, look = 0;
+  let phase = 0, time = 0, facing = 0, pace = 0, moving = false, landed = 9, launch = 0, high = 0, bank = 0, climb = 0, stairs = 0, dip = 0, look = 0, gaze = 0;
   // The pack hangs from the shoulders and lags behind the body.
   const pack = { tip: 0, tipSpeed: 0, roll: 0, rollSpeed: 0, height: 0, rise: 0 };
   let held: ((seconds: number) => Pose) | null = null, holding = 0, holdTime = 0, holdRate = 1 / 0.35, lastHeld: Pose | null = null;
@@ -126,6 +126,9 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
     const amount = ease(pace / 0.95);
     blend(still, pose, amount, pose);
     const glance = moving ? clamp(off * 0.5, -0.5, 0.5) : clamp(wrap(group.rotation.y - facing), -0.75, 0.75);
+    // The eyes get there before the head. Left alone they wander a little.
+    gaze += ((moving ? 0 : Math.sin(time * 0.37) * 0.35) - glance * 1.6 - gaze) * (1 - Math.exp(-dt * 12));
+    cast.mind(0, clamp(gaze, -1, 1), 0);
     look += (glance - look) * (1 - Math.exp(-dt * 5));
     pose.turns[bone.neck] = mul(turn(0, 1, 0, look * 0.45), pose.turns[bone.neck]);
     pose.turns[bone.head] = mul(turn(0, 1, 0, look * 0.55), pose.turns[bone.head]);

@@ -9,7 +9,10 @@ export type Level = {
   bones: Uint8Array;
   weights: Uint8Array;
   index: Uint16Array;
+  /** Hair only: place across a lock, place along it from the root, and a number of its own. Along is 0 where the hair is one closed shape. */
+  locks: Uint8Array | null;
 };
+/** The first level is for people within arm's reach. `you` has only that one. */
 export type Piece = { zone: number; levels: (Level | null)[] };
 
 export function readPieces(bytes: Uint8Array) {
@@ -17,7 +20,7 @@ export function readPieces(bytes: Uint8Array) {
   const size = new DataView(buffer).getUint32(0, true);
   const heading = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, size))) as {
     zones: string[];
-    pieces: { name: string; zone: number; levels: ([number, number, number] | null)[] }[];
+    pieces: { name: string; zone: number; levels: ([number, number, number, number] | null)[] }[];
   };
   const start = 4 + size;
   const pieces = new Map<string, Piece>();
@@ -26,7 +29,7 @@ export function readPieces(bytes: Uint8Array) {
       zone,
       levels: levels.map((level) => {
         if (!level) return null;
-        const [at, n, count] = level;
+        const [at, n, count, hairy] = level;
         const cut = (from: number, length: number) => buffer.slice(start + from, start + from + length);
         const places = new Uint16Array(cut(at, n * 6)), index = new Uint16Array(cut(at + n * 6, count * 2)), small = new Uint8Array(cut(at + n * 6 + count * 2, n * 8));
         const position = new Float32Array(n * 3), normal = new Float32Array(n * 3);
@@ -44,7 +47,7 @@ export function readPieces(bytes: Uint8Array) {
           weights[i * 4 + 2] = small[i * 8 + 7];
           weights[i * 4] = 255 - weights[i * 4 + 1] - weights[i * 4 + 2];
         }
-        return { position, normal, shade, bones, weights, index };
+        return { position, normal, shade, bones, weights, index, locks: hairy ? new Uint8Array(cut(at + n * 14 + count * 2, n * 3)) : null };
       }),
     });
   }

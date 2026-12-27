@@ -6,7 +6,7 @@ import {
   BufferAttribute, Color, DoubleSide, Frustum, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, MeshStandardMaterial, Sphere, Vector3, type Camera, type DataTexture, type Node,
 } from "three/webgpu";
 import { createCast, createClips } from "./cast.ts";
-import { fanPiece, numbers, zoneNames } from "./figure.ts";
+import { fanPiece, numbers, wearing, zoneNames } from "./figure.ts";
 import { dice } from "./dice.ts";
 import { someone, type Look } from "./look.ts";
 import { cheer, grip, shift, sit, stand } from "./postures.ts";
@@ -55,6 +55,10 @@ const WIDE = 2048;
 const tint = new Color();
 /** A colour in one whole number. Square roots keep the dark ones apart. */
 const pack = (hex: number) => { tint.setHex(hex); const part = (v: number) => Math.round(Math.sqrt(v) * 255); return part(tint.r) * 65536 + part(tint.g) * 256 + part(tint.b); };
+
+/** What tops a fan: 0 short hair, 1 long hair, 2 a hat, so that those far off look like the figures they turn into. */
+const LONG = wearing("long", "wavy", "bob"), HAT = wearing("cap", "beanie");
+const topping = (l: Look) => (l.wears & HAT ? 2 : l.wears & LONG ? 1 : 0);
 
 type Shape = { position: number[]; normal: number[]; shade: number[]; zone: number[]; bones: number[]; weights: number[]; index: number[] };
 
@@ -116,7 +120,7 @@ const drawnOn = Fn(() => {
   out.assign(mix(out, topOf, over(0.93, p.y.add(over(0.24, ax as F)) as unknown as F)));
   out.assign(mix(out, skinOf, over(0.515, ax as F).max(over(1.462, p.y.sub(p.z.mul(0.35)) as unknown as F).mul(over(0.1, ax as F).oneMinus()))));
   // Hair to the brow in front and the nape behind. Some wear it long.
-  const line = mix(1.7, hairOf.w, smoothstep(-0.055, 0.05, p.z)) as unknown as F;
+  const line = mix(1.695, hairOf.w, smoothstep(-0.055, 0.05, p.z)) as unknown as F;
   out.assign(mix(out, hairOf.xyz, over(line, p.y as F).mul(over(0.1, ax as F).oneMinus())));
   const dab = (x: number, y: number, wide: number, tall: number) => ax.sub(x).div(wide).pow2().add(p.y.sub(y).div(tall).pow2()).negate().exp();
   const front = smoothstep(-0.05, -0.075, p.z);
@@ -141,14 +145,16 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
   // Neighbours share a cell, and a cell is drawn or left out as a whole.
   const cells = new Map<string, { list: number[]; ball: Sphere }>(), SIZE = 7;
   const count = taken.length, table = numbers(WIDE, Math.max(1, Math.ceil((count * 2) / WIDE))), rows = table.image.data as Float32Array;
-  const luck = new Float32Array(count), taste = new Float32Array(count), angle = new Float32Array(count), stands = new Uint8Array(count);
+  const luck = new Float32Array(count), taste = new Float32Array(count), angle = new Float32Array(count), tall = new Float32Array(count), stands = new Uint8Array(count);
   const look = (i: number): Look => chosen?.(taken[i]) ?? someone(seed * 1000003 + taken[i], { bag: false, fan: true });
   for (let i = 0; i < count; i++) {
     const [x, y, z, yaw] = given.subarray(taken[i] * 4, taken[i] * 4 + 4), l = look(i);
     luck[i] = Math.fround(roll()); taste[i] = Math.fround(roll()); stands[i] = (up?.(taken[i]) ?? roll() < standing) ? 1 : 0;
+    // Whole eights do not change a height, as above.
+    tall[i] = l.tall + 8 * topping(l);
     angle[i] = Math.atan2(z - cz, x - cx) / (Math.PI * 2) + 0.5;
     const sort = Math.floor(luck[i] * 997) % sorts.length;
-    rows.set([x, y, z, yaw, pack(l.top), pack(l.hair) , pack(l.skin), pack(l.bottom)], i * 8);
+    rows.set([x, y, z, yaw, pack(l.top), pack(topping(l) === 2 ? l.trim : l.hair), pack(l.skin), pack(l.bottom)], i * 8);
     // Small facts ride on the seat's turn: whole turns do not change it.
     rows[i * 8 + 3] = ((yaw % 6.283185) + 6.283185) % 6.283185 + 8 * (sort + 8 * stands[i]);
     const key = `${Math.floor(x / SIZE)},${Math.floor(z / SIZE)}`;
@@ -157,7 +163,7 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
     cell.list.push(i);
   }
   const chance = numbers(WIDE, Math.max(1, Math.ceil(count / WIDE)));
-  for (let i = 0; i < count; i++) (chance.image.data as Float32Array).set([luck[i], taste[i], angle[i], look(i).tall], i * 4);
+  for (let i = 0; i < count; i++) (chance.image.data as Float32Array).set([luck[i], taste[i], angle[i], tall[i]], i * 4);
   const spot = new Vector3();
   for (const { list, ball } of cells.values()) {
     ball.setFromPoints(list.map((i) => new Vector3(rows[i * 8], rows[i * 8 + 1] + 0.9, rows[i * 8 + 2])));
@@ -208,14 +214,15 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
       const x = floor(v.div(256)).div(127.5).sub(1).toVar(), y = mod(v, 256).div(127.5).sub(1).toVar(), z = float(1).sub(x.abs()).sub(y.abs()).toVar(), over = z.negate().max(0);
       return vec3(x.add(select(x.greaterThanEqual(0), over.negate(), over)), y.add(select(y.greaterThanEqual(0), over.negate(), over)), z).normalize();
     };
-    const n = mix(facing(p.w as F), facing(q.w as F), t).toVar(), local = mix(p.xyz, q.xyz, t).mul(c.w).toVar();
+    const top = floor(c.w.div(8)).toVar(), high = c.w.sub(top.mul(8));
+    const n = mix(facing(p.w as F), facing(q.w as F), t).toVar(), local = mix(p.xyz, q.xyz, t).mul(high).toVar();
     const cy = cos(yaw).toVar(), sy = sin(yaw).toVar();
     normalLocal.assign(vec3(n.x.mul(cy).add(n.z.mul(sy)), n.y, n.z.mul(cy).sub(n.x.mul(sy))).normalize());
     const zone = floor(about.x.add(0.5)), is = (name: string) => zone.equal(zoneNames.indexOf(name));
     colourOf.assign(select(is("hair"), paint(b.y as F), select(is("top"), paint(b.x as F), select(is("bottom"), paint(b.w as F), select(is("shoe"), vec3(0.25), paint(b.z as F))))));
     shadeOf.assign(about.y);
     restOf.assign(attribute<"vec3">("position", "vec3"));
-    hairOf.assign(vec4(paint(b.y as F), select(c.y.greaterThan(0.62), 1.47, 1.585)));
+    hairOf.assign(vec4(paint(b.y as F), select(top.greaterThan(1.5), 1.668, select(top.greaterThan(0.5), 1.47, 1.585))));
     topOf.assign(paint(b.x as F));
     bottomOf.assign(paint(b.w as F));
     skinOf.assign(paint(b.z as F));
@@ -252,7 +259,7 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
   // Whole figures for the seats beside the camera.
   const FRAMES = 48, CLOSE = 220;
   const clips = createClips(Object.fromEntries(poses.map((keys, i) => [`${i}`, { frames: FRAMES, pose: (part: number) => { const u = Math.min(1, (part * FRAMES) / (FRAMES - 2)) * (KEYS - 1), k = Math.min(KEYS - 2, Math.floor(u)); return blend(keys[k], keys[k + 1], u - k); } }])));
-  const cast = createCast({ capacity: CLOSE, builds: ["m", "f"], details: [1, 2], clips, stillFrom: 9, shadowsTo: 1 });
+  const cast = createCast({ capacity: CLOSE, builds: ["m", "f"], details: [0, 1, 2], clips, stillFrom: 9, shadowsTo: 1 });
   group.add(cast.group);
   const slot = new Map<number, number>(), free = Array.from({ length: CLOSE }, (_, i) => i), builds = new Uint8Array(CLOSE), fine = new Uint8Array(CLOSE);
 
@@ -291,7 +298,7 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
         builds[s] = l.build === "m" ? 0 : 1;
         cast.stand(s, rows[i * 8], rows[i * 8 + 1], rows[i * 8 + 2], rows[i * 8 + 3] % 8);
       }
-      fine[s] = d < 11 ? 0 : 1;
+      fine[s] = d < 7 ? 0 : d < 15 ? 1 : 2;
     }
     for (const [level, mesh] of meshes.entries()) {
       const seat = mesh.geometry.getAttribute("seat") as InstancedBufferAttribute, list = lists[level];
@@ -302,7 +309,7 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
       (mesh.geometry as InstancedBufferGeometry).instanceCount = list.length;
       mesh.visible = list.length > 0;
     }
-    const show: number[][][] = [[[], []], [[], []]];
+    const show: number[][][] = [[[], [], []], [[], [], []]];
     for (const s of slot.values()) show[builds[s]][fine[s]].push(s);
     cast.show(show);
   }

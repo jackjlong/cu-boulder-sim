@@ -1,6 +1,8 @@
-import { Color, Group, Mesh, type InstancedBufferGeometry, type Node } from "three/webgpu";
+import { Color, Group, Mesh, Vector3, type Camera, type InstancedBufferGeometry, type Node } from "three/webgpu";
 import { COLUMNS, column, figureGeometry, figureMaterial, numbers, poseTexture } from "./figure.ts";
+import { irises, plainFace } from "./face.ts";
 import type { Look } from "./look.ts";
+import { wearing } from "./stock.ts";
 import { BONES, matrices, newPlaced, place, type Pose } from "./skeleton.ts";
 
 // A group of people who share one table of places, clothes and poses.
@@ -50,6 +52,37 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
     }),
   );
 
+  // People within reach of the camera get a finer shape than detail 0. Whoever calls `show` need not know. The camera that drew
+  // the last picture says how close they are.
+  const eye = new Vector3(), spot = new Vector3(), within = new Uint8Array(capacity), first = details.indexOf(0), CLOSEST = 12;
+  let seen = false;
+  const finest = first < 0 || details.includes(-1) || builds.includes("you") ? [] : builds.map((build, b) => {
+    const mesh = new Mesh(figureGeometry(build, -1, CLOSEST), meshes[b][first].material);
+    mesh.name = `people-${build}-close`;
+    mesh.frustumCulled = false;
+    mesh.castShadow = shadowsTo >= 0;
+    mesh.receiveShadow = true;
+    mesh.visible = false;
+    group.add(mesh);
+    return mesh;
+  });
+  if (finest.length) for (const mesh of [...meshes.flat(), ...finest]) mesh.onBeforeRender = (_renderer, _scene, camera: Camera) => { eye.setFromMatrixPosition(camera.matrixWorld); seen = true; };
+  const reached = (person: number) => {
+    const o = at(person, column.place), away = seen ? group.localToWorld(spot.set(cells[o], cells[o + 1] + 1.2, cells[o + 2])).distanceTo(eye) : 1e9;
+    // A little slack, so nobody flickers between two shapes.
+    return (within[person] = away < (within[person] ? 4.4 : 4) ? 1 : 0) === 1;
+  };
+  function fill(mesh: Mesh, list: number[], more: number[]) {
+    const geometry = mesh.geometry as InstancedBufferGeometry, person = geometry.getAttribute("person"), all = list.length + more.length;
+    person.array.set(list);
+    person.array.set(more, list.length);
+    person.needsUpdate = all > 0;
+    geometry.instanceCount = list.length;
+    mesh.visible = all > 0;
+    mesh.onBeforeShadow = () => { geometry.instanceCount = all; };
+    mesh.onAfterShadow = () => { geometry.instanceCount = list.length; };
+  }
+
   const paint = (person: number, col: number, hex: number, w: number) => {
     tint.setHex(hex);
     cells.set([tint.r, tint.g, tint.b, w], at(person, col));
@@ -61,7 +94,12 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
     dress(person: number, look: Look) {
       const o = at(person, column.build);
       cells[o + 2] = look.full;
-      cells[o + 3] = look.wears;
+      // Sixteen bits to a number, which a float holds exactly.
+      cells[o + 3] = look.wears & 0xffff;
+      const face = look.face ?? plainFace, brim = look.brim ?? (look.wears & wearing("cap") ? 1.688 : look.wears & wearing("beanie") ? 1.674 : 0);
+      cells.set([look.wears >>> 16, brim, face.age, face.smile], at(person, column.wear));
+      cells.set([face.jaw, face.chin, face.noseWide, face.noseLong, face.cheek, face.lips, face.eyes, face.long, face.width, face.brow, Math.min(irises.length - 1, Math.floor(face.iris)) + Math.min(0.99, face.freckles), face.stubble], at(person, column.face));
+      cells.fill(0, at(person, column.mind), at(person, column.mind) + 4);
       cells[at(person, column.pose) + 3] = look.tall;
       paint(person, column.skin, look.skin, look.brow);
       paint(person, column.hair, look.hair, 0);
@@ -71,6 +109,8 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
       paint(person, column.shoe, look.shoe, 0);
       paint(person, column.bag, look.bag, 0);
     },
+    /** Where the eyes turn, -1 to 1 to the right and up, and how much they talk, 0 to 1. */
+    mind(person: number, right: number, up: number, talk = 0) { cells.set([right, up, talk], at(person, column.mind)); },
     /** Call once a frame for everyone who will be drawn. `slope` is the ground's rise to the figure's right and behind it. */
     stand(person: number, x: number, y: number, z: number, yaw: number, slopeX = 0, slopeZ = 0) {
       const o = at(person, column.place), old = at(person, column.oldPlace);
@@ -117,15 +157,13 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
     show(lists: number[][][], unseen?: number[][][]) {
       for (const [b, row] of meshes.entries())
         for (const [d, mesh] of row.entries()) {
-          const list = lists[b]?.[d] ?? [], more = unseen?.[b]?.[d] ?? [], person = mesh.geometry.getAttribute("person"), geometry = mesh.geometry as InstancedBufferGeometry;
-          person.array.set(list);
-          person.array.set(more, list.length);
-          const all = list.length + more.length;
-          person.needsUpdate = all > 0;
-          geometry.instanceCount = list.length;
-          mesh.visible = all > 0;
-          mesh.onBeforeShadow = () => { geometry.instanceCount = all; };
-          mesh.onAfterShadow = () => { geometry.instanceCount = list.length; };
+          let list = lists[b]?.[d] ?? [];
+          if (d === first && finest[b]) {
+            const close = list.filter(reached).slice(0, CLOSEST);
+            if (close.length) { const taken = new Set(close); list = list.filter((person) => !taken.has(person)); }
+            fill(finest[b], close, []);
+          }
+          fill(mesh, list, unseen?.[b]?.[d] ?? []);
         }
       table.needsUpdate = true;
     },

@@ -10,10 +10,10 @@ const lin = (h) => [16, 8, 0].map((s) => (((h >> s) & 255) / 255) ** 2.2);
 export const paint = { skin: 0xc08a68, face: 0xc08a68, top: 0x2a2b2f, trim: 0xc9a54a, bottom: 0x34445c, shoe: 0xe8e6e0, sole: 0xf4f2ec, hair: 0x3a2618, bag: 0x3b3e44, strap: 0x23252a, under: 0xc9a13f, metal: 0xd0a83c, lace: 0xffffff, bottle: 0x7d8c94 };
 const outfit = {
   you: ["head", "neck", "hands", "hair", "jacket", "collar", "hood", "hem", "jeans", "shoes", "soles", "laces", "pack", "straps", "pulls", "bottle"].map((n) => "you-" + n),
-  m: ["m-head", "m-neck", "m-hands", "m-hair-neat", "m-hoodie", "m-hood", "m-jeans", "shoes", "soles"],
-  f: ["f-head", "f-neck", "f-hands", "f-hair-long", "f-sweater", "f-slim", "shoes", "soles"],
-  tee: ["m-head", "m-neck", "m-hands", "m-arms", "m-legs", "m-socks", "m-hair-curls", "m-tee", "m-shorts", "shoes", "soles", "m-pack", "m-straps"],
-  ftee: ["f-head", "f-neck", "f-hands", "f-arms", "f-legs", "f-socks", "f-hair-tail", "f-tee", "f-shorts", "shoes", "soles", "tote"],
+  m: ["m-head", "m-neck", "m-hands", "hair-neat", "m-hoodie", "m-hood", "m-jeans", "shoes", "soles"],
+  f: ["f-head", "f-neck", "f-hands", "hair-long", "f-sweater", "f-slim", "shoes", "soles"],
+  tee: ["m-head", "m-neck", "m-hands", "m-arms", "m-legs", "m-socks", "hair-curls", "m-tee", "m-shorts", "shoes", "soles", "m-pack", "m-straps"],
+  ftee: ["f-head", "f-neck", "f-hands", "f-arms", "f-legs", "f-socks", "hair-tail", "f-tee", "f-shorts", "shoes", "soles", "tote"],
 };
 const norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
 const sun = norm([-0.55, 0.72, 0.45]);
@@ -57,13 +57,23 @@ function draw(cv, [ox, oy, ow, oh], list, level, pose, { yaw = 0, pitch = 0.05, 
         for (let x = Math.max(ox, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(ox + ow - 1, Math.ceil(Math.max(ax, bx, cx))); x++) {
           const w0 = ((bx - x) * (cy - y) - (by - y) * (cx - x)) / area, w1 = ((cx - x) * (ay - y) - (cy - y) * (ax - x)) / area, w2 = 1 - w0 - w1;
           if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+          let lock = 1;
+          if (l.locks) {
+            // Strands of a lock, cut the way src/people/paint.ts cuts them.
+            const [u, v] = [0, 1].map((k) => (w0 * l.locks[a * 3 + k] + w1 * l.locks[b * 3 + k] + w2 * l.locks[c * 3 + k]) / 255), own = l.locks[a * 3 + 2] / 255;
+            if (v > 0.01 && own < 0.99) {
+              const at = u * 11 + own * 83, r = Math.abs(Math.sin(Math.floor(at) * 127.1) * 43758.5453) % 1, end = r * 0.42 + 0.6;
+              if (v > end || Math.abs(u * 2 - 1) > 1 - v ** 2.2 * 0.85 || Math.abs((at % 1) - 0.5) > 0.5 - 0.3 * Math.max(0, v / end - 0.25)) continue;
+              lock = (own * 0.5 + 0.62) * (r * 0.4 + 0.8) * (0.6 + v * 0.6);
+            }
+          }
           const z = w0 * S[a * 3 + 2] + w1 * S[b * 3 + 2] + w2 * S[c * 3 + 2], o = y * cv.w + x;
           if (z >= cv.z[o]) continue;
           cv.z[o] = z;
           const nn = norm([0, 1, 2].map((k) => w0 * N[a * 3 + k] + w1 * N[b * 3 + k] + w2 * N[c * 3 + k]));
           const ao = (w0 * l.shade[a] + w1 * l.shade[b] + w2 * l.shade[c]) / 255;
           const s = Math.max(0, nn[0] * sun[0] + nn[1] * sun[1] + nn[2] * sun[2]) * 2.1 * Math.min(1, ao * 1.5), h = (0.55 + 0.45 * nn[1]) * 0.75 * ao;
-          for (let k = 0; k < 3; k++) cv.c[o * 3 + k] = col[k] * (s * [1, 0.95, 0.86][k] + h * [0.85, 0.95, 1.1][k]);
+          for (let k = 0; k < 3; k++) cv.c[o * 3 + k] = lock * col[k] * (s * [1, 0.95, 0.86][k] + h * [0.85, 0.95, 1.1][k]);
         }
     }
   }
@@ -86,7 +96,9 @@ import * as po from "../../src/people/postures.ts";
 const held = [["stand", () => po.stand(1)], ["talk", () => po.talk(2)], ["phone", () => po.phone(1)], ["sit", () => po.sit(1)], ["phone seat", () => po.sit(1, { doing: "phone", legs: "ahead" })], ["crossed", () => po.sit(1, { legs: "crossed", doing: "read" })], ["wheel", () => po.sit(1, { doing: "wheel" })], ["lawn", () => po.lawn(1)],
   ["lounge", () => po.lawn(1, { doing: "lounge" })], ["read", () => po.lawn(1, { doing: "read" })], ["board", () => po.hoverboard({ crouch: 0.5 })], ["scooter", () => po.scooter()], ["rail", () => po.holdRail()], ["cheer", () => po.cheer(0.2)], ["clap", () => po.cheer(0, { doing: "clap" })], ["cycle", () => po.cycle(0.1)]];
 const calm = sk.newPose();
+const styles = ["short", "neat", "buzz", "curls", "afro", "long", "wavy", "bob", "bun", "tail", "braids", "beard"];
 const sheets = {
+  hair: () => grid(6, 4, 300, 330, (cv, r, i) => { const n = styles[i % 12]; draw(cv, r, ["m-head", "m-neck", "m-tee", ...(n === "beard" ? ["hair-neat"] : []), "hair-" + n], 0, calm, { yaw: i < 12 ? 0.5 : 2.6, pitch: 0.05, dist: 1.6, look: [0, 1.58, 0], fov: 0.26, tint: { hair: 0x8d683f, top: 0x9a9c9e } }); }),
   turn: () => grid(5, 1, 320, 620, (cv, r, i) => draw(cv, r, outfit.you, 0, gaitPose(0.1, 0.01), { yaw: [0, 0.8, 1.57, 2.4, Math.PI][i], pitch: 0.08 })),
   rest: () => grid(4, 1, 400, 620, (cv, r, i) => draw(cv, r, outfit[["m", "f", "tee", "ftee"][i]], 0, calm, { yaw: 2.6, tint: { top: 0x8a9a7a } })),
   head: () => grid(4, 2, 420, 420, (cv, r, i) => draw(cv, r, outfit[i < 4 ? "you" : "f"], 0, calm, { yaw: [Math.PI, 2.45, 1.57, 0.3][i % 4], pitch: 0.02, dist: 1.6, look: [0, 1.62, 0], fov: 0.25 })),

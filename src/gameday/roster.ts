@@ -15,20 +15,22 @@ const gold = 0xb08d48, black = 0x141518, white = 0xd9d8d2, red = 0x9a2024;
 /** Yaw that looks from one place to another. */
 const toward = (x: number, z: number, tx: number, tz: number) => Math.atan2(x - tx, z - tz);
 
+/** Rims of the helmet, the cap and the brimmed hat, below which hair may show. */
+const HELMET = 1.6, CAP = 1.688, HAT = 1.712;
 type Side = "home" | "guest";
 export function player(seed: number, side: Side): Look {
   const d = dice(seed * 17 + 5), look = someone(seed, { bag: false }), home = side === "home";
   return {
     ...look, build: "m", tall: 1.03 + d() * 0.075, full: 0.014 + d() * 0.02, wears: wearing("buzz", "tee", "jeans"),
-    top: home ? black : white, trim: home ? 0x1a1a1c : 0x8f1d21, pattern: cut.jersey, bottom: home ? gold : white, denim: cut.pants, shoe: d() < 0.5 ? 0x1c1c1e : 0xdedcd5, bag: home ? 0xb18a3c : 0x8f1d21,
+    top: home ? black : white, trim: home ? 0x1a1a1c : 0x8f1d21, pattern: cut.jersey, bottom: home ? gold : white, denim: cut.pants, shoe: d() < 0.5 ? 0x1c1c1e : 0xdedcd5, bag: home ? 0xb18a3c : 0x8f1d21, brim: HELMET,
   };
 }
 const staff = (seed: number, top: number, bottom = 0x2a2b2e, hat = true): Look => {
   const look = someone(seed, { bag: false });
-  return { ...look, wears: wearing(look.build === "m" ? "neat" : "tail", ...(hat ? (["cap"] as const) : []), "tee", look.build === "m" ? "jeans" : "slim"), top, trim: top === black ? 0xb79c5f : black, pattern: 0, bottom, denim: 0, shoe: 0xd9d7d0 };
+  return { ...look, wears: wearing(look.build === "m" ? "neat" : "tail", ...(hat ? (["cap"] as const) : []), "tee", look.build === "m" ? "jeans" : "slim"), top, trim: top === black ? 0xb79c5f : black, pattern: 0, bottom, denim: 0, shoe: 0xd9d7d0, brim: hat ? CAP : 0 };
 };
-const official = (seed: number): Look => ({ ...someone(seed, { bag: false }), build: "m", tall: 1.02, full: 0.004, wears: wearing("buzz", "cap", "tee", "jeans"), top: white, trim: seed === 900 ? white : black, pattern: cut.stripes, bottom: black, denim: cut.black, shoe: 0x17181a });
-const musician = (seed: number): Look => { const look = someone(seed, { bag: false }); return { ...look, wears: wearing(look.build === "m" ? "short" : "bob", "sweater", "jeans"), top: black, pattern: cut.band, bottom: black, denim: cut.black, shoe: 0x141416, full: 0.006 }; };
+const official = (seed: number): Look => ({ ...someone(seed, { bag: false }), build: "m", tall: 1.02, full: 0.004, wears: wearing("buzz", "cap", "tee", "jeans"), top: white, trim: seed === 900 ? white : black, pattern: cut.stripes, bottom: black, denim: cut.black, shoe: 0x17181a, brim: CAP });
+const musician = (seed: number): Look => { const look = someone(seed, { bag: false }); return { ...look, wears: wearing(look.build === "m" ? "short" : "bob", "sweater", "jeans"), top: black, pattern: cut.band, bottom: black, denim: cut.black, shoe: 0x141416, full: 0.006, brim: HAT }; };
 const leader = (seed: number): Look => { const look = someone(seed, { bag: false }), long = dice(seed)() < 0.75; return { ...look, build: "f", tall: 0.95, full: -0.004, wears: wearing(long ? "tail" : "long", "tee", "shorts"), top: black, pattern: cut.squad, bottom: black, denim: cut.black, shoe: 0xe4e1d9 }; };
 
 /** Where the band stands: the letters C and U, read from the south, with the drums in a row in front. */
@@ -89,6 +91,7 @@ export function fieldRoster(): Roster {
       const look = coach ? staff(seed + 200 + i, side === "home" ? black : red) : player(seed + 100 + i, side);
       const move: Move = one(coach ? (["watch0", "talk1", "watch1"] as const) : (["stand0", "stand1", "watch0", "watch1", "talk0", "clap", "kneel", "stand0"] as const));
       const bare = !coach && d() < 0.35;
+      if (bare) look.brim = 0;
       if (bare) look.wears = wearing(one(["buzz", "neat", "short"] as const), "tee", "jeans");
       add({ ...on(x0 + k * (back + jig(0.1)), z), yaw: face + jig(0.4), move, phase: d(), look, gear: coach ? [] : bare ? ["pads"] : kit });
     }

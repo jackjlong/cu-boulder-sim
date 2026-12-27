@@ -79,15 +79,18 @@ export function gallop(part: number, rig: Rig = new Float32Array(BONES * 4)): Ri
 }
 
 type Corner = { x: number; y: number; s: number; n: [number, number, number]; colour: readonly number[]; fur: number; bones: [number, number, number] };
-const wool = [0.15, 0.078, 0.038], shoulder = [0.075, 0.04, 0.022], dark = [0.022, 0.0125, 0.009], hide = [0.062, 0.034, 0.02], horn = [0.2, 0.17, 0.125], black = [0.01, 0.009, 0.009];
+const wool = [0.125, 0.066, 0.036], shoulder = [0.058, 0.031, 0.019], dark = [0.026, 0.0145, 0.01], hide = [0.05, 0.028, 0.0175], horn = [0.2, 0.175, 0.135], black = [0.012, 0.01, 0.009], mop = [0.098, 0.045, 0.024], leather = [0.36, 0.34, 0.3], gold = [0.52, 0.36, 0.12];
 const tint = (a: readonly number[], b: readonly number[], t: number) => a.map((v, i) => mixed(v, b[i], clamp(t)));
 
 /** Lumps that melt together: middle, half sizes, and a lean in the side view. */
 const lumps: readonly (readonly [s: number, y: number, x: number, along: number, high: number, wide: number, lean?: number])[] = [
   [-0.88, 1.06, 0, 0.36, 0.3, 0.27], [-0.82, 0.94, 0.12, 0.25, 0.29, 0.175, 0.15], [-0.33, 0.95, 0, 0.62, 0.36, 0.33, -0.1], [-0.42, 1.17, 0, 0.55, 0.19, 0.19, 0.13], [0.2, 0.96, 0, 0.55, 0.46, 0.335],
   [0.42, 0.98, 0.13, 0.32, 0.42, 0.21, -0.2], [0.18, 1.36, 0, 0.55, 0.27, 0.15, 0.06], [0.42, 1.4, 0, 0.34, 0.25, 0.15], [0.74, 1.12, 0, 0.34, 0.37, 0.24, -0.35],
-  // Head: brow, face, jaw, muzzle, the mop on top and the beard.
-  [1.05, 1.18, 0, 0.2, 0.28, 0.17, 0.28], [1.16, 1.0, 0, 0.13, 0.23, 0.115, 0.3], [1.06, 0.97, 0, 0.17, 0.17, 0.125, 0.4], [1.21, 0.835, 0, 0.1, 0.09, 0.09, 0.25], [1.03, 1.4, 0, 0.17, 0.13, 0.145], [1.1, 0.74, 0, 0.075, 0.17, 0.055, -0.08],
+  // The mane under the throat.
+  [0.76, 0.84, 0, 0.2, 0.27, 0.16, -0.1],
+  // Head: skull, the mop in three lobes, the ridge over the eyes, bridge, cheeks, the broad muzzle, lip and beard.
+  [1.03, 1.19, 0, 0.19, 0.25, 0.165, 0.28], [1.04, 1.38, 0, 0.17, 0.15, 0.15], [1.08, 1.31, 0.075, 0.12, 0.13, 0.09], [1.12, 1.165, 0.098, 0.07, 0.045, 0.05], [1.155, 1.03, 0, 0.105, 0.21, 0.088, 0.3], [1.05, 0.99, 0.058, 0.15, 0.17, 0.08, 0.4],
+  [1.215, 0.862, 0, 0.09, 0.088, 0.112, 0.25], [1.17, 0.79, 0, 0.08, 0.036, 0.062], [1.05, 0.72, 0, 0.095, 0.2, 0.07, -0.08],
 ];
 function distance(s: number, y: number, x: number) {
   let d = 9;
@@ -95,15 +98,30 @@ function distance(s: number, y: number, x: number) {
   for (const [cs, cy, cx, a, h, w, lean = 0] of lumps) {
     const u = s - cs, v = y - cy, c = Math.cos(lean), n = Math.sin(lean), p = (u * c + v * n) / a, q = (v * c - u * n) / h, r = (ax - cx) / w;
     const k0 = Math.hypot(p, q, r), k1 = Math.hypot(p / a, q / h, r / w), e = k1 < 1e-6 ? -Math.min(a, h, w) : (k0 * (k0 - 1)) / k1;
-    const melt = cs > 0.95 ? 0.045 : 0.09, t = clamp(0.5 + (0.5 * (d - e)) / melt);
+    const melt = cs > 0.95 ? 0.036 : 0.09, t = clamp(0.5 + (0.5 * (d - e)) / melt);
     d = d * (1 - t) + e * t - melt * t * (1 - t);
   }
   return d;
 }
+const outward = (s: number, y: number, x: number): [number, number, number] => {
+  const e = 0.012, g = [distance(s, y, x + e) - distance(s, y, x - e), distance(s, y + e, x) - distance(s, y - e, x), distance(s + e, y, x) - distance(s - e, y, x)], l = Math.hypot(...g) || 1;
+  return [g[0] / l, g[1] / l, g[2] / l];
+};
+/** Colour and length of the coat at a place: long and shaggy ahead of a line behind the shoulder, short behind it. */
+function coatAt(s: number, y: number) {
+  const cape = ease((s + 0.12 + (1.35 - y) * 0.32) / 0.2), head = ease((s - 0.8 - (1.1 - y) * 0.1) / 0.14), top = ease((y - 0.95) / 0.45), crown = head * ease((y - 1.17) / 0.1), beard = head * ease((0.83 - y) / 0.06) * ease((1.17 - s) / 0.05);
+  const face = head * ease((s - 1.1) / 0.07) * ease((1.2 - y) / 0.08) * (1 - beard), muzzle = ease((s - 1.17) / 0.05) * ease((0.95 - y) / 0.05) * ease((y - 0.72) / 0.03);
+  const bare = ease((0.115 - Math.hypot(s - 1.23, y - 1.2)) / 0.06);
+  // Pressed down under the cheek strap of the halter.
+  const t = clamp(((s - 1.17) * -0.17 + (y - 0.955) * 0.245) / 0.0889), press = 1 - 0.72 * ease((0.062 - Math.hypot(s - 1.17 + 0.17 * t, y - 0.955 - 0.245 * t)) / 0.03);
+  let colour = tint(tint(hide, [0.078, 0.044, 0.026], top), tint(shoulder, wool, top), cape);
+  colour = tint(tint(tint(colour, dark, ease((0.72 - y) / 0.2) * 0.6), [0.04, 0.021, 0.013], head), mop, crown);
+  return { colour: tint(colour, black, muzzle), fur: mixed(mixed(0.006, mixed(mixed(0.045, 0.05, head), 0.066, Math.max(crown, beard)), cape), 0.0065, Math.max(face, muzzle, bare * 0.9)) * (1 - muzzle * 0.85) * press };
+}
 
 /** Skin over the lumps: one corner in every small box the surface passes through. */
 function trunk(corners: Corner[], index: number[]) {
-  const size = 0.048, from = [-1.36, 0.42, -0.48], n = [59, 27, 20], at = (i: number, j: number, k: number) => i + (n[0] + 1) * (j + (n[1] + 1) * k);
+  const size = 0.036, from = [-1.36, 0.42, -0.468], n = [78, 36, 26], at = (i: number, j: number, k: number) => i + (n[0] + 1) * (j + (n[1] + 1) * k);
   const field = new Float32Array((n[0] + 1) * (n[1] + 1) * (n[2] + 1)), corner = new Int32Array(field.length).fill(-1);
   // Both sides are the same.
   for (let k = 0; k <= n[2] / 2; k++) for (let j = 0; j <= n[1]; j++) for (let i = 0; i <= n[0]; i++) field[at(i, j, k)] = field[at(i, j, n[2] - k)] = distance(from[0] + i * size, from[1] + j * size, from[2] + k * size);
@@ -115,16 +133,9 @@ function trunk(corners: Corner[], index: number[]) {
       const t = f / (f - g); count++; a += o[0] + p * t; b += o[1] + q * t; c += o[2] + r * t;
     }
     if (!count) continue;
-    const s = from[0] + (i + a / count) * size, y = from[1] + (j + b / count) * size, x = from[2] + (k + c / count) * size, e = 0.012;
-    const g: [number, number, number] = [distance(s, y, x + e) - distance(s, y, x - e), distance(s, y + e, x) - distance(s, y - e, x), distance(s + e, y, x) - distance(s - e, y, x)], l = Math.hypot(...g) || 1;
-    // The cape ends in a line behind the shoulder that leans back toward the top.
-    const cape = ease((s + 0.12 + (1.35 - y) * 0.32) / 0.2), head = ease((s - 0.8 - (1.1 - y) * 0.1) / 0.14), top = ease((y - 0.95) / 0.45);
-    const face = head * ease((s - 1.12) / 0.07) * ease((1.12 - y) / 0.12) * ease((y - 0.76) / 0.05);
-    let colour = tint(tint(hide, [0.1, 0.055, 0.03], top), tint(shoulder, wool, top), cape);
-    colour = tint(tint(colour, dark, ease((0.72 - y) / 0.2) * 0.75), dark, head);
-    if (y < 0.92 && y > 0.75 && s > 1.23) colour = tint(colour, black, (s - 1.23) / 0.05);
+    const s = from[0] + (i + a / count) * size, y = from[1] + (j + b / count) * size, x = from[2] + (k + c / count) * size;
     corner[at(i, j, k)] = corners.length;
-    corners.push({ x, y, s, n: [g[0] / l, g[1] / l, g[2] / l], colour, fur: mixed(0.007, mixed(0.03, 0.042, head * ease((y - 1.2) / 0.15)), Math.max(cape, 0)) * (1 - face * 0.82), bones: s > 0.55 ? [0, 2, ease((s - 0.62) / 0.32)] : [0, 1, ease((-0.1 - s) / 0.5)] });
+    corners.push({ x, y, s, n: outward(s, y, x), ...coatAt(s, y), bones: s > 0.55 ? [0, 2, ease((s - 0.62) / 0.32)] : [0, 1, ease((-0.1 - s) / 0.5)] });
   }
   for (let k = 1; k < n[2]; k++) for (let j = 1; j < n[1]; j++) for (let i = 1; i < n[0]; i++) {
     const f = field[at(i, j, k)] < 0;
@@ -173,20 +184,54 @@ function shape() {
   for (const k of [-1, 1]) {
     const part = (s: number, y: number, x: number, r: number, colour: readonly number[], deep = r, fur = 0): Ring => ({ s, y, x: k * x, wide: r, deep, colour, fur, bones: [2, 2, 0] });
     // Horns leave the side of the brow, go out and then turn up and a little in.
-    limb(corners, index, [part(1.05, 1.33, 0.1, 0.036, black), part(1.055, 1.335, 0.18, 0.034, tint(horn, black, 0.5)), part(1.06, 1.36, 0.235, 0.029, horn), part(1.06, 1.42, 0.268, 0.022, horn), part(1.05, 1.49, 0.262, 0.013, tint(horn, black, 0.6)), part(1.04, 1.545, 0.24, 0.003, black)], 9);
+    limb(corners, index, [part(1.05, 1.29, 0.1, 0.042, black), part(1.055, 1.285, 0.19, 0.04, tint(horn, black, 0.75)), part(1.06, 1.3, 0.26, 0.035, tint(horn, black, 0.35)), part(1.065, 1.35, 0.312, 0.028, horn), part(1.06, 1.42, 0.332, 0.02, horn), part(1.05, 1.485, 0.318, 0.012, tint(horn, black, 0.5)), part(1.04, 1.535, 0.292, 0.003, black)], 9);
     limb(corners, index, [part(1.0, 1.27, 0.12, 0.012, dark, 0.03, 0.01), part(0.99, 1.262, 0.18, 0.016, dark, 0.045, 0.014), part(0.975, 1.245, 0.235, 0.012, dark, 0.036, 0.014), part(0.965, 1.235, 0.265, 0.002, dark, 0.006, 0.008)], 8);
+    // Nostrils: dark ovals that look out to the side.
+    let tip = 1.2;
+    while (distance(tip, 0.885, 0.05) < 0) tip += 0.003;
+    limb(corners, index, [part(tip - 0.02, 0.885, 0.052, 0.018, black), part(tip - 0.004, 0.886, 0.053, 0.018, [0.03, 0.024, 0.021]), part(tip - 0.001, 0.886, 0.053, 0.012, [0.002, 0.002, 0.002]), part(tip - 0.004, 0.886, 0.053, 0.001, [0.001, 0.001, 0.001])], 9);
     // Eyes, on the skin.
     let out = 0.05;
     while (distance(1.17, 1.1, out) < 0) out += 0.004;
     limb(corners, index, [part(1.17, 1.1, out - 0.012, 0.002, black), part(1.172, 1.1, out + 0.002, 0.02, black), part(1.175, 1.1, out + 0.013, 0.013, [0.03, 0.02, 0.014]), part(1.176, 1.1, out + 0.016, 0.001, black)], 8);
   }
+  halter(corners, index);
   const tail = (s: number, y: number, r: number, colour: readonly number[], fur = 0.004): Ring => ({ s, y, x: 0, wide: r, deep: r, colour, fur, bones: [1, 1, 0] });
   // She carries her tail up as she runs.
   limb(corners, index, [tail(-1.16, 1.17, 0.035, hide), tail(-1.27, 1.24, 0.024, hide), tail(-1.38, 1.2, 0.018, dark), tail(-1.46, 1.08, 0.016, dark), tail(-1.49, 0.96, 0.03, dark, 0.03), tail(-1.5, 0.84, 0.022, dark, 0.03), tail(-1.5, 0.74, 0.002, dark, 0.02)], 8);
   return { corners, index };
 }
 
-const SHELLS = 9;
+/** A flat strap laid over the coat through a few points, as [s, y, x]. */
+function strap(corners: Corner[], index: number[], way: readonly (readonly [number, number, number])[], wide: number, colour: readonly number[]) {
+  const line: [number, number, number][] = [], steps = 5;
+  for (let i = 0; i + 1 < way.length; i++) for (let k = 0; k < steps + (i + 2 === way.length ? 1 : 0); k++) {
+    let p = way[i].map((v, j) => mixed(v, way[i + 1][j], k / steps)) as [number, number, number];
+    // Onto the hair, which it presses down.
+    for (let r = 0; r < 5; r++) { const [x, y, s] = outward(...p), d = distance(...p) - 0.006 - coatAt(p[0], p[1]).fur * 0.8; p = [p[0] - s * d, p[1] - y * d, p[2] - x * d]; }
+    line.push(p);
+  }
+  const first = corners.length;
+  line.forEach((p, i) => {
+    const a = line[Math.max(0, i - 1)], b = line[Math.min(line.length - 1, i + 1)], d = [b[2] - a[2], b[1] - a[1], b[0] - a[0]], n = outward(...p), c = [d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]], l = Math.hypot(...c) || 1;
+    for (const k of [-0.5, 0.5]) corners.push({ x: p[2] + (c[0] / l) * wide * k, y: p[1] + (c[1] / l) * wide * k, s: p[0] + (c[2] / l) * wide * k, n, colour, fur: 0, bones: [2, 2, 0] });
+    if (i) { const q = first + i * 2; index.push(q - 2, q, q - 1, q - 1, q, q + 1); }
+  });
+}
+/** Pale straps down the face to a band round the muzzle, a round plate on the forehead, and straps back behind the horns. */
+function halter(corners: Corner[], index: number[]) {
+  strap(corners, index, Array.from({ length: 13 }, (_, i): [number, number, number] => { const a = (i / 12) * Math.PI * 2; return [1.15 + Math.cos(a) * 0.17, 0.95 + Math.cos(a) * 0.075, Math.sin(a) * 0.17]; }), 0.026, leather);
+  for (const k of [-1, 1]) {
+    strap(corners, index, [[1.24, 1.2, k * 0.012], [1.255, 1.1, k * 0.045], [1.24, 0.985, k * 0.085]], 0.024, leather);
+    strap(corners, index, [[1.17, 0.955, k * 0.14], [1.09, 1.06, k * 0.17], [1.0, 1.2, k * 0.2]], 0.024, leather);
+  }
+  let at = 1.4;
+  while (distance(at, 1.2, 0) > 0.03) at -= 0.004;
+  const plate = (s: number, r: number, colour: readonly number[]): Ring => ({ s, y: 1.2 - (at - s) * 0.2, x: 0, wide: r, deep: r * 1.12, colour, fur: 0, bones: [2, 2, 0] });
+  limb(corners, index, [plate(at - 0.012, 0.046, leather), plate(at, 0.046, leather), plate(at + 0.003, 0.04, gold), plate(at + 0.006, 0.026, gold), plate(at + 0.005, 0.001, gold)], 16);
+}
+
+const SHELLS = 14;
 export function createBuffalo() {
   const { corners, index } = shape(), n = corners.length, geometry = new InstancedBufferGeometry();
   const position = new Float32Array(n * 3), normal = new Float32Array(n * 3), rest = new Float32Array(n * 3), colour = new Float32Array(n * 4);
@@ -195,7 +240,7 @@ export function createBuffalo() {
   geometry.setAttribute("rest", new BufferAttribute(rest, 3)); geometry.setAttribute("coat", new BufferAttribute(colour, 4));
   geometry.setIndex(index); geometry.instanceCount = SHELLS;
 
-  // The coat is the skin drawn nine times, each a little farther out, with fewer hairs left in each.
+  // The coat is the skin drawn many times, each a little farther out, with fewer hairs left in each.
   const layer = float(instanceIndex).div(SHELLS - 1).toVarying("vCoatLayer") as unknown as F, coat = attribute<"vec4">("coat", "vec4"), place = attribute<"vec3">("rest", "vec3");
   const droop = uniform(0.45);
   const material = Object.assign(new MeshStandardMaterial({ name: "buffalo", roughness: 0.92, side: DoubleSide, alphaTest: 0.5 }), {});

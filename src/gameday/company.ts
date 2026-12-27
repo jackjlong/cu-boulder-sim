@@ -28,7 +28,7 @@ const FINE = 5, FAIR = 22;
 
 export function createCompany(people: Member[]) {
   // Caps come from the gear.
-  for (const p of people) if (p.look.wears & CAP) { p.look.wears &= ~CAP; p.gear = [...(p.gear ?? []), "cap"]; }
+  for (const p of people) if (p.look.wears & CAP) { p.look.wears &= ~CAP; p.look.brim = 1.688; p.gear = [...(p.gear ?? []), "cap"]; }
   const clips = createClips(moves);
   const cast = createCast({ capacity: people.length, builds: ["m", "f"], details: [0, 1, 2], clips, shadowsTo: 2 });
   const materials = new Set(cast.meshes.flat().map((mesh) => mesh.material as Parameters<typeof dressUp>[0]));
