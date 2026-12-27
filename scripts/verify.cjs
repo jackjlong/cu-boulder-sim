@@ -375,7 +375,7 @@ async function verify(browser, url, output) {
     ["fifteenth", -246, 372, -3.1, 0.03],
     ["south-broadway", 86, 437, 2.52, 0.08],
     ["east-rim", 516, 4, -1.57, 0.04],
-    ["engineering", 531, 52, -1.94, 0.1],
+    ["engineering", 531, 49, -1.94, 0.1],
     ["leeds", 533, 322, -1.59, 0.09],
     ["koenig", -364, -138, 1.5, 0.08],
     ["umc-left", -78, 264, -0.58, 0.17],
