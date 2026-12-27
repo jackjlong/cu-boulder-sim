@@ -4,6 +4,7 @@ import { Piece, downlight, flight, rail, beam, tube } from "../parts.ts";
 import type { Skin } from "../skins.ts";
 import { exitSign, framed, plate, shutDoor, skirting } from "../../leeds/interior/common.ts";
 import { S } from "../../leeds/interior/plan.ts";
+import { drawBuffalo } from "../../stadium/art.ts";
 import { balustrade, bench, dishLamp, easel, fig, galleries, greyStone, LEVELS, maple, PIER, PIER_TOP, pier, PIERS, redSlab, relief, shopFront, splitStone, stairRiser, stairTread } from "./atriumParts.ts";
 import { daylight, honeyRail, limestone } from "./finishes.ts";
 import { ATRIUM as A, CORRIDOR, LANDING, PORCH, PORCH_FLOOR, ROOF_LIGHT, STAIR, UP, X, Y } from "./plan.ts";
@@ -70,6 +71,50 @@ function balconyClock(b: Builder) {
   }
   tube(b, S.frameBlack, [point(0, 0, 0.11), point(10 + 1 / 6, 0.15, 0.11)], 0.018);
   tube(b, S.frameBlack, [point(0, 0, 0.12), point(2, 0.21, 0.12)], 0.012);
+}
+
+/** PHOTO: under the balcony the hall ends at a bare white wall, washed with light from a tan band along its top. It
+ * carries a round black sign with the buffalo in gold. A low wood bench, a plant in a dark tub and dark glass stand
+ * toward the west corner. The pale marks under the sign cannot be read, so they are left out.
+ * ESTIMATE: the sign is 1.1 m wide with its middle 1.95 m up. Different scalings of the photo give 0.8 to 1.7 m.
+ * GUESS: the sizes of the band, the bench and the plant, and the lamp behind the band. */
+const SEAL = { x: -83, y: Y + 1.95, r: 0.55 } as const;
+/** GUESS: the elevator's place. CU's plan puts it at the end of this passage. The photo shows that it is not on the white wall. */
+const ELEVATOR = 218.6;
+
+function passageEnd(b: Builder) {
+  const wall = A.south;
+  const west = A.west + 0.28;
+  b.wall(S.white, "z", wall, -1, A.west, STAIR.west, Y, UNDER);
+  b.box(honeyRail, west, STAIR.west - 0.06, UNDER - 0.14, UNDER, wall - 0.42, wall - 0.35);
+  b.lamp(S.tube, [(west + STAIR.west) / 2, UNDER - 0.03, wall - 0.24], [STAIR.west - west - 0.5, 0, 0], [0, 0, 0.08], 3, [1, 0.97, 0.92]);
+  skirting(b, "z", wall, -1, west, STAIR.west, Y, S.stoneBase, 0.12);
+
+  // Drawn from the same outline as the stadium's buffalo.
+  const { x, y, r } = SEAL;
+  tube(b, S.frameBlack, [[x, y, wall], [x, y, wall - 0.035]], r, 48);
+  b.picture(S.ink, [x, y, wall - 0.039], [-2 * r, 0, 0], [0, 2 * r, 0], 300, (g, wide, high) => {
+    g.save();
+    g.beginPath();
+    g.arc(wide / 2, high / 2, wide * 0.492, 0, Math.PI * 2);
+    g.clip();
+    g.fillStyle = "#111214";
+    g.fillRect(0, 0, wide, high);
+    g.translate(wide / 2, high * 0.47);
+    drawBuffalo(g, wide * 0.84, { body: "#111214", mark: "#cfb87c", horn: "#ffffff", edge: "#cfb87c", edgeWidth: 1 });
+    g.restore();
+  });
+  bench(b, -83.7, wall - 0.34, 0);
+  fig(b, -84.78, Y, wall - 0.6, 2.1, 0.38, 9);
+
+  // PLAN: The Connection fills the southwest. PHOTO: dark glass in the west corner. GUESS: that the two belong together.
+  closedFront(b, "x", west, 1, CROSS.z + 0.1, wall - 1.05, Y, ["THE CONNECTION"], 2.3);
+  // The elevator faces the passage from the stair's side, in a smooth stone surround.
+  for (const [a, c, low, high] of [[-0.8, -0.61, 0, 2.45], [0.61, 0.8, 0, 2.45], [-0.61, 0.61, 2.26, 2.45]]) slab(b, greyStone, "x", STAIR.west, -1, ELEVATOR + a, ELEVATOR + c, Y + low, Y + high, 0, 0.06);
+  shutDoor(b, "x", STAIR.west, -1, ELEVATOR, Y, undefined, { wide: 1.1, high: 2.2, skin: S.steel, frame: S.edge });
+  plate(b, "x", STAIR.west - 0.045, -1, ELEVATOR, Y + 2.63, ["ELEVATOR"], 1.2, 0.26);
+  // GUESS: a small direction sign, since neither front can be read from the hall.
+  plate(b, "z", wall, -1, -81.2, Y + 1.65, ["←  ELEVATOR", "THE CONNECTION  →"], 1, 0.36);
 }
 
 function stair(b: Builder) {
@@ -228,9 +273,9 @@ export function* atrium(b: Builder) {
   b.box(honeyRail, A.west + PIER.out, STAIR.west, UP - 0.05, UP + 0.035, STAIR.head - 0.04, STAIR.head + 0.1);
   b.box(honeyRail, A.west + PIER.out, STAIR.west, UNDER - 0.015, UNDER + 0.07, STAIR.head - 0.02, STAIR.head);
   b.wall(splitStone, "x", STAIR.west, -1, STAIR.head, A.south, Y, UNDER);
-  relief(b, "x", STAIR.west, -1, STAIR.head, A.south - 0.1, Y + 0.16, UNDER, 71);
+  relief(b, "x", STAIR.west, -1, STAIR.head, A.south - 0.1, Y + 0.16, UNDER, 71, 0.32, (z, y) => Math.abs(z - ELEVATOR) > 1.1 || y > Y + 2.85);
   skirting(b, "x", STAIR.west, -1, STAIR.foot, A.south, Y, S.stoneBase, 0.16);
-  b.wall(S.white, "z", A.south, -1, A.west, STAIR.west, Y, UNDER);
+  passageEnd(b);
   b.wall(S.creamPlain, "z", A.south, -1, A.west, A.east, UP, CROSS.low);
   b.ceiling(S.white, A.west, A.east, CROSS.z, A.south, CROSS.low);
   // PHOTO: smooth grey stone over the opening, then rough stone with two windows left of the middle.
@@ -253,9 +298,6 @@ export function* atrium(b: Builder) {
   // PHOTO: a banner hangs on the balcony rail. CU's rules allow 0.9 by 2.4 m. The words are our own.
   plate(b, "z", STAIR.head - 0.03, -1, -82.3, UP + 0.6, ["WELCOME TO THE UMC"], 2.2, 0.72, { back: "#5b3f7c", ink: "#f6d9a0", size: 0.42, weight: 700 }, 150);
   // Places the plan names but this pass leaves shut.
-  shutDoor(b, "z", A.south, -1, -84, Y, undefined, { wide: 1.1, high: 2.2, skin: S.steel, frame: S.edge });
-  plate(b, "z", A.south, -1, -84, Y + 2.55, ["ELEVATOR"], 1.2, 0.26);
-  closedFront(b, "z", A.south, -1, -82.6, -80.6, Y, ["THE CONNECTION"], 2.3);
   closedFront(b, "z", A.south, -1, -83.4, -78, UP, ["GLENN MILLER LOUNGE"], 2.5);
   closedFront(b, "x", A.east, -1, 216.2, 219.8, UP, ["GLENN MILLER BALLROOM"], 2.4);
   // PHOTO: the space under the balcony is bright.

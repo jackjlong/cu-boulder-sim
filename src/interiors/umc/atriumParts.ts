@@ -268,9 +268,9 @@ export function easel(b: Builder, x: number, z: number, lines: readonly string[]
   p.block(-0.4, 0.4, -0.26, 0.26);
 }
 
-/** GUESS: a plain wooden bench against a pier. */
-export function bench(b: Builder, x: number, z: number) {
-  const p = new Piece(b, x, Y, z, Math.PI / 2);
+/** GUESS: a plain wooden bench against a pier, or along another wall with a different `turn`. */
+export function bench(b: Builder, x: number, z: number, turn = Math.PI / 2) {
+  const p = new Piece(b, x, Y, z, turn);
   p.box(S.oak, -0.72, 0.72, 0.41, 0.46, -0.21, 0.21);
   for (const s of [-1, 1]) p.box(S.oakUp, s * 0.62 - 0.035, s * 0.62 + 0.035, 0, 0.41, -0.19, 0.19, "ud");
   p.box(S.oak, -0.585, 0.585, 0.14, 0.19, -0.03, 0.03);
