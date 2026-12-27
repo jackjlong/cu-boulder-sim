@@ -1,6 +1,6 @@
 # Working on CU Boulder Sim
 
-See the [December 27 baseline](BASELINE_2026-12-27.md) for the current branch, reference coverage and repeatable movement checks.
+See the [December 27 baseline](BASELINE_2026-12-27.md) for movement measurements and known gaps. Use the [workflow](WORKFLOW.md) for current branch and release instructions.
 
 Start with the [play and build guide](../README.md) and [change history](../CHANGELOG.md).
 The source, processed data, public assets and lockfile in the same Git revision form one build.
@@ -244,7 +244,7 @@ The district run captures two map scales, every numbered stop and seven extra vi
 
 ### Comparing Norlin Quad rendering
 
-Build each revision separately and save its portable file outside `dist/`. Use the same runner revision for both files and separate absolute output paths. Close other graphics workloads and run each command to completion before starting the next. The runner uses headless WebKit and blocks HTTP and HTTPS requests from the portable file.
+Build each revision separately and save its portable file outside `dist/`. Use the same runner revision for both files and separate absolute output paths. Close other graphics workloads and run each command to completion before starting the next. The runner defaults to headless WebKit. Set `CHROME_PATH` to the Chrome executable and point `NODE_PATH` to a separate installation of playwright-core for Chromium. Set `SERIAL=1` for one regular browser job at a time. The benchmark records the native backend, uses a separate WebGL pass for upload counters and blocks HTTP and HTTPS requests from the portable file.
 
 ```sh
 BENCHMARK=1 npm run check:browser -- "$PWD/checks.local/before" "$BASELINE_HTML"

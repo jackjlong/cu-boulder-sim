@@ -13,7 +13,7 @@ The first playtest follows one student from a Leeds class to lunch at the UMC, t
 
 ## Branches and priorities
 
-The [December 27 baseline](BASELINE_2026-12-27.md) is on `campus/interiors-and-pace`. The earlier playtest and realism preview remain available separately. Keep main and the public deployment unchanged.
+Start from current main. The [December 27 baseline](BASELINE_2026-12-27.md) records the integration starting point. See the [release process](WORKFLOW.md) before publishing.
 
 | Order | Scope | How to judge it |
 |---|---|---|

@@ -22,3 +22,10 @@ A browser game of the CU Boulder main campus, built with Vite, TypeScript and th
 ## Always
 
 - Photographs are for measuring. Never put one in the game, a commit or a pull request.
+
+## Session boundaries
+
+- Follow [the session and integration checklist](docs/WORKFLOW.md). Start from fetched, current main. One feature and one owner per branch. Run `npm run status` at intake and `npm run finish` at handoff.
+- At one feature or 500 implementation lines, record integrate, split or defer before unrelated work. Use additional agents only when explicitly requested.
+- Keep research and personal material private. Do not weaken validators. Do not publish from a worktree or deploy without separate approval.
+- Use plain commit subjects and omit generated attribution and co-author trailers.

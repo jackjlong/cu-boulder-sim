@@ -6,9 +6,9 @@ Explore the University of Colorado Boulder in a third-person simulator by Jack L
 
 ![Opening view across Norlin Quad toward Norlin Library](docs/norlin-quad.jpg)
 
-[Campus walks](#walks-to-try) · [Build locally](#develop-locally) · [Code and verification](docs/DEVELOPMENT.md) · [Project history](CHANGELOG.md) · [Credits](THIRD_PARTY.md)
+[Campus walks](#walks-to-try) · [Build locally](#develop-locally) · [Code and verification](docs/DEVELOPMENT.md) · [Workflow and releases](docs/WORKFLOW.md) · [Project history](CHANGELOG.md) · [Credits](THIRD_PARTY.md)
 
-The [December 27 local baseline](docs/BASELINE_2026-12-27.md) covers the seven playable buildings, movement measurements and known gaps. The hosted versions above predate these changes.
+The [December 27 integration baseline](docs/BASELINE_2026-12-27.md) covers the seven playable buildings, movement measurements and known gaps. The hosted versions above predate these changes.
 
 ## Try the aerial tour in the local build
 
