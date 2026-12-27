@@ -4,7 +4,6 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>CU Boulder Sim</title>
-    <meta name="robots" content="noindex, nofollow" />
     <!-- The game needs a keyboard and a mouse or trackpad. A device with only a touchscreen gets this note
          instead. Browsers fetch tags they see ahead of the parser, but not tags inside a template, so the
          page starts with an open one after this script. On a computer the script comments that template out.
@@ -31,8 +30,8 @@
       }
       :where(#retry) { padding: 12px 24px; background: #ffd36b; color: #18201e; border-radius: 24px; }
     </style>
-    <script type="module" crossorigin src="./assets/index-5iQNjwyY.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CYxbwMkL.css">
+    <script type="module" crossorigin src="./assets/index-Bbx8At5f.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DBGAWL6i.css">
   </head>
   <body>
     <canvas id="view" inert tabindex="0" aria-label="Walk around the University of Colorado Boulder campus"></canvas>
@@ -43,6 +42,7 @@
         <!-- Populated only after traveling to a destination. -->
         <h2 id="place"></h2>
         <div class="actions">
+          <button id="overview">Fly over campus</button>
           <button id="walk">Explore campus <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg></button>
           <button id="designStudent">Create your student</button>
         </div>
@@ -119,6 +119,16 @@
         >
       </footer>
     </div>
+    <dialog id="aerial" aria-labelledby="airTitle">
+      <div id="airChoices">
+        <div class="airTitle"><small>CU BOULDER &nbsp; / &nbsp; MAIN CAMPUS</small><h2 id="airTitle">Where to land?</h2></div>
+        <button data-land="leeds" autofocus>Leeds <span>Walk through Koelbel</span></button>
+        <button data-land="folsom">Folsom Field <span>South gates</span></button>
+        <button data-land="quad">Norlin Quad <span>Explore on foot</span></button>
+        <button data-land="umc">UMC <span>Food court concept</span></button>
+      </div>
+      <button id="airBack">Back &nbsp; Esc</button>
+    </dialog>
     <dialog id="panel" inert tabindex="-1" aria-labelledby="panelTitle">
       <div class="panelHead">
         <button id="back" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7" /></svg>Menu</button>
@@ -128,6 +138,7 @@
         </button>
       </div>
       <div id="pause" hidden>
+        <button id="menuOverview">Fly over campus</button>
         <button id="continue" class="gold">Resume</button>
         <button data-screen="destinations">Campus map<kbd>M</kbd></button>
         <button data-screen="studio">Edit your student</button>
@@ -160,7 +171,8 @@
             <button id="zoomOut" aria-label="Zoom out">−</button>
           </div>
           <button id="mapScale">All campuses</button>
-          <div class="legend" aria-hidden="true"><i class="sight"></i>Sight<i class="open"></i>Open inside<i class="bus"></i>Bus stop</div>
+          <div class="legend indoorKey" aria-hidden="true"><i class="route"></i>Route<i class="level"></i>Other floor<i></i>Stairs &amp; exits</div>
+          <div class="legend outdoorKey" aria-hidden="true"><i class="sight"></i>Sight<i class="open"></i>Open inside<i class="bus"></i>Bus stop</div>
           <small>© OpenStreetMap contributors</small>
         </div>
         <div class="listArea">
