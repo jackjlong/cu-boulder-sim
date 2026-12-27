@@ -15,7 +15,7 @@ import { Collider } from "../collider.ts";
 import { doorsOf, wayOut } from "../guide.ts";
 import { interiors } from "../list.ts";
 import { recCenterRooms as rec } from "./index.ts";
-import { ANTE, ARCADE, BAYS, CLIFF, CLIMB, COURT, CROSS, DESK, DOOR, F, GATE, GLASS, GYM, L1, L3, LOUNGE, STRIP, UP, WAY, WELL } from "./plan.ts";
+import { ANTE, ARCADE, BAYS, CLIFF, CLIMB, COURT, CROSS, DESK, DOOR, F, GATE, GLASS, GYM, L1, L3, LOUNGE, LOUNGE_WELL, STRIP, UP, WAY, WELL } from "./plan.ts";
 import { collect } from "./room.ts";
 import { createOpener, HALLS, spaces, split } from "./shell.ts";
 import baked from "./tex/rec.json" with { type: "json" };
@@ -71,6 +71,22 @@ test("the Rec is registered once, under the map's name, with its door where the 
   // The middle of the surveyed portal: 103.56 to 109.36, opening at 3.14 m.
   assert(Math.abs(DOOR.x - (103.56 + 3.14)) < 1e-9);
   assert(recCenter.footprints!.includes(place));
+});
+
+test("the lounge guardrail keeps runners on the main floor from all four sides", () => {
+  const { w, e, n, s } = LOUNGE_WELL;
+  const x = (w + e) / 2, z = (n + s) / 2;
+  for (const hz of [30, 60, 120]) {
+    for (const [startX, startZ, dx, dz] of [[w - 0.8, z, 1, 0], [e + 0.8, z, -1, 0], [x, n - 0.8, 0, 1], [x, s + 0.8, 0, -1]]) {
+      const p: Feet = { x: startX, y: F, z: startZ };
+      const velocity = { x: dx * RUN, z: dz * RUN };
+      for (let i = 0; i < hz; i++) {
+        advance(p, { ...velocity }, { ...velocity }, 1 / hz, world);
+        assert(p.x < w || p.x > e || p.z < n || p.z > s);
+        assert(Math.abs(p.y! - F) < 0.01);
+      }
+    }
+  }
 });
 
 test("the plaza meets the lobby floor without a step", () => {

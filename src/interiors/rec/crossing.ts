@@ -50,23 +50,22 @@ export function cardioStair(b: Builder) {
     new Piece(b, x, F, n + 0.15).drum(R.band, 0, 0, 0, L3 - F - 0.3, 0.12, 16).block(-0.12, 0.12, -0.12, 0.12);
 }
 
-/** Stepped belt, side grips and raised display, facing north. */
+/** Revolving stair, side rails and a raised console, facing north. Read from the lounge view. */
 export function stepMill(p: Piece) {
-  p.box(R.machine, -0.46, 0.46, 0, 0.14, -0.78, 0.78);
-  for (let i = 0; i < 5; i++) {
-    const z = 0.75 - 0.26 * i, h = 0.22 + i * 0.19;
-    p.box(R.black, -0.38, 0.38, 0.14, h, z - 0.26, z).box(R.silver, -0.36, 0.36, h, h + 0.012, z - 0.035, z);
+  p.box(R.machine, -0.46, 0.46, 0, 0.12, -0.82, 0.8).box(R.black, -0.4, 0.4, 0.12, 0.16, -0.78, 0.76);
+  for (let i = 0; i < 7; i++) {
+    const z = 0.72 - 0.2 * i, h = 0.2 + i * 0.16;
+    p.box(R.black, -0.36, 0.36, 0.16, h, z - 0.2, z).box(R.silver, -0.34, 0.34, h, h + 0.014, z - 0.03, z);
   }
-  for (const x of [-0.42, 0.42])
-    p.tube(R.silver, [[x, 0.12, 0.5], [x, 1.2, 0.5], [x, 1.82, -0.44], [x, 1.82, -0.65], [x, 0.12, -0.65]], 0.035, 8);
-  p.box(R.machine, -0.44, 0.44, 0.12, 1.12, -0.76, -0.56)
-    .box(R.silver, -0.065, 0.065, 1.12, 1.8, -0.69, -0.58)
-    .box(R.machine, -0.16, 0.16, 1.62, 1.79, -0.69, -0.56)
-    .box(R.black, -0.28, 0.28, 1.76, 2.12, -0.63, -0.51)
-    .box(S.screen, -0.23, 0.23, 1.81, 2.07, -0.51, -0.50);
-  for (let i = 0; i < 6; i++) {
-    const h = 0.35 + 0.048 * i;
-    p.box(R.black, -0.29, 0.29, h, h + 0.02, -0.768, -0.76);
+  for (const x of [-0.42, 0.42]) {
+    p.tube(R.silver, [[x, 0.12, 0.52], [x, 1.22, 0.52], [x, 1.78, -0.28], [x, 1.78, -0.62], [x, 0.12, -0.7]], 0.032, 8);
+    p.box(R.black, x - 0.03, x + 0.03, 1.18, 1.28, 0.18, 0.42);
   }
-  p.block(-0.46, 0.46, -0.78, 0.78);
+  p.box(R.machine, -0.42, 0.42, 0.12, 1.08, -0.8, -0.58)
+    .box(R.silver, -0.05, 0.05, 1.08, 1.78, -0.7, -0.6)
+    .box(R.machine, -0.18, 0.18, 1.62, 1.8, -0.7, -0.56)
+    .box(R.black, -0.26, 0.26, 1.76, 2.1, -0.64, -0.5)
+    .box(S.screen, -0.22, 0.22, 1.81, 2.05, -0.5, -0.496);
+  p.box(R.black, -0.3, 0.3, 1.08, 1.14, -0.78, -0.58);
+  p.block(-0.46, 0.46, -0.82, 0.8);
 }

@@ -1,14 +1,14 @@
 import { IcosahedronGeometry, Matrix4, Quaternion, Vector3 } from "three";
 import type { Builder, Flat, Hole } from "../build.ts";
 import type { P3 } from "../collider.ts";
-import { beam, pane, Piece, plant, strip, tube } from "../parts.ts";
+import { beam, flight, pane, Piece, plant, strip, tube } from "../parts.ts";
 import type { Skin } from "../skins.ts";
 import { S } from "../../leeds/interior/plan.ts";
 import { framed, plate, shutDoor, skirting } from "../../leeds/interior/common.ts";
-import { arcSeat, bars, beside, hangingSign, pouf, ribbon, shelf, treadmill, window } from "./fittings.ts";
+import { arcSeat, bars, beside, hangingSign, pouf, ribbon, shelf, window } from "./fittings.ts";
 import { cardioStair } from "./crossing.ts";
 import { spot } from "./lobby.ts";
-import { ANTE, at, CLIFF, CLIMB, COVE, curve, F, L1, L3, LOUNGE, R, SPINE, WAY } from "./plan.ts";
+import { ANTE, at, CLIFF, CLIMB, COVE, curve, F, L1, L3, LOUNGE, R, SPINE, WAY, LOUNGE_WELL } from "./plan.ts";
 
 // North of the lobby: the passage, a lounge, and the climbing hall behind its railing.
 
@@ -39,7 +39,8 @@ export function lounge(b: Builder) {
   const rug = (cx: number, cz: number, r: number): Flat[] => Array.from({ length: 36 }, (_, i) => [cx + r * Math.cos((i * Math.PI) / 18), cz + r * Math.sin((i * Math.PI) / 18)]);
   const spots = [[119.8, -172.6], [119.8, -159.6]] as const;
   const flat = (line: readonly Flat[]) => line.map(([x, z]): Flat => [x, -z]);
-  b.panel(R.plank, [0, F, 0], [1, 0, 0], [0, 0, -1], flat([[w, s], [e, s], [e, n], [w, n]]), spots.map(([x, z]) => flat(rug(x, z, 3.3))), { stop: "floor" });
+  const well: Flat[] = [[LOUNGE_WELL.w, LOUNGE_WELL.s], [LOUNGE_WELL.e, LOUNGE_WELL.s], [LOUNGE_WELL.e, LOUNGE_WELL.n], [LOUNGE_WELL.w, LOUNGE_WELL.n]];
+  b.panel(R.plank, [0, F, 0], [1, 0, 0], [0, 0, -1], flat([[w, s], [e, s], [e, n], [w, n]]), [...spots.map(([x, z]) => flat(rug(x, z, 3.3))), flat(well)], { stop: "floor" });
   for (const [x, z] of spots) b.panel(R.blond, [0, F, 0], [1, 0, 0], [0, 0, -1], flat(rug(x, z, 3.3)), [], { stop: "floor" });
   // The ceiling curls up beside the cardio glazing in the architect's lounge view.
   // Estimate the sweep from the seats. Carry the adjacent room's structure across the opening.
@@ -97,8 +98,29 @@ export function lounge(b: Builder) {
   // The edge over the climbing hall. The walk ends here, as it does for a visitor without a climbing pass.
   bars(b, [[CLIMB.w, F, n + 0.12], [CLIMB.e, F, n + 0.12]]);
   plate(b, "x", w, 1, -181.4, F + 2, ["CLIMBING GYM"], 2.4, 0.42, { back: "#2b2a2b", ink: "#e6c77f" });
+  loungeWell(b);
   cardioStair(b);
-  for (let i = 0; i < 4; i++) treadmill(new Piece(b, 122.6, F, -179.95 + i * 1.18, -Math.PI / 2));
+}
+
+/** Floor opening and a view-only stair down toward the climbing wall. The walk stays on the lounge floor. */
+function loungeWell(b: Builder) {
+  const { w, e, n, s } = LOUNGE_WELL;
+  b.floor(R.mats, w, e, n, s, L1);
+  b.wall(R.white, "x", w, 1, n, s, L1, F);
+  b.wall(R.white, "x", e, -1, n, s, L1, F);
+  b.wall(R.white, "z", n, 1, w, e, L1, F);
+  b.wall(R.white, "z", s, -1, w, e, L1, F);
+  bars(b, [[w, F, s], [w, F, n], [e, F, n], [e, F, s], [w, F, s]]);
+  // Only the upper steps show in rec06. Estimate a return flight below the rail
+  // so both runs reach a landing and stay clear of the separate cardio stair.
+  const mid = (F + L1) / 2, run = 0.28, turn = s - 9 * run, wide = 1.4;
+  const x = (w + e) / 2, rise = (F - mid) / 10;
+  b.box(R.white, x - wide, x + wide, mid - 0.24, mid, n, turn);
+  const finish = { wide, steps: 10, run, rise, tread: S.step, riser: R.black, body: R.white };
+  flight(b, { ...finish, foot: [x - wide / 2, mid, turn], way: "s" });
+  flight(b, { ...finish, foot: [x + wide / 2, L1, s], way: "n" });
+  for (const edge of [x - wide, x])
+    bars(b, [[edge, F, s], [edge, mid, turn]], 1.1, { skin: S.steel, high: 0.9, side: edge === x ? -1 : 1 });
 }
 
 const holdShape = new IcosahedronGeometry(1, 0);

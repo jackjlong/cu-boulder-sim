@@ -4,7 +4,7 @@ import { downlight, flight, pane, Piece, plant, roundTable, strip } from "../par
 import type { Skin } from "../skins.ts";
 import { S, lettering } from "../../leeds/interior/plan.ts";
 import { diffuser, exitSign, framed, pinboard, plate, shutDoor, skirting } from "../../leeds/interior/common.ts";
-import { bars, beside, hangingSign, ribbon, shelf, slotChair, spinner, tower, treadmill, window } from "./fittings.ts";
+import { bars, beside, elliptical, hangingSign, ribbon, shelf, slotChair, spinner, tower, treadmill, window } from "./fittings.ts";
 import { ARCADE, at, BACK, BAYS, C, curve, DESK, deskLine, DOOR, EAST, F, GATES, HALL, L1, L3, LIP, LOWER, POOLSIDE, R, SKY, SPINE, STAIR, STRIP, TOP, WELL } from "./plan.ts";
 
 const back = (line: readonly Flat[]): Flat[] => line.map(([x, z]) => [x, -z]);
@@ -287,10 +287,10 @@ export function hall(b: Builder) {
   gates(b);
   b.box(S.mat, 110.6, 112.6, F, F + 0.01, -107, -105.2, { skip: "d" });
   hangingSign(b, 107.6, -113.2, C, ["◄ MIND BODY STUDIO   ▼ LOCKER ROOMS", "◄ WEIGHTS / FITNESS   ▼ NATATORIUM", "► CLIMBING   ► UPPER GYM"], ["▲ REC SERVICES", "▲ MAIN ENTRANCE"]);
-  // Cardio floor: rows of machines that look out over the pool or toward the stair (photo). Numbers and places are guesses.
-  for (let i = 0; i < 7; i++) treadmill(new Piece(b, 90.6, F, -133.6 + i * 1.35, Math.PI / 2));
+  // Cardio floor: ellipticals and bikes that look toward the stair (photo). Numbers and places are guesses.
+  for (let i = 0; i < 7; i++) elliptical(new Piece(b, 90.6, F, -133.6 + i * 1.35, Math.PI / 2));
   for (let i = 0; i < 6; i++) spinner(new Piece(b, 97.4, F, -132.6 + i * 1.5, -Math.PI / 2 + 0.15));
-  for (let i = 0; i < 4; i++) treadmill(new Piece(b, 98.2, F, -121.4 + i * 1.5, -Math.PI / 2));
+  for (let i = 0; i < 4; i++) elliptical(new Piece(b, 98.2, F, -121.4 + i * 1.5, -Math.PI / 2));
   plant(new Piece(b, 102.05, F, -115), S.leaf, R.machine, S.soil, 1.6, 0.45, 0.5, 4);
   new Piece(b, 102.05, F, -115).block(-0.25, 0.25, -0.25, 0.25);
 }

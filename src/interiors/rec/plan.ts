@@ -65,6 +65,8 @@ export const COVE = {
 };
 /** The concrete column between the open way and the glass. */
 export const GATE = { w: 127.2, e: 127.8 } as const;
+/** Lounge floor opening toward the climbing wall. Size and place are estimates from the architect's lounge view. */
+export const LOUNGE_WELL = { w: 117.2, e: 122.2, n: -180.3, s: -176.4 } as const;
 
 /** The stair down: 21 steps, its top edge at the front of the opening (photo: 2.6 m wide, beside the corridor). */
 export const STAIR = { x: 111.3, wide: 2.6, top: -114, steps: 21, run: 0.3 } as const;

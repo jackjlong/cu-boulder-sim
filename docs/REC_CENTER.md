@@ -2,6 +2,8 @@
 
 Walk from the plaza through the main door into the lobby, round the desk, past the gates and north to the climbing overlook. The stair, the lower hall, the arcade and the cardio floor are open too. Turn right in the climbing lounge and follow the cardio aisle. At the step machines, go straight into the upper gym, turn right down the court hallway or climb the stairs on the left. The balcony above the lobby and the climbing floor itself are view-only.
 
+The railing behind the lounge seats encloses a second stair. Its lower flight is estimated and closed to players. The playable stair up starts on the left at the cardio junction.
+
 This is the lobby as photographed from 2014 to 2022. The entrance and its services area were renovated in 2026, with a new desk, floors, lights and turnstiles. No public photo of the finished work was found, so the new look is not modelled.
 
 Code: `src/interiors/rec/`. After any change to the rooms, run `node --experimental-strip-types scripts/interiors/bake.mjs rec`.
@@ -85,3 +87,9 @@ The curved opening in the Davis Partnership lounge view rises above the seating 
 A visitor confirmed the right turn into a hallway and the left flight between the climbing wall and cardio machines when facing the gym. The 19.7 m corridor, its doors, the two step machines, the 25 risers to the existing upper level and the viewing window at the landing are estimates. A photograph looking back down the stairs and one looking along the corridor would help locate the next connection.
 
 Use the [saved inspection views](buildings/views.json) to compare the junction, both turns and the landing. The guide includes both branches. The main overlook remains reachable underneath the landing.
+
+### Upper gym structure
+
+The Davis Partnership gym photograph shows white trusses with diagonals rising toward the ends, beams above the trusses, paired ducts, padded columns between the windows and a dark gallery edge. The gallery deck sits 3.7 m above the floor in the model, estimated from the doors. The truss divisions, second duct pair, side rafters and dark panels on the west wall are inferred. The gallery remains view-only.
+
+The bag cubbies and glass screen keep their existing position beside the entrance until a reverse view confirms their orientation. The stairs reached from the cardio aisle lead to the climbing overlook landing. The separate stair visible at the gym gallery has no verified connection to that landing.

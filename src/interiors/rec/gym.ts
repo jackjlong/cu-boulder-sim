@@ -5,7 +5,7 @@ import type { Skin } from "../skins.ts";
 import { S } from "../../leeds/interior/plan.ts";
 import { exitSign, framed, plate, shutDoor, skirting } from "../../leeds/interior/common.ts";
 import { Matrix4 } from "three";
-import { bars, beside, shelf, spinner, treadmill } from "./fittings.ts";
+import { beside, elliptical, shelf, spinner, treadmill } from "./fittings.ts";
 import { stepMill } from "./crossing.ts";
 import { spot } from "./lobby.ts";
 import { ANTE, COURT, F, GATE, GLASS, GYM, LOUNGE, R, WAY } from "./plan.ts";
@@ -24,6 +24,10 @@ const [fw, fe, fn] = [GYM.outer.w + flatAt, GYM.outer.e - flatAt, GYM.outer.n + 
 const [topW, topE, topN] = [under(GYM.w - GYM.outer.w), under(GYM.outer.e - GYM.e), under(GYM.n - GYM.outer.n)];
 /** Under the trusses. */
 const CHORD = 3;
+/** Depth of the roof beams. They lie on the trusses (photo). */
+const PURLIN = 0.3;
+/** Dark infill between the concrete columns of the west wall, by eye from the photo: plain, and perforated against noise. */
+const infill: Skin = { color: 0x565854, rough: 0.9 }, acoustic: Skin = { color: 0x50524f, joint: [0.4, 0.2, 0.025], seam: 0.6, rough: 0.95 };
 
 /** A painted line, level with the floor to the eye. */
 const paint = (b: Builder, skin: Skin, x0: number, x1: number, z0: number, z1: number, y = F + 0.006) => b.box(skin, x0, x1, y, y, z0, z1, { skip: "wedns" });
@@ -115,14 +119,15 @@ function bench(p: Piece, long = 2.4) {
   for (const s of [-1, 1]) p.box(R.machine, s * (long / 2 - 0.3) - 0.03, s * (long / 2 - 0.3) + 0.03, 0, 0.4, -0.15, 0.15);
   p.block(-long / 2, long / 2, -0.17, 0.17);
 }
-/** A ceiling fan with eight blades. The architect's text names large ceiling fans, and one shows in the photo. Their places are guesses. */
+/** A ceiling fan with eight pale blades and gold tips (photo). The architect's text names large ceiling fans. Their places are guesses. */
 function fan(b: Builder, x: number, z: number) {
   const p = new Piece(b, x, 2.45, z);
   p.drum(S.frameWhite, 0, 0, 0.1, GYM.top - 2.45, 0.04, 8).drum(R.silver, 0, 0, -0.1, 0.12, 0.2, 18);
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2, [c, s] = [Math.cos(a), Math.sin(a)];
     const at = (r: number, w: number, y: number): P3 => [c * r - s * w, y, s * r + c * w];
-    p.sheet(i % 2 ? S.frameWhite : R.gold, [[at(0.18, -0.08, 0.02), at(0.18, 0.08, -0.02)], [at(2.1, -0.08, 0.02), at(2.1, 0.08, -0.02)]], 0.012);
+    for (const [skin, from, to] of [[S.frameWhite, 0.18, 1.78], [R.gold, 1.78, 2.1]] as const)
+      p.sheet(skin, [[at(from, -0.08, 0.02), at(from, 0.08, -0.02)], [at(to, -0.08, 0.02), at(to, 0.08, -0.02)]], 0.012);
   }
 }
 
@@ -155,6 +160,8 @@ export function ante(b: Builder) {
     stepMill(new Piece(b, x, F, -180.45));
     treadmill(new Piece(b, x, F, -178.4));
   }
+  // Face the glass across the bike row, clear of the cross-hall and gym lane.
+  for (let i = 0; i < 3; i++) elliptical(new Piece(b, 128, F, -176.6 + i * 1.45, Math.PI / 2));
   for (let i = 0; i < 3; i++) spinner(new Piece(b, 129.8, F, -176.6 + i * 1.45, Math.PI / 2));
   for (const x of [126.2, 129.2]) for (let z = -184.4; z < s; z += 2.9) spot(b, x, top, z, 3.4);
   // The end toward the gym: an open way, a concrete column, and glass on a wood base (photo).
@@ -196,8 +203,13 @@ export function gym(b: Builder) {
     // What is left of the opening over the glass, seen from outside.
     b.box(R.concrete, x0, x1, high, GLASS.cut, out - 0.03, out + 0.06);
   }
-  for (const x of GLASS.x) b.box(R.concrete, x - 2.45 - 0.3, x - 2.45 + 0.3, F, topN, n, n + 0.22, { skip: "nud" });
-  rail(b, { line: [[GYM.block.e + 0.05, F, n + 0.42], [e, F, n + 0.42]], post: R.bars, cap: R.bars, cables: 0.19, every: 2.45, capSize: [0.045, 0.045] });
+  // Columns with grey pads as high as a player, and a rail from one to the next (photo).
+  for (const x of GLASS.x) {
+    const column = x - 2.45;
+    b.box(R.concrete, column - 0.3, column + 0.3, F, topN, n, n + 0.22, { skip: "nud", stop: "wall" });
+    b.box(R.pads, column - 0.33, column + 0.33, F + 0.1, F + 1.95, n, n + 0.28, { skip: "n", stop: "block" });
+    rail(b, { line: [[column + 0.3, F, n + 0.12], [Math.min(e, column + 4.6), F, n + 0.12]], post: R.bars, cap: R.bars, cables: 0.19, every: 1.1, capSize: [0.045, 0.045] });
+  }
 
   // The other walls. What is on the south and east ones is a guess: no photo shows them.
   const wall = { stop: "wall", density: 5 } as const;
@@ -206,12 +218,27 @@ export function gym(b: Builder) {
   b.wall(R.white, "x", e, -1, n, s, F, topE, [], { density: 5 });
   const corner = fn - inset(topW);
   b.panel(R.concrete, [w, 0, 0], [0, 0, -1], [0, 1, 0], [[-s, F], [-n, F], [-n, topN], [-corner, topW], [-s, topW]], [], wall);
-  // West: a white block with grey doors and a gallery on top (photo). Its depth is a guess. The stair up to it is left out.
-  const block = GYM.block, deck = F + 3.4;
-  b.wall(R.white, "x", block.e, 1, n, block.s, F, deck - 0.25);
-  b.wall(R.white, "z", block.s, 1, w, block.e, F, deck - 0.25);
-  b.box(R.concrete, w, block.e + 0.12, deck - 0.25, deck, n, block.s + 0.12, { stop: "lid" });
-  bars(b, [[block.e + 0.05, deck, n + 0.05], [block.e + 0.05, deck, block.s + 0.05], [w, deck, block.s + 0.05]]);
+  // West: a white block with grey doors and a gallery on top (photo). The deck's dark edge is 0.5 m deep and the bars hang down over it.
+  // Scaled by the doors, the deck is 3.7 m up. Its depth is a guess. The stair up to it is left out.
+  const block = GYM.block, deck = F + 3.7, edge = deck - 0.5;
+  b.wall(R.white, "x", block.e, 1, n, block.s, F, edge);
+  b.wall(R.white, "z", block.s, 1, w, block.e, F, edge);
+  b.box(infill, w, block.e + 0.12, edge, deck, n, block.s + 0.12, { stop: "lid" });
+  rail(b, { line: [[block.e + 0.16, deck, n + 0.3], [block.e + 0.16, deck, block.s + 0.16], [w, deck, block.s + 0.16]], post: R.bars, cap: R.bars, bars: 0.11, every: 1.8, capSize: [0.06, 0.05], foot: -0.48 });
+  // The wall behind the gallery is cream up to about 6 m, not concrete (photo).
+  b.box(R.white, w, w + 0.04, deck, F + 6, n, block.s, { skip: "wd" });
+  skirting(b, "x", block.e, 1, n, block.s, F, R.black, 0.12);
+  // The brown door round the corner of the block (photo).
+  shutDoor(b, "z", block.s, 1, 124.95, F, undefined, { skin: R.ply });
+  // The rest of this wall: concrete columns and beams with dark infill between (photo). In the photo it stands behind the glass screen,
+  // so that it is this wall, the bay of 5 m and the heights of the infill are guesses.
+  const posts = [block.s + 0.3, (block.s + s) / 2, s - 0.3];
+  for (const z of posts) b.box(R.concrete, w, w + 0.14, F, topW, z - 0.25, z + 0.25, { skip: "wud" });
+  const fill = (skin: Skin, bay: number, y0: number, y1: number) => b.box(skin, w, w + 0.03, y0, y1, posts[bay] + 0.25, posts[bay + 1] - 0.25, { skip: "w" });
+  fill(infill, 0, F, F + 3.5);
+  fill(acoustic, 0, F + 3.5, F + 5.7);
+  fill(infill, 1, F, F + 2.7);
+  fill(acoustic, 1, F + 3.5, F + 5.7);
   for (const z of [-200.4, -209.6]) doubleDoor(b, "x", block.e, 1, z);
   exitSign(b, block.e + 0.03, F + 2.5, -200.4, "x");
   for (const x of [146.8, 166.4]) doubleDoor(b, "z", s, -1, x);
@@ -238,29 +265,55 @@ export function gym(b: Builder) {
     b.box(R.pads, x - 1.8, x + 1.8, F + 0.08, F + 1.95, s - 0.07, s, { skip: "s", stop: "block" });
   }
 
-  // White trusses over the columns, purlins across them, a round duct, and flat lamps and roof lights between (photo).
-  const white = S.frameWhite, end = s - 0.05, roof = (z: number) => Math.min(top, under(z - GYM.outer.n)) - 0.12;
+  // The roof (photo). White trusses stand over the columns, with uprights at even steps and diagonals that rise outward from the middle.
+  // Deep beams cross on top of them, one at each upright. On the slopes two rafters stand between every pair of trusses.
+  // Twelve steps is a guess, because the photo does not show the south end.
+  const white = S.frameWhite, end = s - 0.05, steps = 12;
+  const slant = (z: number) => under(z - GYM.outer.n) - 0.12, flat = top - PURLIN - 0.12, bend = fn - PURLIN / slope;
+  const roof = (z: number) => Math.min(flat, slant(z));
+  const stations = Array.from({ length: steps + 1 }, (_, i) => n + ((end - n) * i) / steps);
   for (const middle of GLASS.x) {
-    const x = middle - 2.45, stations = Array.from({ length: 13 }, (_, i) => n + ((end - n) * i) / 12);
-    beam(b, white, [x, CHORD, n], [x, CHORD, end], 0.12, 0.12);
-    beam(b, white, [x, roof(fn), fn], [x, roof(fn), end], 0.14, 0.12, -0.02);
-    beam(b, white, [x, roof(n) - 0.02, n], [x, roof(fn) - 0.02, fn], 0.14, 0.12);
-    for (let i = 1; i < stations.length; i++) {
+    const x = middle - 2.45;
+    beam(b, white, [x, CHORD, n], [x, CHORD, end], 0.2, 0.14);
+    beam(b, white, [x, flat, bend], [x, flat, end], 0.18, 0.12);
+    beam(b, white, [x, slant(n) - 0.02, n], [x, slant(fn) - 0.02, fn], 0.18, 0.12);
+    for (let i = 1; i <= steps; i++) {
       const [p, q] = [stations[i - 1], stations[i]];
-      tube(b, white, [[x, CHORD + 0.1, q], [x, roof(q), q]], 0.035, 5);
-      tube(b, white, i % 2 ? [[x, CHORD + 0.1, p], [x, roof(q), q]] : [[x, roof(p), p], [x, CHORD + 0.1, q]], 0.035, 5);
+      tube(b, white, [[x, CHORD + 0.12, q], [x, roof(q), q]], 0.045, 5);
+      // The first step is the slope itself.
+      if (i > 1) tube(b, white, i <= steps / 2 ? [[x, roof(p), p], [x, CHORD + 0.12, q]] : [[x, CHORD + 0.12, p], [x, roof(q), q]], 0.04, 5);
     }
   }
-  for (let z = fn + 0.2; z < end; z += 3.2) b.box(white, fw, fe, top - 0.2, top, z - 0.05, z + 0.05, { skip: "uwe" });
-  tube(b, white, [[fw, 4.35, -195.4], [fe, 4.35, -195.4]], 0.36, 18);
+  const beams = stations.filter((z) => z > fn && z < end - 0.1);
+  for (const z of beams) b.box(white, fw, fe, top - PURLIN, top, z - 0.08, z + 0.08, { skip: "uwe" });
+  // Rafters. The north ones are in the photo. Those on the east and west slopes and along the two corners follow the same pattern as a guess.
+  const rafter = (from: P3, to: P3) => beam(b, white, from, to, 0.12, 0.2, -0.21);
+  for (const middle of GLASS.x) for (const k of [1, 2]) {
+    const x = middle - 2.45 + (4.9 * k) / 3;
+    if (x > fw && x < fe) rafter([x, topN, n], [x, top, fn]);
+  }
+  for (const z of beams) {
+    rafter([e, topE, z], [fe, top, z]);
+    rafter([w, topW, z], [fw, top, z]);
+  }
+  rafter([e, topE, fn - inset(topE)], [fe, top, fn]);
+  rafter([w, topW, corner], [fw, top, fn]);
+  // Round ducts (photo): two side by side along the trusses, and one across them near the glass, through the low half of the webs.
+  // The photo shows the pair in one bay. Which bay, and a second pair in the other bay with a fan, are guesses.
+  const trunk = stations[2] + 0.75;
+  tube(b, white, [[fw, 3.85, trunk], [fe, 3.85, trunk]], 0.22, 14);
+  for (const x of COURT.between) for (const d of [-1.35, 1.35]) {
+    tube(b, white, [[x + d, 4.6, end], [x + d, 4.6, trunk + 1], [x + d, 3.85, trunk]], 0.19, 12);
+    for (const z of beams.filter((_, i) => i % 2)) if (z > trunk + 1) tube(b, S.steel, [[x + d, 4.78, z], [x + d, top - PURLIN, z]], 0.008, 3);
+  }
   for (const [i, x] of GLASS.x.entries()) {
     for (const z of [-211, -204.9, -198.4, -190.4]) {
       b.box(white, x - 0.62, x + 0.62, 3.5, 3.62, z - 0.32, z + 0.32);
       for (const u of [-0.5, 0.5]) tube(b, S.steel, [[x + u, 3.62, z], [x + u, top, z]], 0.006, 3);
       strip(b, S.cool, x, 3.5, z, 1.16, "x", 6.6, 0.56);
     }
-    // Roof lights shine as lamps, because the outside model has no openings for them.
-    if (x > fw + 1 && x < fe - 1) for (const z of i % 2 ? [-208.6, -201] : [-205.4, -192.4]) strip(b, S.cool, x, top - 0.005, z, 1.2, "x", 3.4, 2);
+    // Roof lights sit between two beams (photo). They shine as lamps, because the outside model has no openings for them.
+    if (x > fw + 1 && x < fe - 1) for (const k of i % 2 ? [3, 6] : [4, 9]) strip(b, S.cool, x, top - 0.005, (stations[k] + stations[k + 1]) / 2, 1.2, "x", 3.4, 2);
   }
   for (const x of COURT.between) {
     fan(b, x, COURT.z);
@@ -269,5 +322,5 @@ export function gym(b: Builder) {
     bench(new Piece(b, x - 1.5, F, -208.4, Math.PI / 2));
     ballRack(new Piece(b, x - 0.6, F, -187.2));
   }
-  sofa(new Piece(b, w + 0.45, F, -191.6, -Math.PI / 2), R.taupe, S.steel, 1.8);
+  sofa(new Piece(b, w + 0.45, F, (posts[1] + posts[2]) / 2, -Math.PI / 2), R.taupe, S.steel, 1.8);
 }

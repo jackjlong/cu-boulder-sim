@@ -69,20 +69,45 @@ export function slotChair(p: Piece) {
   p.block(-0.23, 0.23, -0.24, 0.27);
 }
 
-/** A treadmill, 2 m long. The runner faces -z. */
+/** A treadmill, 2 m long. The runner faces -z. Hood, belt and console follow the weight-room photo loosely. */
 export function treadmill(p: Piece) {
-  p.box(R.machine, -0.43, 0.43, 0.05, 0.2, -0.95, 0.95).box(R.black, -0.27, 0.27, 0.2, 0.205, -0.7, 0.93);
-  for (const s of [-1, 1]) p.box(R.silver, s * 0.36 - 0.05, s * 0.36 + 0.05, 0.2, 0.215, -0.7, 0.93).tube(R.silver, [[s * 0.38, 0.2, -0.75], [s * 0.36, 1.12, -0.62], [s * 0.33, 1.02, -0.05]], 0.03, 7);
-  p.box(R.machine, -0.4, 0.4, 1.08, 1.2, -0.72, -0.5).box(R.machine, -0.3, 0.3, 1.2, 1.62, -0.68, -0.63).box(S.screen, -0.26, 0.26, 1.25, 1.57, -0.63, -0.626);
+  p.box(R.machine, -0.43, 0.43, 0.04, 0.18, -0.98, 0.98).box(R.black, -0.28, 0.28, 0.18, 0.195, -0.72, 0.94);
+  p.box(R.machine, -0.4, 0.4, 0.18, 0.42, -0.98, -0.62).box(R.silver, -0.38, 0.38, 0.4, 0.43, -0.96, -0.64);
+  for (const s of [-1, 1]) {
+    p.box(R.silver, s * 0.36 - 0.045, s * 0.36 + 0.045, 0.18, 0.22, -0.7, 0.94);
+    p.tube(R.silver, [[s * 0.38, 0.2, -0.78], [s * 0.36, 1.14, -0.64], [s * 0.32, 1.08, -0.08]], 0.028, 7);
+    p.box(R.black, s * 0.3 - 0.04, s * 0.3 + 0.04, 1.08, 1.14, -0.22, 0.02);
+  }
+  p.box(R.machine, -0.38, 0.38, 1.1, 1.22, -0.74, -0.52)
+    .box(R.machine, -0.28, 0.28, 1.22, 1.64, -0.7, -0.62)
+    .box(S.screen, -0.24, 0.24, 1.28, 1.58, -0.62, -0.616)
+    .box(R.black, -0.18, 0.18, 1.18, 1.24, -0.58, -0.5);
   p.block(-0.45, 0.45, -0.98, 0.98);
 }
 /** An upright bicycle. */
 export function spinner(p: Piece) {
   p.box(R.machine, -0.28, 0.28, 0, 0.07, -0.58, -0.48).box(R.machine, -0.28, 0.28, 0, 0.07, 0.42, 0.52).box(R.machine, -0.08, 0.08, 0.05, 0.13, -0.52, 0.46);
-  p.box(R.silver, -0.09, 0.09, 0.13, 0.62, -0.46, 0.06).tube(R.silver, [[0, 0.1, 0.24], [0, 0.95, 0.3]], 0.035, 8).tube(R.silver, [[0, 0.5, -0.36], [0, 1.18, -0.42]], 0.035, 8);
+  p.drum(R.machine, 0, -0.08, 0.12, 0.52, 0.2, 16).box(R.silver, -0.09, 0.09, 0.13, 0.62, -0.46, 0.06);
+  p.tube(R.silver, [[0, 0.1, 0.24], [0, 0.95, 0.3]], 0.035, 8).tube(R.silver, [[0, 0.5, -0.36], [0, 1.18, -0.42]], 0.035, 8);
   p.box(R.black, -0.13, 0.13, 0.95, 1.03, 0.15, 0.43).box(R.machine, -0.2, 0.2, 1.18, 1.42, -0.46, -0.41).box(S.screen, -0.17, 0.17, 1.21, 1.39, -0.41, -0.407);
   p.tube(R.black, [[-0.24, 1.12, -0.14], [-0.2, 1.1, -0.42], [0.2, 1.1, -0.42], [0.24, 1.12, -0.14]], 0.016, 6).tube(R.black, [[-0.18, 0.2, -0.1], [0.18, 0.52, -0.1]], 0.014, 5);
   p.block(-0.3, 0.3, -0.6, 0.54);
+}
+/** An elliptical trainer. The rider faces -z. Shape is read from the lobby and gym photographs. */
+export function elliptical(p: Piece) {
+  p.box(R.machine, -0.34, 0.34, 0.02, 0.1, -0.92, 0.88);
+  for (const s of [-1, 1]) p.box(R.silver, s * 0.3 - 0.03, s * 0.3 + 0.03, 0.08, 0.14, -0.88, 0.84);
+  p.box(R.machine, -0.05, 0.05, 0.14, 0.62, 0.42, 0.84).box(R.silver, -0.07, 0.07, 0.32, 0.44, 0.58, 0.68);
+  for (const s of [-1, 1]) {
+    p.tube(R.silver, [[s * 0.16, 0.18, 0.55], [s * 0.18, 0.22, -0.15], [s * 0.2, 0.2, -0.55]], 0.025, 6);
+    p.box(R.black, s * 0.2 - 0.08, s * 0.2 + 0.08, 0.18, 0.22, -0.62, -0.38);
+    p.tube(R.silver, [[s * 0.22, 0.2, -0.2], [s * 0.28, 1.18, -0.08], [s * 0.22, 1.42, -0.28]], 0.022, 6);
+  }
+  p.tube(R.silver, [[0, 0.1, -0.64], [0, 1.21, -0.35]], 0.045, 8);
+  p.box(R.machine, -0.22, 0.22, 1.18, 1.32, -0.42, -0.28)
+    .box(R.machine, -0.2, 0.2, 1.32, 1.68, -0.4, -0.32)
+    .box(S.screen, -0.16, 0.16, 1.38, 1.62, -0.32, -0.316);
+  p.block(-0.36, 0.36, -0.94, 0.9);
 }
 /** A cable tower with its weight stack. */
 export function tower(p: Piece) {
