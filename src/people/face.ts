@@ -82,8 +82,9 @@ export const chatter = (seconds: F, seed: F) => {
   // Pauses between sentences.
   return word.mul(smoothstep(-0.25, 0.25, t.mul(0.9).sin().add(t.mul(2.3).sin().mul(0.5)))) as unknown as F;
 };
-/** Eyelids: 1 for the moment they are shut, every few seconds. */
+/** Eyelids: 1 for the moment they are shut. They fall fast and rise slower, never on a steady beat. */
 export const blink = (seconds: F, seed: F) => {
-  const every = float(3.1).add(seed.mul(2.7)), t = seconds.add(seed.mul(97)).mod(every);
-  return smoothstep(0.0, 0.07, t).mul(smoothstep(0.2, 0.1, t)) as unknown as F;
+  const every = float(3.1).add(seed.mul(2.7)), at = seconds.add(seed.mul(97)), turn = at.div(every).floor();
+  const late = turn.mul(0.618).add(seed).fract().mul(every).mul(0.6), t = at.mod(every).sub(late);
+  return smoothstep(0.0, 0.07, t).mul(smoothstep(0.28, 0.1, t)) as unknown as F;
 };

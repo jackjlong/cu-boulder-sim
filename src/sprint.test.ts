@@ -7,8 +7,8 @@ import { createStride } from "./stride.ts";
 const empty = { rings: [], nearTrunks: [] };
 
 test("sprint builds speed and brakes within a short step across frame rates", () => {
-  assert.equal(RUN, 6.6);
-  const distances = [30, 60, 144].map(hz => {
+  assert.equal(RUN, 7.1);
+  const distances = [30, 60, 120, 144].map(hz => {
     const p = { x: 0, z: 0 }, v = { ...p };
     for (let i = 0; i < hz; i++) {
       const before = v.x;
@@ -30,7 +30,7 @@ test("sprint builds speed and brakes within a short step across frame rates", ()
 });
 
 test("sprint cadence and ground contact follow actual player travel", () => {
-  for (const hz of [30, 60, 144]) {
+  for (const hz of [30, 60, 120, 144]) {
     const group = new Group();
     const stride = createStride(group, () => 0, () => null);
     let previous = stride.feet(), support = 0;

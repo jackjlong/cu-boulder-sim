@@ -11,6 +11,7 @@ import { championsFan, clubSeats, lowerTier, northStand, upperTier } from "./sta
 import { plaza } from "./plaza.ts";
 import { aprons, gateSigns, streetWall, underTier } from "./street.ts";
 import { masts, westPavingMesh, westSuites } from "./suites.ts";
+import { concourseSigns, signFrames } from "./wayfinding.ts";
 
 type Elevation = (x: number, z: number) => number;
 const flat = ["turf", "bank", "plaza", "paving", "asphalt", "mulch"];
@@ -23,7 +24,7 @@ const nearParts = (kit: Kit, ground: Elevation, outline: readonly P2[]): [string
   ["club chairs", () => clubSeats(kit)],
   ["north stands", () => (northStand(kit), championsFan(kit))],
   ["street wall", () => (streetWall(kit), aprons(kit, ground), plaza(kit, ground))],
-  ["concourse", () => underTier(kit)],
+  ["concourse", () => (underTier(kit), signFrames(kit))],
   ["south board", () => southBoard(kit)],
   ["east club", () => eastClub(kit)],
   ["west suites", () => (westSuites(kit), westPavingMesh(kit))],
@@ -97,5 +98,6 @@ export function bowlPictures() {
   bowlSigns(signs);
   ribbons(group);
   signs.finish(group);
+  concourseSigns(group);
   return group;
 }

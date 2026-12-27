@@ -33,7 +33,7 @@ export type Steering = { forward: number; right: number; fast: boolean };
 export interface Ride {
   /** Speed in m/s, and with Shift. */
   pace?: readonly [steady: number, fast: number];
-  /** How fast it picks up speed and slows down. On foot it is 11 and 19, and lower is softer. */
+  /** How fast it picks up speed and slows down. On foot it is 16 and 19, and lower is softer. */
   grip?: readonly [gain: number, loss: number];
   /** Height of the feet above the ground. */
   deck?: number;
@@ -79,6 +79,8 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   let distance = CHASE;
   let clearance = MAX_ZOOM;
   let fresh = true;
+  /** Where the room camera last stood, until the outdoor one takes over. */
+  let roomEye: { x: number; z: number } | undefined;
   /** 0 outdoors, 1 in a room. */
   let roomy = 0;
   let falling = 0;
@@ -107,6 +109,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     groundY = feet.y;
     roomy = place ? 1 : 0;
     roomCamera.reset();
+    roomEye = undefined;
     viewYaw = yaw = heading;
     viewTilt = pitch = tilt;
     distance = zoom;
@@ -247,7 +250,12 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     viewTilt = damp(viewTilt, pitch, 27);
     distance = damp(distance, zoom, 11);
     const inside = indoors.within(feet.x, feet.z);
-    roomy = reduced.matches ? Number(inside) : MathUtils.damp(roomy, Number(inside), 5, dt);
+    // With reduced motion, move the camera with the walker over three metres.
+    // An instant switch at the threshold changed the framing by a fifth of the screen.
+    const travel = speed * dt / 3;
+    roomy = reduced.matches
+      ? MathUtils.clamp(roomy + (inside ? travel : -travel), 0, 1)
+      : MathUtils.damp(roomy, Number(inside), 5, dt);
     const space = cameraReach(position, viewYaw, ground, distance);
     clearance = fresh ? space : Math.min(space, damp(clearance, space, 7));
     fresh = false;
@@ -274,18 +282,22 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     const reach = Math.cos(0.2) * arm;
     const rooms =
       indoors.placeAt(feet.x, feet.z) ??
-      indoors.placeAt(position.x + Math.sin(viewYaw) * reach, position.z + Math.cos(viewYaw) * reach);
+      indoors.placeAt(position.x + Math.sin(viewYaw) * reach, position.z + Math.cos(viewYaw) * reach) ??
+      // On the way out, keep to the rooms until the camera itself has left them.
+      (roomEye && indoors.placeAt(roomEye.x, roomEye.z));
     if (rooms && !ride) {
       const lift = jump.height;
       const pitch = roomCamera.place(camera.position, rooms.collider!, feet, groundY, lift, viewYaw, viewTilt, arm, camera.fov, dt);
       const { x, z } = camera.position;
+      roomEye = { x, z };
       if (!indoors.placeAt(x, z)) camera.position.y = Math.max(camera.position.y, outdoorHeight(x, z) + 0.45);
       camera.rotation.set(pitch, viewYaw, 0, "YXZ");
       if (!held) indoors.see(camera, dt);
       return;
     }
     roomCamera.reset();
-    const pose = followCamera(distance, viewTilt, clearance, camera.fov);
+    roomEye = undefined;
+    const pose = followCamera(arm, viewTilt, clearance, camera.fov);
     const x = position.x + Math.sin(viewYaw) * pose.back;
     const z = position.z + Math.cos(viewYaw) * pose.back;
     const up = Math.max(pose.up, world.elevationAt(x, z) + 0.45 - groundY);

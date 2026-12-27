@@ -1,6 +1,6 @@
 import type { Builder, Flat, Hole } from "../../interiors/build.ts";
 import type { P3 } from "../../interiors/collider.ts";
-import { beam, chair, flight, glazing, lounger, Piece, plant, rail, roundTable, table } from "../../interiors/parts.ts";
+import { beam, chair, flight, glazing, lounger, Piece, plant, rail, roundTable, table, tube } from "../../interiors/parts.ts";
 import type { Skin } from "../../interiors/skins.ts";
 import { diffuser, exitSign, framed, led, light, pinboard, plate, shutDoor, skirting, sprinklers } from "./common.ts";
 import { TABLES, SPINE } from "./atrium.ts";
@@ -185,7 +185,13 @@ export function library(b: Builder) {
       b.box(shelfSteel, a, c, L1 + 0.1, L1 + 2.1, z - 0.012, z + 0.012, { skip: "ud" });
     }
     b.shapes.box("wall", a, c, L1, L1 + 2.13, d, e);
-    plate(b, "z", d, -1, x + 0.5, L1 + 1.6, ["HD " + (28 + i * 9)], 0.3, 0.12, { back: "#e9e6dc", ink: "#222" });
+    // Wood end panels and three-spoke cranks, from `library-shelving-2007.jpg`. The stacks stay where the plan puts them.
+    b.box(S.honey, a, c, L1, L1 + 2.13, d - 0.025, d + 0.01, { skip: "n" });
+    b.box(S.honey, a, c, L1, L1 + 2.13, e - 0.01, e + 0.025, { skip: "s" });
+    crank(b, x + 0.5, L1 + 1.05, d - 0.04, -1);
+    crank(b, x + 0.5, L1 + 1.05, e + 0.04, 1);
+    plate(b, "z", d - 0.03, -1, x + 0.28, L1 + 1.55, ["HD " + (28 + i * 9)], 0.22, 0.1, { back: "#e9e6dc", ink: "#222" });
+    plate(b, "z", d - 0.03, -1, x + 0.72, L1 + 1.55, ["HD " + (28 + i * 9)], 0.22, 0.1, { back: "#e9e6dc", ink: "#222" });
   }
   teamRooms(b);
   // Places to sit. Real, but their spots are guesses.
@@ -234,6 +240,18 @@ export function library(b: Builder) {
   pinboard(b, "x", x0, 1, 308, L1 + 1.5, 2.2, 1.1, 6);
   framed(b, "x", x0, 1, 325, L1 + 1.6, 1.5, 0.9, 3);
   openStair(b);
+}
+
+/** Three-spoke handle of a compact stack. Size from the 2007 photo, about 0.18 m across. */
+function crank(b: Builder, x: number, y: number, z: number, face: 1 | -1) {
+  const hub = z + face * 0.03;
+  b.box(S.frameBlack, x - 0.025, x + 0.025, y - 0.025, y + 0.025, Math.min(z, hub), Math.max(z, hub));
+  for (const t of [0.4, 2.5, 4.6]) {
+    const dx = Math.cos(t) * 0.09;
+    const dy = Math.sin(t) * 0.09;
+    tube(b, S.frameBlack, [[x, y, hub], [x + dx, y + dy, hub + face * 0.01]], 0.012, 6);
+    tube(b, S.frameBlack, [[x + dx, y + dy, hub + face * 0.01], [x + dx * 1.15, y + dy * 1.15, hub + face * 0.05]], 0.016, 6);
+  }
 }
 
 /** Four small rooms behind glass, south of the stair. */

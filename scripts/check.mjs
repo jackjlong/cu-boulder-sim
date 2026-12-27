@@ -16,7 +16,8 @@ if (!tests.length) throw new Error("No test files found in src");
 
 const steps = {
   types: ["node_modules/typescript/bin/tsc", "--noEmit"],
-  tests: [strip, "--test", ...tests],
+  tests: [strip, "--test", "scripts/quiet.test.cjs", ...tests],
+  scale: [strip, "scripts/scale/verify.mjs"],
   core: [strip, campus + "core/check.ts"],
   landscape: [strip, campus + "landscape/check.ts"],
   grounds: [strip, campus + "grounds/validate.ts"],

@@ -41,7 +41,7 @@ export function createExtras(people: Extra[], { detail, shadows = true }: { deta
     people.forEach((p, i) => {
       const away = cast.group.localToWorld(spot.set(p.x, p.y + 1.2, p.z)).distanceTo(eye);
       // A little slack, so nobody flickers between two shapes.
-      const next = away < (level[i] === 0 ? 3.9 : 3.5) ? 0 : away < (level[i] <= 1 ? 12.5 : 11.5) ? 1 : 2;
+      const next = away < (level[i] === 0 ? 5.8 : 5.2) ? 0 : away < (level[i] <= 1 ? 12.5 : 11.5) ? 1 : 2;
       if (next !== level[i]) { level[i] = next; changed = true; }
     });
     if (changed) choose();

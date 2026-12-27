@@ -1,3 +1,8 @@
+import { lobbyEntry } from "../interiors/rec/roof.ts";
+import { hellemsEntry } from "../interiors/hellems/index.ts";
+import { c4cEntry } from "../interiors/c4c/index.ts";
+import { diningEntry } from "../interiors/foodCourt.ts";
+import { norlinEntry } from "../interiors/norlinLibrary.ts";
 import { codeOf, sites, stops, type Landmark, type Stop } from "../map.ts";
 import { interiors } from "../interiors/list.ts";
 import { busStops } from "../rides/busDriver.ts";
@@ -30,9 +35,14 @@ const leeds = interiors.find(({ name }) => name.startsWith("Leeds"));
 const southDoor = leeds?.doors.find(({ name, way }) => name && way === "z");
 const rooms: Record<string, View> = {
   ...(southDoor && { leeds: { x: southDoor.x, z: southDoor.z - 3.4, yaw: 0, pitch: 0.02 } }),
+  umc: diningEntry,
+  rec: lobbyEntry,
+  c4c: c4cEntry,
+  portico: norlinEntry,
   // The walk above the south stands, with the whole field ahead.
   folsom: { x: 336.3, z: 20, yaw: 0, pitch: -0.05 },
 };
+const hallRooms: Record<string, View> = { HLMS: hellemsEntry };
 const spot = (name: string, { x, z }: { x: number; z: number }): Place => ({
   name,
   ring: [[x - 1, z - 1], [x + 1, z - 1], [x + 1, z + 1], [x - 1, z + 1]],
@@ -64,7 +74,7 @@ for (const site of sites) {
   const code = codeOf(site.name);
   if (!code || HOUSING.test(site.name) || !near(site.ring[0]) || halls.some(({ title }) => title === site.name)) continue;
   const sight = viewed.get(site);
-  halls.push({ ...(sight ?? { place: site, landmark: site }), id: "hall-" + code, title: site.name, code, group: "halls" });
+  halls.push({ ...(sight ?? { place: site, landmark: site, inside: hallRooms[code] }), id: "hall-" + code, title: site.name, code, group: "halls" });
 }
 const first = ({ title }: Choice) => Number(/Leeds|Rustandy/.test(title));
 halls.sort((a, b) => first(b) - first(a) || a.title.localeCompare(b.title));

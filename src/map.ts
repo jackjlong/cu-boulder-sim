@@ -13,7 +13,7 @@ import { sewallHall, sewallField, sewallCourt } from "./sewall.ts";
 import farrand from "../data/processed/boulder/main-campus/core/farrand.json" with { type: "json" };
 import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
 import type { Place } from "./wayfinding/destination.ts";
-import { doorsOf } from "./interiors/guide.ts";
+import { doorsOf, shutDoorsOf } from "./interiors/guide.ts";
 import { interiors, roomName } from "./interiors/list.ts";
 
 /** Views to jump to. `of` names the outline on the map that a view shows. */
@@ -74,7 +74,7 @@ export const sites: Landmark[] = [
     aliases: (
       {
         "Indoor Practice Facility and Parking Garage": "IPF",
-        "CU Student Recreation Center": "rec center",
+        "CU Student Recreation Center": "rec center upper gym climbing cardio rooftop tennis pickleball courts",
         "Joint Institute for Lab Astrophysics": "JILA",
         "Duane Physics and Astrophysics": "Gamow Tower DUAN",
         "The Center for Academic Success and Engagement": "CASE",
@@ -83,10 +83,10 @@ export const sites: Landmark[] = [
         "Imig Music": "Warner Imig Music College of Music",
         "Woodbury Arts and Sciences": "Woodbury Hall",
         "Guggenheim Geography": "Guggenheim Hall",
-        "Hellems Arts and Sciences": "Hellems Hall",
+        "Hellems Arts and Sciences": "Hellems Hall commons atrium",
         "Hale Science": "Hale Science Building",
         "Museum of Natural History - Henderson Building": "CU museum HEND",
-        "University Memorial Center": "UMC union",
+        "University Memorial Center": "UMC union north dining stage alferd packer grill food court baby doe’s coffee",
         "Ramaley Biology": "Ramaley Hall",
         "Cheyenne Arapaho Hall": "Chey Arap Cheyenne-Arapaho",
         "Balch Fieldhouse": "field house",
@@ -142,7 +142,7 @@ export const codeOf = (name: string) => codes.get(name) ?? "";
 // A building that can be entered is reached by its real doors.
 for (const site of sites) {
   const doors = doorsOf(interiors, site.name);
-  if (doors.length) site.entrances = doors;
+  if (doors.length) site.entrances = [...doors, ...shutDoorsOf(interiors, site)];
 }
 
 // Only an outline within 12 m can name a place, so most are ruled out by a box

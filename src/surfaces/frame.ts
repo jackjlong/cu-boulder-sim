@@ -6,6 +6,7 @@ import {
   faceDirection,
   float,
   Fn,
+  If,
   hash,
   interleavedGradientNoise,
   mix,
@@ -111,14 +112,17 @@ export function bumpShadow(f: Frame, height: (offset: V2) => F, here: F, depth: 
     const along = vec2(dot(sunDirection, f.t), dot(sunDirection, f.b)).toVar();
     const rise = dot(sunDirection, f.n).max(0.06).toVar();
     const run = float(1).sub(here).mul(depth).div(rise).min(reach).toVar();
-    const jitter = interleavedGradientNoise(screenCoordinate.xy);
     const dark = float(0).toVar();
-    for (let i = 0; i < steps; i++) {
-      const s = run.mul(float(i).add(jitter.mul(0.8)).add(0.25).div(steps)).toVar();
-      const over = height(along.mul(s) as V2).sub(here.add(s.mul(rise).div(depth)));
-      dark.assign(dark.max(smoothstep(0.0, 0.10, over)));
-    }
-    const seen = near(f, until);
+    const seen = near(f, until).toVar();
+    // Far walls and roofs use only the average, so they need not read the heights. `height` must bring its own gradients.
+    If(seen.greaterThan(0), () => {
+      const jitter = interleavedGradientNoise(screenCoordinate.xy);
+      for (let i = 0; i < steps; i++) {
+        const s = run.mul(float(i).add(jitter.mul(0.8)).add(0.25).div(steps)).toVar();
+        const over = height(along.mul(s) as V2).sub(here.add(s.mul(rise).div(depth)));
+        dark.assign(dark.max(smoothstep(0.0, 0.10, over)));
+      }
+    });
     // A low sun along the wall throws longer shadows, so the far average follows it.
     const far = mix(1, average, along.length().clamp(0, 1));
     return mix(far, float(1).sub(dark), seen);

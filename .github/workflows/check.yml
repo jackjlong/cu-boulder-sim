@@ -18,14 +18,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+      - name: Report integration scope
+        env:
+          REVIEW_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          REVIEW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: npm run status
       - run: npm ci
       - run: npm run check
       - name: Build and verify static and standalone output
-        run: npm run offline
+        run: npm run candidate
       - name: Save the offline game and static site
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4

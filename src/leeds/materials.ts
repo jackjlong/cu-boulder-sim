@@ -11,6 +11,8 @@ export const plainFinishes = (make: (color: number, roughness: number, metalness
   steel: make(0xc6c8c8, 0.42, 0.4),
   pipe: make(0x9c5c3c, 0.45, 0.5),
   copper: make(0x4b342a, 0.5, 0.45),
+  /** Dark blue grey metal of the 2007 building: the boxes between its tall windows, the dome ribs and the roof valleys. */
+  slate: make(0x343a42, 0.5, 0.3),
   fascia: make(0x85594b, 0.75, 0.05),
   joint: finish(0x8b8172, 1),
   flashing: make(0x8d5a48, 0.5, 0.35),

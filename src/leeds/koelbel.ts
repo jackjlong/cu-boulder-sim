@@ -102,7 +102,7 @@ function half(k: Kit, side: 1 | -1) {
   if (k.fine)
     for (const [ridge, peak, foot, ends] of [[bay.ridge, bay.peak, 4.62, valley], [block.ridge, block.peak, 4.62, back]] as const) {
       const at = (y: number): P3 => [m(ridge - (peak - y) / bay.pitch), y + 0.05, ends(y)];
-      k.bar("copper", at(foot), at(peak), 0.3, 0.03, false);
+      k.bar("slate", at(foot), at(peak), 0.3, 0.03, false);
     }
   const front = facing.S(bay.front);
   k.rake(front, [m(bayOut - 0.06), bayLow], [m(bay.ridge), bay.peak + 0.02], verge, 0.28);
@@ -239,6 +239,13 @@ function entry(k: Kit) {
   k.run("lime", [[axis - 1.4, recess.z], [l, recess.z]], [[0.05, floors.two], [0.05, floors.two + 0.42], [0.02, floors.two + 0.47], [0, floors.two + 0.47]], { ends: false });
   k.frame("lime", face, [[axis + 0.975, floors.two], [axis + 0.975, -1.95], [axis - 0.975, -1.95], [axis - 0.975, floors.two]], [[0, -0.05], [0, 0.07], [0.1, 0.07], [0.12, 0.11], [0.3, 0.11], [0.33, 0.17], [0.42, 0.17], [0.42, 0]]);
   if (!k.fine) return;
+  // The deep rail across the balcony window, and the joints of its stone surround at the spring and half way up.
+  k.block("frame", face, axis - 0.9, axis + 0.9, 2, 2.38, -0.24, -0.17);
+  for (const t of [0, Math.PI / 4, (3 * Math.PI) / 4, Math.PI]) {
+    const at = (r: number): P2 => [axis + Math.cos(t) * r, 3.72 + Math.sin(t) * r];
+    k.seam("joint", face, at(0.99), at(1.24), 0.143);
+  }
+  panelJoints(k, face, l, r);
   // A pair of doors with glazed panels, a transom of three lights and a dark panel above.
   const d = -0.24;
   k.sheet("frame", face, rect(axis - 0.975, axis + 0.975, floors.two, -5.35), [rect(axis - 0.93, axis - 0.35, -6.0, -5.45), rect(axis - 0.29, axis + 0.29, -6.0, -5.45), rect(axis + 0.35, axis + 0.93, -6.0, -5.45), ...[-1, 1].flatMap((s) => [0, 1].flatMap((c) => [0, 1, 2].map((q) => {
@@ -253,6 +260,31 @@ function entry(k: Kit) {
   for (const x of [axis - 0.55, axis + 0.55]) k.block("frame", face, x - 0.3, x + 0.3, -4.95, -4.05, -0.26, -0.2);
   // Wall lanterns either side of the door.
   for (const x of [axis - 1.95, flip(axis - 1.95)]) wallLamp(k, face, x, -6.2);
+}
+
+/**
+ * Pale joints between the red stone slabs behind the columns. The courses are uneven: two photographs, of 2007 and
+ * 2025, show the same rhythm. They are fixed here to the door head and the dark panel over the door.
+ */
+function panelJoints(k: Kit, face: Face, l: number, r: number) {
+  const [door, near, far, foot] = [1.395, 2.16, 3.28, floors.two + 0.47];
+  // Window surrounds from bottom to top.
+  const trims: P2[] = [[-7.65, -5.55], [-3.9, -1.75]];
+  const d = 0.004;
+  for (const s of [-1, 1]) {
+    const edge = s > 0 ? r - axis : axis - l;
+    const level = (y: number, a: number, b: number) => k.seam("joint", face, [axis + s * a, y], [axis + s * b, y], d, 0.01);
+    const upright = (a: number, y0: number, y1: number) => k.seam("joint", face, [axis + s * a, y0], [axis + s * a, y1], d, 0.01);
+    for (const y of [-1.95, -2.52, -3.08, -3.65, -4.48, -5.13, -5.81, -6.39, -6.97]) {
+      if (trims.some(([y0, y1]) => y > y0 && y < y1)) {
+        level(y, door, near);
+        level(y, far, edge);
+      } else level(y, door, edge);
+    }
+    upright((door + near) / 2, foot, -1.55);
+    // The outer line is hidden by the columns: a guess from the inner one.
+    for (const a of [near, far]) upright(a, trims[0][1], trims[1][0]);
+  }
 }
 
 /** A bronze box lantern with a pale lens. */
@@ -280,8 +312,33 @@ function portico(k: Kit) {
   k.floor("lime", [[r, recess.z], [l, recess.z], ...arc(3.32, 24)], -1.27, [], true);
   // A plain cornice closes the wall against the ceiling.
   k.run("lime", [[r, recess.z], [l, recess.z]], [[0, -1.55], [0.06, -1.53], [0.06, -1.42], [0.12, -1.36], [0.12, -1.27]], { ends: false });
-  k.rail(arc(3.82, k.fine ? 14 : 5, -1.5, 3).map(([x, z]): P3 => [x, -0.02, z]), { high: 1.05, post: 1.7, drop: -0.25 });
-  // Tuscan columns on square plinths. Three drums show as fine joints.
+  // The balcony rail is ten straight panels, each with its own end posts, so the posts stand in pairs.
+  const corners = arc(3.82, k.fine ? 10 : 5, -1.51, 3.02);
+  if (k.fine)
+    for (let i = 1; i < corners.length; i++) {
+      const [[ax, az], [bx, bz]] = [corners[i - 1], corners[i]];
+      const gap = 0.035 / Math.hypot(bx - ax, bz - az);
+      const at = (t: number): P3 => [ax + (bx - ax) * t, -0.02, az + (bz - az) * t];
+      k.rail([at(gap), at(1 - gap)], { high: 0.9, post: 1.7, drop: -0.25 });
+    }
+  else k.rail(corners.map(([x, z]): P3 => [x, -0.02, z]), { high: 0.9 });
+  if (k.fine) {
+    // Joints of the curved stone. Those of the two mouldings fall half way between those of the flat courses.
+    const joint = (degrees: number, radius: number, y0: number, y1: number) => {
+      const t = (degrees * Math.PI) / 180;
+      k.seam("joint", turned(hub.x + Math.sin(t) * radius, hub.z + Math.cos(t) * radius, t), [0, y0], [0, y1], 0.004);
+    };
+    for (const side of [-1, 1])
+      for (let i = 0; i < 4; i++) {
+        const flat = side * (i + 0.5) * 24.5;
+        joint(flat, 4.17, -1.07, -0.26);
+        joint(flat, 4.15, -0.14, 0.31);
+        if (side < 0 && i === 0) continue;
+        joint(side * i * 24.5, 4.21, -1.16, -1.09);
+        joint(side * i * 24.5, 4.2, -0.24, -0.17);
+      }
+  }
+  // Tuscan columns on low round pedestals. Each shaft is five equal drums, and each drum is two halves.
   for (const angle of [-92, -30, 30, 92]) {
     const t = (angle * Math.PI) / 180;
     const [x, z] = [hub.x + Math.sin(t) * 3.72, hub.z + Math.cos(t) * 3.72];
@@ -290,15 +347,30 @@ function portico(k: Kit) {
       continue;
     }
     const y = floors.two;
-    const shaft = Array.from({ length: 9 }, (_, i): P2 => [0.525 - 0.055 * (i / 8) ** 1.8, y + 0.5 + (i / 8) * 5.85]);
-    k.turn("blush", x, z, [[0.66, y], [0.66, y + 0.26], [0.64, y + 0.28], [0.5, y + 0.28]], 32);
-    k.turn("lime", x, z, [[0.6, y + 0.28], [0.635, y + 0.31], [0.64, y + 0.36], [0.615, y + 0.41], [0.565, y + 0.43], [0.56, y + 0.46], [0.525, y + 0.5]], 32, 0, Math.PI * 2, true);
+    const foot = 0.55;
+    const drum = (6.4 - foot) / 5;
+    const radius = (h: number) => 0.525 - 0.055 * ((h - foot) / (6.35 - foot)) ** 1.8;
+    const shaft = Array.from({ length: 9 }, (_, i): P2 => {
+      const h = foot + (i / 8) * (6.35 - foot);
+      return [radius(h), y + h];
+    });
+    k.turn("blush", x, z, [[0.615, y], [0.615, y + 0.08], [0.575, y + 0.11], [0.57, y + 0.44], [0.6, y + 0.46], [0.625, y + 0.48], [0.625, y + 0.535], [0.6, y + foot], [0.5, y + foot]], 32);
     k.turn("lime", x, z, shaft, 32, 0, Math.PI * 2, true);
     const c = y + 6.35;
     k.turn("lime", x, z, [[0.47, c], [0.5, c + 0.015], [0.5, c + 0.05], [0.47, c + 0.065], [0.47, c + 0.2], [0.51, c + 0.24], [0.55, c + 0.31]], 32);
     k.turn("lime", x, z, [[0.57, c + 0.31], [0.57, -1.27]], 32);
     k.turn("lime", x, z, [[0.4, c + 0.31], [0.57, c + 0.31]], 32);
-    for (const [h, r] of [[1.95, 0.524], [3.4, 0.513], [4.85, 0.495]]) k.turn("joint", x, z, [[r, y + h], [r, y + h + 0.012]], 32);
+    for (let i = 1; i < 5; i++) {
+      const h = foot + drum * i;
+      k.turn("joint", x, z, [[radius(h) + 0.004, y + h], [radius(h) + 0.004, y + h + 0.012]], 32);
+    }
+    // The upright joint faces a little inward. The one behind it is a guess.
+    const inward = (-Math.sign(angle) * (Math.abs(angle) > 60 ? 33.75 : 11.25) * Math.PI) / 180;
+    for (const turn of [inward, inward + Math.PI])
+      for (let i = 1; i < shaft.length; i++) {
+        const at = ([r, h]: P2, s: number): P3 => [x + Math.sin(turn) * (r + 0.004) + Math.cos(turn) * s, h, z + Math.cos(turn) * (r + 0.004) - Math.sin(turn) * s];
+        k.quad("joint", at(shaft[i - 1], -0.006), at(shaft[i - 1], 0.006), at(shaft[i], 0.006), at(shaft[i], -0.006), [Math.sin(turn), 0, Math.cos(turn)]);
+      }
   }
   // Ring lantern on a long rod.
   if (k.fine) {
@@ -340,12 +412,26 @@ function portico(k: Kit) {
     k.slab("lime", face, [[top[0][0], top[0][1]], top[1], top[2], [top[3][0] + 0.06, top[3][1]], [top[3][0] + 0.06, top[3][1] + 0.13], [top[2][0] + 0.03, top[2][1] + 0.13], [top[1][0] + 0.03, top[1][1] + 0.13], [top[0][0], top[0][1] + 0.13]], -0.37, 0.37, [], true);
   }
   if (k.fine) {
-    // One rail down the middle right, doubled as in the photograph.
+    // Two bars with short uprights between them, on four posts, closed by a level loop at each end.
     const x = axis + 0.62;
     const top: P3 = [x, y, steps.top - 0.1];
     const foot: P3 = [x, steps.foot, end + 0.1];
-    k.rail([top, foot], { high: 0.92, post: 1.05, picket: 9, drop: 0 });
-    k.rod("iron", [[x, y + 0.92, steps.top - 0.1], [x, y + 0.92, steps.top - 0.45], [x, y, steps.top - 0.45]], 0.024, 6);
+    const [high, deep, loop] = [0.92, 0.245, 0.3];
+    const at = (t: number, h: number): P3 => [x, top[1] + (foot[1] - top[1]) * t + h, top[2] + (foot[2] - top[2]) * t];
+    const out = ([, h, z]: P3, by: number): P3 => [x, h, z + by];
+    const ring = [out(at(0, high), -loop), at(0, high), at(1, high), out(at(1, high), loop), out(at(1, high - deep), loop), at(1, high - deep), at(0, high - deep), out(at(0, high - deep), -loop)];
+    ring.forEach((p, i) => k.rod("iron", [p, ring[(i + 1) % ring.length]], 0.022, 6, true));
+    // Posts stand on the landing, the third and sixth treads and the walk.
+    const stand = [top[1], top[1] - rise * 3, top[1] - rise * 6, foot[1]];
+    const place = [0, 2.5, 5.5].map((n, i) => (i ? (steps.top + n * steps.tread - top[2]) / (foot[2] - top[2]) : 0)).concat(1);
+    place.forEach((t, i) => {
+      const head = at(t, high);
+      k.bar("iron", [x, stand[i] - 0.02, head[2]], head, 0.042, 0.042, false);
+      if (i) for (const n of [1, 2, 3]) {
+        const s = place[i - 1] + ((t - place[i - 1]) * n) / 4;
+        k.bar("iron", at(s, high - deep), at(s, high), 0.02, 0.02, false);
+      }
+    });
   }
 }
 /** The south steps, between the landing and the walk. */
@@ -446,7 +532,7 @@ function dome(k: Kit) {
       const mid: P3 = [(a[0] + c[0]) / 2 - axis, 2, (a[2] + c[2]) / 2 - z];
       k.quad("dome", a, b, c, d, mid);
     }
-  for (let i = 0; i < 8; i++) for (let j = 0; j < rows; j++) k.bar("copper", at(i, j, 0.04), at(i, j + 1, 0.04), 0.3, 0.15, j === 0);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < rows; j++) k.bar("slate", at(i, j, 0.04), at(i, j + 1, 0.04), 0.3, 0.15, j === 0);
   if (k.fine) {
     k.run("frame", clockwise(Array.from({ length: 8 }, (_, i) => corner(i, radius - 0.02))), [[0, base - 0.02], [0.1, base], [0.1, base + 0.1], [0, base + 0.13]], { closed: true });
     // Rounded cover ends along the foot of each segment.
@@ -459,5 +545,5 @@ function dome(k: Kit) {
     }
   }
   const top = shell[shell.length - 1][1];
-  k.turn("copper", axis, z, [[0.86, top - 0.12], [0.8, top + 0.04], [0.56, top + 0.16], [0.52, top + 0.3], [0.6, top + 0.33], [0.6, top + 0.41], [0.42, top + 0.5], [0, top + 0.54]], k.fine ? 24 : 8);
+  k.turn("slate", axis, z, [[0.86, top - 0.12], [0.8, top + 0.04], [0.56, top + 0.16], [0.52, top + 0.3], [0.6, top + 0.33], [0.6, top + 0.41], [0.42, top + 0.5], [0, top + 0.54]], k.fine ? 24 : 8);
 }

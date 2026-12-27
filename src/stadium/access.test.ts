@@ -159,7 +159,9 @@ test("a bench stops a step across the rows, and the way along a row stays open",
 
 test("up from the west ramp onto Dal Ward's stand, by its terraces and by the chairs, to the walk along the building", () => {
   const p: Feet = { x: 308, y: bowl.floorAt(308, -19, -151.6)!, z: -151.6 };
-  walk(p, [[312.1, -151.4], [312.15, -148.2], [314, -147.9]]);
+  // Finish the turn on the landing, south of the rail at z = -148.1.
+  // Turning 25 cm short of -148.2 leads behind it at a brisk walk.
+  walk(p, [[312.1, -151.4], [312.15, -147.9], [314, -147.9]]);
   near(p.y!, -19.1, 0.05, "lowest terrace");
   const chairs: Feet = { ...p };
   walk(p, [[322.6, -147.9], [322.6, -154.4], [322.6, -161.9], [322.6, -166]]);

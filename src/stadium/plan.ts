@@ -179,6 +179,17 @@ export const upperSections = sectionsOf(upperJoints, 203);
 export const portals: Along[] = [
   -79.5 + 3, -52.8, -26.5, 0, 26.5, 52.8, 79.5, upEast(-50.5), upEast(-67.8), upEast(-85), upEast(-102.3), upEast(-119.7),
 ];
+/** Sections a way through leads to. `lower` are the ones on its left and right as you walk to the field, `upper` the ones nearer to it than to the
+ * next portal. The upper numbers can be read on the rim in photographs from the field. The lower numbers are an estimate. */
+export function portalSections(u: Along) {
+  const i = portals.indexOf(u);
+  if (i < 0) throw new Error("No portal at " + u);
+  const from = i ? (portals[i - 1] + u) / 2 : -Infinity, to = i + 1 < portals.length ? (u + portals[i + 1]) / 2 : Infinity;
+  const middle = (s: Section) => (s.from + s.to) / 2;
+  // The joint between two sections nearest to the portal.
+  const right = lowerSections.slice(1).reduce((a, b) => (Math.abs(b.from - u) < Math.abs(a.from - u) ? b : a));
+  return { lower: [right.number - 1, right.number] as const, upper: upperSections.filter((s) => middle(s) >= from && middle(s) < to).map((s) => s.number) };
+}
 /** A portal is cut out of the first rows, and the row above it is its lintel. */
 export const portal = { half: 1.25, rows: 4, head: -5.05 };
 export const upperAisles: Along[] = [
