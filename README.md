@@ -1,12 +1,27 @@
 # CU Boulder Sim
 
+**[Play in your browser](https://jackjlong.github.io/cu-boulder-sim/)** · [Offline ZIP](https://raw.githubusercontent.com/jackjlong/cu-boulder-sim/gh-pages/CU-Boulder-Sim.zip) · [Alternate host](https://cu-boulder-sim-playtest.vercel.app/) · [Next playtest proposals](docs/PLAYTEST.md)
+
 Explore the University of Colorado Boulder in a third-person simulator by Jack Long. Start on Norlin Quad, cross the bridge at Varsity Lake, follow the creek to East Campus or save a postcard from your favorite spot.
 
 ![Opening view across Norlin Quad toward Norlin Library](docs/norlin-quad.jpg)
 
 [Campus walks](#walks-to-try) · [Build locally](#develop-locally) · [Code and verification](docs/DEVELOPMENT.md) · [Project history](CHANGELOG.md) · [Credits](THIRD_PARTY.md)
 
+## Show someone around in three minutes
+
+1. Choose **Create your student**, then **Explore campus**. Press **X** to skateboard, push with **W** and try a kickflip with **Space**. Press **X** again to step off.
+2. Press **U** to join the Quad social and **N** for a dance-off. Match the calls with **1**, **2** and **3**. Finish the round before opening the menu.
+3. Use **Esc** to visit **Leeds** on foot or start **Game day** at Folsom. For an aerial view outdoors, press **B** and hold **Space** to climb. Use **C** to descend.
+4. Find **Varsity Lake** on the map with **M**. From the bridge, press **P** twice to make a postcard.
+
+This is a single-player desktop playtest. The students you meet are simulated. Leeds and the game-day stadium have walkable interiors. Many other landmarks are exterior models.
+
 ## Open the campus
+
+**Online**, try the alternate host if the first address is unreachable. The first load can take around 30 seconds. Both sites are published snapshots. Updates to the main branch do not automatically replace them.
+
+**On Windows**, download the ZIP, choose **Extract All**, then open the HTML file in Chrome or Edge. The extracted file also works without a network connection.
 
 **With the standalone file**, open **CU Boulder Sim.html** in a current version of Chrome, Edge or Safari. The campus works offline.
 
@@ -70,7 +85,7 @@ This is a game. Paths can cut across grass and roads, and the model simplifies u
 
 - **07 · Varsity Lake** leads straight across the sandstone bridge. Look right over the rail, then follow the shore for a view of both arches.
 - **08 · Sewall Hall** faces the south garden. Walk around the west end and turn east under the arch to reach the courtyard.
-- **09 · Folsom Field** looks toward the display above the south gates. Follow the curved facade to the east. The stadium interior is closed.
+- **09 · Folsom Field** looks toward the display above the south gates. Follow the curved facade to the east. Choose **Game day** to enter the stadium.
 - **10 · Farrand Field** looks toward Farrand Hall. Stay west of the work fence and cross the field toward Baker Hall.
 - **11 · Recreation Center** faces the arched entry. Follow the frontage west to the pool, or head east to Balch Fieldhouse and the bronze bison.
 - **12 · Center for Community** looks across the lawn toward the covered doors. Explore the north entry or head west toward Willard Hall.
@@ -110,7 +125,7 @@ npm run offline
 npm run preview
 ```
 
-A build replaces `dist/`. Keep a separate copy of `dist/CU Boulder Sim.html` after testing. The launcher runs `npm ci` only if Vite is missing locally. Three.js is the only runtime dependency.
+A build replaces `dist/`. Keep a separate copy of `dist/CU Boulder Sim.html` after testing. The launcher runs `npm ci` only if Vite is missing locally. The runtime dependencies are Three.js and three-mesh-bvh.
 
 Append `?shot=quad`, `?shot=portico`, `?shot=steps`, `?shot=west`, `?shot=old-main`, `?shot=macky`, `?shot=umc`, `?shot=baker`, `?shot=varsity`, `?shot=sewall`, `?shot=folsom`, `?shot=farrand`, `?shot=rec`, `?shot=c4c`, `?shot=engineering`, `?shot=events`, `?shot=kittredge`, `?shot=law`, `?shot=creek`, `?shot=east`, `?shot=seec`, `?shot=village`, `?shot=cinc`, `?shot=leeds` or `?shot=fiske` to the preview URL for a frozen third-person frame without controls. For live diagnostics use `?inspect` and call `window.campusSnapshot()` in the console. The same diagnostic flag enables `window.campusVisit(x, z, yaw, pitch)` with metres and radians. A yaw of zero faces north and −π/2 faces east. The optional `npm run check:browser` suite uses a separate Playwright installation with headless WebKit. See the [development guide](docs/DEVELOPMENT.md) for commands, module boundaries and testing details.
 
