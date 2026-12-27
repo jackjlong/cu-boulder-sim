@@ -1,0 +1,266 @@
+import type { Builder } from "../build.ts";
+import type { P3 } from "../collider.ts";
+import { Piece, downlight, flight, rail, beam } from "../parts.ts";
+import type { Skin } from "../skins.ts";
+import { exitSign, framed, plate, shutDoor, skirting } from "../../leeds/interior/common.ts";
+import { S } from "../../leeds/interior/plan.ts";
+import { balustrade, bench, dishLamp, easel, fig, galleries, greyStone, LEVELS, maple, PIER, PIER_TOP, pier, PIERS, redSlab, relief, shopFront, splitStone, stairRiser, stairTread } from "./atriumParts.ts";
+import { daylight, honeyRail, limestone } from "./finishes.ts";
+import { ATRIUM as A, CORRIDOR, LANDING, ROOF_LIGHT, STAIR, UP, X, Y } from "./plan.ts";
+
+/** PHOTO: the balcony's wood front is about 1.7 m deep, which leaves 3 m under it. */
+const UNDER = UP - 1.7;
+const CURB = 0.16;
+/** PHOTO: a stone wall crosses the hall behind the balcony, over a wide opening to the lounge. GUESS: z to about 2 m. */
+const CROSS = { z: 219.4, low: UP + 3.2, stone: UP + 4.25 } as const;
+
+/** A thin box on a wall, given along it, up, and out from it. */
+export function slab(b: Builder, skin: Skin, axis: "x" | "z", at: number, face: 1 | -1, s0: number, s1: number, y0: number, y1: number, d0: number, d1: number) {
+  const [a, c] = face > 0 ? [at + d0, at + d1] : [at - d1, at - d0];
+  if (axis === "x") b.box(skin, a, c, y0, y1, s0, s1);
+  else b.box(skin, s0, s1, y0, y1, a, c);
+}
+
+const dimRoom: Skin = { color: 0x5b5348, rough: 0.8, glow: 0.05 };
+
+/** The shut front of a room that is not built: glass in dark frames with shades drawn behind it, under a plain name. */
+export function closedFront(b: Builder, axis: "x" | "z", at: number, face: 1 | -1, from: number, to: number, y: number, title: readonly string[], high = 2.55) {
+  const put = (skin: Skin, s0: number, s1: number, y0: number, y1: number, d0: number, d1: number) => slab(b, skin, axis, at, face, s0, s1, y + y0, y + y1, d0, d1);
+  put(dimRoom, from, to, 0, high, 0, 0.012);
+  const count = Math.max(2, Math.round((to - from) / 1.05));
+  const wide = (to - from) / count;
+  const split = high - 0.42;
+  for (let i = 0; i <= count; i++) put(S.frameBlack, Math.max(from, from + i * wide - 0.03), Math.min(to, from + i * wide + 0.03), 0, high, 0.012, 0.11);
+  for (const [low, top] of [[0, 0.13], [split - 0.03, split + 0.03], [high - 0.06, high]]) put(S.frameBlack, from, to, low, top, 0.012, 0.1);
+  for (let i = 0; i < count; i++) {
+    const [a, c] = [from + i * wide + 0.05, from + (i + 1) * wide - 0.05];
+    const drawn = 0.85 + 0.35 * ((i * 0.618 + from * 0.37 + 100) % 1);
+    put(S.cream, a, c, drawn, split - 0.03, 0.02, 0.028);
+    put(S.edge, a, c, drawn - 0.025, drawn, 0.018, 0.036);
+  }
+  // The middle pair are doors.
+  const m = from + Math.floor(count / 2) * wide;
+  for (const s of [-1, 1]) {
+    put(S.steel, m + s * 0.1 - 0.012, m + s * 0.1 + 0.012, 0.8, 1.35, 0.13, 0.155);
+    for (const h of [0.86, 1.29]) put(S.steel, m + s * 0.1 - 0.01, m + s * 0.1 + 0.01, h - 0.01, h + 0.01, 0.07, 0.13);
+  }
+  const d = at + face * 0.065;
+  const side = axis === "z" ? face : -face;
+  const [p, q] = side > 0 ? [from, to] : [to, from];
+  const corner = (s: number, h: number): P3 => (axis === "z" ? [s, y + h, d] : [d, y + h, s]);
+  b.face(S.glass, [corner(p, 0.1), corner(q, 0.1), corner(q, high), corner(p, high)], "glass");
+  plate(b, axis, at, face, (from + to) / 2, y + high + 0.28, title, Math.min(3.6, to - from), 0.2 + 0.2 * title.length, { back: "#2a2320" }, 160);
+}
+
+function stair(b: Builder) {
+  const { west, east, foot, head, steps, run, rise } = STAIR;
+  const inner = west + CURB;
+  const x = (inner + east) / 2;
+  const each = { way: "s", wide: east - inner, steps, rise, run, tread: stairTread, riser: stairRiser } as const;
+  flight(b, { foot: [x, Y, foot], ...each });
+  b.floor(stairTread, inner, east, LANDING.north, LANDING.south, LANDING.y);
+  flight(b, { foot: [x, LANDING.y, LANDING.south], ...each });
+  // The closed side toward the passage. It follows the step edges.
+  const edge: [number, number][] = [
+    [foot, Y + rise],
+    [LANDING.north, LANDING.y],
+    [LANDING.south, LANDING.y + rise],
+    [head, UP],
+  ];
+  b.panel(splitStone, [west, 0, 0], [0, 0, 1], [0, 1, 0], [[foot, Y], ...edge.slice(0, 2), [LANDING.south, LANDING.y], ...edge.slice(2), [head, Y]], [], { stop: "wall" });
+  // PHOTO: dark steel along both sides, with a wooden top rail and a second one lower down.
+  const along = (at: number) => [edge[0], edge[1], [LANDING.south, LANDING.y], edge[3]].map(([z, y]): P3 => [at, y, z]);
+  for (const [at, side] of [[west + CURB / 2, -1], [east - PIER.out - 0.06, 1]] as const) {
+    const line = along(at);
+    for (let i = 1; i < line.length; i++) beam(b, S.frameBlack, line[i - 1], line[i], side < 0 ? CURB + 0.05 : 0.07, 0.42, -0.3);
+    rail(b, { line, high: 1.07, post: S.frameBlack, cap: honeyRail, capSize: [0.09, 0.06], bars: 0.11, every: 1.4, foot: 0.14, grip: { skin: honeyRail, high: 0.82, side } });
+  }
+  b.box(S.frameBlack, west - 0.02, inner + 0.02, Y, Y + rise + 0.1, foot - 0.12, foot, { stop: "wall" });
+}
+
+/** The west side: shops below and open galleries above, between the piers. */
+function westSide(b: Builder) {
+  for (const [i, z] of PIERS.entries()) pier(b, 1, z, -85.98, 11 + i);
+  // One plain sheet stops the walker and the camera short of every recess.
+  b.shapes.face("wall", [[A.west, Y, A.north], [A.west, Y, A.south], [A.west, A.top, A.south], [A.west, A.top, A.north]]);
+  b.wall(maple, "x", A.west, 1, A.north, PIERS[0] - PIER.half, Y, UP, [], { stop: null });
+  b.wall(S.creamPlain, "x", A.west, 1, A.north, PIERS[0] - PIER.half, UP, A.lobbyTop, [], { stop: null });
+  b.wall(S.creamPlain, "x", A.west, 1, A.lobby, PIERS[0] - PIER.half, A.lobbyTop, A.top, [], { stop: null, density: 4 });
+  // GUESS: plain wall over the last gallery.
+  b.wall(S.creamPlain, "x", A.west, 1, PIERS[0] - PIER.half, A.south, PIER_TOP, A.top, [], { stop: null, density: 4 });
+  // PLAN: from the north, the Book Store, Elevations beside the stair, then student government. GUESS: which bay has doors.
+  const bays = [
+    { goods: "clothes", doors: true, sign: "BOOK STORE" },
+    { goods: "clothes" },
+    { goods: "books", sign: "BOOK STORE" },
+    { goods: "books" },
+    { goods: "bank", doors: true, sign: "ELEVATIONS CREDIT UNION" },
+    { goods: "shades", sign: "STUDENT GOVERNMENT" },
+  ] as const;
+  for (const [i, bay] of bays.entries()) {
+    const [z0, z1] = [PIERS[i] + PIER.half, PIERS[i + 1] - PIER.half];
+    shopFront(b, z0, z1, bay.goods, { doors: "doors" in bay, seed: 51 + i });
+    galleries(b, z0, z1, 0, i);
+    if ("sign" in bay) plate(b, "x", A.west + 0.315, 1, (z0 + z1) / 2, UP - 0.5, [bay.sign], bay.sign.length > 12 ? 2.9 : 2.2, 0.38, { back: "#2a2320" }, 170);
+  }
+  // The last bay is cut in two by the balcony.
+  const [z0, z1] = [PIERS[6] + PIER.half, 218.45];
+  shopFront(b, z0, z1, "shades", { high: 2.8, slats: 0, seed: 58 });
+  b.wall(maple, "x", A.west + 0.28, 1, z0, z1, Y + 2.8, UP + 3.4);
+  closedFront(b, "x", A.west + 0.28, 1, z0 + 0.15, z1 - 0.15, UP, ["MEETING ROOMS"], 2.4);
+  b.wall(maple, "x", A.west + 0.28, 1, z0, z1, UP + 3.4, LEVELS[1] - 1);
+  galleries(b, z0, z1, 1, 6);
+  b.wall(greyStone, "x", A.west + 0.28, 1, z1, CROSS.z, Y, A.top);
+  b.wall(greyStone, "z", z1, -1, -85.98, A.west + 0.28, Y, A.top, [], { stop: null });
+  b.wall(maple, "x", A.west + 0.28, 1, CROSS.z, A.south, Y, CROSS.low);
+}
+
+/** The east side: wood panels between the piers, up to the ballroom's roof, and windows over it. */
+function eastSide(b: Builder) {
+  const gap = [CORRIDOR.north, CORRIDOR.south, Y, CORRIDOR.top] as const;
+  b.wall(maple, "x", A.east, -1, A.north, A.south, Y, UP, [gap]);
+  b.wall(maple, "x", A.east, -1, A.north, A.lobby, UP, A.lobbyTop);
+  b.wall(maple, "x", A.east, -1, A.lobby, A.south, UP, LEVELS[1]);
+  b.wall(S.creamPlain, "x", A.east, -1, A.lobby, A.south, LEVELS[1], A.top, [], { density: 4 });
+  slab(b, greyStone, "x", A.east, -1, A.lobby, CROSS.z, LEVELS[1] - 0.15, LEVELS[1] + 0.15, 0, 0.12);
+  // The corridor takes the place of one pier.
+  const piers = PIERS.filter((z) => z !== 191.6);
+  for (const [i, z] of piers.entries()) pier(b, -1, z, A.east, 31 + i);
+  // GUESS: the windows. Nothing shows this wall above the wood.
+  for (const z of [183.2, 189.3, 193.9, 200, 205.6, 211.2])
+    for (const y of [LEVELS[1] + 0.95, LEVELS[2] + 0.75]) {
+      const [w, h] = [1.15, 1.9];
+      slab(b, greyStone, "x", A.east, -1, z - w - 0.14, z + w + 0.14, y - 0.14, y + h + 0.14, 0, 0.07);
+      slab(b, daylight, "x", A.east, -1, z - w, z + w, y, y + h, 0.07, 0.075);
+      for (const s of [-w, 0, w]) slab(b, S.frameBlack, "x", A.east, -1, z + s - 0.03, z + s + 0.03, y, y + h, 0.075, 0.12);
+      for (const t of [0, 1.3, h]) slab(b, S.frameBlack, "x", A.east, -1, z - w, z + w, y + t - 0.03, y + t + 0.03, 0.075, 0.12);
+      b.lamp(daylight, [A.east - 0.2, y + h / 2, z], [0, 0, 2 * w], [0, h, 0], 2.2, [0.84, 0.92, 1], false);
+    }
+}
+
+/** The north lobby, the tall hall, the grand stair and the second-floor balcony. */
+export function* atrium(b: Builder) {
+  b.enter("UMC atrium", [A.west, A.east, Y, A.top, A.north, A.south], [X - 1.4, Y + 1.6, 193]);
+  b.floor(redSlab, A.west - 0.05, A.east, 176.08, A.south, Y);
+  b.box(S.mat, X - 1.33, X + 1.33, Y, Y + 0.012, 176.42, 178.12);
+
+  // The surveyed doors. Outside is halls/umc.
+  b.wall(limestone, "z", A.north, 1, A.west, A.east, Y, A.lobbyTop, [[X - 1.015, X + 1.015, Y, Y + 2.38]]);
+  b.shapes.face("floor", [
+    [X - 1, 2.29, 169.6],
+    [X + 1, 2.29, 169.6],
+    [X + 1, Y, 176.12],
+    [X - 1, Y, 176.12],
+  ]);
+  for (const s of [-1, 1]) {
+    b.shapes.box("wall", X + s, X + s * 1.2, Y - 0.6, Y + 3, 170.7, 176.5);
+    b.box(S.frameBlack, X + s * 1.015 - 0.045, X + s * 1.015 + 0.045, Y, Y + 2.4, 176.07, 176.39);
+  }
+  b.box(S.frameBlack, X - 1.05, X + 1.05, Y + 2.35, Y + 2.41, 176.07, 176.39);
+  exitSign(b, X, Y + 2.63, 176.52, "z");
+  plate(b, "z", A.north, 1, X - 2.95, Y + 1.63, ["UNIVERSITY MEMORIAL CENTER", "TRUMBO COURT   ↑"], 2.18, 0.46);
+  plate(b, "z", A.north, 1, X + 2.95, Y + 1.63, ["NORTH EXIT", "NORLIN QUAD   ↑"], 2.18, 0.46);
+  // MODEL: five by five lights above the doors, 4.1 m wide.
+  const [w0, w1, h0, h1] = [-82.5, -78.4, 5.7, 9.5];
+  slab(b, daylight, "z", A.north, 1, w0, w1, h0, h1, 0.02, 0.04);
+  b.lamp(daylight, [(w0 + w1) / 2, (h0 + h1) / 2, A.north + 0.3], [w1 - w0, 0, 0], [0, h1 - h0, 0], 7, [0.82, 0.91, 1], false);
+  for (let i = 0; i <= 5; i++) {
+    const x = w0 + ((w1 - w0) * i) / 5,
+      y = h0 + ((h1 - h0) * i) / 5;
+    slab(b, S.frameBlack, "z", A.north, 1, x - 0.035, x + 0.035, h0, h1, 0.03, 0.1);
+    slab(b, S.frameBlack, "z", A.north, 1, w0, w1, y - 0.035, y + 0.035, 0.03, 0.1);
+  }
+  b.ceiling(S.white, A.west, A.east, A.north, A.lobby, A.lobbyTop);
+  b.wall(S.creamPlain, "z", A.lobby, 1, A.west, A.east, A.lobbyTop, A.top, [], { density: 4 });
+  yield;
+
+  westSide(b);
+  yield;
+  eastSide(b);
+  skirting(b, "x", A.west, 1, A.north, PIERS[0] - PIER.half, Y, S.stoneBase, 0.16);
+  for (const [z0, z1] of [[A.north, CORRIDOR.north], [CORRIDOR.south, STAIR.foot]]) skirting(b, "x", A.east, -1, z0, z1, Y, S.stoneBase, 0.16);
+  plate(b, "x", A.east, -1, (CORRIDOR.north + CORRIDOR.south) / 2, CORRIDOR.top + 0.34, ["DINING"], 2.6, 0.44, { back: "#2a2320" }, 160);
+  // PHOTO: a wooden edge runs round the corridor's opening.
+  slab(b, honeyRail, "x", A.east, -1, CORRIDOR.north - 0.07, CORRIDOR.south + 0.07, CORRIDOR.top, CORRIDOR.top + 0.07, 0, 0.03);
+  for (const z of [CORRIDOR.north - 0.035, CORRIDOR.south + 0.035]) slab(b, honeyRail, "x", A.east, -1, z - 0.035, z + 0.035, Y, CORRIDOR.top, 0, 0.03);
+  framed(b, "x", A.west, 1, 177.8, Y + 1.85, 1.9, 1.35, 1, S.frameBlack);
+  yield;
+
+  stair(b);
+  // The second floor starts at the head of the stair. PHOTO: a deep wood front under black bars.
+  b.floor(redSlab, A.west, A.east, STAIR.head, A.south, UP);
+  b.ceiling(S.white, A.west, STAIR.west, STAIR.head, A.south, UNDER);
+  b.wall(maple, "z", STAIR.head, -1, A.west, STAIR.west, UNDER, UP);
+  b.box(honeyRail, A.west + PIER.out, STAIR.west, UP - 0.05, UP + 0.035, STAIR.head - 0.04, STAIR.head + 0.1);
+  b.box(honeyRail, A.west + PIER.out, STAIR.west, UNDER - 0.015, UNDER + 0.07, STAIR.head - 0.02, STAIR.head);
+  b.wall(splitStone, "x", STAIR.west, -1, STAIR.head, A.south, Y, UNDER);
+  relief(b, "x", STAIR.west, -1, STAIR.head, A.south - 0.1, Y + 0.16, UNDER, 71);
+  skirting(b, "x", STAIR.west, -1, STAIR.foot, A.south, Y, S.stoneBase, 0.16);
+  b.wall(S.white, "z", A.south, -1, A.west, STAIR.west, Y, UNDER);
+  b.wall(S.creamPlain, "z", A.south, -1, A.west, A.east, UP, CROSS.low);
+  b.ceiling(S.white, A.west, A.east, CROSS.z, A.south, CROSS.low);
+  // PHOTO: smooth grey stone over the opening, then rough stone with two windows left of the middle.
+  const windows = [-80.25, -78.2].map((x) => [x - 0.7, x + 0.7, UP + 5.2, UP + 6.9] as const);
+  b.wall(greyStone, "z", CROSS.z, -1, A.west, A.east, CROSS.low, CROSS.stone);
+  b.wall(splitStone, "z", CROSS.z, -1, A.west, A.east, CROSS.stone, PIER_TOP, windows);
+  b.wall(S.creamPlain, "z", CROSS.z, -1, A.west, A.east, PIER_TOP, A.top, [], { density: 4 });
+  slab(b, greyStone, "z", CROSS.z, -1, A.west, A.east, PIER_TOP - 0.15, PIER_TOP + 0.1, 0, 0.1);
+  slab(b, greyStone, "z", CROSS.z, -1, A.west, A.east, CROSS.stone - 0.06, CROSS.stone + 0.03, 0, 0.06);
+  relief(b, "z", CROSS.z, -1, A.west + 0.3, A.east, CROSS.stone + 0.05, PIER_TOP - 0.2, 83, 0.2, (s, y) => !windows.some(([a, c, low, high]) => s > a - 0.65 && s < c + 0.65 && y > low - 0.3 && y < high + 0.3));
+  for (const [a, c, low, high] of windows) {
+    b.reveal(greyStone, "z", CROSS.z, CROSS.z + 0.25, [a, c, low, high]);
+    b.wall(daylight, "z", CROSS.z + 0.24, -1, a, c, low, high);
+    for (const [p, q, y0, y1] of [[a - 0.16, a, low - 0.16, high + 0.16], [c, c + 0.16, low - 0.16, high + 0.16], [a, c, low - 0.16, low], [a, c, high, high + 0.16]]) slab(b, greyStone, "z", CROSS.z, -1, p, q, y0, y1, 0, 0.06);
+    for (const x of [a + 0.03, (a + c) / 2, c - 0.03]) b.box(S.frameBlack, x - 0.025, x + 0.025, low, high, CROSS.z + 0.15, CROSS.z + 0.23);
+    for (const y of [low + 0.03, high - 0.03]) b.box(S.frameBlack, a, c, y - 0.025, y + 0.025, CROSS.z + 0.15, CROSS.z + 0.23);
+  }
+  balustrade(b, [A.west + PIER.out, UP + 0.02, STAIR.head + 0.05], [STAIR.west + CURB / 2, UP + 0.02, STAIR.head + 0.05]);
+  b.shapes.fence("block", [[A.west, UP, STAIR.head + 0.05], [STAIR.west + CURB / 2, UP, STAIR.head + 0.05]], 1.6);
+  // PHOTO: a banner hangs on the balcony rail. CU's rules allow 0.9 by 2.4 m. The words are our own.
+  plate(b, "z", STAIR.head - 0.03, -1, -82.3, UP + 0.6, ["WELCOME TO THE UMC"], 2.2, 0.72, { back: "#5b3f7c", ink: "#f6d9a0", size: 0.42, weight: 700 }, 150);
+  // Places the plan names but this pass leaves shut.
+  shutDoor(b, "z", A.south, -1, -84, Y, undefined, { wide: 1.1, high: 2.2, skin: S.steel, frame: S.edge });
+  plate(b, "z", A.south, -1, -84, Y + 2.55, ["ELEVATOR"], 1.2, 0.26);
+  closedFront(b, "z", A.south, -1, -82.6, -80.6, Y, ["THE CONNECTION"], 2.3);
+  closedFront(b, "z", A.south, -1, -83.4, -78, UP, ["GLENN MILLER LOUNGE"], 2.5);
+  closedFront(b, "x", A.east, -1, 216.2, 219.8, UP, ["GLENN MILLER BALLROOM"], 2.4);
+  // PHOTO: the space under the balcony is bright.
+  for (const z of [215.5, 218, 220.6]) for (const x of [-83.9, -81.3]) downlight(b, S.bulb, S.frameWhite, x, UNDER, z, 1.4, 0.1);
+  for (const x of [-83.6, -80.7, -77.8]) downlight(b, S.bulb, S.frameWhite, x, CROSS.low, 220.8, 1.5, 0.1);
+  yield;
+
+  // SURVEY: the place and size of the roof light. GUESS: a pale panel stands in for its glass, since the scan shows only a flat top.
+  const { west, east, north, south, top } = ROOF_LIGHT;
+  b.ceiling(S.white, A.west, A.east, A.lobby, A.south, A.top, [[[west, north], [east, north], [east, south], [west, south]]]);
+  b.wall(S.white, "x", west, 1, north, south, A.top, top, [], { density: 4 });
+  b.wall(S.white, "x", east, -1, north, south, A.top, top, [], { density: 4 });
+  b.wall(S.white, "z", north, 1, west, east, A.top, top, [], { density: 4 });
+  b.wall(S.white, "z", south, -1, west, east, A.top, top, [], { density: 4 });
+  b.ceiling(daylight, west, east, north, south, top);
+  const bays = 6,
+    long = (south - north) / bays;
+  for (let i = 0; i < bays; i++) {
+    const z = north + (i + 0.5) * long;
+    b.lamp(daylight, [(west + east) / 2, top - 0.1, z], [east - west, 0, 0], [0, 0, long], 26, [0.9, 0.95, 1], false);
+    if (i) b.box(S.frameBlack, west, east, top - 0.3, top, z - long / 2 - 0.06, z - long / 2 + 0.06);
+  }
+  // Thinner bars between the beams. GUESS, like the beams.
+  for (let i = 0; i < bays * 3; i++) if (i % 3) b.box(S.frameBlack, west, east, top - 0.09, top, north + (i * long) / 3 - 0.02, north + (i * long) / 3 + 0.02);
+  b.box(S.frameBlack, (west + east) / 2 - 0.025, (west + east) / 2 + 0.025, top - 0.09, top, north, south);
+
+  // PHOTO: lamps hang close to the walls, about four metres up, and higher over the balcony. GUESS: one in every bay.
+  for (const z of [183.2, 188.8, 194.4, 200, 205.6, 211.2]) dishLamp(b, A.west + 1.15, Y + 4.1, z, A.west + 0.3, 10.9);
+  for (const z of [183.2, 194.8, 200, 205.6]) dishLamp(b, A.east - 1.15, Y + 4.1, z, A.east, 10.9);
+  dishLamp(b, A.east - 1.15, Y + 8, 211.2, A.east, 14.6);
+  dishLamp(b, A.west + 1.15, Y + 8, 214.5, A.west + 0.33, 14.6);
+  dishLamp(b, A.east - 1.15, Y + 8, 214.5, A.east - 0.33, 14.6);
+
+  // PHOTO: figs on the balcony and beside the west piers, and posters near the foot of the stair. GUESS: the benches.
+  fig(b, -83.4, UP, 214.75, 2.3, 0.72, 5);
+  fig(b, -84.55, Y, 208.4, 2.25, 0.6, 6);
+  fig(b, -84.55, Y, 214, 2.1, 0.55, 7);
+  fig(b, -84.55, Y, 186, 2.25, 0.6, 8);
+  for (const z of [191.6, 197.2]) bench(b, -84.7, z);
+  easel(b, -76.75, 199.3, ["STUDENT", "EVENTS", "THIS WEEK"], "#f1ead9", "#7a4a1d");
+  easel(b, -84.3, 202.8, ["BOOK STORE", "COURSE", "MATERIALS"], "#22252b", "#d9b862");
+}

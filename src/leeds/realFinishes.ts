@@ -1,4 +1,4 @@
-import { concrete, glass, koelbelMix, limestone, metal, mulch, redBlend, sandstone, stonePanels, tile, walk } from "../surfaces/index.ts";
+import { concrete, glass, koelbelMix, limestone, metal, mulch, redBlend, sandstone, tile, walk } from "../surfaces/index.ts";
 import { plainFinishes, type Finishes } from "./materials.ts";
 import { axis } from "./openings.ts";
 
@@ -7,7 +7,8 @@ export const realFinishes = (): Finishes => ({
   ...plainFinishes((color, roughness, metalness) => metal({ color, roughness, metalness })),
   front: sandstone({ mix: koelbelMix }),
   stone: sandstone(),
-  panels: stonePanels(),
+  // Limestone tinted red. koelbel.ts draws the joints where the photographs show them.
+  panels: limestone({ color: 0xa76b54 }),
   lime: limestone(),
   blush: limestone({ color: 0xccab9b }),
   concrete: concrete(),

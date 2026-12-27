@@ -151,8 +151,9 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   }
   const view = cameraVolumes(umcScreen, norlinScreens, {
     // North Dining, inset from the walls. Retain the full room and its shell.
-    bounds: new Box3(new Vector3(-75.7, 2.8, 178.6), new Vector3(-44.2, 6.3, 188.5)),
-    exit: new Box3(new Vector3(-76.1, 2.6, 178.3), new Vector3(-75.8, 6.5, 188.8)),
+    bounds: new Box3(new Vector3(-67.8, 2.8, 177.5), new Vector3(-26.2, 6.3, 188.7)),
+    // Both doorways to the corridor.
+    exit: new Box3(new Vector3(-64.4, 2.6, 188.8), new Vector3(-37, 5.5, 189.2)),
     radius: 44,
   });
   const sunlight = new Vector3();

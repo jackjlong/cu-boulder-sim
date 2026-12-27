@@ -13,7 +13,14 @@ import { bakeKey, Builder, LIGHT_WIDTH } from "../../src/interiors/build.ts";
 import { skinRow } from "../../src/interiors/skins.ts";
 
 /** Where each building's rooms and pictures are. */
-const BUILDINGS = { umc: { rooms: "../../src/interiors/umc/room.ts", out: "src/interiors/umc/tex/umc" }, leeds: { rooms: "../../src/leeds/interior/index.ts", out: "src/leeds/interior/tex/leeds" } };
+const BUILDINGS = {
+  rec: { rooms: "../../src/interiors/rec/room.ts", out: "src/interiors/rec/tex/rec" },
+  hellems: { rooms: "../../src/interiors/hellems/room.ts", out: "src/interiors/hellems/tex/hellems" },
+  c4c: { rooms: "../../src/interiors/c4c/index.ts", out: "src/interiors/c4c/tex/c4c" },
+  norlin: { rooms: "../../src/interiors/norlin/room.ts", out: "src/interiors/norlin/tex/norlin" },
+  umc: { rooms: "../../src/interiors/umc/room.ts", out: "src/interiors/umc/tex/umc" },
+  leeds: { rooms: "../../src/leeds/interior/index.ts", out: "src/leeds/interior/tex/leeds" },
+};
 // These three match src/interiors/surface.ts, which cannot be read here because it needs a page.
 const LIGHT_TOP = 4;
 const MIRROR = 256;

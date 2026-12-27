@@ -477,7 +477,7 @@ async function verify(browser, url, output) {
           : [
               ["woodbury", -125.61, -35, 0, -54.7],
               ["guggenheim", -287.5, 90, 0, 66.52],
-              ["hellems", -162.57, 77, Math.PI, 109.4],
+              ["hellems", -162.57, 77, Math.PI, 123.42],
               ["theatre", -162.57, 169, 0, 150.22],
               ["imig", 159.72, 350, 0, 339.97],
               ["farrand-hall", 364, 298.08, -Math.PI / 2, 377.58, "x"],
@@ -487,7 +487,7 @@ async function verify(browser, url, output) {
               ["rec", 108.39, -81, 0, -97.77],
               ["balch", 250.19, -10, 0, -38.28],
               ["baker", 258.5, 250, 0, 222.26],
-              ["c4c", 501.86, 426, Math.PI, 446.63],
+              ["c4c", 502.5, 426, Math.PI, 460.71],
             ]),
       ];
       for (const [id, x, z, yaw, end, axis = "z"] of doors.filter(mine)) {
@@ -670,7 +670,7 @@ async function verify(browser, url, output) {
         ["franklin", 495, 30, 0, 0.045],
         ["umc", -60.56, 239.21, -Math.PI, 0.06],
         ["baker", 258.5, 222.27, -Math.PI, 0.06],
-        ["c4c", 501.86, 446.62, 0, 0.06],
+        ["c4c", 502.5, 446.1, 0, 0.06],
         ["terrace", -62, 250, 0, 0.21],
         ["hill", -251, 200, -2.5, 0.05],
       ]) {

@@ -12,6 +12,7 @@ import { DAYLIGHT, LIB, library, LIBRARY_DOOR, lowerCorridor, LOWER, spine, VOID
 import { DOOR, LIGHTS, OLSON, olson, UPPER } from "./olson.ts";
 import { createSitters } from "./people.ts";
 import { AXIS, CEILING, DOME_Z, HALL, L1, L2, L3, S } from "./plan.ts";
+import { barredLeaf, LOBBY, PASSAGE, SINGLE, WEST_DOOR, westArrival, WINDOW } from "./west.ts";
 
 /** The light grid covers every room that is walked in, up to the lounge ceiling. */
 export const grid: GridBox = { min: [607, -12.9, 262.2], cells: [58, 19, 134], step: 0.85 };
@@ -27,11 +28,12 @@ const doors: { spec: DoorSpec; leaf: ReturnType<typeof glassLeaf> }[] = [
       leaf: black,
     })),
   ),
+  { spec: { x: WEST_DOOR.x, y: L2, z: WEST_DOOR.z, width: 2 * WEST_DOOR.half - 0.04, way: "x", leaves: 2, name: "Koelbel Building, west doors", place: "Koelbel Building/Leeds School of Business" }, leaf: barredLeaf(S.frameBlack, S.steel, WEST_DOOR.high - 0.02) },
 ];
 
 /** Collect every surface. The baker calls this too, so it must not touch the page. */
 export function* collect(b: Builder): Generator<void, void> {
-  for (const part of [entryHall, atrium, lowerCorridor, spine, library, cafe, olson]) {
+  for (const part of [entryHall, (to: Builder) => westArrival(to, RING.x0), atrium, lowerCorridor, spine, library, cafe, olson]) {
     part(b);
     yield;
   }
@@ -43,6 +45,12 @@ const spaces: Space[] = [
   // Entry hall, suites and doors.
   room(AXIS - 9, AXIS + 9, L2 - 0.05, top2 + 0.3, 361, 371.1),
   room(AXIS - SOUTH_DOOR.half - 0.01, AXIS + SOUTH_DOOR.half + 0.01, L2 - 0.01, -5.34, 371, 371.75),
+  // West lobby and corridor, with the doors, the fixed leaf and the window.
+  room(LOBBY.x0, LOBBY.x1 + 0.05, L2 - 0.05, top2 + 0.02, LOBBY.z0, LOBBY.z1 + 0.05),
+  room(LOBBY.x1, RING.x0, L2 - 0.05, top2 + 0.02, PASSAGE.z0 - 0.05, PASSAGE.z1 + 0.05),
+  room(611.95, LOBBY.x0, L2 - 0.01, -5.4, WEST_DOOR.z - WEST_DOOR.half, WEST_DOOR.z + WEST_DOOR.half),
+  room(611.95, LOBBY.x0, L2 - 0.01, -5.4, SINGLE[0], SINGLE[1]),
+  room(WINDOW[0], WINDOW[1], WINDOW[2], WINDOW[3], 344.3, LOBBY.z0),
   // Atrium with its aisles, the inner rooms, the well and the drum.
   room(RING.x0 - 0.05, RING.x1 + 0.05, L1 - 0.1, top2 + 0.02, RING.z0 - 0.05, 364.35),
   room(TABLES.x0 - 0.05, TABLES.x1 + 0.05, L1 - 0.1, L1 + CEILING, TABLES.z0 - 0.05, TABLES.z1 + 0.05),
@@ -76,6 +84,9 @@ const spaces: Space[] = [
 const plan: Plan[] = [
   [AXIS - 1, AXIS + 1, 370, 372.2],
   [AXIS - 9, AXIS + 9, 346.3, 371.1],
+  [611.3, LOBBY.x0, WEST_DOOR.z - WEST_DOOR.half, WEST_DOOR.z + WEST_DOOR.half],
+  [LOBBY.x0, LOBBY.x1, LOBBY.z0, LOBBY.z1],
+  [LOBBY.x1, AXIS - 9, PASSAGE.z0, PASSAGE.z1],
   [LOWER.x0 - 3, LOWER.x1 + 0.1, LOWER.z0 - 0.4, 351.1],
   [LIB.x0 - 0.1, LIB.x1 + 0.1, LIB.z0 - 0.1, LIB.z1 + 0.1],
   [LIB.x0 - 0.1, LIB.x2 + 0.1, LIB.z1, LIB.z2 + 0.1],
@@ -102,6 +113,8 @@ const paths: P3[][] = [
   [[AXIS - 0.01, L2, 362.2], [AXIS - 6.6, L2, 362.2], [AXIS - 6.6, L2, 348.8], [634.8, L2, 348.8]],
   [[639, L2, 275.15], [635.7, L2, 275.9]],
   [[stair, L2, 275.22], [639, L2, 275.15]],
+  // West doors, through the lobby and along the corridor to the aisle.
+  [[611.5, L2, 347.4], [614.4, L2, 347.4], [616, L2, 348.8], [AXIS - 6.6, L2, 348.8]],
 ];
 
 /** The same aisle and stairs used by the indoor route planner, in walking order. */
@@ -115,7 +128,7 @@ export const leedsWalk = [
 
 /** What can be seen from each part. Everything else is skipped while the eye is there. */
 const north = ["olson", "lounge", "cafe", "spine"];
-const south = ["hall", "undergraduate", "graduate", "atrium", "ring", "tables"];
+const south = ["west", "hall", "undergraduate", "graduate", "atrium", "ring", "tables"];
 const middle = ["library", "lower", "stairwell"];
 const all = undefined;
 const views = {
@@ -126,7 +139,7 @@ const views = {
 };
 function sees(x: number, y: number, z: number) {
   if (x < 611 || x > 655.4 || z < 263.2 || z > 371.3) return all;
-  if (z > 346) return y < L2 - 0.3 && x > 640.8 ? new Set([...views.south, ...middle]) : views.south;
+  if (z > 346 || (z > 344 && x < 622)) return y < L2 - 0.3 && x > 640.8 ? new Set([...views.south, ...middle]) : views.south;
   if (y < L2 - 0.3 && z > 293) return views.library;
   if (z > 306) return views.spine;
   return views.north;

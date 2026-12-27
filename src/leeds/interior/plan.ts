@@ -22,7 +22,11 @@ const cream = 0xe0d6c3;
 export const S = {
   // Walls and ceilings
   white: { color: 0xe1e1dc },
+  /** The UMC uses this one too. */
   cream: { color: cream, joint: [1.25, 1.22, 0.012], seam: 0.72 },
+  /** Atrium panels. Their joints are almost lost in the photos; the clear ones are drawn by `atrium.ts`. */
+  panel: { color: cream, joint: [1.25, 1.22, 0.01], seam: 0.93 },
+  seam: { color: 0x9c9383, rough: 0.9 },
   creamPlain: { color: cream },
   grey: { color: 0xa3aba4 },
   base: { color: 0x23262a, rough: 0.5 },
@@ -44,6 +48,9 @@ export const S = {
   charcoal: { color: 0x4e4b49, joint: [0.61, 0.61, 0.004], seam: 0.72, vary: 0.05, fiber: 0.95, rough: 1 },
   rust: { color: 0x74382a, joint: [0.61, 0.61, 0.004], seam: 0.78, vary: 0.04, fiber: 0.75, rough: 1 },
   path: { color: 0x5f5f60, fiber: 0.6, rough: 1 },
+  /** The main stair in the 2025 photo: near black, with pale edges. */
+  stairDark: { color: 0x3a3a3c, fiber: 0.8, rough: 1 },
+  stairEdge: { color: 0x7f7c76, rough: 0.6 },
   stairCarpet: { color: 0x67625f, fiber: 0.8, rough: 1 },
   libraryCarpet: { color: 0x6a6c6f, joint: [0.61, 0.61, 0.004], seam: 0.75, vary: 0.05, fiber: 1.1, rough: 1 },
   mat: { color: 0x141416, fiber: 0.5, rough: 1 },
@@ -57,7 +64,8 @@ export const S = {
   walnut: { color: 0x74452a, wood: 0.4, rough: 0.5 },
   paleTop: { color: 0xe8ddc9, wood: 0.12, rough: 0.4 },
   // Metal, plastic and stone
-  teal: { color: 0x2b4a55, rough: 0.4, metal: 0.2 },
+  /** Rails, stringers and plates of the atrium stairs: blue-grey, between the 2007 and 2025 photos. */
+  teal: { color: 0x465763, rough: 0.4, metal: 0.2 },
   frameBlack: { color: 0x17181a, rough: 0.42, metal: 0.3 },
   frameWhite: { color: 0xeceae4, rough: 0.5 },
   frameCream: { color: 0xd8cfb4, rough: 0.5 },
@@ -77,6 +85,8 @@ export const S = {
   bin: { color: 0x3c4146, rough: 0.5 },
   /** White metal slats over a dark duct. */
   louvre: { color: 0xdad9d5, joint: [9, 0.032, 0.013], seam: 0.22, rough: 0.55 },
+  /** The same with dark slats, as on the atrium columns. */
+  darkLouvre: { color: 0x7d7a75, joint: [9, 0.032, 0.013], seam: 0.4, rough: 0.6 },
   /** Aluminium edge of boards and frames. */
   edge: { color: 0xaeb1b2, rough: 0.4, metal: 0.4 },
   // Cloth and leather

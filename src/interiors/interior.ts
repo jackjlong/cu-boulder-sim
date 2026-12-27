@@ -42,6 +42,8 @@ export interface Interior {
   /** The floor a map jump lands on, in world height. */
   entry: number;
   doors: readonly DoorSpec[];
+  /** The building has other entrances that lead nowhere yet. The map keeps those that are not beside one of `doors`. */
+  partial?: boolean;
   /** Names of the campus groups that draw the outside. */
   shell: readonly string[];
   /** Space to empty when the rooms are drawn: the rooms themselves, and each door and window through the wall. */

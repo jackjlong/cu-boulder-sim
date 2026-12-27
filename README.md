@@ -12,8 +12,9 @@ Explore the University of Colorado Boulder in a third-person simulator by Jack L
 
 Choose **Fly over campus** from the welcome screen or the Esc menu. Pick Leeds, the UMC, Norlin Quad or Folsom Field. **Esc** skips the descent. Reduced motion gives you the same overview with instant arrivals. The hosted snapshots above may predate this tour.
 
-- **Leeds** starts on the south approach. Follow the five stops through the atrium, café and Rustandy hall to the west exit. Use the × on the guide to explore on your own.
-- **UMC** starts facing the north porch. Walk straight in or use **Go inside** on the map. Approach a counter and press **F** to order. Return to the empty booth by the doors and press **F** to put your tray down. Turn left from the entrance aisle to explore North Dining and its stage. The [CU floor plan](https://www.colorado.edu/umc/maps/umc-first-floor-map) informed the orientation and the [dining directory](https://www.colorado.edu/umc/dining) informed the names. Distances are compressed and the furniture, counter placement and menu are estimates.
+- **Leeds** starts on the south approach. Follow the five stops through the atrium, café and Rustandy hall to Rustandy’s west exit. For a shorter route into Koelbel, enter under the arches on its west side and follow the lobby corridor to the atrium. Use the × on the guide to explore on your own.
+- **UMC** starts facing the north porch. Walk straight in or use **Go inside** on the map. The doors open into the atrium, with the grand stair ahead. Climb it to the second-floor balcony, or turn left into the dining corridor. The grill is through the sandstone arches on the right. Approach a counter and press **F** to order, then carry it across the corridor to the empty booth in North Dining and press **F** again. The stage is at the east end. The [CU floor plan](https://www.colorado.edu/umc/maps/umc-first-floor-map) informed the order of the rooms and their approximate distances. The upper floors, openings, furniture, counter placement and menu are estimates.
+- **Norlin Library** opens from the quad. Walk between the columns and through the main door into the west reading room, or use **Go inside** on the map. Pass the lounge to the study tables and look through the diamond windows of the old bay. It is built at real size from the [CU floor plan](https://libraries.colorado.edu/libraries-collections/norlin-library/norlin-library-floor-plans), good to about a metre. Heights, columns and furniture are estimates. The stairs, elevator, study rooms and east side are closed.
 - **Folsom Field** lands outside the south gates. **Norlin Quad** returns you to the starting lawn.
 
 ## Show someone around in three minutes
@@ -23,7 +24,7 @@ Choose **Fly over campus** from the welcome screen or the Esc menu. Pick Leeds, 
 3. Use **Esc** to visit **Leeds** on foot or start **Game day** at Folsom. For an aerial view outdoors, press **B** and hold **Space** to climb. Use **C** to descend.
 4. Find **Varsity Lake** on the map with **M**. From the bridge, press **P** twice to make a postcard.
 
-This is a single-player desktop playtest. The students you meet are simulated. The local build has walkable interiors at Leeds, the game-day stadium and the UMC. Many other landmarks are exterior models.
+This is a single-player desktop playtest. The students you meet are simulated. The local build has walkable interiors at Leeds, the game-day stadium, the UMC, Hellems, the Rec Center, the Center for Community and the west reading room of Norlin Library. Many other landmarks are exterior models.
 
 ## Open the campus
 
@@ -83,8 +84,9 @@ Search for **The Lodge** on the map to walk or jump to the pool courtyard. The a
 
 Try **Norlin Library** from the opening view. Walk straight across the quad and watch the distance count down from 74 m. The gold arrow turns with your view. The minimap stays north up, with a white arrow for your heading and a gold marker for your destination. The guide clears after you arrive within four metres.
 
+- **Find an exit indoors.** Press **M** inside Leeds, Norlin, the UMC, C4C, Hellems or the Rec Center. The map frames the walking routes through the building. Mint lines show your level, muted lines show other floors, and gold dots mark exits. Select **Main Campus** to zoom back out.
 - **Change your mind** by choosing **Walk here** again for another place. Browsing alone keeps your current destination. Use **×** to clear it.
-- **Jump there** takes you to the front of a place at once, and **Go inside** to the rooms of Leeds, the UMC or the stadium. Jumping or resetting to the quad clears the guide.
+- **Jump there** takes you to the front of a place at once, and **Go inside** to the rooms of Leeds, the UMC, Hellems, the Rec Center, C4C, Norlin Library or the stadium. Jumping or resetting to the quad clears the guide.
 - **Follow the gold line** around buildings, water and trees. The preview gives a straight-line distance. After you confirm, the arrow points to the next turn and the distance follows the suggested walk. If the guide reads **Direct**, it could only find a bearing. It will try again as you move.
 - **See where you are.** A building's name appears as you walk up to it.
 - **Move the map** by dragging, and zoom with the wheel. **All campuses** shows the whole area and **Main Campus** comes back.
@@ -98,7 +100,7 @@ This is a game. Paths can cut across grass and roads, and the model simplifies u
 - **09 · Folsom Field** looks toward the display above the south gates. Follow the curved facade to the east. Choose **Game day** to enter the stadium.
 - **10 · Farrand Field** looks toward Farrand Hall. Stay west of the work fence and cross the field toward Baker Hall.
 - **11 · Recreation Center** faces the arched entry. Follow the frontage west to the pool, or head east to Balch Fieldhouse and the bronze bison.
-- **12 · Center for Community** looks across the lawn toward the covered doors. Explore the north entry or head west toward Willard Hall.
+- **12 · Center for Community** looks across the lawn toward the covered doors. Walk in through any of the three, pass the host’s stand into the tall atrium and turn east for the dining room over the court. Come back by the same doors, or head west toward Willard Hall.
 - **13–16 · Engineering to Wolf Law** — Look for the office tower, walk under the enclosed Engineering bridge from Regent Drive, take the steps down into the sunken court on the west side and head south past the Events Center toward Kittredge. Search **Fiske** for the dome.
 - **17 · Code Talker Hall** — Take the creek path back toward the Rec. Look for the railings at the crossing.
 - **18–19 · East Campus** — Walk from **AERO** to **SEEC**. Look for the pale sunshades at Aerospace and the skylights over the west entrance at SEEC.

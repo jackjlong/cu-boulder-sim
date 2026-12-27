@@ -9,7 +9,10 @@ const output = "CU Boulder Sim.html";
 const kinds = { ".jpg": "image/jpeg", ".webp": "image/webp", ".png": "image/png", ".gz": "application/gzip" };
 const kind = (file) => kinds[extname(file)] ?? assert.fail("No media type for " + file);
 /** Folders whose files the code imports by name. */
-const IMPORTED = ["src/surfaces/tex", "src/leeds/interior/tex", "src/interiors/umc/tex", "src/ground/tex"];
+const interiorTextures = readdirSync("src/interiors", { recursive: true, withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && entry.name === "tex")
+  .map((entry) => join(entry.parentPath, entry.name));
+const IMPORTED = ["src/surfaces/tex", "src/leeds/interior/tex", "src/ground/tex", ...interiorTextures];
 // Files the game loads by a fixed address.
 const media = [];
 
@@ -40,7 +43,10 @@ for (const file of ["THIRD_PARTY.md", "node_modules/three/LICENSE", "node_module
 const imported = readdirSync("dist/assets").filter((name) => extname(name) in kinds);
 const sources = new Map();
 for (const folder of IMPORTED) {
-  for (const name of readdirSync(folder)) if (extname(name) in kinds) sources.set(name, join(folder, name));
+  for (const name of readdirSync(folder)) if (extname(name) in kinds) {
+    assert(!sources.has(name), "Two source assets share a name: " + name);
+    sources.set(name, join(folder, name));
+  }
 }
 const built = new Map();
 for (const file of imported) {

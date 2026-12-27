@@ -1,7 +1,7 @@
 import { Box3, Vector3 } from "three";
 import {
   arc, beside, block, blocks, box, chimney, even, flat, glassDoors, hallSite, louvred, middle, open, plant, portal, punched, railing, row,
-  scanned, shed, steps, storefront, vent, vents, wall, type Band, type FaceSpec, type Frame, type Mass, type Part, type Pt, type Row, type Sink, type Vec,
+  scanned, shed, steps, storefront, vent, vents, wall, type Band, type FaceSpec, type Frame, type Mass, type Opening, type Part, type Pt, type Row, type Sink, type Vec,
 } from "../kit/index.ts";
 import { carved, lantern, own, pot, standing } from "./parts/quad.ts";
 
@@ -38,7 +38,9 @@ const [porchN, porchS] = [mid - 14.02, mid + 14.02];
 const high = punched({ w: 1.38, h: 4.85, deep: 0.35, surround: { ...framed, head: 0.12, wide: 0.13 }, sill: { high: 0.14, finish: stone }, fill: { kind: "sash", lights: [4, 10], frame: 0.06, bar: 0.035 } });
 const lower = punched({ w: 1.3, h: 1.95, deep: 0.3, surround: { ...framed, head: 0.26, wide: 0.1 }, sill: { high: 0.1 }, fill: { kind: "sash", lights: [2, 4], frame: 0.06 } });
 const stairDoor = glassDoors({ w: 1.35, h: 2.85, deep: 0.3, surround: { ...framed, head: 0.25, wide: 0.12 }, doors: { leaves: 2, leaf: 2.2, finish: "metal" } });
-const mainDoor = glassDoors({ w: 1.62, h: 3.55, deep: 0.45, surround: null, doors: { leaves: 2, leaf: 2.3, finish: "metal" } });
+/** The doorway stands open here. Its two leaves swing, so they belong to src/interiors/norlinLibrary.ts. */
+const mainDoor: Opening = { w: 1.62, h: 2.3, deep: 0.45, surround: null, sill: null, fill: { kind: "void" } };
+const overDoor: Opening = { w: 1.62, h: 1.25, deep: 0.45, surround: null, sill: null, fill: { kind: "blind", finish: "metal" } };
 const inPorch = (z: number) => z - porchN;
 const porch = portal({
   w: porchS - porchN, h: 10, head: "flat", surround: null,
@@ -49,6 +51,7 @@ const porch = portal({
       ...[-7.9, -2.66, 2.66, 7.9].map((d) => ({ at: inPorch(mid + d), sill: up(2.55), put: lower })),
       ...[-13.1, 13.1].map((d) => ({ at: inPorch(mid + d), sill: 0, put: stairDoor })),
       { at: inPorch(mid), sill: 0, put: mainDoor },
+      { at: inPorch(mid), sill: 2.3, put: overDoor },
     ],
   },
 });
@@ -307,7 +310,7 @@ function pier(sink: Sink, f: Frame, u: number, half: number, k: number) {
 const corniceCuts = Array.from({ length: 16 }, (_, i) => -13.6 + i * 1.7 + 0.85 + (chance(i) - 0.5) * 0.3);
 const beamCuts = piers.flatMap((d) => [d - 0.55, d + 0.55]).slice(1, -1);
 
-/** The limestone door frame, the slab of dark veined marble over the doors, and the rails of the doors. */
+/** The limestone door frame and the slab of dark veined marble over the doors. */
 function doorway(sink: Sink, f: Frame) {
   const back = -3.95;
   sink.tone = cream;
@@ -333,10 +336,16 @@ function doorway(sink: Sink, f: Frame) {
   }
   sink.tone = plain;
   block(sink, "metal", f, [-0.81, 0.81], [3.9, 4.02], [back - 0.3, back - 0.02]);
-  // Rails across the glass of both leaves, in front of the panes.
-  for (const u of [-0.39, 0.39]) for (const v of [2.62, 3.36]) block(sink, "metal", f, [u - 0.29, u + 0.29], [v, v + 0.055], [-4.42, -4.375], { left: false, right: false });
   sink.quiet = false;
 }
+
+/** Darkness far behind the open doorway, for the moments before the rooms are built. They hide it once they stand. */
+const backdrop: Part = ({ sink }) => {
+  if (sink.far) return;
+  sink.quiet = true;
+  sink.face("dark", [[15.6, 1, mid - 14], [15.6, 1, mid + 14], [15.6, 8, mid + 14], [15.6, 8, mid - 14]], [-1, 0, 0]);
+  sink.quiet = false;
+};
 
 /** Iron rosettes where the bars of the tall windows cross. */
 function rosettes(sink: Sink, f: Frame) {
@@ -427,6 +436,7 @@ export const norlin = hallSite(
     masses,
     parts: [
       portico,
+      backdrop,
       carved({ text: "WHO KNOWS ONLY HIS OWN GENERATION REMAINS ALWAYS A CHILD", at: [west - 0.06, -2.05], y: 12.06, high: 0.3, wide: 15.9, stroke: 0.075, faces: "w" }),
       ...["ENTER HERE THE", "TIMELESS FELLOWSHIP", "OF THE HUMAN SPIRIT"].map((text, i) => carved({ text, at: [west + 3.95 - 0.24, mid], y: 5.84 - i * 0.155, high: 0.1, stroke: 0.08, wide: [1.38, 1.78, 1.78][i], faces: "w" })),
       lantern({ at: [-10.75, -5.35, 5.35, 10.75].map((d): Pt => [west + 3.95, mid + d]), faces: "w", y: 3.85, high: 0.95, radius: 0.27 }),

@@ -52,6 +52,8 @@ export interface Opening {
   trim?: Trim | null;
   /** What the sides of the opening are made of, if not the trim or the wall. */
   lining?: string;
+  /** Bars of a round head: a half circle on a level bar at the spring, with three spokes. */
+  fan?: boolean;
   /** Leave the hole open, with nothing in it. */
   clear?: boolean;
   bars?: string;
@@ -366,8 +368,14 @@ export class Kit {
     const top = o.round ? y1 + w / 2 - 0.02 : y1;
     for (let i = 1; i < cols; i++) {
       const at = a0 + (i * w) / cols;
-      const roof = o.round ? y1 + Math.sqrt(Math.max(0, (w / 2) ** 2 - (at - a) ** 2)) : top;
+      const roof = o.fan ? y1 : o.round ? y1 + Math.sqrt(Math.max(0, (w / 2) ** 2 - (at - a) ** 2)) : top;
       this.block(bars, face, at - 0.02, at + 0.02, y0, roof, -set, front - 0.015, "bud");
+    }
+    if (o.fan) {
+      const [inner, face0] = [w / 4, front - 0.015];
+      const at = (t: number, r: number): P2 => [a + Math.cos(t) * r, y1 + Math.sin(t) * r];
+      this.frame(bars, face, Array.from({ length: 13 }, (_, i) => at((Math.PI * i) / 12, inner)), [[-0.02, -set], [-0.02, face0], [0.02, face0], [0.02, -set]]);
+      for (const t of [Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4]) this.seam(bars, face, at(t, inner), at(t, w / 2 - 0.02), face0, 0.04);
     }
     for (const [p0, p1] of panels) {
       this.sheet(bars, face, [[a0, p0], [a1, p0], [a1, p1], [a0, p1]], [], front - 0.03);
@@ -410,6 +418,12 @@ export class Kit {
         for (const [y0, y1, d] of steps) this.block(mat, face, l - d, r + d, y0, y1, 0, proud + d, "b");
       }
     }
+  }
+  /** A thin flat line on a wall face, such as the joint between two stones. */
+  seam(mat: string, face: Face, [a0, y0]: P2, [a1, y1]: P2, d: number, wide = 0.012) {
+    const l = Math.hypot(a1 - a0, y1 - y0) || 1;
+    const [s, t] = [((y0 - y1) / l) * (wide / 2), ((a1 - a0) / l) * (wide / 2)];
+    this.quad(mat, face.at(a0 - s, y0 - t, d), face.at(a1 - s, y1 - t, d), face.at(a1 + s, y1 + t, d), face.at(a0 + s, y0 + t, d), face.out);
   }
   /** A ledge whose top falls outward. */
   slope(mat: string, face: Face, a0: number, a1: number, y0: number, front: number, back: number, d0: number, d1: number, _drip = 0) {

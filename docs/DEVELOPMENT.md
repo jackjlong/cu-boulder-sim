@@ -175,6 +175,7 @@ Rules:
 - Add the building to `list.ts`, to `BUILDINGS` in `bake.mjs` and its `tex` folder to `IMPORTED` in `scripts/offline.mjs`. Then run `node --experimental-strip-types scripts/interiors/bake.mjs shed draft`, and without `draft` before you commit. Bake again after any change to walls, lamps, colors or furniture: the pictures only fit the rooms they were made from, and a test checks that.
 - `collect` runs in Node for the baker and the tests. It must not touch the page. Anything that needs a renderer comes in through `build(tools)`, as the seated people of Leeds do.
 - Outer walls must stop the walker, because the building's outline no longer does inside `plan`. Windows made with `glazing()` stop them too. Give stairs and balconies a `rail()`.
+- Set `partial` when only some doors of a building open. The map then keeps the surveyed entrances more than 20 m from an open door. Norlin Library does this for its east side.
 - A door is a destination when it has a `name`. Set `place` to the map's name for the building if that differs.
 - Copy `src/leeds/interior/route.test.ts`. It walks every line of `paths` both ways, checks the camera, and sends random walkers around to find gaps and drops.
 

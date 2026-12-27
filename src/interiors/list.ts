@@ -1,10 +1,14 @@
+import { recCenterRooms } from "./rec/index.ts";
+import { hellemsRooms } from "./hellems/index.ts";
+import { c4c } from "./c4c/index.ts";
 import { foodCourt } from "./foodCourt.ts";
+import { norlinLibrary } from "./norlinLibrary.ts";
 import { leeds } from "../leeds/interior/index.ts";
 import { folsomRooms } from "../stadium/folsomRooms.ts";
 import type { Interior, Plan } from "./interior.ts";
 
 /** Every building that can be entered. Add a building with one line. */
-export const interiors: readonly Interior[] = [leeds, folsomRooms, foodCourt];
+export const interiors: readonly Interior[] = [leeds, folsomRooms, foodCourt, norlinLibrary, c4c, hellemsRooms, recCenterRooms];
 
 const within = ([west, east, north, south]: Plan, x: number, z: number) => x > west && x < east && z > north && z < south;
 /** The name of the building or part of it that a point is inside of, if any. */

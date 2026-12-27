@@ -10,7 +10,9 @@ import { distant, lantern, own, shield, standing, thin } from "./parts/quad.ts";
 // Court side: photograph of the finished walls in 2025, camera solved, good to 0.4 m.
 // East side: the architect's drawing of the rebuild only. It shows the walk dug down to the lower floor. The ground here is the
 // measured one of 2020, so the east door is shorter than drawn.
-// Guesses: the outer side of the west wing, the south ends, the side walls of the reading room and the north ends of the low aisles.
+// Porch doors in the sides of the reading room: a photograph of the finished commons, camera solved, good to 0.3 m. Which leaf opens and
+// the windows over them are guesses. Its skylights: photographs of 2025 and 2026 from below, place judged.
+// Guesses: the outer side of the west wing, the south ends and the north ends of the low aisles.
 
 const floor = 6.85; // scan: top of the north steps
 const up = (y: number) => y - floor;
@@ -40,6 +42,12 @@ const slit = louvred({ w: 0.2, h: 0.45, deep: 0.15 });
 const cellar = punched({ w: 1.25, h: 1.0, deep: 0.22, surround: { finish: stone, wide: 0.13, out: 0.025, foot: true }, sill: null, fill: { ...steel, lights: [3, 2] } });
 const eastDoor = glassDoors({ w: 1.7, h: 3.15, deep: 0.35, surround: { finish: stone, wide: 0.42, head: 0.5, out: 0.08, moulded: true }, doors: { leaves: 2, leaf: 2.3, finish: iron, upper: [4, 2] } });
 const sideDoor = glassDoors({ w: 1.7, h: 2.75, deep: 0.35, surround: { finish: stone, wide: 0.36, head: 0.42, out: 0.06, moulded: true }, doors: { leaves: 2, leaf: 2.2, finish: iron } });
+/** Open: src/interiors/hellems draws the leaves, which swing. From afar the hall keeps shut ones. */
+const openDoor: Opening = { w: 1.75, h: 2.95, deep: 0.55, surround: { finish: stone, wide: 0.1, out: 0.03 }, sill: null, fill: { kind: "void" } };
+/** Glass door to a porch with its own light over it. The commons lie lower than the front door, level with the ground here. */
+const porch = 6.2;
+const porchDoor = glassDoors({ w: 1.2, h: 2.3, deep: 0.24, surround: null, doors: { leaves: 1, leaf: 2.3, finish: iron } });
+const porchLight = punched({ w: 1.6, h: 0.65, deep: 0.24, surround: null, lintel: soldiers, sill: null, fill: { ...steel, lights: [4, 2] } });
 const mainDoor = woodDoors({ w: 1.75, h: 2.95, deep: 0.55, surround: { finish: stone, wide: 0.1, out: 0.03 }, doors: { leaves: 2, leaf: 2.4, style: "flush", finish: iron } });
 
 const zs = (x: number, list: number[]) => beside(...list.map((z): Pt => [x, z]));
@@ -59,6 +67,8 @@ const roof = (planes: ScanPlane[], more: Edges = {}) => scanned(planes, { ...eav
 const [wTowerW, wTowerE, eTowerW, eTowerE] = [-194.4, -184.35, -140.65, -129.65];
 const [frontW, frontE, back] = [108.5, 108.17, 126.6];
 const bays = [0, 1, 2, 3, 4, 5].map((i) => 3.78 + i * 3.25);
+/** Porch doors of the commons. The same places as in src/interiors/hellems/plan.ts. */
+const porches = [128.6, 131.5, 134.3];
 const northAt: Pt[] = [...bays.map((d): Pt => [axis - d, 109.8]), ...bays.map((d): Pt => [axis + d, 109.8])];
 const [wTower, eTower] = [(wTowerW + wTowerE) / 2, (eTowerW + eTowerE) / 2];
 const towerAt: Pt[] = [[wTower - 2, frontW], [wTower + 2, frontW], [eTower - 2, frontE], [eTower + 2, frontE]];
@@ -71,7 +81,7 @@ const masses: Mass[] = [
     name: "range", outline: box(wTowerE - 0.2, eTowerW + 0.2, 109.8, back),
     roof: roof([[-162.47, 17.43, 113.02, 22.1, 0], [-162.4, 16.84, 121.52, 22.4, 180]]),
     faces: [
-      { on: 0, rows: [thin(row(up(7.55), beside(...northAt), northTall)), thin(row(up(11.7), beside([axis, 109.8]), centre)), row(0, beside([axis, 109.8]), mainDoor)] },
+      { on: 0, rows: [thin(row(up(7.55), beside(...northAt), northTall)), thin(row(up(11.7), beside([axis, 109.8]), centre)), { ...row(0, beside([axis, 109.8]), openDoor), far: mainDoor }] },
       { on: 2, rows: range(xs(back, [-179.45, -176.15, -172.85, -153.3, -146.65, -143.3]), xs(back, [-182.75, -149.95])) },
     ],
   },
@@ -82,9 +92,10 @@ const masses: Mass[] = [
     faces: [{ on: 2, rows: [thin(row(up(17.4), xs(123.6, [-12.6, -9.3, -6, 6, 9.3, 12.6].map((d) => axis + 0.9 + d)), loft))] }],
   },
   {
-    name: "reading room", outline: box(-169.6, -155.46, back - 0.5, 137.75),
+    // Scan: its ridge runs on north over the range, to the raised roof.
+    name: "reading room", outline: box(-169.6, -155.46, 123.55, 137.75),
     roof: roof([[-158.94, 17.08, 130.61, 22.4, 90], [-165.61, 17.22, 130.09, 22.2, 270]], { overRake: 0.36 }),
-    faces: [{ on: [1, 3], rows: [thin(row(up(11.5), middle(-2.2, 2.6), court(2.0))), thin(row(up(low), middle(-2.2, 2.6), court(2.5)))] }],
+    faces: [[1, -155.46], [3, -169.6]].map(([on, x]) => ({ on, rows: [thin(row(up(11.5), zs(x, porches), court(2.0))), row(up(porch), zs(x, porches), porchDoor), thin(row(up(9.25), zs(x, porches), porchLight))] })),
   },
   {
     // The middle of the gable stands a hand forward.
@@ -267,6 +278,24 @@ const pipes: Part = ({ sink, ground }) => {
   for (const x of [axis - 2.05, axis + 2.05]) pipe(x, 109.68, 15.85, 16.0);
 };
 
+/** Four skylights on the two slopes over the commons. */
+const skylights: Part = ({ sink }) => {
+  const [run, fall] = [Math.cos(0.391), Math.sin(0.391)];
+  for (const s of [-1, 1]) for (const z of [124.8, 130.2]) {
+    const p = (t: number, w: number, out: number): [number, number, number] => [-162.33 + s * (t * run + out * fall), 18.48 - t * fall + out * run, z + w];
+    const slab = (t0: number, t1: number, half: number, out: number, finish: "black" | "glass") => {
+      const q = [p(t0, -half, out), p(t1, -half, out), p(t1, half, out), p(t0, half, out)];
+      sink.face(finish, q, [0, 1, 0]);
+      if (sink.far || finish === "glass") return;
+      const foot = [p(t0, -half, 0), p(t1, -half, 0), p(t1, half, 0), p(t0, half, 0)];
+      const outward: [number, number, number][] = [[0, 0, -1], [s, 0, 0], [0, 0, 1], [-s, 0, 0]];
+      outward.forEach((way, i) => sink.face(finish, [foot[i], foot[(i + 1) % 4], q[(i + 1) % 4], q[i]], way));
+    };
+    slab(0.47, 1.73, 0.88, 0.17, "black");
+    slab(0.55, 1.65, 0.8, 0.19, "glass");
+  }
+};
+
 /** Stone frame around the upper windows on the south side of the towers. */
 const crown = (x0: number, x1: number, far: number, line: [number, number]): Part => ({ sink }) => {
   const f = facing(0, 0, back, 180);
@@ -281,7 +310,7 @@ export const hellems = hallSite(
   {
     name: "Hellems Arts and Sciences", floor, walls: field, masses,
     parts: [
-      distant(masses), portal, pipes, arch(wTower, frontW), arch(eTower, frontE),
+      distant(masses), portal, pipes, skylights, arch(wTower, frontW), arch(eTower, frontE),
       ...northAt.map((at) => spandrel(at, "n", tallWide, [10.27, 11.6], 2, 7.1, 7.55)),
       ...towerAt.map((at) => spandrel(at, "n", tallWide, [10.27, 11.6], 2, 7.1, 7.55)),
       ...[-2.6, 0, 2.6].map((d) => spandrel([-162.53 + d, 138.05], "s", 1.5, [10.0, 11.3], 1, 6.42, 7.15)),

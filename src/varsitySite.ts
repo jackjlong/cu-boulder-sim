@@ -30,6 +30,10 @@ export const lakeOutline: number[][] = [
   [-269.31, -114.52],
   [-264.6, -115.52],
 ];
+// Photographs from the north walk show a straight stone wall there, from the northeast corner to the iris bed.
+export const damLine = lakeOutline.slice(3, 6);
+/** Top of its flat coping. The turf behind lies between 0.1 and 0.25, so the slabs stand just proud of it. */
+export const copingTop = 0.21;
 export const bridgeEnds = [lakeOutline[14], lakeOutline[22]];
 export const bridgeAngle = Math.atan2(8.96, 20.04);
 // The scan has the water at 0.0 and the deck rising from 2.24 in the west to 2.52 in the east.
@@ -40,8 +44,8 @@ export const bridgePoint = (u: number, v: number) => ({
   x: -293.89 + c * u - s * v,
   z: -108.53 + s * u + c * v,
 });
-const along = (x: number, z: number) => c * (x + 293.89) + s * (z + 108.53);
-const across = (x: number, z: number) => c * (z + 108.53) - s * (x + 293.89);
+export const bridgeAlong = (x: number, z: number) => c * (x + 293.89) + s * (z + 108.53);
+export const bridgeAcross = (x: number, z: number) => c * (z + 108.53) - s * (x + 293.89);
 type Elevation = (x: number, z: number) => number;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
 function smooth(t: number) {
@@ -55,8 +59,8 @@ function basin(side: number) {
   for (let i = 0, j = lakeOutline.length - 1; i < lakeOutline.length; j = i++) {
     const [x, z] = lakeOutline[i],
       [a, b] = lakeOutline[j];
-    const d0 = side * across(a, b) - 1.42,
-      d1 = side * across(x, z) - 1.42;
+    const d0 = side * bridgeAcross(a, b) - 1.42,
+      d1 = side * bridgeAcross(x, z) - 1.42;
     if (d0 > 0 !== d1 > 0) {
       const f = d0 / (d0 - d1);
       ring.push({ x: a + (x - a) * f, z: b + (z - b) * f });
@@ -93,7 +97,7 @@ export function shoreDistance(x: number, z: number) {
 }
 
 export function excludesTree(x: number, z: number) {
-  return shoreDistance(x, z) < 1.5 || (Math.abs(along(x, z)) < 19 && Math.abs(across(x, z)) < 3.3);
+  return shoreDistance(x, z) < 1.5 || (Math.abs(bridgeAlong(x, z)) < 19 && Math.abs(bridgeAcross(x, z)) < 3.3);
 }
 
 export const deck = (u: number) => 2.38 + 0.01 * u;
@@ -102,8 +106,8 @@ export function lakeTerrain(base: Elevation): Elevation {
     const y = base(x, z),
       d = shoreDistance(x, z);
     if (d >= 12) return y;
-    const u = along(x, z),
-      v = Math.abs(across(x, z));
+    const u = bridgeAlong(x, z),
+      v = Math.abs(bridgeAcross(x, z));
     // The scan stops at the water. Dig the bed below it, and keep the shore just above it.
     const grade = d < 0 ? Math.min(y, waterLevel - 0.1 + Math.max(-0.8, d * 0.25)) : Math.max(y, waterLevel + 0.05 + Math.min(d, 2) * 0.06);
     // Raise abutments gently. Extend a level patch past each end so
@@ -115,10 +119,40 @@ export function lakeTerrain(base: Elevation): Elevation {
 }
 export function bridgeWalk(base: Elevation): Elevation {
   return (x, z) => {
-    const u = along(x, z);
-    if (Math.abs(u) <= 14.3 && Math.abs(across(x, z)) < 1.94) return deck(u);
+    const u = bridgeAlong(x, z);
+    if (Math.abs(u) <= 14.3 && Math.abs(bridgeAcross(x, z)) < 1.94) return deck(u);
     return base(x, z);
   };
+}
+
+/** Distance from the face line of the north wall, above 0 on land. Null past its ends or over 1.2 m away. */
+export function damOffset(x: number, z: number) {
+  if (z > -136 || z < -151 || x > -251 || x < -326) return null;
+  for (let i = 1; i < damLine.length; i++) {
+    const [a, b] = damLine[i - 1],
+      [u, v] = damLine[i];
+    const length = Math.hypot(u - a, v - b);
+    const t = ((x - a) * (u - a) + (z - b) * (v - b)) / length;
+    const d = ((u - a) * (z - b) - (v - b) * (x - a)) / length;
+    if (t >= 0 && t <= length && Math.abs(d) < 1.2) return d;
+  }
+  return null;
+}
+/** The bridge deck, and the coping of the north wall for feet that come close to the water. */
+export function lakeWalk(base: Elevation): Elevation {
+  const bridge = bridgeWalk(base);
+  return (x, z) => {
+    const d = damOffset(x, z);
+    return d !== null && d > -0.16 && d < 0.6 ? copingTop : bridge(x, z);
+  };
+}
+
+// The coarse turf raster misses the deck edges and the taper of the concrete aprons.
+// Allow for half a grass sample on either side of the paving.
+export function onBridgePaving(x: number, z: number) {
+  if (x < -314 || x > -274) return false;
+  const u = Math.abs(bridgeAlong(x, z));
+  return u <= 19.2 && Math.abs(bridgeAcross(x, z)) < 2.2 - Math.max(0, u - 14.5) * (2 - 0.88) / 4.5;
 }
 
 export function paintBridgeAprons(ctx: CanvasRenderingContext2D) {

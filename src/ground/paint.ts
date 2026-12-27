@@ -1,3 +1,4 @@
+import { onBridgePaving } from "../varsitySite.ts";
 import turfs from "./turf.json" with { type: "json" };
 import type { Node } from "three/webgpu";
 import { abs, clamp, floor, float, Fn, fract, fwidth, hash, If, length, max, min, mix, mx_noise_float, positionView, positionWorld, sin, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
@@ -211,6 +212,7 @@ export function turfMap() {
   const sheets = [turfs.leeds, turfs.near, turfs.far].map((sheet, i) => ({ ...sheet, cells: unpack(sheet), rim: i === 1 ? 6 : 0 }));
   const blades = [0, 1, 0.43];
   return (x: number, z: number) => {
+    if (onBridgePaving(x, z)) return 0;
     for (const { x: x0, z: z0, step, w, h, cells, rim } of sheets) {
       if (x < x0 + rim || z < z0 + rim || x >= x0 + w * step - rim || z >= z0 + h * step - rim) continue;
       return blades[cells[Math.floor((z - z0) / step) * w + Math.floor((x - x0) / step)]];

@@ -29,14 +29,15 @@ export const koelbelMix: StoneMix = {
   pointing: 0,
 };
 
-/** The usual campus mix, as on the 1970 wing: more buff and gold, sandy joints near the face. */
+/** The usual campus mix, as on the 1970 wing: more buff and gold, sandy joints a little behind the face. The pale stones
+ * are cream, as on Leeds (2015), Aden and the Kittredge tower. */
 export const campusMix: StoneMix = {
   rose: [0.50, 0.235, 0.146],
   gold: [0.665, 0.425, 0.205],
-  grey: [0.55, 0.45, 0.38],
-  joint: [0.40, 0.32, 0.25],
-  warmth: 0.2,
-  pointing: 0.65,
+  grey: [0.66, 0.54, 0.42],
+  joint: [0.34, 0.265, 0.20],
+  warmth: 0.14,
+  pointing: 0.45,
 };
 
 const WIDE = 8;
@@ -78,17 +79,23 @@ function stoneNodes(mixture: StoneMix, around?: Around) {
   const stone = mix(mix(rgb(mixture.rose), rgb(mixture.gold), buff), rgb(mixture.grey), c.b.sub(0.12).mul(0.95).clamp(0, 1));
   // Height tells stone from joint, and still gives the right share when averaged far away.
   const jointed = smoothstep(0.25, 0.11, r.b);
-  // Slow drift in tone over several metres, and a little dirt.
-  const drift = texture(grain, f.uv.div(vec2(31, 17))).b.sub(0.5).mul(0.5).add(texture(grain, f.uv.div(vec2(9, 13))).b.sub(0.5).mul(0.35));
-  const value = c.g.div(0.54).pow(1.35).min(1.3);
-  const joint = rgb(mixture.joint).mul(1.05);
+  // Slow drift in tone over several metres, and long faint runs where rain has carried dirt down the wall.
+  const runs = texture(grain, f.uv.div(vec2(2.9, 23))).b.sub(0.5).toVar();
+  const drift = texture(grain, f.uv.div(vec2(31, 17))).b.sub(0.5).mul(0.5).add(runs.mul(0.42));
+  // Lyons sandstone splits along its beds, which show as thin level stripes on each face. Each stone has its own.
+  const beds = texture(grain, vec2(f.uv.x.div(1.7), f.uv.y.div(0.23)).add(vec2(c.r, c.g).mul(3))).grad(f.dx.div(vec2(1.7, 0.23)), f.dy.div(vec2(1.7, 0.23))).b.sub(0.5).mul(near(f, 0.03));
+  const value = c.g.div(0.54).pow(1.6).min(1.42).mul(beds.mul(0.75).add(1));
+  // Mortar has been patched over the years, so some of it is paler and some has weathered dark.
+  const joint = rgb(mixture.joint).mul(runs.mul(1.3).add(1.05));
   const base = mix(stone.mul(value), joint.mul(mix(value, float(1), mixture.pointing)), jointed.mul(0.85));
 
   const depth = 1 - 0.55 * mixture.pointing;
   const normalNode = tilted(f, slope(r, 1.5 * depth).add(slope(fine, close.mul(0.9))) as V2);
   const bumpShadeNode = bumpShadow(f, (o) => read(relief, o).b as F, r.b as F, DEPTH * depth, 0.12, 0.66 + 0.22 * mixture.pointing, 0.11);
   const colorNode = base.mul(drift.add(1)).mul(mix(1, fine.b.mul(2), close.mul(0.8))).mul(tint());
-  return { colorNode, roughnessNode: float(0.92), normalNode, bumpShadeNode };
+  // Joints and hollows see less of the sky, so a wall in the shade keeps its relief.
+  const aoNode = mix(float(1), mix(0.55, 1, smoothstep(0.08, 0.5, r.b)), near(f, 0.11));
+  return { colorNode, roughnessNode: float(0.92), normalNode, aoNode, bumpShadeNode };
 }
 
 /** A dressed stone panel, such as the red sandstone slabs behind Koelbel's columns. */

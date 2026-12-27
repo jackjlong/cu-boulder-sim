@@ -189,9 +189,9 @@ const tower: Mass[] = [
   }),
 ];
 
-// The two adjoining shells overlap the first-floor passage to North Dining.
-const diningPassage = row(2.64, beside([0, 183.55]), {
-  w: 10.24, h: 3.87, deep: 0, surround: null, sill: null, fill: { kind: "void" },
+// The two adjoining shells overlap the first-floor dining corridor. It has the width in interiors/umc/plan.ts.
+const diningPassage = row(2.64, beside([0, 191.1]), {
+  w: 4.04, h: 3.4, deep: 0, surround: null, sill: null, fill: { kind: "void" },
 });
 const spine: Mass[] = [
   { name: "roof light on the spine", outline: box(-82.3, -78.4, 191.5, 215), foot: 22, walls: "black", roof: flat({ y: 24.05, coping: "metal", copingHigh: 0.06 }) },

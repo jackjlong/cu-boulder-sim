@@ -21,9 +21,11 @@ function buildingMat(ctx: CanvasRenderingContext2D, wide: number, high: number) 
   ctx.fillStyle = "#131315";
   ctx.fillRect(0, 0, wide, high);
   ctx.strokeStyle = ctx.fillStyle = "#c8a24a";
-  const u = wide / 100;
+  // The drawing is 2.4 m wide on a 3.5 m mat, and the top of its dome lies 1.6 m from the north edge.
+  const u = (wide * 2.41) / 3.5 / 84;
+  ctx.translate(wide / 2 - 50 * u, 0);
   ctx.lineWidth = u * 0.8;
-  const y = high * 0.55;
+  const y = high * 0.483;
   const path = (points: number[][], fill = false) => {
     ctx.beginPath();
     points.forEach(([px, py], i) => (i ? ctx.lineTo(px * u, y - py * u) : ctx.moveTo(px * u, y - py * u)));
@@ -56,15 +58,23 @@ function wordsMat(ctx: CanvasRenderingContext2D, wide: number, high: number) {
   ctx.fillStyle = "#131315";
   ctx.fillRect(0, 0, wide, high);
   ctx.fillStyle = "#c8a24a";
-  ctx.textAlign = "center";
-  ctx.font = `600 ${high * 0.19}px Helvetica, Arial, sans-serif`;
-  ctx.fillText("Leeds School of Business", wide / 2, high * 0.68);
-  ctx.font = `600 ${high * 0.085}px Helvetica, Arial, sans-serif`;
-  ctx.fillText("UNIVERSITY OF COLORADO BOULDER", wide / 2, high * 0.83);
+  const line = (y: number, px: number, words: readonly (readonly [string, number])[]) => {
+    const font = (weight: number) => (ctx.font = `${weight} ${px}px Helvetica, Arial, sans-serif`);
+    const long = words.map(([word, weight]) => (font(weight), ctx.measureText(word).width));
+    let x = (wide - long.reduce((a, c) => a + c, 0)) / 2;
+    words.forEach(([word, weight], i) => {
+      font(weight);
+      ctx.fillText(word, x, y);
+      x += long[i];
+    });
+  };
+  ctx.textAlign = "left";
+  line(high * 0.68, high * 0.19, [["Leeds ", 700], ["School of Business", 400]]);
+  line(high * 0.83, high * 0.085, [["UNIVERSITY OF COLORADO ", 400], ["BOULDER", 700]]);
   // A plain plaque where the school's mark is.
   ctx.lineWidth = high * 0.02;
   ctx.strokeStyle = "#c8a24a";
-  ctx.strokeRect(wide * 0.46, high * 0.2, wide * 0.08, high * 0.2);
+  ctx.strokeRect(wide * 0.465, high * 0.06, wide * 0.07, high * 0.2);
 }
 /** The suites' painted wall: hills in blue with a rust buffalo-colored shape kept as a plain sun. */
 function mural(ctx: CanvasRenderingContext2D, wide: number, high: number) {
@@ -93,8 +103,8 @@ export function entryHall(b: Builder) {
 
   // Floor, two mats, ceiling with a tray of wood slats.
   b.floor(S.stone, HALL_W, HALL_E, PIER_N, SOUTH, L2);
-  b.picture(S.ink, [AXIS, L2 + 0.012, 367.1], [3.6, 0, 0], [0, 0, -5.3], 150, buildingMat);
-  b.picture(S.ink, [AXIS, L2 + 0.012, 362.62], [4.4, 0, 0], [0, 0, -2.1], 150, wordsMat);
+  b.picture(S.ink, [AXIS, L2 + 0.012, 367.1], [3.5, 0, 0], [0, 0, -5.3], 150, buildingMat);
+  b.picture(S.ink, [AXIS, L2 + 0.012, 362.6], [5.1, 0, 0], [0, 0, -2.33], 150, wordsMat);
   const tray = { x0: AXIS - 1.65, x1: AXIS + 1.65, z0: 364.25, z1: 370.75 };
   b.ceiling(S.white, HALL_W, HALL_E, PIER_S, SOUTH, TOP, [[[tray.x0, tray.z0], [tray.x1, tray.z0], [tray.x1, tray.z1], [tray.x0, tray.z1]].map(([x, z]) => [x, z === tray.z0 ? PIER_S + 0.02 : z] as const)]);
   const deep = TOP + 0.24;
@@ -147,6 +157,29 @@ const through = (draw: (ctx: CanvasRenderingContext2D, wide: number, high: numbe
   draw(ctx, wide, high);
 };
 
+/** The tall pane beside a suite's door, with the name of the suite on it. `side` is -1 for the undergraduate suite.
+ * Letters read the right way from the atrium, `face` -1, and in mirror writing from the entry hall. Solved from the 2025 photo. */
+export function suiteSign(b: Builder, side: number, at: number, face: 1 | -1) {
+  const [s0, s1] = [AXIS + side * 3.87, AXIS + side * 4.46].sort((p, q) => p - q);
+  const [y0, y1] = [L2 + 0.16, L2 + 2.41];
+  const box = (skin: typeof S.white, x0: number, x1: number, low: number, high: number, d: number) => b.box(skin, x0, x1, low, high, Math.min(at, at + face * d), Math.max(at, at + face * d), { skip: face > 0 ? "n" : "s" });
+  box(S.frameBlack, s0, s1, y0, y1, 0.02);
+  box(S.brightPane, s0 + 0.05, s1 - 0.05, y0 + 0.05, y1 - 0.05, 0.026);
+  const words = (ctx: CanvasRenderingContext2D, wide: number, high: number) => {
+    ctx.fillStyle = "#cfc6a6";
+    ctx.fillRect(0, 0, wide, high);
+    ctx.fillStyle = "#1b1a17";
+    ctx.textBaseline = "middle";
+    let x = wide * 0.03;
+    for (const [word, weight] of [[side > 0 ? "GRADUATE" : "UNDERGRADUATE", 700], ["PROGRAMS", 300]] as const) {
+      ctx.font = `${weight} ${high * 0.6}px Helvetica, Arial, sans-serif`;
+      ctx.fillText(word, x, high * 0.53);
+      x += ctx.measureText(word).width + high * 0.25;
+    }
+  };
+  b.picture(S.ink, [AXIS + side * 4.29, (y0 + y1) / 2, at + face * 0.03], [0, 2.05, 0], [-0.24 * face, 0, 0], 200, face > 0 ? through(words) : words);
+}
+
 /** What can be seen of the undergraduate and graduate suites through the glass. The rooms go on, but their plan is not
  * published: the depth of 6.5 m and the furniture places are guesses. */
 function suites(b: Builder) {
@@ -163,8 +196,8 @@ function suites(b: Builder) {
     b.wall(S.white, "x", far, side < 0 ? 1 : -1, PIER_S, SOUTH, L2, TOP);
     // North wall: a maple door with glass and a tall sign beside it.
     b.wall(S.white, "z", PIER_S, 1, x0, x1, L2, TOP);
-    shutDoor(b, "z", PIER_S, 1, at(3.35), L2, undefined, { wide: 0.95, high: 2.35, lite: true, skin: S.mapleUp, frame: S.mapleUp, glass: S.brightPane });
-    b.picture(S.ink, [at(4.32), L2 + 1.25, PIER_S + 0.03], [0, 2.1, 0], [side < 0 ? -0.24 : -0.24, 0, 0], 200, through(lettering([graduate ? "GRADUATE PROGRAMS" : "UNDERGRADUATE PROGRAMS"], { ink: "#1b1a17", back: "#cfc6a6", size: 0.62 })));
+    shutDoor(b, "z", PIER_S, 1, at(3.35), L2, undefined, { wide: 0.95, high: 2.41, lite: true, skin: S.mapleUp, frame: S.mapleUp, glass: S.brightPane });
+    suiteSign(b, side, PIER_S, 1);
     skirting(b, "z", PIER_S, 1, x0, x1, L2);
     // The blue wall. In the photo it starts just past the sign, on the north side.
     b.picture(S.ink, [at(7.3), L2 + 1.35, PIER_S + 0.015], [3.3, 0, 0], [0, 1.6, 0], 130, mural);

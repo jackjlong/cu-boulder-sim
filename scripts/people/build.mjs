@@ -97,7 +97,7 @@ export function pieces() {
   const style_ = (style) => {
     const hangs = ["long", "wavy", "bob", "tail", "braids"].includes(style), box = hangs ? [[-0.16, 1.3, -0.17], [0.16, 1.83, 0.21]] : style === "afro" ? [[-0.18, 1.5, -0.17], [0.18, 1.86, 0.2]] : [[-0.16, 1.5, -0.17], [0.16, 1.84, 0.18]];
     const shape = style === "beard" ? S.beard("m") : S.hair("m", style);
-    list["hair-" + style] = ["hair", style === "beard" ? "head" : hangs ? "hang" : "neck", shape, box, 3, [style === "buzz" ? 1500 : 1100, 900, 320, 70], undefined, { style, above: shape.above, thick: shape.thick }];
+    list["hair-" + style] = ["hair", style === "beard" ? "head" : hangs ? "hang" : "neck", shape, box, 3, [style === "buzz" ? 1500 : 1100, 900, 320, 70], undefined, { style, above: shape.above, thick: shape.thick, calm: hangs || style === "short" || style === "neat" ? S.hair("m", style, true) : undefined }];
   };
   for (const style of ["short", "neat", "buzz", "curls", "afro", "long", "wavy", "bob", "bun", "tail", "braids", "beard"]) style_(style);
   list.beanie = ["trim", "head", S.beanie("m"), [[-0.13, 1.6, -0.17], [0.13, 1.84, 0.17]], 2.4, [1500, 420, 130, 34]];
@@ -188,6 +188,8 @@ function carve(name) {
   const [lo, hi] = room;
   const cell = (mm / 1000) * coarse;
   const base = mesh(f, lo, hi, cell);
+  // Far away the few corners there are go to the outline of the hair and not to its ripples.
+  const plainBase = laid?.calm && mesh(laid.calm, lo, hi, cell);
   if (!base.T.length) throw new Error(name + " is empty");
   const who = name.startsWith("you") ? "you" : name.startsWith("f-") ? "f" : "m";
   // Shade from the clothes and body around it. Pieces that replace one another do not shade each other.
@@ -200,18 +202,19 @@ function carve(name) {
   const levels = counts.map((target, at) => {
     const level = Math.max(0, at - 1);
     if (!target) return null;
-    const m = lighten(base, target, care);
-    settle(f, m.P, cell * 1.2, 3);
+    const far = level > 1 && plainBase, g = far ? laid.calm : f;
+    const m = lighten(far ? plainBase : base, target, care);
+    settle(g, m.P, cell * 1.2, 3);
     const n = m.P.length / 3, N = new Float32Array(n * 3), A = new Float32Array(n), W = [], out = [0, 0, 0];
     for (let i = 0; i < n; i++) {
       const [x, y, z] = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]];
-      slope(f, x, y, z, cell * 0.35, out);
+      slope(g, x, y, z, cell * 0.35, out);
       N.set(out, i * 3);
       let dark = 0;
       for (const [h, k] of [[0.007, 0.5], [0.018, 0.36], [0.045, 0.3], [0.1, 0.24], [0.2, 0.18]]) {
         const p = [x + out[0] * h, y + out[1] * h, z + out[2] * h];
         let d = h;
-        for (const g of near) d = Math.min(d, g(...p));
+        for (const other of near) d = Math.min(d, other(...p));
         dark += k * clamp((h - d) / h);
       }
       A[i] = Math.exp(-dark * 1.15);
@@ -219,7 +222,7 @@ function carve(name) {
       const sum = w.reduce((k, e) => k + e[1], 0);
       W.push(w.map(([b, k]) => [b, k / sum]));
     }
-    if (level && zone !== "skin" && zone !== "face") swell(f, m, N, zone === "hair" ? (x, y, z) => 1 - smooth(-0.015, -0.045, z) * smooth(1.715, 1.695, y) : undefined);
+    if (level && zone !== "skin" && zone !== "face") swell(g, m, N, zone === "hair" ? (x, y, z) => (1 - smooth(-0.015, -0.045, z) * smooth(1.715, 1.695, y)) * (far ? 1 - 0.6 * smooth(1.67, 1.71, y) : 1) : undefined);
     // Coarse shapes must not poke through each other: the scalp sinks under the hair, and hems stand off the trousers.
     if (level) for (let i = 0; i < n; i++) {
       const [x, y, z] = [m.P[i * 3], m.P[i * 3 + 1], m.P[i * 3 + 2]];

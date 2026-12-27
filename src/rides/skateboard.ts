@@ -2,13 +2,16 @@ import { advance, landingPoint } from "../motion.ts";
 import type { RideInput, RideWorld } from "./hoverboard.ts";
 
 export const skate = { cruise: 6.2, fast: 9, axle: 0.206, wheel: 0.029, deck: 0.092 };
-/** `flips` and `spins` are whole turns about the length of the deck and half turns about its middle. */
+/**
+ * `flips` and `spins` are whole turns about the length of the deck and half turns about its middle. `gap` is how far
+ * the shoes leave it, as a share of the room a flip needs: none in an ollie, where the board stays against the soles.
+ */
 export const tricks = {
-  kickflip: { name: "Kickflip", flips: 1, spins: 0, flight: 0.72, points: 100, pace: 0 },
-  ollie: { name: "Ollie", flips: 0, spins: 0, flight: 0.72, points: 50, pace: 0 },
-  heelflip: { name: "Heelflip", flips: -1, spins: 0, flight: 0.72, points: 100, pace: 0 },
-  shove: { name: "Shove-it", flips: 0, spins: 1, flight: 0.72, points: 120, pace: 0 },
-  tre: { name: "360 flip", flips: 1, spins: 2, flight: 0.8, points: 250, pace: 3.5 },
+  kickflip: { name: "Kickflip", flips: 1, spins: 0, flight: 0.72, points: 100, pace: 0, gap: 1 },
+  ollie: { name: "Ollie", flips: 0, spins: 0, flight: 0.72, points: 50, pace: 0, gap: 0 },
+  heelflip: { name: "Heelflip", flips: -1, spins: 0, flight: 0.72, points: 100, pace: 0, gap: 1 },
+  shove: { name: "Shove-it", flips: 0, spins: 1, flight: 0.72, points: 120, pace: 0, gap: 0.55 },
+  tre: { name: "360 flip", flips: 1, spins: 2, flight: 0.8, points: 250, pace: 3.5, gap: 1 },
 } as const;
 export type Trick = keyof typeof tricks;
 export type SkateInput = RideInput & { /** Hold the nose up. `go` then shifts the weight. */ manual?: boolean };
@@ -24,7 +27,9 @@ const smooth = (x: number) => {
   return t * t * (3 - 2 * t);
 };
 const ease = (rate: number) => 1 - Math.exp(-rate * STEP);
-const soft = { steer: ease(9), lead: ease(14), load: ease(12), brake: ease(14), foot: 1 - ease(30), manual: ease(13) };
+const soft = { steer: ease(9), lead: ease(14), load: ease(12), brake: ease(14), foot: 1 - ease(30), manual: ease(13), slope: ease(9) };
+/** How quickly the knees give back a bump, in 1/s. */
+const SPRING = 9;
 
 const resting = () => ({
   speed: 0, pitch: 0, lean: 0, steer: 0, roll: 0, push: 0, sweep: 0, brake: 0, braking: false,
@@ -33,6 +38,10 @@ const resting = () => ({
   spin: 0, facing: 1,
   /** Shoulders that turn before the board does, and 0 to 1 for the force of the carve. */
   lead: 0, load: 0,
+  /** Shoes off the deck from 0 to 1, then the signed flick of the front foot and scoop of the back one. */
+  clear: 0, kick: 0, scoop: 0,
+  /** Metres the ground has risen under the board that the body has not followed yet, and the slope the body feels. */
+  bump: 0, slope: 0,
   /** Shake of an uncaught landing, in radians. */
   wobble: 0,
   /** 0 to 1 for a raised nose, its angle, and the balance from -1 (nose drops) to 1 (falls back). */
@@ -46,7 +55,7 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
   type Amount = { [K in keyof typeof s]: (typeof s)[K] extends number ? K : never }[keyof typeof s];
   const amounts = (Object.keys(s) as (keyof typeof s)[]).filter((key): key is Amount => typeof s[key] === "number");
   const p = { x: 0, z: 0 }, velocity = { x: 0, z: 0 }, wish = { x: 0, z: 0 };
-  let owed = 0, stride = 0, landed = Infinity, leaning = 0;
+  let owed = 0, stride = 0, landed = Infinity, leaning = 0, ground = 0, giving = 0;
   let trick: Trick = "kickflip", caught: boolean | undefined, weight = 1, shake = 0;
   // A manual: how fast the balance moves, its length, and what must be let go first.
   let sway = 0, held = 0, side = 1, spent = false, armed = false, first = 0;
@@ -79,11 +88,12 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
   }
   function place(x: number, z: number, yaw: number) {
     Object.assign(s, resting(), landingPoint(x, z, world), { yaw });
-    owed = stride = leaning = shake = sway = held = 0;
+    owed = stride = leaning = giving = shake = sway = held = 0;
     landed = Infinity;
     spent = false;
     clearLine();
-    s.y = surface();
+    s.y = ground = surface();
+    s.slope = s.pitch;
     Object.assign(before, s);
     Object.assign(state, s);
   }
@@ -218,8 +228,14 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
       s.speed = Math.max(0, velocity.x * dx + velocity.z * dz);
     s.roll -= s.speed * STEP / skate.wheel;
     s.y = surface();
+    // The body keeps its height and tilt over a bump, then follows. On a steady slope the knees feel nothing.
+    const rise = s.y - ground;
+    ground = s.y;
+    giving += SPRING * (2 * rise + (SPRING * s.bump - 2 * giving) * STEP);
+    s.bump += rise - giving * STEP;
+    s.slope += (s.pitch - s.slope) * soft.slope;
     if (s.airborne) {
-      const { flight, flips, spins } = tricks[trick];
+      const { flight, flips, spins, gap } = tricks[trick];
       s.push *= soft.foot;
       s.sweep *= soft.foot;
       s.airTime += STEP;
@@ -231,6 +247,10 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
       s.flip = 2 * Math.PI * flips * flick;
       s.spin = Math.PI * spins * flick;
       s.tuck = smooth(t / 0.23) * smooth((0.94 - t) / 0.26);
+      s.clear = gap * s.tuck;
+      const snap = smooth((t - 0.06) / 0.14) * smooth((0.48 - t) / 0.24);
+      s.kick = Math.sign(flips) * snap;
+      s.scoop = Math.sign(spins) * snap;
       if (t === 1) land();
     }
   }

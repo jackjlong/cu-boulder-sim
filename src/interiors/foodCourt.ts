@@ -17,13 +17,20 @@ import { hints } from "../screens/hintArea.ts";
 import { assemble } from "./assemble.ts";
 import { Builder } from "./build.ts";
 import type { DoorSpec } from "./doors.ts";
-import type { Interior } from "./interior.ts";
+import type { Interior, Plan } from "./interior.ts";
 import { glassLeaf } from "../leeds/interior/common.ts";
 import { S } from "../leeds/interior/plan.ts";
-import { booths, collect, grid, offset, seatGap, X, Y } from "./umc/room.ts";
+import { ATRIUM, BOOTH_X, booths, CORRIDOR, COUNTER, COUNTER_STEP, GRILL, LANDING, NORTH, NORTH_DOORS, ROWS, seatGap, STAFF, STAIR, UP, windowX, X, Y } from "./umc/plan.ts";
+import { collect, grid } from "./umc/room.ts";
 
 export const diningEntry = { x: X, z: 179.6, yaw: Math.PI, pitch: 0.02 };
 const door: DoorSpec = { x: X, y: Y, z: 176.06, way: "z", width: 2.03, leaves: 2, name: "UMC north entrance" };
+
+/** The free booth where the tray goes, nearest the way in from the corridor. */
+const trayZ = booths[booths.length - 1];
+/** The middle of the corridor, and of the stair. */
+const lane = (CORRIDOR.north + CORRIDOR.south) / 2;
+const climb = (STAIR.west + 0.16 + STAIR.east) / 2;
 
 export function lunchTray() {
   const tray = new Group();
@@ -51,11 +58,11 @@ export function lunchTray() {
   [0xbf7936, 0x518139, 0xd5a574, 0xd9974d].forEach((color, i) =>
     dish(sandwich, new BoxGeometry(0.146, 0.016, 0.12), color, 0.045, 0.035 + 0.016 * i),
   );
-  tray.position.set(X - offset + 0.32, Y + 0.749, booths[0]);
+  tray.position.set(BOOTH_X + 0.32, Y + 0.749, trayZ);
   tray.visible = false;
   let order = "";
   function action(x: number, z: number) {
-    if (order && Math.hypot(x - X + 2.72, z - 179) < 2.1)
+    if (order && Math.hypot(x - BOOTH_X - 0.36, z - trayZ) < 2.1)
       return {
         does: "Set down " + order,
         run: () => {
@@ -64,8 +71,9 @@ export function lunchTray() {
           order = "";
         },
       };
-    if (order || z < 190 || z > 192.4) return;
-    const item = x < X - 1.56 ? "coffee" : x > X + 1.56 ? "a sandwich" : "a grain bowl";
+    const across = x - COUNTER.x;
+    if (order || Math.abs(across) > 4.7 || z < COUNTER.z - 2.05 || z > COUNTER.z + 0.35) return;
+    const item = across < -COUNTER_STEP / 2 ? "coffee" : across > COUNTER_STEP / 2 ? "a sandwich" : "a grain bowl";
     return {
       does: "Order " + item,
       run: () => {
@@ -73,7 +81,7 @@ export function lunchTray() {
         tray.visible = false;
         bowl.visible = item === "a grain bowl";
         sandwich.visible = item === "a sandwich";
-        hints.notice("Take " + item + " to the empty booth by the entrance", 6);
+        hints.notice("Take " + item + " across the corridor to the empty booth in North Dining", 6);
       },
     };
   }
@@ -82,77 +90,82 @@ export function lunchTray() {
     action,
     prompt: (x: number, z: number) => {
       if (z <= 176) return;
-      if (order) return "Bring " + order + " to the empty booth near the doors";
-      if (x > -75.9) return "Follow the aisle west to the grill and exit";
-      if (!tray.visible) return "Walk up to a counter to order";
+      const dining = x > CORRIDOR.west;
+      if (order) return dining && z < CORRIDOR.north ? "Set " + order + " down at the empty booth by the west wall" : "Bring " + order + " to the empty booth in North Dining";
+      if (tray.visible) return;
+      if (!dining) return z < STAIR.foot ? "Take the corridor on the east side to the grill" : undefined;
+      if (z > GRILL.north) return "Walk up to a counter to order";
+      return z < CORRIDOR.north ? "Cross the corridor to the grill to order" : "The grill is through the sandstone arches";
     },
   };
 }
 
+/** Seen from above. Rooms overlap a little where one opens into the next. */
+const rooms: Plan[] = [
+  [ATRIUM.west - 0.17, ATRIUM.east + 0.2, ATRIUM.north - 0.1, ATRIUM.south + 0.2],
+  [CORRIDOR.west - 0.1, CORRIDOR.east + 0.1, CORRIDOR.north - 0.15, CORRIDOR.south + 0.3],
+  [NORTH.west - 0.1, NORTH.east + 0.1, NORTH.north - 0.1, NORTH.south + 0.2],
+  [GRILL.west - 0.1, GRILL.east + 0.1, GRILL.north - 0.4, GRILL.south + 0.1],
+];
+
 export const foodCourt: Interior = {
   name: "University Memorial Center",
   parts: [
-    { name: "UMC · North Dining Stage", plan: [-51, -43.9, 178.4, 188.7] },
-    { name: "UMC · North Dining", plan: [-75.91, -43.9, 178.4, 188.7] },
-    { name: "UMC · Alferd Packer Grill", plan: [-85.6, -75.9, 188.7, 195] },
+    { name: "UMC · North Dining Stage", plan: [NORTH.east - 7, NORTH.east + 0.1, NORTH.north, CORRIDOR.north - 0.1] },
+    { name: "UMC · North Dining", plan: [NORTH.west, NORTH.east + 0.1, NORTH.north, CORRIDOR.north - 0.1] },
+    { name: "UMC · Alferd Packer Grill", plan: [GRILL.west, GRILL.east, CORRIDOR.south + 0.3, GRILL.south] },
+    { name: "UMC · Dining Corridor", plan: [CORRIDOR.west, CORRIDOR.east, CORRIDOR.north - 0.2, GRILL.north] },
+    { name: "UMC · Atrium", plan: [ATRIUM.west, ATRIUM.east, ATRIUM.north, ATRIUM.south] },
   ],
   entry: Y,
   doors: [door],
   shell: [],
   hollow: [],
-  plan: [
-    [X - 1.14, X + 1.14, 169.6, 177],
-    [-85.6, -75.6, 176.25, 195],
-    [-76, -43.9, 178.4, 188.7],
-  ],
-  dug: [
-    [-85.6, -75.6, 176.25, 195],
-    [-76, -43.9, 178.4, 188.7],
-  ],
+  plan: [[X - 1.14, X + 1.14, 169.6, 177], ...rooms],
+  dug: rooms,
   paths: [
-    [
-      [X, Y, 183.55],
-      [-49, Y, 183.55],
-    ],
-    [
-      [X, Y, 175],
-      [X, Y, 179],
-      [X, Y, 190.8],
-    ],
-    [
-      [X - 3, Y, 190.8],
-      [X, Y, 190.8],
-      [X + 3, Y, 190.8],
-    ],
+    // In from the fountain and down the corridor.
+    [[X, Y, 175], [X, Y, lane], [CORRIDOR.east - 1.2, Y, lane]],
+    // The atrium past the stair, and up it to the balcony.
+    [[X, Y, lane], [-82.4, Y, 196], [-82.4, Y, 220.8]],
+    [[X, Y, lane], [climb, Y, 201.4], [climb, Y, STAIR.foot - 0.3], [climb, LANDING.y, LANDING.north], [climb, LANDING.y, LANDING.south], [climb, UP, STAIR.head], [climb, UP, 217], [-83.6, UP, 217]],
+    // Both ways into North Dining, and the aisle to the stage.
+    [[-64.6, Y, 183.2], [NORTH.east - 5, Y, 183.2]],
+    [[NORTH_DOORS[0], Y, lane], [NORTH_DOORS[0], Y, 187.7], [-64.2, Y, 186.6], [-64.2, Y, 183.2]],
+    [[NORTH_DOORS[1], Y, lane], [NORTH_DOORS[1], Y, 187.6], [-37.4, Y, 187.6]],
+    // The grill.
+    [[COUNTER.x, Y, lane], [COUNTER.x, Y, COUNTER.z - 1.2]],
+    [[COUNTER.x - COUNTER_STEP, Y, COUNTER.z - 1.2], [COUNTER.x + COUNTER_STEP, Y, COUNTER.z - 1.2]],
   ],
   *build({ createExtras }) {
     const builder = new Builder();
     yield* collect(builder);
     const people: Extra[] = [];
     // Two conversations and a reader. Each pair takes turns talking and listening.
-    for (const [side, row, end, seed] of [
-      [1, 0, 1, 10264],
-      [1, 0, -1, 371],
-      [-1, 1, 1, 10265],
-      [-1, 1, -1, 834],
-      [1, 2, 1, 1203],
+    for (const [row, end, seed] of [
+      [0, 1, 10264],
+      [0, -1, 371],
+      [1, 1, 10265],
+      [1, -1, 834],
+      [2, 1, 1203],
     ]) {
+      const reader = row === 2;
       people.push({
-        x: row === 2 ? -65.49 : X + side * offset,
+        x: reader ? windowX(2) - 0.39 : BOOTH_X,
         y: Y,
-        z: row === 2 ? 181.91 : booths[row] + end * seatGap,
+        z: reader ? ROWS[0] + 0.71 : booths[row] + end * seatGap,
         yaw: end > 0 ? 0 : Math.PI,
         seed,
-        pose: (t) => sit(t, { height: 0.45, doing: row === 2 ? "read" : "talk", legs: seed === 371 ? "crossed" : "even" }),
+        pose: (t) => sit(t, { height: 0.45, doing: reader ? "read" : "talk", legs: seed === 371 ? "crossed" : "even" }),
       });
     }
     const staff = people.length;
     const gaze = [0, 0, 0];
     for (let i = 0; i < 3; i++)
       people.push({
-        x: X + (i - 1) * 3.12,
+        x: COUNTER.x + (i - 1) * COUNTER_STEP,
         y: Y,
-        z: 193.55,
+        z: COUNTER.z + STAFF,
         yaw: 0,
         seed: [1904, 2605, 540][i],
         pose: (t) => blend(stand(t, { hip: i === 1 ? -1 : 1, look: 0.18 * Math.sin(t * 0.7) }), talk(t, { lively: 0.4 }), gaze[i]),
@@ -170,7 +183,7 @@ export const foodCourt: Interior = {
       },
       extras: [diners.group, tray],
       animate(seconds, dt, feet) {
-        if (feet.x < X - 16 || feet.x > -37 || feet.z < 164 || feet.z > 204) return;
+        if (feet.x < CORRIDOR.west - 12 || feet.x > NORTH.east + 8 || feet.z < NORTH.north - 12 || feet.z > GRILL.south + 4) return;
         for (let j = 0; j < 4; j++) {
           const turn = Math.sin(seconds * 0.89 + Math.floor(j / 2) * 2.1) * (j % 2 ? -1 : 1);
           diners.mind(j, 0.13 * Math.sin(seconds + j), -0.08, Math.max(0, turn) * 0.86);
@@ -178,7 +191,7 @@ export const foodCourt: Interior = {
         diners.mind(4, 0, -0.88);
         for (let i = 0; i < 3; i++) {
           const dx = feet.x - people[staff + i].x;
-          const target = feet.z > 189.5 && Math.abs(dx) < 1.55 ? 1 : 0;
+          const target = feet.z > COUNTER.z - 2.55 && Math.abs(dx) < 1.55 ? 1 : 0;
           gaze[i] += (target - gaze[i]) * (1 - Math.exp(-6 * dt));
           diners.mind(staff + i, -dx * 0.55 * gaze[i], -0.15, gaze[i] * 0.52);
         }

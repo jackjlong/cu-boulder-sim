@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { DirectionalLight, LightsNode, Mesh, PerspectiveCamera, PlaneGeometry, Scene, WebGPURenderer } from "three/webgpu";
 import { SurfaceMaterial } from "../surfaces/index.ts";
-import { campusNodes, leedsNodes } from "./paint.ts";
+import { bridgePoint } from "../varsitySite.ts";
+import { campusNodes, leedsNodes, turfMap } from "./paint.ts";
 
 /** Writes the pixel shader of a ground the way the renderer would, without a graphics card. */
 function shaderOf(nodes: ReturnType<typeof campusNodes>): string {
@@ -33,3 +34,14 @@ for (const [name, nodes, most] of [["campus", campusNodes, 23], ["Leeds", leedsN
     }
     assert.ok(main.match(/textureSample\w*\(/g)!.length <= most);
   });
+
+test("grass stays off the Varsity Lake bridge and its paved approaches", () => {
+  const cover = turfMap();
+  for (let u = -18.75; u <= 18.75; u += 0.25) {
+    const width = Math.abs(u) <= 14.5 ? 1.9 : 2 - (Math.abs(u) - 14.5) * 1.12 / 4.5;
+    for (const v of [-width, 0, width]) {
+      const { x, z } = bridgePoint(u, v);
+      assert.equal(cover(x, z), 0, `grass at ${u}, ${v}`);
+    }
+  }
+});

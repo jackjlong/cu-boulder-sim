@@ -1,5 +1,5 @@
 import {
-  bool, cross, dFdx, dFdy, diffuseColor, dot, exp, float, Fn, If, int, ivec2, mix, modelViewMatrix, mx_noise_float, normalView, normalViewGeometry, positionView, positionViewDirection, select, sin, smoothstep, textureLoad, time,
+  bool, cos, cross, dFdx, dFdy, diffuseColor, dot, exp, float, Fn, If, int, ivec2, mix, modelViewMatrix, mx_noise_float, normalView, normalViewGeometry, positionView, positionViewDirection, select, sin, smoothstep, textureLoad, time,
   varyingProperty, vec2, vec3, vec4,
 } from "three/tsl";
 import { Color, PhysicalLightingModel, type DataTexture, type Node, type NodeBuilder } from "three/webgpu";
@@ -44,8 +44,8 @@ const skyOf = () => as<F>(about.y.max(select(kind().equal(1), spot(as<F>(vec2(re
 /** Height above where hair starts to grow, around the head. The same line as in scripts/people/body.mjs. */
 const aboveLine = (p: V3) => {
   const a = p.x.abs().atan(p.z.sub(0.012).negate()).toVar();
-  const front = float(1.701);
-  const line = select(a.lessThan(0.75), front, select(a.lessThan(1.32), mix(front, 1.632, smoothstep(0.8, 1.3, a)), select(a.lessThan(1.95), mix(1.632, 1.655, smoothstep(1.32, 1.6, a)), mix(1.655, 1.568, smoothstep(1.8, 2.2, a)))));
+  const front = smoothstep(0.12, 0.5, a).mul(0.004).add(1.707);
+  const line = select(a.lessThan(1.32), mix(front, 1.632, smoothstep(0.58, 1.28, a)), select(a.lessThan(1.95), mix(1.632, 1.655, smoothstep(1.32, 1.6, a)), mix(1.655, 1.568, smoothstep(1.8, 2.2, a))));
   return as<F>(p.y.sub(line));
 };
 /** Metres along the arm from the shoulder. */
@@ -55,7 +55,7 @@ const onArm = (p: V3) => as<F>(smoothstep(0.02, 0.05, p.x.abs().sub(0.2).add(p.y
 const HEM = { tee: 0.925, sweater: 0.93, hoodie: 0.92, jacket: 0.915 } as const;
 const hemOf = (item: F) => as<F>(select(item.equal(worn("tee")), HEM.tee, select(item.equal(worn("sweater")), HEM.sweater, select(item.equal(worn("hoodie")), HEM.hoodie, HEM.jacket))));
 /** Metres outside the neck opening of a T-shirt or sweater. */
-const pastNeck = (p: V3, item: F) => as<F>(vec2(p.x, p.z.sub(0.001).mul(select(p.z.lessThan(0.001), 0.93, 1))).length().sub(select(item.equal(worn("tee")), 0.081, 0.078)));
+const pastNeck = (p: V3, item: F) => as<F>(vec2(p.x, p.z.sub(0.001).mul(select(p.z.lessThan(0.001), 1.12, 1))).length().sub(select(item.equal(worn("tee")), 0.081, 0.078)));
 
 /** Folds where a limb bends: ridges across it that lean and run into each other. */
 const folds = (p: V3) => {
@@ -87,6 +87,40 @@ const jerseyNumber = (p: V3) => {
 };
 /** A colour that stands out on cloth or leather of the colour `base`. */
 const against = (base: V3, pale: V3, dark: V3) => as<V3>(select(dot(base, vec3(0.21, 0.72, 0.07)).lessThan(0.2), pale, dark));
+
+/** Hair close to the skull: the way out from the crown as seen from above, which stays the same all along one hair, then metres along it. */
+const fromCrown = (p: V3) => {
+  const flow = p.sub(vec3(0.01, 1.775, 0.055)).toVar(), out = as<F>(vec2(flow.x, flow.z).length().max(0.001).toVar());
+  return { way: vec2(flow.x, flow.z).div(out), out, along: as<F>(flow.length()), turn: as<F>(flow.x.atan(flow.z)) };
+};
+/** Curls and stubble do not lie in long lines. */
+const coiled = () => { const item = as<F>(about.w.add(0.5).floor()); return item.equal(worn("curls")).or(item.equal(worn("afro"))).or(item.equal(worn("buzz"))) as unknown as B; };
+/** Where to read noise for that hair: long fibres running from the crown, or an even frizz. `fine` is 1 for single hairs, less for broader ribbons. */
+const fibres = (p: V3, fine: number) => {
+  const { way, along } = fromCrown(p);
+  return as<V3>(select(coiled(), p.mul(vec3(430, 150, 310)).mul(fine), vec3(way.mul(36 * fine), along.mul(34 * fine))));
+};
+/** Fibres crowd together at the crown, so they blur there sooner. */
+const crowded = (p: V3, pixel: F) => as<F>(select(coiled(), pixel, pixel.mul(float(0.08).div(fromCrown(p).out).max(1))));
+
+/** Front of a hoodie: metres from the middle of its two drawstrings, with a knot at each end, and from the edge of its pouch pocket, below 0 inside. */
+const hoodieFront = (p: V3) => {
+  const ax = p.x.abs(), hang = as<F>(p.y.sub(select(p.x.greaterThan(0), 1.262, 1.274)));
+  const cord = ax.sub(0.034).sub(sin(p.y.mul(34)).mul(0.0022)).abs().max(hang.negate()).max(p.y.sub(1.405));
+  const knot = vec2(ax.sub(0.034).sub(sin(p.y.mul(34)).mul(0.0022)), hang.mul(0.55)).length().sub(0.0021);
+  // The same outline as the pocket carved in scripts/people/body.mjs.
+  const pocket = ax.sub(mix(0.135, 0.095, smoothstep(0.99, 1.1, p.y))).max(float(0.943).sub(p.y)).max(p.y.sub(1.108));
+  return { cord: as<F>(cord.min(knot)), pocket: as<F>(pocket) };
+};
+
+/** Rows of small leaning stitches, -1 to 1: about 4 mm in a sweater and 2 mm in other jersey. A jacket has none. */
+const stitches = (p: V3, item: F, pixel: F) => {
+  const chunky = item.equal(worn("sweater")), arm = onArm(p), size = select(chunky, 1, 2);
+  // Whole numbers of columns around the body, so they meet at the front.
+  const across = mix(p.x.atan(p.z).mul(235), p.z.sub(p.y.mul(0.3)).mul(1570), arm), row = mix(p.y, alongArm(p), arm).mul(2100);
+  const seen = select(chunky, near(0.0022, pixel), near(0.0011, pixel)).mul(select(item.equal(worn("jacket")), 0, 1));
+  return as<F>(sin(across.mul(size).add(sin(row.mul(size)).mul(1.2))).mul(seen));
+};
 
 type Row = { a: V4; b: V4; c: V4; wear: V4; mind: V4 };
 const facts = (people: DataTexture, column: { wear: number; face: number; mind: number }): Row => {
@@ -228,12 +262,18 @@ const colours = (people: DataTexture) => Fn(() => {
       const u = hairOf.x.mul(0.5).add(0.5), v = hairOf.y, own = hairOf.z, lock = v.greaterThan(0.01), grey = textureLoad(people, ivec2(COLUMN.wear, int(rowOf.add(0.5)) as never)).z;
       const strand = u.mul(11).add(own.mul(83)).floor(), r = chance(as<F>(strand)), fine = chance(as<F>(u.mul(29).add(own.mul(47)).floor()));
       const locked = own.mul(0.16).add(0.84).mul(r.mul(0.3).add(0.85)).mul(mix(1, fine.mul(0.44).add(0.78), near(0.0014, pixel))).mul(smoothstep(-0.1, 0.3, v).mul(0.25).add(0.78)).mul(v.mul(0.22).add(0.95));
-      const grain = mx_noise_float(vec3(p.x.mul(430), p.y.mul(40), p.z.mul(310))).mul(near(0.0024, pixel)).mul(0.4).add(mx_noise_float(vec3(p.x.mul(70), p.y.mul(18), p.z.mul(60))).mul(0.3)).add(0.68);
+      // Single hairs over broader ribbons, both running out from the crown.
+      const ribbon = float(0).toVar();
+      If(lock.not(), () => { ribbon.assign(mx_noise_float(fibres(p, 0.2))); });
+      const grain = mx_noise_float(fibres(p, 1)).mul(near(0.0024, crowded(p, pixel))).mul(0.4).add(ribbon.mul(0.26)).add(0.7);
       const plait = own.greaterThan(0.99);
       const wound = sin(v.mul(150).add(sin(u.mul(12.566)).mul(1.7))).mul(0.3).add(0.72);
       // Sun-worn toward the ends, and no two strands quite the same colour.
-      const tint = mix(vec3(0.97, 1, 1.04), vec3(1.1, 1.02, 0.92), v.mul(0.7).add(r.mul(0.3)).clamp(0, 1));
-      out.assign(base.mul(select(lock, tint, vec3(1))).mul(select(lock, select(plait, wound, locked), grain).max(0.25)));
+      const tint = mix(vec3(0.97, 1, 1.04), vec3(1.1, 1.02, 0.92), v.mul(0.7).add(r.mul(0.3)).clamp(0, 1)).toVar();
+      // Here and there a whole lock has bleached in the sun, more so toward its end.
+      tint.mulAssign(mix(vec3(1), vec3(1.24, 1.15, 1.02), smoothstep(0.62, 0.95, chance(as<F>(own.mul(59)))).mul(smoothstep(0.1, 0.8, v))));
+      const cap = mix(vec3(0.98, 1, 1.03), vec3(1.07, 1.01, 0.94), ribbon.add(0.5).clamp(0, 1));
+      out.assign(base.mul(select(lock, tint, cap)).mul(select(lock, select(plait, wound, locked), grain).max(0.25)));
       const silver = smoothstep(0.55, 0.95, grey).mul(0.8);
       out.assign(mix(out, vec3(0.34, 0.33, 0.32).mul(select(lock, locked, grain)), silver.mul(select(lock, smoothstep(0.2, 0.7, r.add(silver.mul(0.5))), silver))));
     })
@@ -245,7 +285,7 @@ const colours = (people: DataTexture) => Fn(() => {
       out.assign(mix(base, base.add(vec3(0.13, 0.145, 0.16)), worked).mul(slub.add(cloud).mul(pattern.mul(0.7).add(0.3)).add(1)));
       out.mulAssign(sin(p.y.add(ax).mul(2600)).mul(near(0.0012, pixel)).mul(pattern).mul(0.12).add(1));
       // Folds rub pale on their ridges.
-      out.mulAssign(folds(p).sub(0.45).mul(bentOf).mul(0.34).add(1));
+      If(bentOf.greaterThan(0.004), () => { out.mulAssign(folds(p).sub(0.45).mul(bentOf).mul(0.34).add(1)); });
       // Fly, front pockets and the turned-up hem.
       const stitch = spot(as<F>(p.y.sub(0.076)), 0.0011).add(spot(as<F>(p.x.sub(0.021)), 0.0011).mul(smoothstep(0.9, 0.92, p.y)).mul(front)).add(spot(as<F>(p.y.sub(0.972).add(ax.sub(0.075).mul(0.9))), 0.0013).mul(smoothstep(0.07, 0.078, ax)).mul(front));
       out.mulAssign(float(1).sub(stitch.mul(near(0.004, pixel)).mul(0.3)));
@@ -278,14 +318,23 @@ const colours = (people: DataTexture) => Fn(() => {
       const knit = mx_noise_float(p.mul(vec3(420, 300, 420))).mul(near(0.0024, pixel)).mul(0.1).add(mx_noise_float(p.mul(11)).mul(0.05));
       // Larger variations along the yarn still read when individual stitches disappear.
       const yarn = mx_noise_float(vec3(p.x.mul(54), p.y.mul(145), p.z.mul(54))).mul(near(0.009, pixel));
-      out.mulAssign(knit.add(yarn.mul(0.095)).add(1));
       const rib = ribbing(p, item);
+      // Shade lies between the stitches. Ribbed bands have their own.
+      out.mulAssign(knit.add(yarn.mul(0.095)).add(stitches(p, item, pixel).mul(rib.band.oneMinus()).mul(0.07)).add(1));
       out.mulAssign(float(1).sub(rib.band.mul(ribs(p).mul(near(0.003, pixel)).mul(0.13).add(0.05))));
       // Seams: the edge of a neckband, a stitched hem, the shoulder.
       const tee = item.equal(worn("tee")), hem = p.y.sub(hemOf(item)).sub(select(tee, 0.02, 0.047));
       const seam = spot(as<F>(pastNeck(p, item).sub(0.0185)), 0.0011).mul(smoothstep(1.36, 1.37, p.y)).mul(select(tee.or(item.equal(worn("sweater"))), 1, 0)).add(spot(as<F>(hem), 0.0011).mul(arm.oneMinus())).add(spot(as<F>(side.sub(select(tee, 0.166, 0.504))), 0.0011).mul(arm));
       out.mulAssign(float(1).sub(seam.mul(near(0.005, pixel)).mul(0.32)));
-      out.mulAssign(folds(p).sub(0.5).mul(bentOf).mul(0.4).add(1));
+      If(bentOf.greaterThan(0.004), () => { out.mulAssign(folds(p).sub(0.5).mul(bentOf).mul(0.4).add(1)); });
+      If(item.equal(worn("hoodie")).and(p.z.lessThan(-0.04)).and(ax.lessThan(0.15)), () => {
+        const { cord, pocket } = hoodieFront(p), hem = as<F>(pocket.add(0.006));
+        out.mulAssign(float(1).sub(spot(pocket, 0.0014).mul(0.3).add(spot(hem, 0.0009).mul(0.18)).mul(near(0.005, pixel))));
+        // A soft shadow beside each cord, then the cord.
+        out.mulAssign(float(1).sub(smoothstep(0.0062, 0.002, cord).mul(near(0.006, pixel)).mul(0.28)));
+        const seen = smoothstep(pixel.mul(0.6), pixel.mul(-0.6), cord.sub(0.0021)).mul(near(0.007, pixel));
+        out.assign(mix(out, against(base, as<V3>(base.mul(0.4).add(0.42)), as<V3>(base.mul(0.72).add(0.12))).mul(sin(p.y.mul(2600)).mul(near(0.001, pixel)).mul(0.12).add(1)), seen));
+      });
       If(mine.or(item.equal(worn("jacket"))).and(p.z.lessThan(0)), () => {
         const zip = smoothstep(0.0042, 0.0032, ax), teeth = sin(p.y.mul(2100)).mul(near(0.0018, pixel)).mul(0.35).add(0.75);
         out.assign(mix(out, vec3(0.2, 0.19, 0.17).mul(teeth), zip.mul(0.85)));
@@ -346,22 +395,24 @@ const gloss = (people: DataTexture) => Fn(() => {
   const z = kind(), p = as<V3>(restAt), out = float(0.92).toVar();
   If(z.lessThan(1.5), () => {
     const pixel = pixelOf(p);
-    out.assign(mx_noise_float(p.mul(520)).mul(near(0.0018, pixel)).mul(0.09).add(0.63));
+    const pores = mx_noise_float(p.mul(520)).mul(near(0.0018, pixel)).toVar();
+    out.assign(pores.mul(0.12).add(0.68));
     If(z.greaterThan(0.5).and(p.z.lessThan(-0.05)), () => {
       const face = facts(people, COLUMN), eye = eyeAt(p, face, as<F>(about.z)), ax = p.x.abs();
       // Brow, nose and lips shine a little, and eyes are wet.
       const oily = spot(as<F>(ax), 0.018).mul(smoothstep(1.592, 1.6, p.y)).mul(0.13).add(spot(as<F>(vec2(p.x.mul(0.3), p.y.sub(1.5674)).length()), 0.0036).mul(0.24)).add(spot(as<F>(vec2(p.x.mul(0.3), p.y.sub(1.5738)).length()), 0.003).mul(0.1));
-      out.subAssign(oily);
+      // Pores break the shine up, so it does not lie on the face like a coat of varnish.
+      out.subAssign(oily.mul(pores.mul(0.5).add(1)));
       // Sharp close up, softer far off, where a hard glint would only flicker.
       out.assign(mix(out, mix(0.12, 0.24, smoothstep(0.0007, 0.002, pixel)), smoothstep(0.0004, -0.0004, eye.above).mul(smoothstep(-0.0004, 0.0004, eye.below)).mul(smoothstep(1.03, 0.97, eye.u.abs()))));
     });
   })
-    .ElseIf(is(z, "hair"), () => { out.assign(0.76); })
+    .ElseIf(is(z, "hair"), () => { out.assign(0.87); })
     .ElseIf(is(z, "top", "under", "bottom"), () => {
       // A smooth jacket catches light differently from brushed fleece or denim.
       const item = about.w.add(0.5).floor();
-      out.assign(select(item.equal(worn("jacket")), 0.58, select(item.equal(worn("tee")), 0.81, 0.93)));
-      out.subAssign(folds(p).mul(bentOf).mul(0.08));
+      out.assign(select(item.equal(worn("jacket")), 0.7, select(item.equal(worn("tee")), 0.87, 0.94)));
+      If(bentOf.greaterThan(0.004), () => { out.subAssign(folds(p).mul(bentOf).mul(0.08)); });
     })
     .ElseIf(is(z, "metal", "bottle", "frame"), () => { out.assign(0.32); })
     .ElseIf(is(z, "sole", "shoe"), () => { out.assign(0.7); });
@@ -380,11 +431,22 @@ const grain = (people: DataTexture) => Fn(() => {
       height.addAssign(sin(p.x.mul(5200).add(sin(p.x.mul(1900)).mul(2))).mul(spot(as<F>(vec2(p.x.mul(0.3), p.y.sub(1.5705)).length()), 0.0058)).mul(near(0.0009, pixel)).mul(0.000016));
     });
   })
-    .ElseIf(is(z, "hair"), () => { height.assign(mx_noise_float(p.mul(vec3(330, 26, 260))).mul(near(0.0026, pixel)).mul(select(hairOf.y.greaterThan(0.01), 0, 0.0004))); })
+    .ElseIf(is(z, "hair"), () => {
+      // Each strand of a lock is round, and hair on the skull lies in fine furrows from the crown.
+      If(hairOf.y.greaterThan(0.01), () => { height.assign(cos(hairOf.x.mul(0.5).add(0.5).mul(11).add(hairOf.z.mul(83)).mul(Math.PI * 2)).mul(near(0.0011, pixel)).mul(-0.00006)); })
+        .Else(() => { height.assign(mx_noise_float(fibres(p, 0.8)).mul(near(0.0026, crowded(p, pixel))).mul(0.0003)); });
+    })
     .ElseIf(is(z, "top", "under", "bottom"), () => {
       height.assign(mx_noise_float(p.mul(vec3(260, 200, 260))).mul(near(0.0026, pixel)).mul(0.00016));
-      height.addAssign(folds(p).mul(bentOf).mul(0.0042));
-      If(is(z, "bottom").not(), () => { height.addAssign(ribbing(p, item).band.mul(ribs(p)).mul(near(0.003, pixel)).mul(0.0005)); });
+      // Cloth never hangs quite smooth: broad, soft unevenness that runs downward.
+      height.addAssign(mx_noise_float(p.mul(vec3(19, 7, 19))).mul(near(0.02, pixel)).mul(0.0026));
+      If(bentOf.greaterThan(0.004), () => { height.addAssign(folds(p).mul(bentOf).mul(0.0042)); });
+      If(is(z, "bottom").not(), () => {
+        const band = ribbing(p, item).band.toVar();
+        height.addAssign(band.mul(ribs(p)).mul(near(0.003, pixel)).mul(0.0005));
+        If(item.equal(worn("hoodie")).and(p.z.lessThan(-0.04)).and(p.x.abs().lessThan(0.06)), () => { height.addAssign(smoothstep(0.0026, 0.0005, hoodieFront(p).cord).mul(near(0.0024, pixel)).mul(0.0011)); });
+        height.addAssign(stitches(p, item, pixel).mul(band.oneMinus()).mul(select(item.equal(worn("sweater")), 0.00016, 0.00005)));
+      }).Else(() => { height.addAssign(sin(p.y.add(p.x.abs()).mul(2600)).mul(near(0.0012, pixel)).mul(paintOf.w).mul(0.00005)); });
     })
     .ElseIf(is(z, "bag", "strap", "trim", "shoe"), () => { height.assign(mx_noise_float(p.mul(vec3(260, 200, 260))).mul(near(0.0026, pixel)).mul(0.00018)); });
   const n = normalViewGeometry.normalize().toVar();
@@ -429,17 +491,24 @@ class PersonLight extends PhysicalLightingModel {
     const p = restAt, thin = smoothstep(0.077, 0.083, p.x.abs()).mul(smoothstep(1.585, 1.6, p.y)).mul(select(is(z, "face"), 1, 0)).add(smoothstep(0.1, 0.112, p.z.negate()).mul(0.12).mul(select(is(z, "face"), 1, 0)));
     const glow = facing.negate().clamp(0, 1).mul(thin).mul(vec3(0.62, 0.17, 0.09));
     reflectedLight.directDiffuse.addAssign(lightColor.mul(diffuseColor.rgb).mul(round.mul(skin).add(glow)).div(Math.PI));
-    // Down too fine to see catches light along the edge of a cheek.
+    // Down too fine to see catches light along the edge of a cheek, and loose fibres do the same on cloth. A jacket has few.
+    const fuzz = select(is(z, "face"), 0.22, select(is(z, "top", "under", "bottom"), select(about.w.add(0.5).floor().equal(worn("jacket")), 0.06, 0.2), select(is(z, "skin"), 0.1, 0)));
     const edge = dot(n, positionViewDirection).clamp(0, 1).oneMinus().pow(4);
-    reflectedLight.directDiffuse.addAssign(lightColor.mul(diffuseColor.rgb.mul(0.6).add(0.05)).mul(edge).mul(facing.mul(0.7).add(0.3).clamp(0, 1)).mul(select(is(z, "face"), 0.22, 0)).div(Math.PI));
+    reflectedLight.directDiffuse.addAssign(lightColor.mul(diffuseColor.rgb.mul(0.6).add(0.05)).mul(edge).mul(facing.mul(0.7).add(0.3).clamp(0, 1)).mul(fuzz).div(Math.PI));
     // Hair: a pale band near the light, and a wider one in the hair's own colour behind it.
     const dx = dFdx(positionView), dy = dFdy(positionView), u = hairOf.x, own = dx.mul(dFdy(u)).sub(dy.mul(dFdx(u))), flow = modelViewMatrix.mul(vec4(strandOf, 0)).xyz;
     const t = select(hairOf.y.greaterThan(0.01).and(own.length().greaterThan(1e-9)), own.div(own.length().max(1e-9)), flow.div(flow.length().max(1e-6))).toVar();
     t.assign(t.sub(n.mul(dot(t, n))).normalize());
-    const h = l.add(positionViewDirection).normalize(), wobble = chance(as<F>(u.mul(0.5).add(0.5).mul(11).add(hairOf.z.mul(83)).floor())).sub(0.5).mul(0.16);
+    const h = l.add(positionViewDirection).normalize();
+    // No two strands lean alike, which frays the bands. On the skull the lean changes around the crown, or they would close into a smooth ring.
+    const pixel = pixelOf(p), turn = fromCrown(p).turn, tight = crowded(p, pixel);
+    const loose = sin(turn.mul(43).add(sin(turn.mul(17)).mul(2))).mul(near(0.007, tight)).mul(0.045).add(sin(turn.mul(211).add(sin(turn.mul(61)).mul(2))).mul(near(0.0013, tight)).mul(0.05));
+    const wobble = select(hairOf.y.greaterThan(0.01), chance(as<F>(u.mul(0.5).add(0.5).mul(11).add(hairOf.z.mul(83)).floor())).sub(0.5).mul(0.18), loose).toVar();
     const band = (shift: number, power: number) => { const a = dot(t.add(n.mul(wobble.add(shift))).normalize(), h); return a.mul(a).oneMinus().max(0).sqrt().pow(power); };
     const lit = facing.mul(0.75).add(0.25).clamp(0, 1), tint = diffuseColor.rgb;
-    reflectedLight.directSpecular.addAssign(lightColor.mul(lit).mul(hair).mul(vec3(0.014).add(tint.mul(0.14)).mul(band(-0.1, 90)).add(tint.mul(0.2).mul(band(0.12, 16)))));
+    // Curls scatter the bands, and hair tucked under other hair sees little of the sky.
+    const sheen = hair.mul(select(coiled(), 0.45, 1)).mul(about.y.mul(0.6).add(0.4));
+    reflectedLight.directSpecular.addAssign(lightColor.mul(lit).mul(sheen).mul(vec3(0.01).add(tint.mul(0.13)).mul(band(-0.1, 70)).add(tint.mul(0.22).mul(band(0.12, 14)))));
     super.direct(input as never, builder);
   }
 }

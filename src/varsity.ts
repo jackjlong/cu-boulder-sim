@@ -2,22 +2,20 @@ import {
   BoxGeometry,
   BufferGeometry,
   Color,
-  DoubleSide,
   CylinderGeometry,
   ExtrudeGeometry,
   Float32BufferAttribute,
   Group,
-  IcosahedronGeometry,
   Matrix4,
   Mesh,
   MeshStandardMaterial,
-  PlaneGeometry,
   Shape,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { MeshBasicNodeMaterial } from "three/webgpu";
 import {
   Fn,
+  attribute,
   cameraPosition,
   clamp,
   color,
@@ -26,7 +24,6 @@ import {
   length,
   max,
   mix,
-  positionLocal,
   positionWorld,
   pow,
   reflect,
@@ -37,33 +34,33 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import { breezeTime, campusBreeze } from "./breeze.ts";
+import { breezeTime } from "./breeze.ts";
 import { mallards } from "./mallards.ts";
 import { mirrorStrength, mirrorTarget, mirrorView } from "./mirror.ts";
-import { palette } from "./look.ts";
-import { UNLIT, clearSky, sandstone as sandstoneFinish, skyGain, sunDirection, withNodes } from "./surfaces/index.ts";
+import { UNLIT, clearSky, sandstone as sandstoneFinish, skyGain, sunDirection } from "./surfaces/index.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import {
   bridgeAngle,
   bridgePoint,
-  bridgeWalk,
   deck,
   excludesTree,
-  lakeOutline,
   lakeRings,
   lakeTerrain,
+  lakeWalk,
   waterLevel,
 } from "./varsitySite.ts";
+import { createShore, waterSheet } from "./varsityShore.ts";
 import type { Site } from "./site.ts";
 
 // Planar reflections only near the lake. Ripple phase stays fixed in world
 // space when rotating or switching between the two follow distances.
-function water() {
+function water(ground: (x: number, z: number) => number) {
   const material = new MeshBasicNodeMaterial({ fog: false });
-  const lake = new Mesh(new PlaneGeometry(93, 72), material);
+  // The mirror measures its reach from this place.
+  const centre = { x: -295, z: -115 };
+  const lake = new Mesh(waterSheet(ground, centre), material);
   lake.name = "varsity-lake";
-  lake.rotation.x = -Math.PI / 2;
-  lake.position.set(-295, waterLevel, -115);
+  lake.position.set(centre.x, waterLevel, centre.z);
   const p = positionWorld.xz,
     t = breezeTime;
   const w = sin(dot(p, vec2(2.9, 4.7)).add(t.mul(1.6)));
@@ -77,14 +74,16 @@ function water() {
   const at = mirrorView.mul(vec4(positionWorld, 1));
   // Row zero of a drawn picture is its top.
   const uv = at.xy.div(at.w).mul(vec2(0.5, -0.5)).add(0.5);
-  const mirror = texture(mirrorTarget.texture, clamp(uv.add(wave.mul(vec2(0.0035, -0.006))), 0.002, 0.998));
+  const mirror = texture(mirrorTarget.texture, clamp(uv.add(wave.mul(vec2(0.0024, -0.0044))), 0.002, 0.998));
   material.colorNode = Fn(() => {
     const view = cameraPosition.sub(positionWorld).normalize();
-    const normal = vec3(wave.x.mul(0.039), 1, wave.y.mul(0.047)).normalize().toVar();
+    const normal = vec3(wave.x.mul(0.029), 1, wave.y.mul(0.035)).normalize().toVar();
     const ray = reflect(view.negate(), normal).toVar();
-    const fresnel = pow(float(1).sub(max(0, dot(normal, view))), 3).mul(0.55).add(0.29);
+    const fresnel = pow(float(1).sub(max(0, dot(normal, view))), 3).mul(0.7).add(0.16);
     const reflected = mix(clearSky(ray).mul(skyGain), mirror.rgb, mirrorStrength);
-    const pool = color(palette.water).mul(0.62 * UNLIT).mul(a.mul(0.065).add(w.mul(0.05)).add(0.94));
+    // Photographs show still, dark olive water that turns to brown silt in the shallows.
+    const shallow = smoothstep(0.62, 0.08, attribute<"float">("lakeDepth", "float"));
+    const pool = mix(color(0x47512f), color(0x7d6d4b), shallow.mul(0.75)).mul(0.62 * UNLIT).mul(a.mul(0.065).add(w.mul(0.05)).add(0.94));
     const sparkle = pow(max(0, dot(ray, sunDirection)), 210);
     return mix(pool, reflected, fresnel).add(vec3(2.7, 2.4, 1.9).mul(sparkle));
   })();
@@ -194,79 +193,11 @@ function bridge() {
   return { group, finish };
 }
 
-function shoreline() {
-  let seed = 731;
-  const random = () => (seed = Math.imul(48271, seed) >>> 0) / 4294967296;
-  const stalks: number[] = [],
-    colors: number[] = [];
-  const rocks: BufferGeometry[] = [];
-  for (let i = 0, j = lakeOutline.length - 1; i < lakeOutline.length; j = i++) {
-    const [a, b] = lakeOutline[j],
-      [u, v] = lakeOutline[i];
-    const length = Math.hypot(u - a, v - b);
-    const nx = (b - v) / length,
-      nz = (u - a) / length;
-    for (let t = 0; t < 1; t += (0.52 + random() * 0.62) / length) {
-      const x = a + (u - a) * t,
-        z = b + (v - b) * t;
-
-      const r = 0.2 + random() * 0.49;
-      const rock = new IcosahedronGeometry(1, 0)
-        .scale(r, r * 0.69, r * 0.82)
-        .rotateY(random() * 6)
-        .translate(x, waterLevel + 0.08, z);
-      const tint = new Color([0x907358, 0x725f50, 0xa0866a, 0x847265][Math.floor(random() * 4)]);
-      const rgb = [];
-      for (let n = 0; n < rock.getAttribute("position").count; n++) rgb.push(tint.r, tint.g, tint.b);
-      rock.setAttribute("color", new Float32BufferAttribute(rgb, 3));
-      rocks.push(rock);
-      if (random() < 0.42) continue;
-      const height = 0.39 + random() * 0.66;
-      for (let k = 0; k < 43; k++) {
-        const cx = x + random() * 1.5 - 0.75 - nx * 0.54,
-          cz = z + random() * 1.5 - 0.75 - nz * 0.54;
-        const angle = random() * Math.PI * 2;
-        const dx = Math.cos(angle),
-          dz = Math.sin(angle);
-        const h = height * (0.5 + random() * 0.75);
-        const width = 0.012 + random() * 0.026;
-        const lean = 0.09 + random() * 0.26;
-        stalks.push(
-          cx + dx * width,
-          waterLevel - 0.22,
-          cz + dz * width,
-          cx - dx * width,
-          waterLevel - 0.22,
-          cz - dz * width,
-          cx + dz * lean,
-          waterLevel + h,
-          cz - dx * lean,
-        );
-        const l = 0.65 + random() * 0.65;
-        colors.push(0.023, 0.05, 0.011, 0.035, 0.054, 0.01, 0.27 * l, 0.36 * l, 0.062 * l);
-      }
-    }
-  }
-  const reeds = new BufferGeometry();
-  reeds.setAttribute("position", new Float32BufferAttribute(stalks, 3));
-  reeds.setAttribute("color", new Float32BufferAttribute(colors, 3));
-  reeds.computeVertexNormals();
-  const grass = new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: 0.7 });
-  // Bend from the root, which stays under the water.
-  const bend = campusBreeze(positionLocal.xz).mul(max(0, positionLocal.y.sub(waterLevel))).mul(0.1);
-  withNodes(grass, { positionNode: positionLocal.add(vec3(bend.x, 0, bend.y)) });
-  const bed = new Mesh(mergeGeometries(rocks), new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
-  const sedges = new Mesh(reeds, grass);
-  bed.receiveShadow = sedges.receiveShadow = true;
-  bed.castShadow = true;
-  return [bed, sedges];
-}
-
 export function createVarsity(base: (x: number, z: number) => number) {
   const group = new Group();
   const crossing = bridge();
   const ducks = mallards();
-  group.add(crossing.group, water(), ...shoreline(), ducks.group);
+  group.add(crossing.group, water(base), createShore(base), ducks.group);
   return {
     group,
     animate: ducks.animate,
@@ -278,7 +209,7 @@ export function createVarsity(base: (x: number, z: number) => number) {
 export const varsitySite: Site = {
   name: "Varsity Lake",
   grade: lakeTerrain,
-  walk: bridgeWalk,
+  walk: lakeWalk,
   low: lakeRings,
   clear: [excludesTree, [-312, -298, -104, -86], [-291, -278, -156, -137]],
   // Thin the invented trees on the banks, keeping about one in three.

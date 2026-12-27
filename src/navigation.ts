@@ -132,7 +132,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     arrive(stop.title);
     play();
     if (id === "leeds") guide.startLeeds();
-    if (id === "umc") hints.notice("Inside the north porch, turn left for North Dining or continue to the grill", 4);
+    if (id === "umc") hints.notice("The grand stair is ahead. Turn left into the corridor for North Dining and the grill", 4);
   });
   el("overview").onclick = el("menuOverview").onclick = () => {
     if (walker.ride || gameday?.play?.on) {

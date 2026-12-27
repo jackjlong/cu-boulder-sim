@@ -34,7 +34,7 @@ export const koelbel = {
   blockSide: [{ a: 347.4, w: 1.2, y0: 1.8, y1: 2.85, cols: 2, rows: 2, trim: lowTrim }] as Opening[],
   bayInner: [{ ...upper(373, 0.95) }],
   recess: [
-    { a: axis, w: 1.8, y0: 0.06, y1: 3.72, round: true, cols: 4, rows: [0.75, 1.45, 2.15, 2.85, 3.5], trim: { mat: "lime", side: 0.34, head: 0.34, proud: 0.14 }, set: 0.24 },
+    { a: axis, w: 1.8, y0: 0.06, y1: 3.72, round: true, fan: true, cols: 4, rows: [0.75, 1.45, 2.82, 3.27, 3.72], trim: { mat: "lime", side: 0.34, head: 0.34, proud: 0.14 }, set: 0.24 },
     upper(628.65, 1.05),
     upper(flip(628.65), 1.05),
   ] as Opening[],
