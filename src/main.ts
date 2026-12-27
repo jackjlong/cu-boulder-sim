@@ -186,7 +186,7 @@ async function start() {
       }
     }
     people.update(dt, feet.x, feet.z);
-    rides.meet();
+    rides.meet(dt);
     const moved = (feet.x - treeX) ** 2 + (feet.z - treeZ) ** 2 > 36;
     if (moved) {
       treeX = feet.x;
@@ -206,8 +206,8 @@ async function start() {
     student.group.rotation.set(0, walker.yaw, 0);
     hoops.update(dt);
     social.update(dt);
-    student.animate(dt, rides.on ? 0 : walker.speed, walker.jumpHeight, !!walker.inside);
-    turn(student.group, dt, walker.speed, !rides.on && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
+    student.animate(dt, rides.afoot ? walker.speed : 0, walker.jumpHeight, !!walker.inside);
+    turn(student.group, dt, walker.speed, rides.afoot && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
     rides.pose(dt);
     rides.hint();
     gameday?.update(dt, !!pinned);

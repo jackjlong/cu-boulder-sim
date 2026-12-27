@@ -1,5 +1,6 @@
-import { grip, handTurn, holdRail, shape, sit, type Board, type Hand } from "../people/postures.ts";
-import { LEG, bone, flip, mix, mul, place, reach, spin, turn, type Quat } from "../people/skeleton.ts";
+import type { Object3D } from "three";
+import { grip, handTurn, holdRail, shape, sit, stand, type Board, type Hand } from "../people/postures.ts";
+import { LEG, blend, bone, flip, mix, mul, place, reach, spin, turn, type Pose, type Quat } from "../people/skeleton.ts";
 import { skate, type SkateState } from "./skateboard.ts";
 import { footrest, grips } from "./scooterModel.ts";
 
@@ -145,4 +146,68 @@ export function atWheel(t: number) {
   for (const [side, k] of [["left", -1], ["right", 1]] as const)
     grip(pose, side, [k * 0.235, 0.79, -0.44], [k * 0.8, -1, 0.1], handTurn(side, [-k * 0.3, 0.25, -1], [-k * 0.35, -1, -0.3]), 1.1);
   return pose;
+}
+
+export type Flight = { x: number; y: number; z: number; yaw: number; pitch: number; lean: number; steer: number; thrust: number; /** 0 high up to 1 just over the ground. */ low?: number; /** A landing just made, 1 fading to 0. */ impact?: number };
+/** The body swings about a point this far over the feet. */
+const PIVOT = 1.05;
+const tall = (v: number, a: number, b: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** Put a figure where its jetpack is. `y` is the height of the feet when the body hangs upright. Turn order is YXZ. */
+export function hang(figure: Object3D, s: Flight) {
+  figure.rotation.order = "YXZ";
+  figure.rotation.set(s.pitch, s.yaw, s.lean);
+  figure.updateMatrix();
+  const { elements: m } = figure.matrix;
+  figure.position.set(s.x - m[4] * PIVOT, s.y + PIVOT - m[5] * PIVOT, s.z - m[6] * PIVOT);
+}
+
+/** Hanging in the straps of a jetpack. `t` in seconds moves the limbs a little. Without thrust the wearer stands. */
+export function onJetpack(t: number, s: Flight) {
+  const flying = tall(s.thrust, 0.03, 0.2);
+  const upright = stand(t);
+  const { low = 0, impact = 0 } = s;
+  const settled = impact > 0.01 ? landed(upright, impact) : upright;
+  if (flying === 0) return settled;
+  // Head first at speed: legs together and straight, arms swept back. In a hover the legs hang and the arms balance.
+  const dive = tall(-s.pitch, 0.18, 0.95),
+    reared = tall(s.pitch, 0.08, 0.4);
+  const reaching = low * (1 - dive);
+  const sway = Math.sin(t * 1.7) * (1 - dive),
+    kick = Math.sin(t * 1.1 + 1) * (1 - dive);
+  const shake = 0.004 * Math.sin(t * 37) * s.thrust;
+  const hands = [-1, 1].map((k): Hand => ({
+    swing: 0.14 - 0.5 * dive + 0.2 * reared + 0.06 * reaching + 0.05 * sway * k,
+    // The arm on the inside of a turn drops and the other one rises.
+    out: 0.6 - 0.3 * dive + 0.2 * reaching + 0.3 * k * s.lean - 0.12 * k * s.steer * (1 - dive) + 0.03 * kick,
+    bend: 0.52 - 0.3 * dive + 0.1 * reaching,
+    across: 0.1,
+    curl: 0.55 + 0.5 * dive,
+  })) as [Hand, Hand];
+  const fly = shape({
+    hips: [0.012 * sway, 0.955 + shake, 0.01 + 0.02 * dive],
+    pelvis: [-0.02 - 0.05 * dive + 0.1 * reared, -0.05 * s.steer, 0.03 * sway],
+    trunk: [0.06 - 0.17 * dive + 0.12 * reared, -0.1 * s.steer, 0.16 * s.lean],
+    // Eyes stay on what lies ahead.
+    head: [0.04 - 0.62 * dive - 0.1 * reared, -0.24 * s.steer, -0.4 * s.lean],
+    feet: [
+      { x: -0.1 + 0.025 * dive, y: 0.07 - 0.16 * dive + 0.02 * reaching + 0.012 * kick, z: 0.1 - 0.02 * dive - 0.13 * reaching - 0.08 * reared, pitch: -0.75 - 0.35 * dive + 0.7 * reaching, out: 0.1 },
+      { x: 0.1 - 0.025 * dive, y: 0.14 - 0.22 * dive - 0.08 * reaching - 0.012 * kick, z: 0.02 + 0.09 * dive - 0.06 * reaching - 0.14 * reared, pitch: -0.55 - 0.5 * dive + 0.5 * reaching, out: 0.12 },
+    ],
+    hands,
+  });
+  return flying < 1 ? blend(settled, fly, flying) : fly;
+}
+/** The knees take up a landing. */
+function landed(upright: Pose, impact: number) {
+  const crouch = shape({
+    hips: [0, 0.93, 0.05],
+    straight: 0.86,
+    pelvis: [0.3, 0, 0],
+    trunk: [0.32, 0, 0],
+    head: [-0.3, 0, 0],
+    feet: [{ x: -0.13, z: -0.09, out: 0.16 }, { x: 0.13, z: 0.06, out: 0.2 }],
+    hands: [{ swing: 0.35, out: 0.55, bend: 0.6 }, { swing: 0.2, out: 0.6, bend: 0.55 }],
+  });
+  return blend(upright, crouch, Math.min(1, impact));
 }

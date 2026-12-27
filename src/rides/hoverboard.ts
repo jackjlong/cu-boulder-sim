@@ -45,6 +45,21 @@ export interface RideInput {
   most?: number;
 }
 
+/** The nearest spot open to the sky and clear of walls and trees. */
+export function openSpot(world: RideWorld, x: number, z: number, reach = 90): Point | undefined {
+  for (let r = 0; r <= reach; r += r < 12 ? 1.5 : 4)
+    for (let i = 0; i < (r ? 16 : 1); i++) {
+      const a = (Math.PI * i) / 8;
+      const p = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r };
+      if ((world.roofs?.topAt(p.x, p.z, 1.6) ?? -Infinity) > -Infinity) continue;
+      let leaves = false;
+      for (const c of world.crowns ?? []) if (Math.hypot(c.x - p.x, c.z - p.z) < c.wide + 1.3) leaves = true;
+      if (leaves) continue;
+      const walk = landingPoint(p.x, p.z, world);
+      if (Math.hypot(walk.x - p.x, walk.z - p.z) < 0.05) return p;
+    }
+}
+
 export function createHoverboard(world: RideWorld) {
   const state = {
     x: 0,
@@ -95,23 +110,9 @@ export function createHoverboard(world: RideWorld) {
     state.airborne = hopped = true;
   }
 
-  /** The nearest spot open to the sky and clear of walls and trees. */
-  function clearGround(x: number, z: number, reach = 90): Point | undefined {
-    for (let r = 0; r <= reach; r += r < 12 ? 1.5 : 4)
-      for (let i = 0; i < (r ? 16 : 1); i++) {
-        const a = (Math.PI * i) / 8;
-        const p = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r };
-        if (roof(p.x, p.z, 1.6) > -Infinity) continue;
-        let leaves = false;
-        for (const c of world.crowns ?? []) if (Math.hypot(c.x - p.x, c.z - p.z) < c.wide + 1.3) leaves = true;
-        if (leaves) continue;
-        const walk = landingPoint(p.x, p.z, world);
-        if (Math.hypot(walk.x - p.x, walk.z - p.z) < 0.05) return p;
-      }
-  }
   /** Come down on open ground, however high the board is. */
   function land() {
-    state.landing = clearGround(state.x, state.z) ?? { x: state.x, z: state.z };
+    state.landing = openSpot(world, state.x, state.z) ?? { x: state.x, z: state.z };
   }
 
   function update(dt: number, input: RideInput) {
@@ -353,7 +354,8 @@ export function createHoverboard(world: RideWorld) {
   return { state, place, hop, land, update };
 }
 
-const edge = { left: -500, right: 2715, top: -1095, bottom: 1735 };
+/** The mapped ground, as the walker keeps to it. */
+export const edge = { left: -500, right: 2715, top: -1095, bottom: 1735 };
 const landingEdge = ({ x, z }: Point) => ({
   x: Math.max(edge.left, Math.min(edge.right, x)),
   z: Math.max(edge.top, Math.min(edge.bottom, z)),

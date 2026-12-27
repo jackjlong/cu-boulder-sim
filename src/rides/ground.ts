@@ -147,6 +147,25 @@ export function createRoofs(area: { left: number; top: number; right: number; bo
       for (let j = z0; j <= z1; j++) for (let i = x0; i <= x1; i++) top = Math.max(top, topOf(i, j));
       return top === EMPTY ? -Infinity : top * STEP;
     },
+    /** Height of the surface itself at a point, for feet on a roof, or -Infinity over open ground. A cell holds the top
+     * of its square, so on a slope the lower half of it comes off again. */
+    standAt(x: number, z: number) {
+      const i = Math.floor(x - area.left),
+        j = Math.floor(z - area.top);
+      if (i < 1 || j < 1 || i > wide - 2 || j > deep - 2) return -Infinity;
+      const here = topOf(i, j);
+      if (here === EMPTY) return -Infinity;
+      const slope = (a: number, b: number) => {
+        const back = a === EMPTY ? Infinity : (here - a) * STEP,
+          on = b === EMPTY ? Infinity : (b - here) * STEP;
+        const s = Math.abs(back - on) < 0.15 ? (back + on) / 2 : Math.abs(back) < Math.abs(on) ? back : on;
+        // Steeper than this is the side of something.
+        return Math.abs(s) < 1.3 ? s : 0;
+      };
+      const sx = slope(topOf(i - 1, j), topOf(i + 1, j)),
+        sz = slope(topOf(i, j - 1), topOf(i, j + 1));
+      return here * STEP - (Math.abs(sx) + Math.abs(sz)) / 2 + sx * (x - area.left - i - 0.5) + sz * (z - area.top - j - 0.5);
+    },
     /** Forget whatever is low enough to stand on or step over, such as paths, steps and kerbs. Call it after the last
      * `add`. The map has nine million cells and `ground` is slow, so each cell waits until something reads it. */
     keepAbove(ground: (x: number, z: number) => number, height: number) {
