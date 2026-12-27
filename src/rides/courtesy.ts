@@ -7,7 +7,8 @@ import type { Point } from "./route.ts";
 const ROOM = 0.9;
 /** Slowest it goes while somebody makes way. A little more than a walk, so it gets past people going the same way. */
 export const CREEP = 2.4;
-const BRAKE = 4;
+/** How hard it slows for somebody, in metres a second squared. Every ride can brake harder than this. */
+const BRAKE = 8;
 
 type Ride = Point & { yaw: number; speed: number };
 export type Courtesy = { steer: number; most: number };
@@ -19,7 +20,8 @@ export type Courtesy = { steer: number; most: number };
  */
 export function courtesy(ride: Ride, people: Iterable<Point>, steer: number, blocked?: (x: number, z: number) => boolean): Courtesy {
   const pace = Math.max(0, ride.speed);
-  const reach = 2.6 + pace * 0.95;
+  // Far enough to slow down in, even at full speed.
+  const reach = Math.max(2.6 + pace * 0.95, 2 + (pace * pace) / (2 * BRAKE));
   const sin = Math.sin(ride.yaw),
     cos = Math.cos(ride.yaw);
   const near: { ahead: number; right: number }[] = [];

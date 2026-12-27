@@ -59,7 +59,7 @@ test("the hoverboard outruns a runner, boosts, and rides the same at 30 and 144 
   const ride = createHoverboard(flat());
   ride.place(0, 0, 0);
   hold(ride, { go: 1, fast: true }, 6);
-  assert(ride.state.speed > 13 && ride.state.speed <= board.boost + 0.01);
+  assert(ride.state.speed > 23 && ride.state.speed <= board.boost + 0.01);
 });
 
 test("the hoverboard carves: it turns the way it is steered, leans in, slides a little, and turns wider at speed", () => {
@@ -132,7 +132,7 @@ test("the hoverboard stops at a wall on the ground, and climbs over the roof ins
   high.place(0, 0, 0);
   hold(high, { lift: 1 }, 3.2);
   assert(high.state.flying && high.state.y > 14);
-  hold(high, { go: 1 }, 4.2);
+  hold(high, { go: 1 }, 3);
   assert(inHall(high.state));
   // Coming down over the roof stops above it, and stepping off glides to open ground.
   hold(high, { lift: -1 }, 5);
@@ -149,6 +149,19 @@ test("flying at a wall slides along it, or rises over a roof within reach", () =
   hold(ride, { lift: 1 }, 1.1);
   assert(ride.state.y > 3 && ride.state.y < 9);
   hold(ride, { go: 1, fast: true }, 6, () => assert(!inHall(ride.state) || ride.state.y > 12.8, "flew through the wall"));
+});
+
+test("at full speed neither ride passes through a wall or a trunk, even on a slow computer", () => {
+  const thin = box(-30, -60.3, 30, -60);
+  for (const make of [createHoverboard, createScooter])
+    for (const hz of [12, 30, 144])
+      for (const extra of [{ rings: [thin] }, { nearTrunks: [{ x: 0, z: -60, r: 0.18 }] }]) {
+        const ride = make(flat(extra));
+        ride.place(0, 0, 0);
+        const away = () => ("rings" in extra ? ride.state.z + 60 : Math.hypot(ride.state.x, ride.state.z + 60) - 0.18);
+        // Half a body is 0.42 m.
+        hold(ride, { go: 1, fast: true }, 9, () => assert(away() > 0.41, `${make.name} went in at ${hz} Hz`), hz);
+      }
 });
 
 test("the hoverboard has a ceiling, and a climb beside a wall eases out from under the eaves", () => {
@@ -220,7 +233,7 @@ test("a scooter that ran into a tree can turn away and ride on", () => {
   ride.place(0, 0, 0);
   hold(ride, { go: 1 }, 4);
   assert(ride.state.speed < 0.1 && ride.state.z > -11.5);
-  hold(ride, { go: 1, steer: 1 }, 1.5);
+  hold(ride, { go: 1, steer: 1 }, 1);
   hold(ride, { go: 1 }, 3);
   assert(ride.state.speed > 3 && ride.state.x > 3, "still stuck");
   // Even without steering it slips round a trunk that it meets off centre.
