@@ -126,7 +126,9 @@ export function createLight(
     if (fillNode) fillNode.value = fill.texture;
     else {
       fillNode = pmremTexture(fill.texture);
-      scene.environmentNode = fillNode.mul(skyOpen).mul(fillStrength) as never;
+      // Three reads this node once for gloss and once for diffuse light. Held in a variable, the shelter is worked out once.
+      const open = Fn(() => skyOpen.toVar())().toVar();
+      scene.environmentNode = fillNode.mul(open).mul(fillStrength) as never;
     }
   };
   setTime(when);
