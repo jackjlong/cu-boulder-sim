@@ -6,9 +6,11 @@ import { S } from "../../leeds/interior/plan.ts";
 import { type CounterPlace, COUNTER_STEP, top, Y } from "./plan.ts";
 import { lime } from "./finishes.ts";
 
-const rust: Skin = { color: 0xb4532a, rough: 0.7 };
-const laminate: Skin = { color: 0xb3a893, rough: 0.6, fiber: 0.35, joint: [1.04, 3, 0.004], seam: 0.7 };
-const ledge: Skin = { color: 0xd9cbb0, rough: 0.4, fiber: 0.12 };
+const rust: Skin = { color: 0xc45a28, rough: 0.78 };
+// PHOTO: grey-beige fronts, pale tops and thin oak frames in umc-grill-ref.jpg.
+const laminate: Skin = { color: 0xc2b9a6, rough: 0.58, fiber: 0.28, joint: [1.04, 3, 0.004], seam: 0.72 };
+const ledge: Skin = { color: 0xe4dccb, rough: 0.34, fiber: 0.1 };
+const oakFrame: Skin = { color: 0xc89a58, wood: 0.7, rough: 0.46 };
 const stainless: Skin = { color: 0xb3b7b9, rough: 0.36, metal: 0.7 };
 const caseWhite: Skin = { color: 0xf1f4f4, glow: 0.3, rough: 0.5 };
 const crust: Skin = { color: 0xb9793b, rough: 0.8, fiber: 0.4 };
@@ -44,12 +46,13 @@ export function counters(b: Builder, { x: X, z: front }: CounterPlace) {
   /** A glass guard on steel posts, between the guests and the food. */
   function guard(b: Builder, x0: number, x1: number, posts: number) {
     const box = (y0: number, y1: number, z0: number, z1: number) => b.box(S.glass, x0, x1, Y + y0, Y + y1, z0, z1, { into: "glass" });
-    box(1.17, 1.49, front + 0.17, front + 0.178);
-    box(1.5, 1.508, front + 0.15, front + 0.53);
-    b.box(S.steel, x0, x1, Y + 1.488, Y + 1.502, front + 0.155, front + 0.185);
+    box(1.16, 1.52, front + 0.16, front + 0.172);
+    box(1.528, 1.54, front + 0.14, front + 0.56);
+    b.box(S.steel, x0, x1, Y + 1.512, Y + 1.53, front + 0.148, front + 0.182);
+    b.box(S.steel, x0, x1, Y + 1.148, Y + 1.164, front + 0.152, front + 0.18);
     for (let i = 0; i < posts; i++) {
       const p = new Piece(b, x0 + 0.02 + ((x1 - x0 - 0.04) * i) / (posts - 1), Y, front + 0.2);
-      p.drum(S.steel, 0, 0, 1.05, 1.5, 0.015, 10).drum(S.steel, 0, 0, 1.05, 1.062, 0.034, 12).tube(S.steel, [[0, 1.49, 0], [0, 1.49, 0.31]], 0.009, 6);
+      p.drum(S.steel, 0, 0, 1.05, 1.53, 0.014, 10).drum(S.steel, 0, 0, 1.05, 1.062, 0.032, 12).tube(S.steel, [[0, 1.52, 0], [0, 1.52, 0.34]], 0.008, 6);
     }
   }
 
@@ -160,14 +163,44 @@ export function counters(b: Builder, { x: X, z: front }: CounterPlace) {
   }
 
   b.wall(lime, "z", rear, -1, west, east, Y, top);
-  b.wall(laminate, "z", front + 0.11, -1, west, east, Y, Y + 0.98);
-  b.box(ledge, west, east, Y + 0.98, Y + 1.05, front, front + 1.01, { stop: "wall" });
-  b.box(S.frameBlack, west, east, Y, Y + 0.09, front + 0.07, front + 0.15);
+  // Collision stays on the old front plane so the order line and aisle do not move.
+  b.shapes.box("wall", west, east, Y, Y + 1.05, front, front + 1.01);
+  // PHOTO: the counters sit on thin legs, with the floor showing under a gap of about 0.28 m.
+  const columnX = X + 1.56;
+  const faceZ = (x: number) => {
+    const station = Math.max(-1, Math.min(1, Math.round((x - X) / COUNTER_STEP)));
+    const mid = X + station * COUNTER_STEP;
+    const t = Math.max(0, Math.min(1, (x - (mid - 1.42)) / 2.84));
+    return front + 0.028 + 0.082 * (1 - Math.sin(Math.PI * t));
+  };
+  b.box(laminate, west, east, Y + 0.28, Y + 0.98, front + 0.12, front + 1.01, { skip: "n" });
+  const cubby = { x0: X - COUNTER_STEP - 1.18, x1: X - COUNTER_STEP - 0.42 };
+  for (let x = west + 0.18; x < east - 0.1; x += 0.22) {
+    if (Math.abs(x - columnX) < 0.4) continue;
+    if (x + 0.11 > cubby.x0 && x < cubby.x1) continue;
+    const z0 = faceZ(x),
+      z1 = faceZ(Math.min(east, x + 0.22));
+    b.box(laminate, x, Math.min(east, x + 0.22), Y + 0.28, Y + 0.98, Math.min(z0, z1), front + 0.13);
+  }
+  // PHOTO: an open cubby in the west front holds stacked cups.
+  b.box(S.dark, cubby.x0, cubby.x1, Y + 0.34, Y + 0.86, faceZ((cubby.x0 + cubby.x1) / 2) + 0.02, front + 0.42);
+  b.box(laminate, cubby.x0, cubby.x1, Y + 0.28, Y + 0.34, faceZ((cubby.x0 + cubby.x1) / 2), front + 0.13);
+  b.box(laminate, cubby.x0, cubby.x1, Y + 0.86, Y + 0.98, faceZ((cubby.x0 + cubby.x1) / 2), front + 0.13);
+  for (let x = west + 0.28; x < east - 0.2; x += 0.78) {
+    if (Math.abs(x - columnX) < 0.42) continue;
+    const z = faceZ(x) + 0.08;
+    new Piece(b, x, Y, z).drum(S.steel, 0, 0, 0, 0.28, 0.018, 8);
+    new Piece(b, x, Y, front + 0.88).drum(S.steel, 0, 0, 0, 0.28, 0.018, 8);
+  }
+  b.box(ledge, west, east, Y + 0.98, Y + 1.05, front, front + 1.01);
+  b.box(ledge, west, east, Y + 0.965, Y + 1.012, front - 0.018, front + 0.04);
   // White splash panels, then lime paint, then the burnt orange soffit that steps out over the middle counter.
   b.box(S.cabinet, west, east, Y + 0.9, Y + 1.5, rear - 0.012, rear, { skip: "s" });
   b.box(rust, west, east, Y + 2.48, top, front - 0.02, front + 2.6);
   b.box(rust, X - 1.56, X + 1.56, Y + 2.48, top, front - 0.2, front - 0.02, { skip: "s" });
-  b.box(S.cream, west, east, Y + 2.474, Y + 2.482, front - 0.015, front + 2.6);
+  b.box(S.cream, west, east, Y + 2.455, Y + 2.482, front - 0.03, front + 2.6);
+  // PHOTO: a linear lamp washes the orange soffit from the ceiling line.
+  b.lamp(S.tube, [X, top - 0.03, front + 0.04], [9.3, 0, 0], [0, 0.045, 0], 1.15, [1, 0.93, 0.82]);
   const stations = [
     { sign: ["COFFEE", "& PASTRIES"], wide: 1.3, high: 0.34, back: "#1670ab", skin: { color: 0x1670ab }, menu: ["ESPRESSO", "COFFEE", "PASTRIES"], fit: cafe },
     { sign: ["DAILY DISH"], wide: 1.62, high: 0.28, back: "#3f7a34", skin: { color: 0x3f7a34 }, menu: ["QUINOA WITH VEGETABLES", "SPANISH RICE", "PINTO BEANS"], fit: dailyDish },
@@ -182,19 +215,22 @@ export function counters(b: Builder, { x: X, z: front }: CounterPlace) {
     const at = x + [0.85, -0.55, 0.1][i];
     b.box(black, at - 0.54, at + 0.54, Y + 1.8, Y + 2.42, rear - 0.07, rear);
     plate(b, "z", rear - 0.07, -1, at, Y + 2.11, menu, 1.02, 0.56, { back: ["#123a55", "#23301f", "#2b2348"][i], ink: "#f3efe4", size: 0.5 }, 150);
-    // The oak frame on the tan front, its uprights running past the rails.
-    const oak = (x0: number, x1: number, y0: number, y1: number) => b.box(S.oak, x0, x1, Y + y0, Y + y1, front + 0.09, front + 0.11, { skip: "s" });
+    // PHOTO: a light oak frame on the grey front, two panes with a centre stile.
     const f = x + [0.35, -0.4, 0.45][i];
-    for (const h of [0.27, 0.69]) oak(f - 0.62, f + 0.62, h, h + 0.035);
-    for (const s of [-1, 1]) oak(f + s * 0.6 - 0.02, f + s * 0.6 + 0.02, 0.3, 0.7);
-    for (const d of [-0.06, 0.06]) oak(f + d - 0.016, f + d + 0.016, 0.19, 0.8);
+    const zf = faceZ(f);
+    const oak = (x0: number, x1: number, y0: number, y1: number) => b.box(oakFrame, x0, x1, Y + y0, Y + y1, zf - 0.012, zf + 0.01, { skip: "s" });
+    for (const h of [0.34, 0.74]) oak(f - 0.58, f + 0.58, h, h + 0.032);
+    for (const s of [-1, 1]) oak(f + s * 0.56 - 0.018, f + s * 0.56 + 0.018, 0.36, 0.76);
+    oak(f - 0.016, f + 0.016, 0.36, 0.76);
     if (i === 0) {
+      for (let k = 0; k < 6; k++) new Piece(b, x - 1.08 + k * 0.11, Y, faceZ(x - 0.8) + 0.16).drum(S.white, 0, 0, 0.36, 0.52, 0.038, 12);
       strip(b, S.tube, x, Y + 2.47, front + 0.7, 2.65, "x", 1.4);
     } else {
-      // Trays wait in a dark slot under the ledge.
+      // PHOTO: black tray dispensers hang under the ledge.
       const t = x + (i === 1 ? 0.78 : -0.85);
-      b.box(S.dark, t - 0.27, t + 0.27, Y + 0.56, Y + 0.93, front + 0.102, front + 0.11, { skip: "s" });
-      for (let k = 0; k < 11; k++) b.box(black, t - 0.24, t + 0.24, Y + 0.575 + k * 0.022, Y + 0.588 + k * 0.022, front + 0.075, front + 0.105);
+      const zt = faceZ(t);
+      b.box(S.dark, t - 0.27, t + 0.27, Y + 0.52, Y + 0.93, zt - 0.01, zt + 0.02, { skip: "s" });
+      for (let k = 0; k < 11; k++) b.box(black, t - 0.24, t + 0.24, Y + 0.545 + k * 0.022, Y + 0.558 + k * 0.022, zt - 0.028, zt - 0.004);
       strip(b, S.tube, x, Y + 2.47, front + 0.7, 2.65, "x", 1.4);
     }
     b.lamp(S.tube, [x, Y + 2.33, front + 0.19], [2.32, 0, 0], [0, 0.12, 0], 0.52, [1, 0.91, 0.83], false);
@@ -205,11 +241,11 @@ export function counters(b: Builder, { x: X, z: front }: CounterPlace) {
     b.lamp(S.tube, [x, Y + 3.595, front - 0.625], [2.16, 0, 0], [0, 0.03, 0.05], 0.75, [1, 0.94, 0.84]);
   }
   // The separate Baby Doe’s storefront stays closed in the corridor.
-  plate(b, "z", front + 0.15, -1, X - 2.08, Y + 1.18, ["PICK UP", "DRINKS HERE"], 0.42, 0.2, { back: "#f2ecdc", ink: "#1670ab", size: 0.6 });
-  b.box(S.edge, X - 2.29, X - 1.87, Y + 1.05, Y + 1.285, front + 0.15, front + 0.162);
-  // One round column stands in the counter line. The ledge wraps it, and a screen hangs on it.
+  plate(b, "z", faceZ(X - 2.08) - 0.01, -1, X - 2.08, Y + 1.18, ["PICK UP", "DRINKS HERE"], 0.42, 0.2, { back: "#f2ecdc", ink: "#1670ab", size: 0.6 });
+  b.box(S.edge, X - 2.29, X - 1.87, Y + 1.05, Y + 1.285, faceZ(X - 2.08) - 0.012, faceZ(X - 2.08));
+  // PHOTO: one round orange column stands in the counter line. The pale ledge wraps it.
   const post = new Piece(b, X + 1.56, Y, front + 0.31);
-  post.drum(rust, 0, 0, 0.12, 2.5, 0.31, 32).drum(S.edge, 0, 0, 0, 0.12, 0.318, 32).drum(ledge, 0, 0, 0.981, 1.051, 0.47, 32);
+  post.drum(rust, 0, 0, 0.1, 2.5, 0.31, 32).drum(S.steel, 0, 0, 0, 0.1, 0.322, 32).drum(ledge, 0, 0, 0.978, 1.052, 0.47, 32);
   b.box(black, X + 1.33, X + 1.79, Y + 1.72, Y + 2.38, front - 0.05, front + 0.01);
   plate(b, "z", front - 0.05, -1, X + 1.56, Y + 2.05, ["ALFERD", "PACKER", "GRILL"], 0.42, 0.62, { back: "#dfeaf0", ink: "#26465c", size: 0.5 }, 200);
   // Belt posts part the three lines. They end short of the aisle along the counter.

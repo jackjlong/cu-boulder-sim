@@ -1,9 +1,10 @@
+import { LatheGeometry, Matrix4, Vector2 } from "three";
 import type { Builder } from "../build.ts";
 import type { P3 } from "../collider.ts";
-import { Piece, pane, rail, tube } from "../parts.ts";
+import { Piece, ball, beam, pane, rail, tube } from "../parts.ts";
 import type { Skin } from "../skins.ts";
 import { plate } from "../../leeds/interior/common.ts";
-import { S } from "../../leeds/interior/plan.ts";
+import { lettering, S } from "../../leeds/interior/plan.ts";
 import { honeyRail } from "./finishes.ts";
 import { ATRIUM as A, UP, Y } from "./plan.ts";
 
@@ -11,21 +12,32 @@ import { ATRIUM as A, UP, Y } from "./plan.ts";
 // PHOTO marks what it shows, to about 0.3 m. GUESS marks what it does not.
 
 /** PHOTO: pale maple panels, split-face sandstone in thin uneven courses, and smooth grey stone beside it. */
-export const maple: Skin = { color: 0xc4996a, wood: -0.2, joint: [1.12, 2.36, 0.008], seam: 0.58, vary: 0.05, rough: 0.46 };
-export const splitStone: Skin = { color: 0xa17b65, rough: 0.95, joint: [0.71, 0.065, 0.007, 0.37], seam: 0.5, vary: 0.34, fiber: 0.6 };
+export const maple: Skin = { color: 0xcb9a62, wood: -0.2, joint: [1.12, 2.36, 0.008], seam: 0.58, vary: 0.05, rough: 0.46 };
+/** PHOTO: the balcony's front has upright seams about 1.24 m apart and no level ones. */
+export const fascia: Skin = { ...maple, joint: [1.24, 30, 0.008] };
+/** PHOTO: courses near 8 cm deep, in buff, pink and brown. Set against the wood in the same picture, the stone is paler and
+ * less red than brick. */
+const COURSE = 0.08;
+export const splitStone: Skin = { color: 0xae917b, rough: 0.95, joint: [0.71, COURSE, 0.008, 0.37], seam: 0.5, vary: 0.34, fiber: 0.6 };
 export const greyStone: Skin = { color: 0xb5afa2, rough: 0.82, joint: [9, 1.52, 0.008], seam: 0.68, fiber: 0.16 };
 /** PHOTO: polished red-brown slabs, about twice as long as they are deep. */
-export const redSlab: Skin = { color: 0x85564a, rough: 0.2, polish: 0.1, joint: [0.92, 0.46, 0.006, 0.5], seam: 0.58, vary: 0.15, fiber: 0.16 };
-export const stairTread: Skin = { color: 0x7d4d3e, rough: 0.45, fiber: 0.35 };
-export const stairRiser: Skin = { color: 0x57352b, rough: 0.7, fiber: 0.35 };
+export const redSlab: Skin = { color: 0x80503f, rough: 0.17, polish: 0.13, joint: [0.92, 0.46, 0.006, 0.5], seam: 0.58, vary: 0.19, fiber: 0.16 };
+export const stairTread: Skin = { color: 0x8a6052, rough: 0.45, fiber: 0.45 };
+export const stairRiser: Skin = { color: 0x5e4138, rough: 0.75, fiber: 0.45 };
+/** PHOTO: solid dark metal under the stair's wooden rails. */
+export const iron: Skin = { color: 0x141519, rough: 0.7 };
 const stones: Skin[] = [
-  { color: 0xb58d71, rough: 0.95, fiber: 0.7 },
-  { color: 0x8d6453, rough: 0.95, fiber: 0.7 },
-  { color: 0xa57a68, rough: 0.95, fiber: 0.7 },
+  { color: 0xc9ab8d, rough: 0.95, fiber: 0.7 },
+  { color: 0x94735f, rough: 0.95, fiber: 0.7 },
+  { color: 0xb58f7e, rough: 0.95, fiber: 0.7 },
+  { color: 0xb39c86, rough: 0.95, fiber: 0.7 },
 ];
 const plaster: Skin = { color: 0xe3d5bb, rough: 0.9 };
 const dish: Skin = { color: 0xd9dcda, rough: 0.35, glow: 0.12 };
 const bulb: Skin = { color: 0xf3f6ff, glow: 1.5 };
+const globe: Skin = { color: 0x9db4d6, rough: 0.12, glow: 0.45 };
+const figLeaf: Skin = { color: 0x74935a, rough: 0.65 };
+const upholstery: Skin = { color: 0x232a3c, rough: 0.95, fiber: 0.35 };
 const gold: Skin = { color: 0xc6a550, fiber: 0.4, rough: 0.95 };
 const charcoal: Skin = { color: 0x2a2b2e, fiber: 0.4, rough: 0.95 };
 
@@ -46,34 +58,37 @@ const GALLERY = -85.98,
 export const LEVELS = [UP, 11.4, 15.1] as const;
 export const PIER_TOP = 18.4;
 
-/** Stones that stand out of a split-face wall. One course holds at most one of them, so none overlap. */
-export function relief(b: Builder, axis: "x" | "z", at: number, face: 1 | -1, from: number, to: number, low: number, high: number, seed: number, share = 0.32, clear: (s: number, y: number) => boolean = () => true) {
+/** Stones that stand out of a split-face wall. They sit in the courses that `splitStone` draws, one to a stretch, so none
+ * overlap. PHOTO: long thin slabs of uneven depth, some only half a course high. */
+export function relief(b: Builder, axis: "x" | "z", at: number, face: 1 | -1, from: number, to: number, low: number, high: number, seed: number, share = 0.4, clear: (s: number, y: number) => boolean = () => true) {
   const random = dice(seed);
-  const course = 0.065;
-  for (let y = low + 0.01; y + course < high; y += course) {
+  for (let line = Math.ceil(low / COURSE); (line + 1) * COURSE < high; line++) {
+    const y = line * COURSE + 0.004;
     for (let s = from; s < to; s += 0.75) {
-      const [pick, start, length, out, tone] = [random(), random(), random(), random(), random()];
+      const [pick, start, length, out, tone, thin] = [random(), random(), random(), random(), random(), random()];
       const end = Math.min(to, s + 0.75);
-      const long = Math.min(0.16 + 0.4 * length, end - s);
+      const long = Math.min(0.2 + 0.5 * length, end - s);
       const s0 = s + (end - s - long) * start;
       if (pick > share || !clear(s0 + long / 2, y)) continue;
-      const d = 0.014 + 0.04 * out;
+      const d = 0.014 + 0.046 * out;
+      const tall = y + (thin < 0.28 ? COURSE / 2 : COURSE - 0.008);
       const skin = stones[Math.floor(tone * stones.length)];
       const [p, q] = face > 0 ? [at, at + d] : [at - d, at];
-      if (axis === "x") b.box(skin, p, q, y, y + course - 0.008, s0, s0 + long, { skip: face > 0 ? "w" : "e" });
-      else b.box(skin, s0, s0 + long, y, y + course - 0.008, p, q, { skip: face > 0 ? "n" : "s" });
+      if (axis === "x") b.box(skin, p, q, y, tall, s0, s0 + long, { skip: face > 0 ? "w" : "e" });
+      else b.box(skin, s0, s0 + long, y, tall, p, q, { skip: face > 0 ? "n" : "s" });
     }
   }
 }
 
-/** A tall pier: rough stone between two smooth grey edges. A lamp on it washes the lower stone. */
-export function pier(b: Builder, side: 1 | -1, z: number, back: number, seed: number) {
+/** A tall pier: rough stone between two smooth grey edges. A lamp on it washes the lower stone. Where a `cased` pier is boxed
+ * in, its loose stones and its lamp are left out. */
+export function pier(b: Builder, side: 1 | -1, z: number, back: number, seed: number, cased = false) {
   const wall = side > 0 ? A.west : A.east;
   const front = wall + side * PIER.out;
   const stone = front - side * 0.12;
   const h = PIER.stone / 2;
   b.wall(splitStone, "x", stone, side, z - h, z + h, Y, PIER_TOP, [], { stop: null });
-  relief(b, "x", stone, side, z - h, z + h, Y + 0.16, LEVELS[1], seed);
+  if (!cased) relief(b, "x", stone, side, z - h, z + h, Y + 0.16, LEVELS[1], seed);
   for (const s of [-1, 1] as const) {
     const [a, c] = [z + s * h, z + s * PIER.half];
     b.wall(greyStone, "x", front, side, Math.min(a, c), Math.max(a, c), Y, PIER_TOP, [], { stop: null });
@@ -83,17 +98,27 @@ export function pier(b: Builder, side: 1 | -1, z: number, back: number, seed: nu
   b.box(greyStone, Math.min(wall, front), Math.max(wall, front), PIER_TOP - 0.02, PIER_TOP + 0.1, z - PIER.half, z + PIER.half);
   b.box(S.stoneBase, Math.min(wall, front + side * 0.015), Math.max(wall, front + side * 0.015), Y, Y + 0.15, z - PIER.half - 0.015, z + PIER.half + 0.015, { skip: "d" });
   b.shapes.box("wall", wall, front, Y, PIER_TOP, z - PIER.half, z + PIER.half);
-  // PHOTO: light falls from just under four metres. GUESS: the slim lamp that throws it.
+  if (cased) return;
+  // PHOTO: a strong cool wash starts just under four metres, and no dark fitting shows. GUESS: a slim lamp as pale as the
+  // trim. Its power is a guess too, set so that the stone below it comes out near white.
   const y = Y + 3.95,
-    x = stone + side * 0.2;
-  b.box(S.frameBlack, x - 0.05, x + 0.05, y, y + 0.07, z - 0.6, z + 0.6);
-  for (const s of [-0.5, 0.5]) b.box(S.frameBlack, Math.min(stone, x), Math.max(stone, x), y + 0.02, y + 0.05, z + s - 0.015, z + s + 0.015);
-  b.lamp(S.tube, [x, y - 0.006, z], [0.08, 0, 0], [0, 0, 1.15], 1.5, [1, 0.95, 0.88]);
+    x = stone + side * 0.17;
+  b.box(greyStone, x - 0.035, x + 0.035, y, y + 0.045, z - 0.6, z + 0.6);
+  for (const s of [-0.5, 0.5]) b.box(greyStone, Math.min(stone, x), Math.max(stone, x), y + 0.012, y + 0.034, z + s - 0.012, z + s + 0.012, { skip: "ew" });
+  b.lamp(S.tube, [x, y - 0.006, z], [0.055, 0, 0], [0, 0, 1.15], 2.4, [1, 0.97, 0.95]);
 }
 
-/** A railing between two points of a level floor: black bars under a wooden cap. */
+/** A railing between two points of a level floor. PHOTO: a deep wooden cap, two dark rails under it with a gap between them,
+ * and bars from the lower one down. */
 export function balustrade(b: Builder, from: P3, to: P3) {
-  rail(b, { line: [from, to], high: 1.07, post: S.frameBlack, cap: honeyRail, capSize: [0.12, 0.05], bars: 0.12, every: 1.65, foot: 0.09 });
+  const [low, high] = [0.09, 0.8];
+  rail(b, { line: [from, to], high: 1.07, post: S.frameBlack, cap: honeyRail, capSize: [0.13, 0.08], every: 1.65 });
+  for (const [lift, wide, tall] of [[low, 0.035, 0.03], [high, 0.03, 0.03], [0.95, 0.045, 0.04]]) beam(b, S.frameBlack, from, to, wide, tall, lift);
+  const count = Math.max(1, Math.round(Math.hypot(to[0] - from[0], to[2] - from[2]) / 0.12));
+  for (let k = 1; k < count; k++) {
+    const [x, y, z] = from.map((v, i) => v + ((to[i] - v) * k) / count);
+    b.box(S.frameBlack, x - 0.008, x + 0.008, y + low, y + high, z - 0.008, z + 0.008, { skip: "ud" });
+  }
 }
 
 /** The open galleries above one bay of the west wall. `first` is the lowest level that has one. */
@@ -219,29 +244,34 @@ export function shopFront(b: Builder, z0: number, z1: number, goods: Goods, { hi
   }
 }
 
-/** PHOTO: a black can over a wide pale dish with a bright bulb under it, on a cord from an arm on the wall. */
+/** Outlines turned around an upright axis, from the middle of the underside outward, or from the rim inward for a top. */
+const lathe = (line: readonly (readonly [radius: number, y: number])[]) => new LatheGeometry(line.map(([r, y]) => new Vector2(r, y)), 28).toNonIndexed();
+const saucerTop = lathe([[0.335, 0.012], [0.3, 0.034], [0.2, 0.072], [0.11, 0.108], [0.07, 0.15]]);
+const saucerUnder = lathe([[0.05, 0.062], [0.17, 0.05], [0.29, 0.022], [0.335, 0.012]]);
+
+/** PHOTO: a finned black can over a wide shallow saucer, with a clear bluish globe hanging under it, on a cord from an arm on
+ * the wall. GUESS: the fins' number. */
 export function dishLamp(b: Builder, x: number, y: number, z: number, wall: number, arm: number) {
-  new Piece(b, x, y, z)
-    .drum(S.frameBlack, 0, 0, 0.13, 0.4, 0.09, 18)
-    .drum(dish, 0, 0, 0.1, 0.15, 0.13, 24)
-    .drum(dish, 0, 0, 0.06, 0.105, 0.23, 28)
-    .drum(dish, 0, 0, 0.03, 0.065, 0.33, 32)
-    .drum(bulb, 0, 0, -0.03, 0.03, 0.26, 28)
-    .drum(S.steel, 0, 0, -0.08, -0.03, 0.1, 18)
-    .drum(bulb, 0, 0, -0.17, -0.08, 0.08, 16);
-  tube(b, S.frameBlack, [[x, y + 0.4, z], [x, arm, z]], 0.008, 5);
+  const p = new Piece(b, x, y, z).drum(S.steel, 0, 0, 0.14, 0.2, 0.066, 16).drum(S.frameBlack, 0, 0, 0.2, 0.5, 0.074, 14);
+  for (let i = 0; i < 10; i++) new Piece(b, x, y, z, (i * Math.PI) / 5).box(S.frameBlack, -0.004, 0.004, 0.21, 0.49, 0.07, 0.096, "n");
+  const place = new Matrix4().setPosition(x, y, z);
+  b.add(dish, saucerTop, place);
+  b.add(bulb, saucerUnder, place);
+  p.drum(S.steel, 0, 0, 0.02, 0.07, 0.056, 14).drum(bulb, 0, 0, -0.142, -0.136, 0.03, 12);
+  b.add(globe, ball, new Matrix4().makeScale(0.088, 0.092, 0.088).setPosition(x, y - 0.05, z));
+  tube(b, S.frameBlack, [[x, y + 0.5, z], [x, arm, z]], 0.008, 5);
   tube(b, S.edge, [[wall, arm, z], [x + Math.sign(x - wall) * 0.06, arm, z]], 0.018, 8);
   b.lamp(bulb, [x, y - 0.18, z], [0.45, 0, 0], [0, 0, 0.45], 2.3, [1, 0.94, 0.85], false);
 }
 
 /** PHOTO: small weeping figs in dark tubs. */
-export function fig(b: Builder, x: number, y: number, z: number, high: number, wide: number, seed: number) {
+export function fig(b: Builder, x: number, y: number, z: number, high: number, wide: number, seed: number, leaves = 420) {
   const p = new Piece(b, x, y, z);
   const random = dice(seed);
   p.drum(S.bin, 0, 0, 0, 0.42, 0.24, 20).drum(S.soil, 0, 0, 0.4, 0.425, 0.21, 16);
   const crown = high - wide * 0.72;
   for (let i = 0; i < 3; i++) p.tube(S.walnut, [[0.05 * Math.cos(i * 2.1), 0.4, 0.05 * Math.sin(i * 2.1)], [0.03 * Math.cos(i * 2.1 + 2), crown * 0.7, 0.03 * Math.sin(i * 2.1 + 2)], [wide * 0.3 * Math.cos(i * 2.1), crown + 0.1, wide * 0.3 * Math.sin(i * 2.1)]], 0.016, 6);
-  for (let i = 0; i < 420; i++) {
+  for (let i = 0; i < leaves; i++) {
     const h = 2 * random() - 1,
       turn = random() * Math.PI * 2,
       r = wide * (0.55 + 0.45 * random()) * (0.85 + 0.15 * Math.sin(turn * 3 + h * 4));
@@ -252,8 +282,8 @@ export function fig(b: Builder, x: number, y: number, z: number, high: number, w
     const drop = 0.4 + 0.7 * random();
     const at = (s: number, t: number): P3 => [x + cx + lx * long * s - lz * half * t, y + cy - long * drop * s, z + cz + lz * long * s + lx * half * t];
     const leaf = [at(0, 0), at(0.5, 1), at(1.2, 0), at(0.5, -1)];
-    b.face(S.leaf, leaf);
-    b.face(S.leaf, leaf.reverse());
+    b.face(figLeaf, leaf);
+    b.face(figLeaf, leaf.reverse());
   }
   p.block(-0.24, 0.24, -0.24, 0.24);
 }
@@ -266,6 +296,52 @@ export function easel(b: Builder, x: number, z: number, lines: readonly string[]
   p.box(S.frameBlack, -0.33, 0.33, 0.5, 0.53, -0.012, 0.012);
   for (const s of [-1, 1] as const) plate(b, "z", z + s * 0.02, s, x, Y + 1.29, lines, 0.71, 1.07, { back, ink, size: 0.5, weight: 700 }, 170);
   p.block(-0.4, 0.4, -0.26, 0.26);
+}
+
+/** PHOTO: a banner stand by the west piers, black over gold over black. The words here are our own. */
+export function rollUp(b: Builder, x: number, z: number, bands: readonly (readonly string[])[]) {
+  const p = new Piece(b, x, Y, z);
+  p.box(S.edge, -0.45, 0.45, 0, 0.07, -0.09, 0.09, "d").box(S.frameBlack, -0.425, 0.425, 0.07, 2.02, -0.008, 0.008);
+  for (const s of [-1, 1])
+    b.picture(S.ink, [x, Y + 1.045, z + s * 0.02], [s * 0.85, 0, 0], [0, 1.95, 0], 170, (g, wide, high) => {
+      const row = high / bands.length;
+      bands.forEach((lines, i) => {
+        g.save();
+        g.translate(0, i * row);
+        lettering(lines, i % 2 ? { back: "#d8bf83", ink: "#17181a", size: 0.5, weight: 700 } : { back: "#17181a", ink: "#ecd9a6", size: 0.5, weight: 700 })(g, wide, row + 1);
+        g.restore();
+      });
+    });
+  p.block(-0.45, 0.45, -0.2, 0.2);
+}
+
+/** PHOTO: navy seats with their backs to the balcony rail, slatted wood between them and a slatted settle at the west end.
+ * ESTIMATE: widths, from the rail's height. GUESS: their fronts, which the photo hides. */
+export function balconySeats(b: Builder, y: number, z: number) {
+  for (const x of [-80.6, -81.85]) {
+    const p = new Piece(b, x, y, z, Math.PI);
+    p.box(iron, -0.38, 0.38, 0, 0.08, -0.3, 0.32, "ud")
+      .box(upholstery, -0.42, 0.42, 0.08, 0.32, -0.36, 0.38)
+      .box(upholstery, -0.29, 0.29, 0.32, 0.45, -0.37, 0.2, "d")
+      .box(upholstery, -0.42, 0.42, 0.32, 0.84, 0.2, 0.38, "d");
+    for (const s of [-1, 1]) p.box(upholstery, s * 0.355 - 0.065, s * 0.355 + 0.065, 0.32, 0.6, -0.36, 0.2, "ds");
+    p.block(-0.42, 0.42, -0.37, 0.38, 1);
+  }
+  const slatted = (x: number, wide: number, high: number, seat: number) => {
+    const p = new Piece(b, x, y, z, Math.PI);
+    const h = wide / 2;
+    const count = Math.round(wide / 0.085);
+    for (let i = 0; i < count; i++) {
+      const a = -h + (i * wide) / count;
+      p.box(S.oakUp, a, a + 0.055, 0.03, high, 0.3, 0.325);
+    }
+    p.box(S.oak, -h, h, seat - 0.035, seat, -0.2, 0.3);
+    for (const s of [-1, 1]) p.box(S.oakUp, s < 0 ? -h : h - 0.03, s < 0 ? -h + 0.03 : h, 0, seat - 0.035, -0.18, 0.3, "ud");
+    p.block(-h, h, -0.2, 0.33, 1);
+  };
+  slatted(-81.225, 0.38, 0.45, 0.45);
+  slatted(-82.52, 0.42, 0.45, 0.45);
+  slatted(-84.4, 0.84, 0.8, 0.43);
 }
 
 /** GUESS: a plain wooden bench against a pier, or along another wall with a different `turn`. */

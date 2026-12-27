@@ -15,7 +15,7 @@ import {
 } from "./plan.ts";
 
 // The first floor at full size. plan.ts holds every dimension and says which ones are estimates.
-// The counters, booths, tables and stage are stand-ins with no photograph behind their places.
+// The counters follow umc-grill-ref.jpg. Booths, tables and the stage still have no photograph behind their places.
 
 /** The light grid covers the atrium up to its roof light, and the dining rooms. */
 export const grid: GridBox = { min: [-86.2, 2, 175.6], cells: [89, 30, 68], step: 0.7 };
@@ -182,7 +182,8 @@ function grill(b: Builder) {
       for (const side of [-1, 1]) for (const d of [-0.34, 0.34]) chair(new Piece(b, x + d, Y, z + side * 0.72, side > 0 ? 0 : Math.PI), S.oak, S.steel);
     }
   }
-  for (let x = west + 2.6; x < east; x += 5.1) for (const z of [196, 199.6, 203.2]) strip(b, S.tube, x, top, z, 1.5, "x", 1.9, 0.3);
+  // PHOTO: square recessed panels in the white ceiling tile, not long strips.
+  for (let x = west + 2.4; x < east; x += 3.6) for (const z of [196.2, 199.8, 203.4]) b.lamp(S.cool, [x, top - 0.012, z], [0.58, 0, 0], [0, 0, 0.58], 0.92, [1, 0.96, 0.9]);
   counters(b, COUNTER);
 }
 
