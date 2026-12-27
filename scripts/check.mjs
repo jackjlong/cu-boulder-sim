@@ -14,13 +14,18 @@ const tests = readdirSync("src", { recursive: true })
 // Without names, node --test would go looking on its own.
 if (!tests.length) throw new Error("No test files found in src");
 
+// GitHub deals the tests out over several machines. `npm run check -- 2/4` runs the second of four parts, and part one
+// also runs everything that is not a test. Without a part, this runs it all.
+const part = process.argv[2] ?? "1/1";
 const steps = {
-  types: ["node_modules/typescript/bin/tsc", "--noEmit"],
-  tests: [strip, "--test", "scripts/quiet.test.cjs", ...tests],
-  scale: [strip, "scripts/scale/verify.mjs"],
-  core: [strip, campus + "core/check.ts"],
-  landscape: [strip, campus + "landscape/check.ts"],
-  grounds: [strip, campus + "grounds/validate.ts"],
+  tests: [strip, "--test", "--test-shard=" + part, ...tests, "scripts/quiet.test.cjs"],
+  ...(part.startsWith("1/") && {
+    types: ["node_modules/typescript/bin/tsc", "--noEmit"],
+    scale: [strip, "scripts/scale/verify.mjs"],
+    core: [strip, campus + "core/check.ts"],
+    landscape: [strip, campus + "landscape/check.ts"],
+    grounds: [strip, campus + "grounds/validate.ts"],
+  }),
 };
 
 function run([name, args]) {
