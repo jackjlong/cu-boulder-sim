@@ -8,6 +8,8 @@ Explore the University of Colorado Boulder in a third-person simulator by Jack L
 
 [Campus walks](#walks-to-try) · [Build locally](#develop-locally) · [Code and verification](docs/DEVELOPMENT.md) · [Project history](CHANGELOG.md) · [Credits](THIRD_PARTY.md)
 
+The [December 27 local baseline](docs/BASELINE_2026-12-27.md) covers the seven playable buildings, movement measurements and known gaps. The hosted versions above predate these changes.
+
 ## Try the aerial tour in the local build
 
 Choose **Fly over campus** from the welcome screen or the Esc menu. Pick Leeds, the UMC, Norlin Quad or Folsom Field. **Esc** skips the descent. Reduced motion gives you the same overview with instant arrivals. The hosted snapshots above may predate this tour.
@@ -99,7 +101,7 @@ This is a game. Paths can cut across grass and roads, and the model simplifies u
 - **08 · Sewall Hall** faces the south garden. Walk around the west end and turn east under the arch to reach the courtyard.
 - **09 · Folsom Field** looks toward the display above the south gates. Follow the curved facade to the east. Choose **Game day** to enter the stadium.
 - **10 · Farrand Field** looks toward Farrand Hall. Stay west of the work fence and cross the field toward Baker Hall.
-- **11 · Recreation Center** faces the arched entry. Choose **Go inside**, pass the desk on the right and follow the signs to the climbing lounge. Turn right and then left past the cardio machines to reach the three wood courts in the upper gym. You can also find the Rec by searching **pickleball**. Press **F** just inside the lobby to visit the rooftop courts and **F** again to return. You can walk around the nets and through the gap in the divider at its south end. There is no match mode. Follow the frontage west to the pool, or head east to Balch Fieldhouse and the bronze bison.
+- **11 · Recreation Center** faces the arched entry. Choose **Go inside**, pass the desk on the right and follow the signs to the climbing lounge. Turn right from the lounge, then left into the cardio aisle. Facing the upper gym, take the stairs on the left, continue straight to the three courts or turn right into the hallway. You can also find the Rec by searching **pickleball**. Press **F** just inside the lobby to visit the rooftop courts and **F** again to return. You can walk around the nets and through the gap in the divider at its south end. There is no match mode. Follow the frontage west to the pool, or head east to Balch Fieldhouse and the bronze bison.
 - **12 · Center for Community** looks across the lawn toward the covered doors. Walk in through any of the three, pass the host’s stand into the tall atrium and turn east for the dining room over the court. Come back by the same doors, or head west toward Willard Hall.
 - **13–16 · Engineering to Wolf Law** — Look for the office tower, walk under the enclosed Engineering bridge from Regent Drive, take the steps down into the sunken court on the west side and head south past the Events Center toward Kittredge. Search **Fiske** for the dome.
 - **17 · Code Talker Hall** — Take the creek path back toward the Rec. Look for the railings at the crossing.

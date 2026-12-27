@@ -13,7 +13,7 @@ The first playtest follows one student from a Leeds class to lunch at the UMC, t
 
 ## Branches and priorities
 
-The starting build is `campus/realism-playtest` at `d7bc74a`. The combined local checkout is `campus/realism-preview`. Each research and implementation task has its own worktree. Keep main and the public deployment unchanged.
+The [December 27 baseline](BASELINE_2026-12-27.md) is on `campus/interiors-and-pace`. The earlier playtest and realism preview remain available separately. Keep main and the public deployment unchanged.
 
 | Order | Scope | How to judge it |
 |---|---|---|
@@ -23,7 +23,7 @@ The starting build is `campus/realism-playtest` at `d7bc74a`. The combined local
 | 4 | Rec Center, C4C, Engineering and ATLAS | Select the next walkable route by quality of public evidence and how well it connects existing paths. Give it one activity related to the building. |
 | 5 | Folsom, arts, historic core and outer districts | Recheck game-day and everyday arrivals. Extend the same material, lighting and movement checks to each district. |
 
-This is an editorial priority order based on the routes and activities in the game. Actual visitor counts have not been established. The local preview includes the first three rows, walkable areas at Hellems, C4C and the Rec Center, and exterior changes at Engineering. The Rec Center lobby uses pre-renovation photographs. At the UMC the grill is east of the atrium. The [floor plan](../src/interiors/umc/plan.ts) distinguishes surveyed points from estimates. Room boundaries can be off by about 5 m. The coffee counter is a game interaction. Baby Doe’s remains a closed storefront. Norlin M250 is open from the west, with E230 visible through the bay. See [UMC and Norlin](research/umc-norlin.md) and [academic buildings](research/academic.md). Later rows are proposed. See the [student life research](research/student-life.md) for evidence and uncertainties.
+This is an editorial priority order based on the routes and activities in the game. Actual visitor counts have not been established. The local preview includes the first three rows, walkable areas at Hellems, C4C and the Rec Center, and exterior changes at Engineering. The Rec Center lobby uses pre-renovation photographs. At the UMC the grill is east of the atrium. The [floor plan](../src/interiors/umc/plan.ts) distinguishes surveyed points from estimates. Room boundaries can be off by about 5 m. The coffee counter is a game interaction. Baby Doe’s remains a closed storefront. Norlin M250 is open from the west, with E230 visible through the bay. See [UMC and Norlin](research/umc-norlin.md) and [academic buildings](research/academic.md). The Folsom gate vaults are included. Further district work remains proposed. See the [student life research](research/student-life.md) for evidence and uncertainties.
 
 ## Evidence and handoff
 

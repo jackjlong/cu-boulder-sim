@@ -1,5 +1,7 @@
 # Working on CU Boulder Sim
 
+See the [December 27 baseline](BASELINE_2026-12-27.md) for the current branch, reference coverage and repeatable movement checks.
+
 Start with the [play and build guide](../README.md) and [change history](../CHANGELOG.md).
 The source, processed data, public assets and lockfile in the same Git revision form one build.
 Vite replaces `dist/` on each build. Never use a generated HTML file as source.

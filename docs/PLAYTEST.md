@@ -1,6 +1,6 @@
 # A first Friday in Boulder
 
-The local build includes a skippable aerial selector, a five-stop Leeds walk, the UMC atrium and dining areas, and Norlin’s west reading room. The duck opening and vehicle ideas below remain proposals. The [play guide](../README.md) covers what works today.
+The local build includes a skippable aerial selector, a five-stop Leeds walk, the UMC atrium and dining areas, and Norlin’s west reading room. The [December 27 baseline](BASELINE_2026-12-27.md) includes the Rec, Hellems, C4C and Folsom routes and lists the remaining visual checks. The duck opening and vehicle ideas below remain proposals. The [play guide](../README.md) covers what works today.
 
 ## Give players a story they can show a friend
 
