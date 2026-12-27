@@ -1,12 +1,12 @@
 # A first Friday in Boulder
 
-Design proposals for the next playtest. The [play guide](../README.md) covers what works today.
+The local build includes a skippable aerial selector, a five-stop Leeds walk and a UMC food court concept. The duck opening and vehicle ideas below remain proposals. The [play guide](../README.md) covers what works today.
 
 ## Give players a story they can show a friend
 
 Open on a student standing on the Varsity Lake bridge. A duck takes off, the camera follows it above the trees, and the whole campus comes into view. Three places light up as the camera passes. Pick one to take control there, or skip straight to walking. Every stop has a way back to the overview.
 
-**Build the overlook first.** Start with a short, skippable flight using the existing hoverboard's roof clearance and the map's named destinations. Label Leeds, Folsom and Norlin with what you can do there. Lower the camera through a continuous descent to a tested outdoor landing spot. Keep free exploration one click away. Reduced motion gets a still overview and instant travel. Load the destination before handing back control.
+**Try the overlook.** Choose Fly over campus, then Leeds. The camera descends from the southeast and hands control back on the south approach. Reduced motion keeps the still overview and skips the descent. Use Esc to return to the menu and fly again.
 
 Test with a first-time player. In one minute, can they find a walkable building, get inside and come back out without keyboard coaching? In three, can they finish an activity and save a photo? Record where they hesitate. Try a Windows laptop with integrated graphics as well as a Mac.
 
@@ -24,7 +24,7 @@ Use the street widths in `src/rides/roads.ts` to shortlist a cart loop. Verify i
 ## Make the next door worth opening
 
 1. **Leeds** is the quality reference. Walk from daylight through the atrium into the café and library. Check that glass reads from both sides, the exposure settles gradually, shoes meet the stairs, and chairs leave a clear route. Give each room an interaction, starting with a study partner who saves a seat.
-2. **UMC** gets the first new playable room. Follow a rolling ball sound from the entrance to one playable lane inspired by [The Connection](https://www.colorado.edu/umc/connection). Give two people at one keyboard three frames each. Return through the same door and retain the scorecard.
+2. **UMC** has a prototype food court behind the north porch. Walk in from the porch and watch the light on the player as the doors open. Check the seated conversations from the aisle and the servers’ faces under the canopy. Try all three orders, set each tray down at the booth by the entrance and return outside. The dining room layout and counters are creative estimates. A next step could pair a lunch order with a study group looking for a table.
 3. **Hellems** gets a courtyard-to-café walk. [CU's 2026 reopening report](https://www.colorado.edu/coloradan/2026/07/20/cu-boulders-hellems-building-reopens-after-renovation) documents the changed floor plan, new café and renovated Mary Rippon theatre. The exterior builder already mentions the renovation. Verify public entrances before laying out rooms. Stage an original short scene in the courtyard that changes when a player steps into the light.
 4. **Fiske and Sommers-Bausch** become a night destination. Start under [Fiske's dome](https://www.colorado.edu/fiske/about), then find the same constellation outside at a simulated [observatory open house](https://www.colorado.edu/sbo/open-houses). Start with a single sky puzzle and an optional guided view.
 

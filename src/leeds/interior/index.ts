@@ -104,6 +104,15 @@ const paths: P3[][] = [
   [[stair, L2, 275.22], [639, L2, 275.15]],
 ];
 
+/** The same aisle and stairs used by the indoor route planner, in walking order. */
+export const leedsWalk = [
+  { name: "Koelbel south doors", note: "Step inside and look up at the dome.", path: paths[0].slice(0, 1) },
+  { name: "Atrium", note: "Turn right to follow the balcony around the open stair.", path: paths[0].slice(1, 2) },
+  { name: "Café", note: "Continue past the café toward Rustandy.", path: paths[0].slice(2, 8) },
+  { name: "Rustandy hall", note: "Head west through the glass doors to finish.", path: paths[0].slice(8, 15) },
+  { name: "West exit", note: "You crossed Leeds. Press P twice to save a postcard.", path: [...paths[0].slice(15), [611, HALL, 269.78] as P3] },
+];
+
 /** What can be seen from each part. Everything else is skipped while the eye is there. */
 const north = ["olson", "lounge", "cafe", "spine"];
 const south = ["hall", "undergraduate", "graduate", "atrium", "ring", "tables"];

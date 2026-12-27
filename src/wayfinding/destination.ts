@@ -12,6 +12,7 @@ export type Destination = Point & { name: string; target: "entrance" | "edge" | 
 // Coordinates in local metres. Use the modeled threshold when a surveyed
 // door sits behind steps, or a named landmark has its own exterior entrance.
 const approaches = new Map<string, Point>([
+  ["University Memorial Center", { x: -80.665, z: 169 }],
   ["Farrand Hall", { x: 376, z: 298 }],
   ["Chemistry and Applied Mathematics", { x: 682.6, z: 366 }],
   ["Guggenheim Geography", { x: -288.3, z: 73.39 }],

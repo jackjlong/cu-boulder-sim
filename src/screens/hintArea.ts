@@ -11,6 +11,7 @@ let ends = 0;
 const at = (id: string) => document.getElementById(id);
 
 export const hints = {
+  beforeAction: undefined as ((key: string) => void) | undefined,
   /** Say something, or nothing. Each source has one line. */
   put(source: string, rank: Rank, line?: Line) {
     if (line) entries.set(source, { rank, ...line });
@@ -57,6 +58,7 @@ export const hints = {
         item.tabIndex = -1;
         item.onclick = () => {
           item.blur();
+          hints.beforeAction?.(key);
           run();
         };
       }

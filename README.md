@@ -8,14 +8,22 @@ Explore the University of Colorado Boulder in a third-person simulator by Jack L
 
 [Campus walks](#walks-to-try) · [Build locally](#develop-locally) · [Code and verification](docs/DEVELOPMENT.md) · [Project history](CHANGELOG.md) · [Credits](THIRD_PARTY.md)
 
+## Try the aerial tour in the local build
+
+Choose **Fly over campus** from the welcome screen or the Esc menu. Pick Leeds, the UMC, Norlin Quad or Folsom Field. **Esc** skips the descent. Reduced motion gives you the same overview with instant arrivals. The hosted snapshots above may predate this tour.
+
+- **Leeds** starts on the south approach. Follow the five stops through the atrium, café and Rustandy hall to the west exit. Use the × on the guide to explore on your own.
+- **UMC** starts facing the north porch. Walk straight in or use **Go inside** on the map. Approach a counter and press **F** to order. Return to the empty booth by the doors and press **F** to put your tray down. The food court is an imagined layout with fictional counters.
+- **Folsom Field** lands outside the south gates. **Norlin Quad** returns you to the starting lawn.
+
 ## Show someone around in three minutes
 
 1. Choose **Create your student**, then **Explore campus**. Press **X** to skateboard, push with **W** and try a kickflip with **Space**. Press **X** again to step off.
-2. Press **U** to join the Quad social and **N** for a dance-off. Match the calls with **1**, **2** and **3**. Finish the round before opening the menu.
+2. Press **U** to join the Quad social and **N** for a dance-off. Match the calls with **1**, **2** and **3**. Open the menu or map to pause the round. Traveling ends it.
 3. Use **Esc** to visit **Leeds** on foot or start **Game day** at Folsom. For an aerial view outdoors, press **B** and hold **Space** to climb. Use **C** to descend.
 4. Find **Varsity Lake** on the map with **M**. From the bridge, press **P** twice to make a postcard.
 
-This is a single-player desktop playtest. The students you meet are simulated. Leeds and the game-day stadium have walkable interiors. Many other landmarks are exterior models.
+This is a single-player desktop playtest. The students you meet are simulated. The local build has walkable interiors at Leeds, the game-day stadium and the UMC. Many other landmarks are exterior models.
 
 ## Open the campus
 
@@ -74,7 +82,7 @@ Search for **The Lodge** on the map to walk or jump to the pool courtyard. The a
 Try **Norlin Library** from the opening view. Walk straight across the quad and watch the distance count down from 74 m. The gold arrow turns with your view. The minimap stays north up, with a white arrow for your heading and a gold marker for your destination. The guide clears after you arrive within four metres.
 
 - **Change your mind** by choosing **Walk here** again for another place. Browsing alone keeps your current destination. Use **×** to clear it.
-- **Jump there** takes you to the front of a place at once, and **Go inside** to the rooms of Leeds or the stadium. Jumping or resetting to the quad clears the guide.
+- **Jump there** takes you to the front of a place at once, and **Go inside** to the rooms of Leeds, the UMC or the stadium. Jumping or resetting to the quad clears the guide.
 - **Follow the gold line** around buildings, water and trees. The preview gives a straight-line distance. After you confirm, the arrow points to the next turn and the distance follows the suggested walk. If the guide reads **Direct**, it could only find a bearing. It will try again as you move.
 - **See where you are.** A building's name appears as you walk up to it.
 - **Move the map** by dragging, and zoom with the wheel. **All campuses** shows the whole area and **Main Campus** comes back.
@@ -106,7 +114,7 @@ Search by a CU building code such as **LIBR**, **MCKY**, **ECOT**, **ONKA** or *
 
 The original 119 building records, stadium and Sewall Hall now connect to 3,097 additional footprint parts, including nearby city blocks. Of those parts, 165 carry names. These include separate wings, several pieces of the same building and some neighbors. The [district notes](docs/DISTRICTS.md) cover the mapped areas, comparisons with CU plans and estimates. CU South is outside the simulation.
 
-The scene stays in third person. Buildings are exterior models. There are no courses or game modes.
+Most buildings are exterior models. Walking uses a third-person camera.
 
 ## Develop locally
 

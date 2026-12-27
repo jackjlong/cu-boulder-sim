@@ -1,3 +1,4 @@
+import { diningEntry } from "../interiors/foodCourt.ts";
 import { codeOf, sites, stops, type Landmark, type Stop } from "../map.ts";
 import { interiors } from "../interiors/list.ts";
 import { busStops } from "../rides/busDriver.ts";
@@ -30,6 +31,7 @@ const leeds = interiors.find(({ name }) => name.startsWith("Leeds"));
 const southDoor = leeds?.doors.find(({ name, way }) => name && way === "z");
 const rooms: Record<string, View> = {
   ...(southDoor && { leeds: { x: southDoor.x, z: southDoor.z - 3.4, yaw: 0, pitch: 0.02 } }),
+  umc: diningEntry,
   // The walk above the south stands, with the whole field ahead.
   folsom: { x: 336.3, z: 20, yaw: 0, pitch: -0.05 },
 };

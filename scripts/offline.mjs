@@ -9,7 +9,7 @@ const output = "CU Boulder Sim.html";
 const kinds = { ".jpg": "image/jpeg", ".webp": "image/webp", ".png": "image/png", ".gz": "application/gzip" };
 const kind = (file) => kinds[extname(file)] ?? assert.fail("No media type for " + file);
 /** Folders whose files the code imports by name. */
-const IMPORTED = ["src/surfaces/tex", "src/leeds/interior/tex", "src/ground/tex"];
+const IMPORTED = ["src/surfaces/tex", "src/leeds/interior/tex", "src/interiors/umc/tex", "src/ground/tex"];
 // Files the game loads by a fixed address.
 const media = [];
 

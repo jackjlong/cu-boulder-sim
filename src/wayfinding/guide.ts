@@ -1,3 +1,4 @@
+import { leedsWalk } from "../leeds/interior/index.ts";
 import { tours, type Tour } from "./tours.ts";
 import { hints } from "../screens/hintArea.ts";
 import { walkingGrid, followRoute } from "./routes.ts";
@@ -20,6 +21,7 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
   let active: (Destination & { course: ReturnType<typeof throughRooms> }) | undefined;
   let grid: ReturnType<typeof walkingGrid> | undefined;
   let tour: Tour | undefined;
+  let leeds = false;
   let step = 0;
   let shown = "";
   let timer = 0;
@@ -41,6 +43,7 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
     window.clearTimeout(timer);
     active = undefined;
     tour = undefined;
+    leeds = false;
     shown = "";
     guide.hidden = true;
     name.textContent = meters.textContent = "";
@@ -60,9 +63,35 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
     aim({ name, x, z, target: "approach" });
   }
 
+  function leedsStop() {
+    const { name, path } = leedsWalk[step];
+    const points = path.map(([x, y, z]) => ({ x, y, z }));
+    const goal = points.at(-1)!;
+    shown = name;
+    guide.hidden = false;
+    guide.dataset.state = "walking";
+    active = { name, ...goal, target: "entrance", course: {
+      points,
+      update(from) {
+        const gap = (a: typeof from, b: typeof from) => Math.hypot(a.x - b.x, a.z - b.z);
+        while (points.length > 1 && gap(from, points[0]) < 1.1) points.shift();
+        const distance = points.reduce((sum, p, i) => sum + gap(points[i - 1] ?? from, p), 0);
+        return { next: points[0], distance, direct: false };
+      },
+    } };
+  }
+
   function update(): void {
     if (!active) return;
-    if (bearing(walker.position, active, walker.yaw).arrived) {
+    const range = bearing(walker.position, active, walker.yaw);
+    if (leeds ? range.distance < 1.35 && Math.abs(walker.position.y - leedsWalk[step].path.at(-1)![1]) < 1.2 : range.arrived) {
+      if (leeds) {
+        hints.notice(leedsWalk[step].note, 5);
+        if (++step < leedsWalk.length) {
+          leedsStop();
+          return update();
+        }
+      }
       if (tour) {
         const stops = tours[tour];
         hints.notice(stops[step].note, 5);
@@ -72,14 +101,14 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
         }
       }
       guide.dataset.state = "arrived";
-      name.textContent = (tour ? "Walk complete · " : "Arrived · ") + active.name;
+      name.textContent = (tour || leeds ? "Walk complete · " : "Arrived · ") + active.name;
       meters.textContent = "";
       active = undefined;
       timer = window.setTimeout(clear, 3000);
       return;
     }
     const { next, distance, direct } = active.course.update(walker.position);
-    const progress = tour ? `${step + 1}/${tours[tour].length} · ` : "";
+    const progress = leeds ? `${step + 1}/${leedsWalk.length} · ` : tour ? `${step + 1}/${tours[tour].length} · ` : "";
     const title = progress + (direct ? "Direct · " : "") + active.name;
     if (name.textContent !== title) name.textContent = title;
     const { relative } = bearing(walker.position, next, walker.yaw);
@@ -154,6 +183,14 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
     ctx.restore();
   }
   return {
+    startLeeds() {
+      clear();
+      preview = undefined;
+      leeds = true;
+      step = 0;
+      leedsStop();
+      update();
+    },
     startTour(route: Tour) {
       clear();
       preview = undefined;

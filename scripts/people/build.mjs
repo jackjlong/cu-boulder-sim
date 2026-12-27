@@ -65,20 +65,26 @@ const both = (f) => (x, y, z) => f(Math.abs(x), y, z);
 const BODY = [[-0.62, 0.86, -0.3], [0.62, 1.56, 0.36]], HEAD = [[-0.12, 1.5, -0.16], [0.12, 1.82, 0.15]], LEGS = [[-0.24, -0.01, -0.2], [0.24, 1.05, 0.2]];
 const HANDS = [[-0.66, 0.74, -0.14], [0.66, 1.01, 0.1]], FEET = [[-0.19, -0.012, -0.235], [0.19, 0.16, 0.1]], PACK = [[-0.24, 0.93, -0.22], [0.24, 1.5, 0.36]];
 /** name: [zone, how it is held, shape, box, cell in mm, triangles for within reach, near, middle and far, and extra care]. */
-const face = (x, y, z) => (z < -0.05 && y < 1.67 ? 5 : 1);
+// Preserve the eyelid rims, nostrils and lips when simplifying the closest heads.
+const face = (x, y, z) => {
+  if (z > -0.05) return Math.abs(x) > 0.071 && y < 1.665 ? 2 : 1;
+  if (Math.abs(y - 1.635) < 0.01 && Math.abs(x) < 0.052) return 10;
+  if (y < 1.612 && y > 1.56 && Math.abs(x) < 0.026) return 9;
+  return y < 1.67 ? 4 : 1;
+};
 /** Hems and necklines are thin lines the eye follows, so they keep more corners. */
 const edges = (x, y, z) => (Math.abs(x) < 0.24 && (y < 0.95 || (y > 1.38 && Math.hypot(x, z) < 0.12)) ? 5 : 1);
 export function pieces() {
   const list = {};
   for (const k of ["m", "f"]) {
     const add = (name, ...rest_) => (list[k + "-" + name] = rest_);
-    add("head", "face", "head", S.skull(k), HEAD, 2, [5200, 1500, 340, 70], face);
+    add("head", "face", "head", S.skull(k), HEAD, 1.55, [11200, 2400, 340, 70], face);
     add("neck", "skin", "neck", S.neckShape(k), [[-0.17, 1.33, -0.13], [0.17, 1.62, 0.13]], 4, [800, 260, 90, 20]);
-    add("hands", "skin", "hand", S.hand(k), HANDS, 2, [2400, 900, 200, 32]);
+    add("hands", "skin", "hand", S.hand(k), HANDS, 1.85, [4200, 1100, 200, 32]);
     add("arms", "skin", "arm", body.bareArms(k), [[-0.55, 0.92, -0.1], [0.55, 1.5, 0.12]], 5, [800, 420, 150, 40]);
     add("legs", "skin", "leg", body.bareLegs(k), LEGS, 5, [1100, 560, 170, 44]);
     add("socks", "sole", "leg", body.socks(k), [[-0.18, 0.03, -0.1], [0.18, 0.18, 0.11]], 4, [300, 160, 60, 0]);
-    for (const t of ["tee", "sweater", "hoodie", "jacket"]) add(t, "top", "top", body.top(k, t), BODY, 3.8, [5200, 2000, 480, 150], edges);
+    for (const t of ["tee", "sweater", "hoodie", "jacket"]) add(t, "top", "top", body.top(k, t), BODY, 3.8, [6800, 2300, 480, 150], edges);
     add("hood", "top", "hood", body.hood(k), [[-0.19, 1.27, -0.12], [0.19, 1.56, 0.22]], 3.6, [1300, 420, 130, 32]);
     add("collar", "top", "hood", body.collar(k), [[-0.11, 1.42, -0.1], [0.11, 1.52, 0.11]], 2.6, [420, 200, 70, 0]);
     add("jeans", "bottom", "leg", body.jeans(k, k === "m" ? {} : { ease: 0.006, fit: 0.84 }), LEGS, 4, [3400, 1300, 360, 96]);

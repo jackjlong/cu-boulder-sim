@@ -13,7 +13,7 @@ import { bakeKey, Builder, LIGHT_WIDTH } from "../../src/interiors/build.ts";
 import { skinRow } from "../../src/interiors/skins.ts";
 
 /** Where each building's rooms and pictures are. */
-const BUILDINGS = { leeds: { rooms: "../../src/leeds/interior/index.ts", out: "src/leeds/interior/tex/leeds" } };
+const BUILDINGS = { umc: { rooms: "../../src/interiors/umc/room.ts", out: "src/interiors/umc/tex/umc" }, leeds: { rooms: "../../src/leeds/interior/index.ts", out: "src/leeds/interior/tex/leeds" } };
 // These three match src/interiors/surface.ts, which cannot be read here because it needs a page.
 const LIGHT_TOP = 4;
 const MIRROR = 256;
@@ -23,7 +23,7 @@ const name = isMainThread ? process.argv[2] : workerData.name;
 const draft = isMainThread ? process.argv[3] === "draft" : workerData.draft;
 const building = BUILDINGS[name];
 if (!building) throw new Error("Usage: bake.mjs " + Object.keys(BUILDINGS).join("|") + " [draft]");
-const { collect, grid } = await import(building.rooms);
+const { collect, grid, enclosed } = await import(building.rooms);
 const builder = new Builder();
 for (const _ of collect(builder));
 const height = builder.pack();
@@ -546,11 +546,13 @@ async function main() {
     const gridPicture = Buffer.alloc(wide * nz * 3 * 3);
     for (let c = 0; c < cells; c++) {
       const [x, y, z] = [c % nx, Math.floor(c / nx) % ny, Math.floor(c / (nx * ny))];
+      // Reuse the interpolated light for probes hidden in furniture inside a closed room.
+      const indoor = inside[c] || enclosed?.(...[x, y, z].map((v, i) => grid.min[i] + (v + 0.5) * grid.step));
       const o = (row) => ((row * nz + z) * wide + y * nx + x) * 3;
       for (let k = 0; k < 3; k++) {
         gridPicture[o(0) + k] = code(tone[c * 3 + k]);
         gridPicture[o(1) + k] = Math.round((lean[c * 3 + k] * 0.5 + 0.5) * 255);
-        gridPicture[o(2) + k] = inside[c] * 255;
+        gridPicture[o(2) + k] = indoor ? 255 : 0;
       }
     }
     const mirrorRows = Math.ceil(sections.length / MIRRORS_WIDE);
