@@ -3,8 +3,10 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "prepare": "node scripts/hooks.mjs",
     "status": "node scripts/status.mjs",
-    "finish": "node scripts/status.mjs --complete",
+    "finish": "node scripts/status.mjs --finish",
+    "retire": "node scripts/retire.mjs",
     "candidate": "python3 scripts/release.py",
     "verify:release": "python3 scripts/release.py --verify",
     "predev": "node scripts/status.mjs",

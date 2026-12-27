@@ -1,0 +1,103 @@
+// Puts away a finished checkout or branch without losing anything in it.
+//
+//   npm run retire -- <folder or branch> [name]
+//
+// Edits and commits that main lacks become the branch archive/<name>, which the pre-push hook keeps on this Mac. Ignored
+// files, such as renders and notes, are copied to checks.local/retired/<name>. The checkout goes once every copy matches.
+import { execFileSync } from "node:child_process";
+import { cpSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join, resolve } from "node:path";
+
+const options = { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"] };
+const git = (...args) => execFileSync("git", args, options).trimEnd();
+const holds = (...args) => {
+  try {
+    return git(...args) || "yes";
+  } catch {
+    return "";
+  }
+};
+const stop = (message) => {
+  console.error(message);
+  process.exit(1);
+};
+
+const [target, given] = process.argv.slice(2);
+if (!target) stop("Use npm run retire -- <folder or branch> [name]");
+const main = dirname(resolve(git("rev-parse", "--git-common-dir")));
+const base = holds("rev-parse", "--verify", "--quiet", "origin/main") ? "origin/main" : "main";
+const onMain = (commit) => holds("merge-base", "--is-ancestor", commit, base);
+
+const path = resolve(process.env.INIT_CWD ?? ".", target);
+const folder = existsSync(path) && realpathSync(path);
+const trees = git("worktree", "list", "--porcelain")
+  .split("\n\n")
+  .map((entry) => ({ path: /^worktree (.*)/.exec(entry)[1], branch: /^branch refs\/heads\/(.*)/m.exec(entry)?.[1] }));
+const tree = trees.find((one) => one.path === folder || one.branch === target);
+const branch = tree ? tree.branch : target;
+if (tree?.path === main || branch === "main") stop("The main checkout and main stay.");
+if (tree && process.cwd() === tree.path) stop("Run this from the main checkout.");
+const inside = tree && trees.find((one) => one.path.startsWith(tree.path + "/"));
+if (inside) stop(`${inside.path} is another checkout inside this one. Put that away first.`);
+if (!tree && !holds("rev-parse", "--verify", "--quiet", "refs/heads/" + target)) stop(`${target} is neither a checkout nor a branch here.`);
+
+const name = (given ?? branch?.replace(/^(t3|archive)\//, "") ?? basename(tree.path)).replaceAll("/", "-");
+const archive = "archive/" + name;
+const reopen = `Open it again with git worktree add ../${name} ${archive}`;
+/** Points archive/<name> at a commit. Never moves one that exists. */
+function keep(commit) {
+  if (holds("rev-parse", "--verify", "--quiet", "refs/heads/" + archive)) stop(`${archive} exists already. Give this another name: npm run retire -- ${target} <name>`);
+  git("branch", "--no-track", archive, commit);
+}
+
+if (!tree) {
+  if (branch.startsWith("archive/")) stop(`${branch} is archived already.`);
+  const kept = !onMain(branch);
+  if (kept) keep(branch);
+  git("branch", "-D", branch);
+  console.log(kept ? `Kept ${branch} as ${archive}. ${reopen}` : `${branch} was on main already, so only its name is gone.`);
+  process.exit(0);
+}
+
+// Save every file Git does not ignore, in an index of its own, so the checkout stays as it is.
+const env = { ...process.env, GIT_INDEX_FILE: join(mkdtempSync(join(tmpdir(), "retire-")), "index") };
+const at = (args, more) => execFileSync("git", ["-C", tree.path, ...args], { ...options, env, ...more }).trimEnd();
+at(["read-tree", "HEAD"]);
+at(["add", "--all"]);
+const files = at(["ls-files", "--stage", "-z"]).split("\0").filter(Boolean).map((row) => ({ mode: row.slice(0, 6), id: row.slice(7, 47), path: row.slice(50) }));
+const nested = files.find(({ mode }) => mode === "160000");
+if (nested) stop(`${nested.path} is a Git repository of its own. Move it out first.`);
+const snapshot = at(["write-tree"]);
+const head = at(["rev-parse", "HEAD"]);
+const edited = snapshot !== at(["rev-parse", "HEAD^{tree}"]);
+
+// Read every file again and compare it with what was saved.
+const plain = files.filter(({ mode }) => mode !== "120000");
+const now = at(["hash-object", "--stdin-paths"], { input: plain.map((file) => file.path).join("\n") }).split("\n");
+const moved = plain.find(({ id }, i) => id !== now[i]);
+if (moved) stop(`${moved.path} changed while it was being saved. Is something still running there?`);
+
+/** Whether two files or folders hold the same bytes. Throws when something is missing. */
+function same(a, b) {
+  const kind = lstatSync(a);
+  if (kind.isSymbolicLink()) return readlinkSync(a) === readlinkSync(b);
+  if (kind.isDirectory()) return readdirSync(a).every((entry) => same(join(a, entry), join(b, entry)));
+  return readFileSync(a).equals(readFileSync(b));
+}
+const rebuilt = /(^|\/)(node_modules|dist|\.vite|__pycache__|\.DS_Store)\/?$/;
+const ignored = at(["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"]).split("\0").filter((file) => file && !rebuilt.test(file));
+for (const file of ignored) {
+  const [from, to] = [join(tree.path, file), join(main, "checks.local/retired", name, file)];
+  if (existsSync(to)) stop(`${to} exists already. Give this another name: npm run retire -- ${target} <name>`);
+  cpSync(from, to, { recursive: true, preserveTimestamps: true, verbatimSymlinks: true });
+  if (!same(from, to)) stop(`${file} did not copy correctly.`);
+}
+
+const opened = branch?.startsWith("archive/") && !edited; // An archived branch that was opened to look at.
+const unique = !opened && (edited || !onMain(head));
+if (unique) keep(edited ? git("commit-tree", snapshot, "-p", head, "-m", `Snapshot of ${name} when its checkout was retired`) : head);
+git("worktree", "remove", "--force", tree.path);
+if (branch && !opened) git("branch", "-D", branch);
+console.log(`Removed ${tree.path}. ${unique ? `Its work is in ${archive}. ${reopen}` : "Everything in it was saved already."}`);
+if (ignored.length) console.log(`Copied ${ignored.join(", ")} to checks.local/retired/${name}`);

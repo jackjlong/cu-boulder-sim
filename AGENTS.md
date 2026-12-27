@@ -6,7 +6,7 @@ A browser game of the CU Boulder main campus, built with Vite, TypeScript and th
 
 - "Where campus changes belong" in `docs/DEVELOPMENT.md` says which file to open. Read `docs/STYLE.md` before changing how anything looks.
 - Make sure the file you open is the one being drawn. `src/sites.ts` and `src/halls.ts` list everything on campus. A hall is in `src/halls/`. A file with the same name in `src/`, such as `src/umc.ts`, holds only the grounds beside it.
-- One building, one owner. `git worktree list` and `git branch -a --sort=-committerdate` show who is already on it.
+- One building, one owner. `npm run status` shows what else is open.
 - Extra checkouts link `node_modules` to another checkout. Never run `npm ci` or `npm install` through that link. If a package is missing or old, delete the link, then run `npm ci`.
 
 ## While you work
@@ -23,9 +23,12 @@ A browser game of the CU Boulder main campus, built with Vite, TypeScript and th
 
 - Photographs are for measuring. Never put one in the game, a commit or a pull request.
 
-## Session boundaries
+## Sessions
 
-- Follow [the session and integration checklist](docs/WORKFLOW.md). Start from fetched, current main. One feature and one owner per branch. Run `npm run status` at intake and `npm run finish` at handoff.
-- At one feature or 500 implementation lines, record integrate, split or defer before unrelated work. Use additional agents only when explicitly requested.
-- Keep research and personal material private. Do not weaken validators. Do not publish from a worktree or deploy without separate approval.
+- Start with `git fetch origin`, `git switch main`, `git merge --ff-only origin/main` and `npm run status`. Finish or put away what it lists before starting something new.
+- One feature and one owner per branch, cut from main with `git switch -c area/short-name`. Use additional agents only when explicitly requested.
+- At one finished feature or 500 added lines of code, open a pull request. If it cannot go in yet, run `npm run finish -- split "why"` or `npm run finish -- defer "why"`.
+- End with `npm run finish`. Put extra checkouts away with `npm run retire -- <folder>`.
+- Keep research and personal material private. Do not weaken validators or skip the hooks. Do not publish the game without separate approval.
 - Use plain commit subjects and omit generated attribution and co-author trailers.
+- [docs/WORKFLOW.md](docs/WORKFLOW.md) explains where everything belongs, what is enforced and how a release works.

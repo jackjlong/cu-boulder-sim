@@ -1,0 +1,69 @@
+// Keeps private work off GitHub. The pre-push hook gives this every branch being sent, and `npm run check` runs it on all
+// tracked files. It looks for private files, photographs, personal email addresses and work archived on this Mac.
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+
+const git = (...args) => execFileSync("git", args, { maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] });
+const rows = (...args) => git(...args).toString().split("\n").filter(Boolean);
+
+/** Notes, keys and builds that stay in the checkout. */
+const secret =
+  /^(checks\.local|refs\.local|release)\/|^(HANDOFF|EVIDENCE)\.md$|^docs\/buildings\/.*\.md$|(^|\/)\.env($|\.(?!example$))|\.(pem|key|bundle)$/;
+const picture = /\.(jpe?g|png|webp|gif|heic|avif|tiff?|pdf|mov|mp4)$/i;
+/** Pictures have two homes: the textures our scripts make, and renders of the game for the guide. */
+const home = /^(src\/.+\/tex|docs\/pictures)\//;
+/** The first commit of the December 27 checkpoint that carries private building notes. */
+const checkpoint = "71ac5dab851ffc7883dfe05914925ca4bdd06880";
+
+/** Phones and cameras write an Exif block. Our textures and renders have none. */
+function fromCamera(data) {
+  const head = data.subarray(0, 65536).toString("latin1");
+  return /Exif\0\0|eXIf/.test(head) || (head.slice(12, 16) === "VP8X" && (data[20] & 8) > 0);
+}
+
+/** What is wrong with these files, given as [object, path]. */
+function files(list) {
+  return list.flatMap(([id, path]) => {
+    if (secret.test(path)) return [`${path} is private`];
+    if (!picture.test(path)) return [];
+    if (!home.test(path)) return [`${path} is a picture outside src/**/tex and docs/pictures`];
+    return fromCamera(git("cat-file", "blob", id)) ? [`${path} has camera data in it, so it may be a photograph`] : [];
+  });
+}
+
+/** What is wrong with a push. Each line is what Git gives the hook: local name, commit, name on GitHub, commit there. */
+function push(lines) {
+  const archived = new Set(rows("for-each-ref", "--format=%(objectname)", "refs/archive", "refs/heads/archive"));
+  return lines.flatMap((line) => {
+    const [, tip, name] = line.split(" ");
+    if (/^0+$/.test(tip)) return []; // The branch is being deleted there.
+    const unsent = [tip, "--not", "--remotes"];
+    const commits = rows("rev-list", ...unsent);
+    if (!commits.length) return []; // GitHub has all of it already.
+    if (!name.startsWith("refs/heads/") || name.startsWith("refs/heads/archive/"))
+      return [`${name} stays on this Mac. Only ordinary branches are sent`];
+    if (commits.some((commit) => commit === checkpoint || archived.has(commit)))
+      return [`${name} contains archived or private work. Start a new branch from main and bring over what you need`];
+    const emails = new Set(rows("log", "--format=%ae%n%ce", ...unsent));
+    return [
+      ...[...emails].filter((email) => !/@users\.noreply\.github\.com$|^noreply@github\.com$/.test(email)).map((email) => `${email} would become public`),
+      ...files(rows("rev-list", "--objects", ...unsent).map((row) => [row.slice(0, 40), row.slice(41)])),
+    ];
+  });
+}
+
+function tracked() {
+  try {
+    const list = git("ls-files", "--stage", "-z").toString().split("\0").filter(Boolean);
+    return list.map((row) => [row.split(" ")[1], row.slice(row.indexOf("\t") + 1)]);
+  } catch {
+    return []; // A downloaded copy without Git.
+  }
+}
+
+const sending = process.argv[2] === "--push";
+const wrong = sending ? push(readFileSync(0, "utf8").split("\n").filter(Boolean)) : files(tracked());
+if (wrong.length) {
+  console.error([sending ? "Nothing was sent to GitHub." : "These do not belong in a public repository.", ...wrong.slice(0, 20)].join("\n  "));
+  process.exitCode = 1;
+}

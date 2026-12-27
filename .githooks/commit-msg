@@ -1,0 +1,6 @@
+#!/bin/sh
+# Commit messages carry no credit lines. AGENTS.md has the rule.
+if grep -qiE '^(co-authored-by|assisted-by):|generated (with|by) \[?(claude|codex|cursor|copilot|chatgpt)' "$1"; then
+  echo "Take the credit line out of the message and commit again." >&2
+  exit 1
+fi

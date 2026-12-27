@@ -80,3 +80,11 @@ jobs:
           name: open-pictures
           path: pictures/
           if-no-files-found: ignore
+
+  # The one result main waits for. The rule for main on GitHub asks for a job with this name, so keep the name.
+  ready:
+    if: always()
+    needs: [check, build, open]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ join(needs.*.result, ' ') }}" = "success success success"

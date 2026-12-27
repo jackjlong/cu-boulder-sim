@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stops commits on main, and on a branch that has grown past two reviews without a decision.
+PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"
+exec node "$(dirname "$0")/../scripts/status.mjs" --commit
