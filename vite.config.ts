@@ -21,8 +21,14 @@ function version(): Plugin {
   return { name: "version", apply: "build", transformIndexHtml: () => [{ tag: "meta", attrs: { name: "version", content }, injectTo: "head" }] };
 }
 
+/** Share cards need the full address of the page and its picture. It is `homepage` in package.json, which a release publishes to. */
+const address: Plugin = {
+  name: "address",
+  transformIndexHtml: (html) => html.replaceAll("%homepage%", JSON.parse(readFileSync("package.json", "utf8")).homepage),
+};
+
 export default defineConfig({
-  plugins: [version()],
+  plugins: [version(), address],
   base: "./",
   // One character past Latin-1 makes the browser keep the whole script at two bytes a character. Write those as escapes.
   esbuild: { charset: "ascii" },

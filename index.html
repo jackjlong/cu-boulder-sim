@@ -4,19 +4,40 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>CU Boulder Sim</title>
+    <meta name="description" content="Walk, ride and fly around the CU Boulder campus with friends, in your browser. An unofficial fan project." />
+    <!-- What X, Messages and other apps show for a shared link. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="CU Boulder Sim" />
+    <meta property="og:description" content="Walk, ride and fly around campus with friends, in your browser. An unofficial fan project." />
+    <meta property="og:image" content="%homepage%share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Students in front of Norlin Library in low evening sun" />
+    <meta name="twitter:card" content="summary_large_image" />
     <!-- The game needs a keyboard and a mouse or trackpad. A device with only a touchscreen gets this note
          instead. Browsers fetch tags they see ahead of the parser, but not tags inside a template, so the
          page starts with an open one after this script. On a computer the script comments that template out.
          On a touchscreen it stays, and nothing after it loads. -->
     <script>
       const touchOnly = matchMedia("(any-pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
+      /** Hands the link to the phone's own share sheet, or copies it. An invitation keeps its room. */
+      function sendLink(button) {
+        const said = (words) => () => (button.textContent = words);
+        if (navigator.share) navigator.share({ title: document.title, url: location.href }).catch(() => {});
+        else navigator.clipboard.writeText(location.href).then(said("Link copied"), said(location.href));
+      }
       document.write(!touchOnly ? "<" + "!--" : `
         <body style="margin: 0; background: #192c32; color: white; font: 18px/1.5 system-ui; text-align: center">
-          <main id="computerOnly" style="max-width: 32em; margin: auto; padding: 22vh 24px 24px">
-            <p style="margin: 0; color: #ffd36b; font-weight: 700">CU Boulder Sim</p>
-            <h1 style="margin: 12px 0; font: 40px/1.1 Georgia, serif">Come back on a computer</h1>
-            <p>You walk around this campus with a keyboard and a mouse or trackpad, so it does not run on phones
-            or tablets. Open this page on a laptop or desktop to explore.</p>
+          <main id="computerOnly" style="max-width: 32em; margin: auto; padding: 0 0 40px">
+            <video src="./trailer.mp4" poster="./share.jpg" autoplay muted loop playsinline controls style="display: block; width: 100%; aspect-ratio: 16 / 9; background: #0f1c20"></video>
+            <div style="padding: 24px 24px 0">
+              <p style="margin: 0; color: #ffd36b; font-weight: 700">CU Boulder Sim</p>
+              <h1 style="margin: 8px 0; font: 36px/1.1 Georgia, serif">Come back on a computer</h1>
+              <p>Walk, ride and fly around campus with friends. It needs a keyboard and a mouse or trackpad, so open it on a
+              laptop or desktop.</p>
+              <button onclick="sendLink(this)" style="padding: 14px 28px; border: 0; border-radius: 28px; background: #ffd36b; color: #18201e; font: 700 17px system-ui">Send the link to my computer</button>
+              <p style="font-size: 14px; opacity: 0.7">An unofficial fan project by Jack Long, not affiliated with CU Boulder</p>
+            </div>
           </main>`);
     </script>
     <template> -->
