@@ -4,7 +4,7 @@ import type { P3 } from "../collider.ts";
 import { ball, beam, Piece, tube } from "../parts.ts";
 import type { Skin } from "../skins.ts";
 import { grille } from "../../leeds/interior/common.ts";
-import type { Face } from "./face.ts";
+import { hangingRing, type Face } from "./face.ts";
 import { ATRIUM as A, gallery, S, TOP, Y } from "./plan.ts";
 
 // Smaller things that the architects' photographs show. All of it is loose: it adds no walls, floors or collision.
@@ -209,6 +209,28 @@ export function checker(b: Builder, x0: number, x1: number, z0: number, z1: numb
     }
 }
 
+/** Square yellow tiles, as on the Latin backsplash in Latin_7337. */
+const yellowSquares: Draw = (ctx, wide, high) => {
+  ctx.fillStyle = "#c9a227";
+  ctx.fillRect(0, 0, wide, high);
+  const t = 18;
+  for (let i = 0; i * t < wide; i++)
+    for (let j = 0; j * t < high; j++) {
+      ctx.fillStyle = ["#e6b41c", "#f0c43a", "#d9a514", "#efc12e"][(i * 3 + j) % 4];
+      ctx.fillRect(i * t + 1.2, j * t + 1.2, t - 2.4, t - 2.4);
+    }
+};
+
+/** Dark mottled hood with gold flecks, from the same photograph. */
+const hood: Draw = (ctx, wide, high) => {
+  ctx.fillStyle = "#2a241c";
+  ctx.fillRect(0, 0, wide, high);
+  for (let i = 0; i < 220; i++) {
+    ctx.fillStyle = ["rgba(196,154,62,.28)", "rgba(90,70,40,.35)", "rgba(18,16,14,.4)", "rgba(230,210,150,.12)"][i % 4];
+    ctx.fillRect(toss(i * 1.7) * wide, toss(i * 2.3) * high, 3 + 10 * toss(i), 2 + 6 * toss(i + 4));
+  }
+};
+
 /** Wedges of glazed tile in white joints. */
 const wedges: Draw = (ctx, wide, high) => {
   ctx.fillStyle = "#e9e5da";
@@ -248,37 +270,67 @@ const title = (lines: readonly string[], ink: string, back: string, font: string
   });
 };
 
-/** The Latin and Italian counters on one straight front. Finishes follow photographs Latin_7337 and ArchDaily 5. The straight line is
- * a GUESS that was here before: the plan sets the two at an angle. */
+/** A round ledge with a mosaic top, standing out from a yellow wall. Photograph Latin_7337. */
+function roundLedge(b: Builder, wall: Face, s: number) {
+  const [x, , z] = wall.point(s, 0, 0.89);
+  new Piece(b, x, Y, z).drum(S.amber, 0, 0, 0.1, 0.9, 0.42, 24).drum(S.base, 0, 0, 0, 0.1, 0.38, 20);
+  b.picture(S.ink, [x, Y + 0.905, z], [0.84, 0, 0], [0, 0, -0.84], 130, (ctx, wide, high) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(wide / 2, high / 2, wide / 2, 0, Math.PI * 2);
+    ctx.clip();
+    wedges(ctx, wide, high);
+    ctx.restore();
+  });
+  new Piece(b, x, Y, z).block(-0.32, 0.32, -0.38, 0.38);
+}
+
+/** Stacks of dark trays on a low cabinet, left of the Latin counter. */
+function trayStacks(b: Builder, wall: Face, s: number) {
+  wall.box(S.steel, s, s + 1.15, Y, Y + 0.08, 1.04, 1.52);
+  wall.box(S.mosaic, s, s + 1.15, Y + 0.08, Y + 0.42, 1.06, 1.48, "block");
+  for (let i = 0; i < 4; i++) {
+    const tall = 0.42 + 0.08 * (i % 3);
+    wall.box(S.charcoal, s + 0.08 + i * 0.26, s + 0.3 + i * 0.26, Y + 0.42, Y + 0.42 + tall, 1.12, 1.42);
+  }
+}
+
+/** The Latin and Italian counters on one straight front. Finishes follow photograph Latin_7337. The straight line is
+ * a GUESS that was here before: the plan sets the two at an angle. ArchDaily 5 is named in older notes and is not in the local photo set. */
 export function hotCounters(b: Builder, wall: Face, from: number, to: number) {
-  const mid = 511.55, soffit = TOP - 0.6;
+  const mid = 511.55, soffit = TOP - 0.6, yellowEnd = mid + 1.35, serve = yellowEnd + 0.15;
   const piers = [[from, from + 0.5], [mid - 0.2, mid + 0.2]] as const;
-  wall.box(S.walnut, from, to, soffit, TOP, 0, 0.95);
-  wall.box(S.yellowTile, from, mid, Y + 0.95, soffit, 0, 0.04).box(S.brick, mid, to, Y + 0.95, soffit, 0, 0.04);
-  wall.box(S.steel, from, mid, Y + 1.72, Y + 1.76, 0.04, 0.3);
+  // Dark wood band behind the rings, then the station walls.
+  wall.box(S.brown, from, to, soffit, TOP, 0, 0.95);
+  wall.box(S.yellowTile, from, mid, Y + 0.95, soffit, 0, 0.04);
+  b.picture(S.ink, wall.point((from + 0.5 + mid - 0.2) / 2, (Y + 0.95 + soffit) / 2, 0.043), [mid - from - 0.7, 0, 0], [0, soffit - Y - 0.95, 0], 90, yellowSquares);
+  wall.box(S.amber, mid + 0.2, yellowEnd, Y, TOP, 0, 0.06);
+  wall.box(S.aqua, yellowEnd, to - 0.7, Y + 0.95, soffit, 0, 0.04);
+  wall.box(S.brick, to - 0.7, to, Y + 0.95, soffit, 0, 0.04);
+  b.picture(S.ink, wall.point((from + mid) / 2, TOP - 0.28, 0.955), [mid - from - 0.2, 0, 0], [0, 0.5, 0], 80, hood);
   wall.box(S.base, from, to, Y, Y + 0.1, 0, 0.88);
   // Latin: dark wood with a lit strip of the same tile.
   wall.box(S.walnut, from, mid, Y + 0.1, Y + 0.92, 0, 0.95).box(S.bulb, from + 0.5, mid - 0.2, Y + 0.7, Y + 0.715, 0.95, 0.965);
   b.picture(S.ink, wall.point((from + 0.5 + mid - 0.2) / 2, Y + 0.6, 0.953), [mid - from - 0.7, 0, 0], [0, 0.18, 0], 130, wedges);
-  // Italian: red panels between steel lines, lit from under the top.
-  wall.box(S.red, mid, to, Y + 0.1, Y + 0.92, 0, 0.95).box(S.amberGlow, mid + 0.2, to, Y + 0.885, Y + 0.915, 0.95, 0.962);
-  wall.box(S.steel, mid + 0.2, to, Y + 0.48, Y + 0.495, 0.95, 0.958);
-  for (let s = mid + 1.15; s < to - 0.2; s += 0.96) wall.box(S.steel, s - 0.006, s + 0.006, Y + 0.1, Y + 0.885, 0.95, 0.958);
-  wall.box(S.iron, from, to, Y + 0.92, Y + 0.97, 0, 1.02);
+  // Second station: yellow front, as on the right of Latin_7337.
+  wall.box(S.amber, serve, to, Y + 0.1, Y + 0.92, 0, 0.95).box(S.amberGlow, serve, to, Y + 0.885, Y + 0.915, 0.95, 0.962);
+  wall.box(S.iron, from, mid, Y + 0.92, Y + 0.97, 0, 1.02);
+  wall.box(S.iron, serve, to, Y + 0.92, Y + 0.97, 0, 1.02);
   for (const [s0, s1] of piers) {
     wall.box(S.quartz, s0, s1, Y, soffit, 0, 1.0);
     b.picture(S.ink, wall.point((s0 + s1) / 2, (Y + soffit) / 2, 1.003), [s1 - s0, 0, 0], [0, soffit - Y, 0], 130, wedges);
+    const tall = soffit - Y, midY = (Y + soffit) / 2;
+    b.picture(S.ink, wall.point(s0 - 0.003, midY, 0.5), [0, 0, 0.95], [0, tall, 0], 130, wedges);
+    b.picture(S.ink, wall.point(s1 + 0.003, midY, 0.5), [0, 0, -0.95], [0, tall, 0], 130, wedges);
   }
-  // The side of each pier that shows over the counter.
-  const over: [number, number] = [(Y + 0.97 + soffit) / 2, soffit - Y - 0.97];
-  b.picture(S.ink, wall.point(piers[0][1] + 0.003, over[0], 0.52), [0, 0, -0.95], [0, over[1], 0], 130, wedges);
-  for (const [s, d] of [[mid - 0.203, 1], [mid + 0.203, -1]]) {
-    const z = [wall.point(0, 0, 0.05)[2], wall.point(0, 0, 0.99)[2]];
-    if (d < 0) z.reverse();
-    b.face(S.yellowTile, [[s, Y + 0.97, z[0]], [s, Y + 0.97, z[1]], [s, soffit, z[1]], [s, soffit, z[0]]]);
-  }
+  roundLedge(b, wall, mid + 0.78);
+  trayStacks(b, wall, from + 0.52);
+  // Mosaic bands above and below the yellow name panel.
+  wall.box(S.amber, from + 0.5, mid - 0.2, Y + 1.42, Y + 1.98, 0.04, 0.07);
+  b.picture(S.ink, wall.point((from + 0.5 + mid - 0.2) / 2, Y + 2.12, 0.055), [mid - from - 0.7, 0, 0], [0, 0.28, 0], 130, wedges);
+  b.picture(S.ink, wall.point((from + 0.5 + mid - 0.2) / 2, Y + 1.28, 0.055), [mid - from - 0.7, 0, 0], [0, 0.26, 0], 130, wedges);
   // Glass over the food, on steel posts, with pans and plates behind it. What is served is a GUESS.
-  for (const [s0, s1] of [[from + 0.65, mid - 0.35], [mid + 0.35, to - 0.15]]) {
+  for (const [s0, s1] of [[from + 0.65, mid - 0.35], [serve, to - 0.15]]) {
     // Warm task lighting beneath the soffit, estimated from the counter photo.
     b.lamp(S.bulb, wall.point((s0 + s1) / 2, soffit - 0.04, 0.45), [s1 - s0, 0, 0], [0, 0, 0.16], 2.2, [1, 0.91, 0.77], false);
     const posts = 4;
@@ -296,20 +348,17 @@ export function hotCounters(b: Builder, wall: Face, from: number, to: number) {
       wall.box([S.salad, S.amber, S.red, S.disc, S.walnut][(i * 3 + 1) % 5], s + 0.02, s + 0.31, Y + 0.985, Y + 0.995, 0.32, 0.7);
     }
   }
-  b.picture(S.ink, wall.point(509.6, TOP - 0.3, 0.955), [2.5, 0, 0], [0, 0.44, 0], 150, title(["Latin Comida"], "#2b1c12", "#eab71f", "italic 700"));
-  b.picture(S.ink, wall.point(513.65, TOP - 0.3, 0.955), [2.5, 0, 0], [0, 0.44, 0], 150, title(["ITALIAN CIBO"], "#33291f", "#efece2", "600"));
-  // A blue ring over the start of the line, and red shades.
-  const [cx, , cz] = wall.point(508.75, 0, 1.3), n = 36, y0 = soffit - 0.13, y1 = soffit - 0.03;
-  const ring = (i: number, r: number, y: number): P3 => [cx + Math.cos((i / n) * 2 * Math.PI) * r, y, cz + Math.sin((i / n) * 2 * Math.PI) * r];
-  for (let i = 0; i < n; i++) {
-    const j = i + 1;
-    b.face(S.ringBlue, [ring(i, 0.42, y0), ring(i, 1.1, y0), ring(j, 1.1, y0), ring(j, 0.42, y0)]);
-    b.face(S.ringBlue, [ring(j, 1.1, y0), ring(i, 1.1, y0), ring(i, 1.1, y1), ring(j, 1.1, y1)]);
-    b.face(S.ringBlue, [ring(i, 0.42, y0), ring(j, 0.42, y0), ring(j, 0.42, y1), ring(i, 0.42, y1)]);
-    b.face(S.ringBlue, [ring(j, 0.42, y1), ring(j, 1.1, y1), ring(i, 1.1, y1), ring(i, 0.42, y1)]);
-  }
-  for (const a of [0.4, 1.57, 2.74]) new Piece(b, cx + Math.cos(a) * 0.9, 0, cz + Math.sin(a) * 0.9).drum(S.steel, 0, 0, y1, TOP, 0.006, 5);
-  for (const [s, d, top] of [[508.75, 1.3, TOP], [510.1, 0.78, soffit], [510.95, 0.78, soffit]]) {
+  b.picture(S.ink, wall.point(509.35, Y + 1.7, 0.075), [2.15, 0, 0], [0, 0.48, 0], 150, title(["Latin Comida"], "#2b1c12", "#eab71f", "italic 700"));
+  b.picture(S.ink, wall.point(513.85, TOP - 0.3, 0.955), [2.2, 0, 0], [0, 0.4, 0], 150, title(["ITALIAN CIBO"], "#33291f", "#efece2", "600"));
+  // Dark wood rings over each station, and the pale blue ring at the start of the line.
+  const latin = wall.point(509.4, 0, 0.95), second = wall.point(513.7, 0, 0.9), blue = wall.point(508.55, 0, 1.35);
+  hangingRing(b, S.brown, latin[0], latin[2], 1.28, 1.82, TOP - 0.52, TOP - 0.02, 32);
+  hangingRing(b, S.walnut, latin[0], latin[2], 1.22, 1.28, TOP - 0.5, TOP - 0.08, 32);
+  hangingRing(b, S.brown, second[0], second[2], 0.95, 1.42, TOP - 0.48, TOP - 0.02, 28);
+  hangingRing(b, S.ringBlue, blue[0], blue[2], 0.72, 1.42, TOP - 1.08, TOP - 0.78, 32);
+  for (const a of [0.4, 1.57, 2.74]) new Piece(b, blue[0] + Math.cos(a) * 1.05, 0, blue[2] + Math.sin(a) * 1.05).drum(S.steel, 0, 0, TOP - 0.78, TOP, 0.006, 5);
+  // Four red cylinders: two at the left of Latin and two over the servers.
+  for (const [s, d, top] of [[508.55, 1.35, TOP], [509.15, 1.22, TOP], [510.15, 0.78, soffit], [510.95, 0.78, soffit]] as const) {
     const [x, , z] = wall.point(s, 0, d);
     new Piece(b, x, 0, z).drum(S.iron, 0, 0, -0.08, top, 0.007, 5).drum(S.iron, 0, 0, -0.1, -0.07, 0.05, 12).drum(S.red, 0, 0, -0.3, -0.1, 0.115, 20).drum(S.bulb, 0, 0, -0.306, -0.3, 0.098, 20);
   }

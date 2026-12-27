@@ -46,9 +46,9 @@ const hills = (ctx: CanvasRenderingContext2D, wide: number, high: number) => {
     ctx.arc(x, y, high * (0.06 + ((i * 0.23) % 1) * 0.06), 0, 7);
     ctx.fill();
   }
-  // Seven screens across and two up.
+  // Eight screens across and two up.
   ctx.fillStyle = "#101214";
-  for (let i = 1; i < 7; i++) ctx.fillRect((i / 7) * wide - 1, 0, 2, high);
+  for (let i = 1; i < 8; i++) ctx.fillRect((i / 8) * wide - 1, 0, 2, high);
   ctx.fillRect(0, high / 2 - 1, wide, 2);
 };
 

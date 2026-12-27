@@ -213,13 +213,13 @@ function amberWall(b: Builder) {
 /** A straight counter on the west side with a lit wall behind it. */
 function westCounters(b: Builder) {
   const wall = new Face(b, "x", M.w, 1);
-  for (const [from, to, glow, name, ink] of [[470.7, 475.1, S.tealGlow, "desserts", "#ffffff"], [475.5, 480.4, S.brown, "BLACK COATS", "#e9c98a"]] as const) {
+  for (const [from, to, glow, name, ink, back] of [[470.7, 475.1, S.tealGlow, "DESSERTS", "#3a2414", "#e2b12a"], [475.5, 480.4, S.brown, "BLACK COATS", "#e9c98a", "#3b2a22"]] as const) {
     const mid = (from + to) / 2;
     wall.box(glow, from, to, Y + 0.9, TOP - 0.55, 0, 0.04).box(S.brown, from, to, TOP - 0.55, TOP, 0, 0.9);
     wall.box(S.cabinet, from, to, Y, Y + 0.9, 0, 0.6);
     wall.box(S.timberLevel, from, to, Y + 0.1, Y + 0.95, 1.35, 1.85).box(S.quartz, from - 0.03, to + 0.03, Y + 0.95, Y + 1, 1.28, 1.95).box(S.base, from, to, Y, Y + 0.1, 1.4, 1.8);
     b.shapes.box("block", M.w, M.w + 1.95, Y, Y + 1.6, from, to);
-    plate(b, "x", M.w + 0.9, 1, mid, TOP - 0.27, [name], 2.4, 0.36, { ink, back: "#3b2a22", size: 0.75 }, 150);
+    plate(b, "x", M.w + 0.9, 1, mid, TOP - 0.27, [name], 2.4, 0.36, { ink, back, size: 0.75 }, 150);
     for (let i = 0; i < 12; i++) new Piece(b, M.w + 1.6, Y, from + 0.3 + i * 0.36).drum([S.quartz, S.steel, S.quartz, S.walnut][i % 4], 0, 0, 1, 1.05 + 0.05 * (i % 3), 0.13, 14);
     for (const d of [-1.5, -0.5, 0.5, 1.5]) light(b, M.w + 1.5, TOP - 0.55, mid + d, 0.6);
   }

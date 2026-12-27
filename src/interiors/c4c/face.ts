@@ -88,3 +88,18 @@ export class Face {
     return this;
   }
 }
+
+/** A hanging ring, open in the middle. Loose: it adds no collision. Used for the wood and blue rings over the serving counters. */
+export function hangingRing(b: Builder, skin: Skin, x: number, z: number, inner: number, outer: number, low: number, high: number, steps = 28) {
+  const p = (i: number, r: number, y: number): P3 => {
+    const a = (i / steps) * 2 * Math.PI;
+    return [x + Math.cos(a) * r, y, z + Math.sin(a) * r];
+  };
+  for (let i = 0; i < steps; i++) {
+    const j = i + 1;
+    b.face(skin, [p(j, outer, low), p(i, outer, low), p(i, outer, high), p(j, outer, high)]);
+    b.face(skin, [p(i, inner, low), p(j, inner, low), p(j, inner, high), p(i, inner, high)]);
+    b.face(skin, [p(i, inner, low), p(i, outer, low), p(j, outer, low), p(j, inner, low)]);
+    b.face(skin, [p(j, inner, high), p(j, outer, high), p(i, outer, high), p(i, inner, high)]);
+  }
+}
