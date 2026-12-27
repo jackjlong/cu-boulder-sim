@@ -51,7 +51,7 @@ export function tile({ around, burnt = 0.13, blend, ...look }: Look & { around?:
 /** Colours a blend may have. The shader reads them all, so that every blend can use the same one. */
 const MOST = 6;
 function numbers(blend: TileBlend) {
-  if (blend.length > MOST) throw new Error(`A roof takes at most ${MOST} colours, not ${blend.length}`);
+  if (blend.length > MOST) throw new Error(`A roof takes at most ${MOST} colours, not ${blend.length}. Raise MOST in src/surfaces/roof.ts.`);
   const total = blend.reduce((sum, { share }) => sum + share, 0);
   // The average of the blend, for distances where one tile is under a pixel or two.
   const average = new Vector3(), out: Record<string, number | Vector3> = { average };
