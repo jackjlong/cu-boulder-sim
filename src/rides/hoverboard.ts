@@ -6,17 +6,18 @@ import type { Point } from "./route.ts";
 
 export const board = {
   /** Metres a second. */
-  cruise: 11.5,
-  /** Keep the shorter glide distance for positioning over roofs. */
-  flightCruise: 9.5,
-  boost: 14.5,
+  cruise: 16,
+  boost: 24,
+  /** A little slower in the air, for positioning over roofs. */
+  flightCruise: 15,
+  flightBoost: 22,
   reverse: 2,
   /** Height of the deck's underside over the ground. */
   hover: 0.26,
   /** Highest it climbs over the ground below. */
   ceiling: 34,
-  rise: 6.5,
-  sink: 8,
+  rise: 8.5,
+  sink: 10,
   hop: 4.4,
 } as const;
 const GRAVITY = 11;
@@ -138,15 +139,16 @@ export function createHoverboard(world: RideWorld) {
       state.speed += ((vx * sin + vz * cos) * limit - state.speed) * ease;
       state.slide += ((vx * -cos + vz * sin) * limit - state.slide) * ease;
     }
-    const top = input.fast ? board.boost : state.flying ? board.flightCruise : board.cruise;
+    const top = state.flying ? (input.fast ? board.flightBoost : board.flightCruise) : input.fast ? board.boost : board.cruise;
     if (!landing) {
       const wish = go > 0 ? top * go : go < 0 ? -board.reverse : 0;
       const braking = go && Math.sign(wish) !== Math.sign(state.speed) && Math.abs(state.speed) > 0.3;
-      const pull = braking ? 11 : go ? 7.5 * Math.max(0.25, 1 - Math.max(0, state.speed) / (top * 1.35)) : 2.6;
+      // Brakes this strong stop it in the same few metres as before it was made faster.
+      const pull = braking ? 24 : go ? 13 * Math.max(0.25, 1 - Math.max(0, state.speed) / (top * 1.35)) : state.flying ? 7 : 4;
       state.speed += Math.max(-pull * dt, Math.min(pull * dt, wish - state.speed));
-      if (input.most !== undefined && state.speed > input.most) state.speed = Math.max(input.most, state.speed - 13 * dt);
+      if (input.most !== undefined && state.speed > input.most) state.speed = Math.max(input.most, state.speed - 18 * dt);
       // The faster it goes, the wider it carves. It still turns on the spot.
-      const rate = 2.5 / (1 + (Math.abs(state.speed) / 11) ** 1.5);
+      const rate = 2.5 / (1 + (Math.abs(state.speed) / 13.5) ** 1.5);
       state.turn += (-steer * rate - state.turn) * (1 - Math.exp(-7 * dt));
     } else state.turn *= Math.exp(-6 * dt);
     const turned = state.turn * dt;
@@ -159,7 +161,7 @@ export function createHoverboard(world: RideWorld) {
     move(dt);
     vertical(dt, lift);
 
-    const carve = Math.max(-0.5, Math.min(0.5, (state.turn * state.speed) / 17));
+    const carve = Math.max(-0.5, Math.min(0.5, (state.turn * state.speed) / 24));
     state.lean += (carve - state.lean) * (1 - Math.exp(-6 * dt));
   }
 
@@ -175,14 +177,15 @@ export function createHoverboard(world: RideWorld) {
       state.z = p.z;
     } else {
       // Start round a tree before reaching it.
+      const sight = Math.max(13, state.speed * 1.2);
       if (state.speed > 3)
         for (const c of world.crowns ?? []) {
           const dx = c.x - state.x,
             dz = c.z - state.z;
           const along = dx * sin + dz * cos,
             across = -dx * cos + dz * sin;
-          if (along < 0 || along > 13 || Math.abs(across) > c.wide + 1.2 || Math.abs(state.y + 0.9 - c.y) > c.tall + 0.6) continue;
-          state.yaw += (across > 0 ? 1 : -1) * 1.7 * (1 - along / 13) * dt;
+          if (along < 0 || along > sight || Math.abs(across) > c.wide + 1.2 || Math.abs(state.y + 0.9 - c.y) > c.tall + 0.6) continue;
+          state.yaw += (across > 0 ? 1 : -1) * 1.9 * (1 - along / sight) * dt;
           break;
         }
       const count = Math.ceil((Math.hypot(v.x, v.z) * dt) / 0.3) || 1;
@@ -289,7 +292,7 @@ export function createHoverboard(world: RideWorld) {
     const limit = Math.max(ground + board.ceiling, above + OVER_ROOF);
     let wish = lift > 0 ? board.rise : lift < 0 ? -Math.min(board.sink, 1.2 + (state.y - floor) * 1.5) : 0;
     // Rise by itself to clear a roof ahead, when that roof is within reach.
-    const reach = Math.max(0, state.speed) * 1.1;
+    const reach = Math.max(0, state.speed) * 1.4;
     let ahead = -Infinity;
     for (let d = 1.5; d <= reach; d += 1.5)
       ahead = Math.max(ahead, roof(state.x - Math.sin(state.yaw) * d, state.z - Math.cos(state.yaw) * d));

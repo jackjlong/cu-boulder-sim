@@ -4,17 +4,17 @@ import type { RideInput, RideWorld } from "./hoverboard.ts";
 // How the electric scooter moves. Pure maths, so the tests can ride it.
 
 export const scooter = {
-  /** Metres a second: about 15 and 20 miles an hour, and a slow ride on grass. */
-  cruise: 6.7,
-  fast: 8.9,
-  lawn: 4.6,
+  /** Metres a second: about 20 and 29 miles an hour, and a slow ride on grass. */
+  cruise: 9,
+  fast: 13,
+  lawn: 5.4,
   reverse: 1.1,
   wheelbase: 0.92,
   wheel: 0.127,
-  brake: 6.5,
+  brake: 10,
 } as const;
 /** The most sideways push its tyres hold. It widens the turn at speed. */
-const GRIP = 4.6;
+const GRIP = 6.2;
 /** Steeper than this is a stair or a kerb it cannot climb. */
 const TOO_STEEP = 0.42;
 
@@ -74,8 +74,8 @@ export function createScooter(world: ScooterWorld) {
     if (state.braking) state.speed = Math.max(0, state.speed - scooter.brake * dt);
     else if (go < 0) state.speed = Math.max(-scooter.reverse, state.speed - 1.6 * dt);
     else if (go > 0) {
-      const pull = 3.4 * Math.max(0.12, 1 - Math.max(0, state.speed) / (top * 1.12));
-      state.speed = state.speed > top ? Math.max(top, state.speed - 3 * dt) : Math.min(top, state.speed + pull * dt);
+      const pull = 6 * Math.max(0.12, 1 - Math.max(0, state.speed) / (top * 1.12));
+      state.speed = state.speed > top ? Math.max(top, state.speed - 5 * dt) : Math.min(top, state.speed + pull * dt);
     } else {
       // Rolls to a stop, sooner on grass.
       const drag = (state.paved ? 0.9 : 1.9) * dt;
@@ -83,7 +83,7 @@ export function createScooter(world: ScooterWorld) {
     }
     if (state.speed > limit) {
       state.braking = true;
-      state.speed = Math.max(limit, state.speed - 9 * dt);
+      state.speed = Math.max(limit, state.speed - 12 * dt);
     }
     // Hills help and hold back a little.
     if (Math.abs(state.speed) > 0.2) state.speed -= Math.sin(state.pitch) * 1.4 * dt;

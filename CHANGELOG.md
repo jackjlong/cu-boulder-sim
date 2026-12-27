@@ -1,5 +1,9 @@
 # CU Boulder Sim history
 
+## December 27, 2026 · Rides
+
+- **Faster.** The hoverboard cruises at 16 m/s and boosts to 24, or 15 and 22 in the air. It climbs faster too. Scooters cruise at 9 m/s and reach 13. Both brake within the same few metres as before and look farther ahead for people, trees and roofs.
+
 ## December 27, 2026 · Campus and player integration
 
 - Updated all seven playable buildings. The Rec has a connected cardio junction, upper gym and roof courts. Folsom has vaulted south gates. Leeds, Hellems, C4C, Norlin and the UMC gained details based on plans and photos.
