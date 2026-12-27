@@ -167,12 +167,13 @@ test("retiring never overwrites, never touches main and tidies what is merged", 
 test("only an approved, untouched build of main is published, and it can be taken back", (t) => {
   const { game, git, write, save, send, refused } = sandbox(t);
   const release = (...args) => refused("python3", ["scripts/release.py", ...args]);
+  const pack = () => refused("python3", ["-c", "import sys; sys.path.insert(0, 'scripts'); import release; release.package()"]);
   const build = (text) => {
     const page = `<meta name="version" content="${git("rev-parse", "HEAD")}">${text}`;
     rmSync(join(game, "dist"), { recursive: true, force: true });
     for (const file of ["index.html", "CU Boulder Sim.html"]) write("dist/" + file, page);
     write("dist/assets/wall-abcdefgh.jpg", text);
-    return refused("python3", ["-c", "import sys; sys.path.insert(0, 'scripts'); import release; release.package()"]);
+    return pack();
   };
   const live = () => git("ls-remote", "origin", "refs/heads/gh-pages").slice(0, 40);
   const first = git("commit-tree", "HEAD^{tree}", "-m", "First version");
@@ -189,6 +190,9 @@ test("only an approved, untouched build of main is published, and it can be take
   assert.match(release("--publish", "--approved"), /live already/);
   assert.match(send(`${git("commit-tree", "HEAD^{tree}", "-p", second, "-m", "By hand")}:refs/heads/gh-pages`), /only through scripts\/release\.py/);
 
+  build("third");
+  write("dist/CU Boulder Sim.html", "without its version");
+  assert.match(pack(), /does not carry the version/);
   build("third");
   write("dist/index.html", "changed later");
   assert.match(release("--publish", "--approved"), /mismatch/);
