@@ -1,6 +1,7 @@
+import { onBridgePaving } from "../varsitySite.ts";
 import turfs from "./turf.json" with { type: "json" };
 import type { Node } from "three/webgpu";
-import { abs, clamp, floor, float, fract, fwidth, hash, length, max, min, mix, positionView, positionWorld, sin, smoothstep, texture, vec2, vec3 } from "three/tsl";
+import { abs, clamp, floor, float, Fn, fract, fwidth, hash, If, length, max, min, mix, mx_noise_float, positionView, positionWorld, sin, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
 import { extent, width, depth } from "../districts.ts";
 import { leedsPatch } from "../leedsGround.ts";
 import type { Nodes } from "../surfaces/index.ts";
@@ -25,9 +26,44 @@ const sheet = { wide: width, high: depth + 16 + main.deep * 2, fine: depth + 16 
 /** Reads a picture at a place. Pictures are loaded upside down. */
 const picture = (url: string, x0: number, z0: number, wide: number, deep: number) => {
   const map = surfaceMap(url);
-  return (p: Point) => texture(map, vec2(p.x.sub(x0).div(wide), float(1).sub(p.y.sub(z0).div(deep)))).rgb as Colour;
+  return (p: Point, level?: number) => {
+    const seen = texture(map, vec2(p.x.sub(x0).div(wide), float(1).sub(p.y.sub(z0).div(deep))));
+    return (level === undefined ? seen : seen.level(float(level))).rgb as Colour;
+  };
 };
 const metres = (v: Colour, per: number) => v.mul(255).sub(128).div(per) as Colour;
+
+/** Farthest that thin grass reaches from paving, in metres. Leeds cannot tell distances past 0.38. */
+const VERGE = 0.36;
+/**
+ * Where turf meets paving. `d` is metres into the paving, less than nothing on the turf, and `line` is the same but
+ * exact at the edge. Gives x: dry grass, y: bare soil, z: the dark cut beside the slab, w: soil washed onto the slab.
+ * Patches come and go along a walk, so no edge is an even stripe. Ground away from an edge skips the noise.
+ */
+const verge = Fn(([into, exact, p, size]: [F, F, Point, F]) => {
+  // Settle the inputs first. Pictures must not be read inside the branch.
+  const given = vec3(into, exact, size).toVar();
+  const [d, line, pixel] = [given.x, given.y, given.z];
+  const out = vec4(0).toVar();
+  If(d.greaterThan(-VERGE).and(d.lessThan(0.3)).and(pixel.lessThan(0.7)), () => {
+    const patch = clamp(mx_noise_float(p.div(2.3)).add(mx_noise_float(p.div(0.37)).mul(0.35)), -1, 1).toVar();
+    const reach = patch.mul(0.15).add(0.21);
+    const beside = smoothstep(reach.negate(), -0.01, d).toVar();
+    const dry = beside.mul(patch.mul(0.3).add(0.5));
+    const bare = beside.mul(beside).mul(patch.mul(0.35).add(0.3).max(0.04));
+    const wide = max(pixel, 0.03).toVar();
+    const cut = float(1).sub(smoothstep(0, wide, abs(line.add(wide.mul(0.5))))).mul(float(0.018).div(wide)).mul(float(1).sub(smoothstep(0.04, 0.09, pixel)));
+    const silt = float(1).sub(smoothstep(0, patch.mul(0.08).add(0.13), d)).mul(patch.mul(0.12).add(0.15));
+    const seen = float(1).sub(smoothstep(0.25, 0.7, pixel));
+    out.assign(vec4(dry.mul(seen), bare.mul(seen), cut, silt.mul(seen)));
+  });
+  return out;
+}) as unknown as (d: F, line: F, p: Point, pixel: F) => Node<"vec4">;
+const straw = vec3(1.38, 1.12, 1.05);
+const soil = vec3(0.2, 0.155, 0.1);
+/** Lawn beside paving, and paving beside lawn. */
+const edgedTurf = (lawn: Colour, v: Node<"vec4">) => mix(lawn.mul(mix(vec3(1), straw, v.x)), soil, v.y).mul(float(1).sub(v.z)) as Colour;
+const silted = (slab: Colour, v: Node<"vec4">) => slab.mul(mix(vec3(1), vec3(0.62, 0.55, 0.46), v.w)) as Colour;
 
 /** All of campus but Leeds: lawn, beds, walks, streets with their gutters, and painted water. */
 export function campusNodes(): Nodes {
@@ -74,10 +110,10 @@ export function campusNodes(): Nodes {
   const seam = smoothstep(0.02, 0.006, abs((edge.x as F).sub(0.43))).mul(kerbed).mul(smoothstep(0.03, 0.01, pixel)) as F;
   const stone = smoothstep(-0.18, -0.15, edge.x).mul(kerbed).mul(near).mul(float(1).sub(street)) as F;
 
-  // Dirt gathers beside the paving, where the mower and feet keep the grass thin.
-  const side = max(edge.x, edge.y) as F;
-  const worn = smoothstep(-0.3, -0.02, side).mul(0.2).mul(near) as F;
-  const turf = mix(lawn.colorNode as Colour, vec3(0.2, 0.155, 0.1), worn);
+  // Beside a city street the turf ends at the back of the kerb stone, 15 cm before the gutter begins.
+  const side = max((edge.x as F).add(kerbed.mul(0.15)), edge.y).toVar() as F;
+  const rough = verge(side, side, p, pixel).toVar();
+  const turf = edgedTurf(lawn.colorNode as Colour, rough);
 
   // Squares of newer asphalt where something was dug up.
   const cell = floor(p.div(17)) as Point;
@@ -94,7 +130,7 @@ export function campusNodes(): Nodes {
   const road = mix(black, grey.mul(mix(1, 0.84, gutter)), roadPale).mul(float(1).sub(seam.mul(0.6)));
 
   const light = mix(vec3(0.46, 0.5, 0.58), vec3(1), mix(1, shade, smoothstep(170, 250, length(positionView)))) as Colour;
-  const paths = mix(grey, vec3(0.03, 0.045, 0.045), wet);
+  const paths = mix(silted(grey as Colour, rough), vec3(0.03, 0.045, 0.045), wet);
   const colorNode = mix(mix(mix(mix(turf, mulch.colorNode as Colour, bed), paths, path), (walk.colorNode as Colour).mul(0.92), stone), road, street).mul(light);
   const loose = mix(lawn.normalNode as Colour, mulch.normalNode as Colour, bed);
   const hard = mix(asphalt.normalNode as Colour, walk.normalNode as Colour, mix(float(1), roadPale, street)) as Colour;
@@ -131,8 +167,12 @@ export function leedsNodes(): Nodes {
   const worn = (asphalt.colorNode as Colour).mul(mix(0.62, 1, smoothstep(0.14, 0.21, value)));
   const path = mix(worn, (walk.colorNode as Colour).mul(clamp(value.mul(1.36), 0.7, 1.08)), pale);
   const bed = smoothstep(0.42, 0.58, float(1).sub(soft.b)).toVar();
+  // One blurred reading, 40 cm to the pixel, stands in for the distance that this picture does not hold.
+  const spread = fwidth(p);
+  const blurred = (at(p as Point, 2) as Colour).r;
+  const rough = verge(blurred.sub(0.48).mul(0.8) as F, soft.r.sub(0.48).mul(0.24) as F, p as Point, max(spread.x, spread.y) as F).toVar();
   return {
-    colorNode: mix(mix(lawn.colorNode as Colour, path, paved), mulch.colorNode as Colour, bed),
+    colorNode: mix(mix(edgedTurf(lawn.colorNode as Colour, rough), mix(path, silted(path as Colour, rough), pale), paved), mulch.colorNode as Colour, bed),
     normalNode: mix(mix(lawn.normalNode as Colour, mix(asphalt.normalNode as Colour, walk.normalNode as Colour, pale), paved), mulch.normalNode as Colour, bed).normalize(),
     roughnessNode: float(0.92),
   };
@@ -172,6 +212,7 @@ export function turfMap() {
   const sheets = [turfs.leeds, turfs.near, turfs.far].map((sheet, i) => ({ ...sheet, cells: unpack(sheet), rim: i === 1 ? 6 : 0 }));
   const blades = [0, 1, 0.43];
   return (x: number, z: number) => {
+    if (onBridgePaving(x, z)) return 0;
     for (const { x: x0, z: z0, step, w, h, cells, rim } of sheets) {
       if (x < x0 + rim || z < z0 + rim || x >= x0 + w * step - rim || z >= z0 + h * step - rim) continue;
       return blades[cells[Math.floor((z - z0) / step) * w + Math.floor((x - x0) / step)]];

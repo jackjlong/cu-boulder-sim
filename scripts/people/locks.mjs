@@ -11,16 +11,16 @@ function dice(seed) { let s = seed * 7919 + 17; return () => { s = (Math.imul(s,
 const CROWN = [0.012, 1.752, 0.052], TIE = [0, 1.69, 0.103];
 /** The way hair lies at a place on the head, before it is pressed onto the scalp. */
 const flows = {
-  short: ([x, y, z]) => { const front = smooth(0.0, -0.07, z) * smooth(1.69, 1.725, y); return add(unit([x - CROWN[0], (y - CROWN[1]) * 0.7 - 0.02, z - CROWN[2]]), [0.75, 0.5, -0.1], front); },
-  neat: ([x, y, z]) => { const s = x < 0.03 ? -1 : 1, top = smooth(1.68, 1.73, y); return unit([s * lerp(0.25, 1, top), lerp(-1, -0.05, top), lerp(0.5, 0.42, top) + (z > 0.05 ? -0.35 : 0)]); },
-  long: ([x, y, z], r) => { const s = x < 0.012 ? -1 : 1, top = smooth(1.69, 1.745, y); if (z < -0.035 && y < 1.712) return unit([s * 1.2, -0.35, 0.9]); return unit([s * lerp(0.03, 1, top), lerp(-1, -0.12, top), lerp(0.04, 0.5, top) * (z < 0.05 ? 1 : 0.4) + (r - 0.5) * 0.12]); },
+  short: ([x, y, z]) => { const front = smooth(0.0, -0.07, z) * smooth(1.69, 1.725, y), back = smooth(0.02, 0.08, z); return add(unit([x - CROWN[0], (y - CROWN[1]) * 0.7 - 0.02 - 0.42 * back, z - CROWN[2]]), [0.75, 0.5, -0.1], front); },
+  neat: ([x, y, z]) => { const s = x < 0.03 ? -1 : 1, top = smooth(1.68, 1.73, y), back = smooth(0.02, 0.08, z); return unit([s * lerp(0.25, 1, top), lerp(-1, -0.05, top) - 0.28 * back, lerp(0.5, 0.42, top) + (z > 0.05 ? -0.35 : 0)]); },
+  long: ([x, y, z], r) => { const s = x < 0.012 ? -1 : 1, top = smooth(1.69, 1.745, y); if (z < -0.035 && y < 1.712) return unit([s * 1.1, -0.75, 0.5]); return unit([s * lerp(0.03, 1, top), lerp(-1, -0.12, top), lerp(0.04, 0.5, top) * (z < 0.05 ? lerp(0.45, 1, smooth(-0.06, 0.02, z)) : 0.4) + (r - 0.5) * 0.12]); },
   tied: ([x, y, z]) => unit([TIE[0] - x, TIE[1] - y, TIE[2] - z]),
   down: ([x, , z]) => unit([x * 2, -1, z * 0.6]),
 };
 /** How each style is laid: which way it runs, metres long, metres wide, how many for near and next, and how far the ends lift. */
 const lays = {
-  short: { flow: "short", long: [0.03, 0.05], wide: 0.0135, many: [330, 110], lift: 0.0042, rings: 4, bend: 0.0035 },
-  neat: { flow: "neat", long: [0.045, 0.075], wide: 0.0135, many: [300, 100], lift: 0.0026, rings: 5, bend: 0.002 },
+  short: { flow: "short", long: [0.038, 0.064], wide: 0.0118, many: [330, 110], lift: 0.0050, rings: 4, bend: 0.0035 },
+  neat: { flow: "neat", long: [0.052, 0.088], wide: 0.012, many: [300, 100], lift: 0.0032, rings: 5, bend: 0.002 },
   long: { flow: "long", long: [0.34, 0.46], wide: 0.019, many: [260, 84], lift: 0.004, rings: 11 },
   wavy: { flow: "long", long: [0.32, 0.44], wide: 0.021, many: [260, 84], lift: 0.007, rings: 12, wave: 0.0055 },
   bob: { flow: "long", long: [0.2, 0.28], wide: 0.018, many: [260, 84], lift: 0.004, rings: 9 },
@@ -67,6 +67,8 @@ export function locks(style, f, above, level) {
     if (style === "beard" && p[2] > 0.0) continue;
     // Locks of long hair start near the parting, or they would only repeat what lies above them.
     if (lay.flow === "long" && (p[1] < 1.66 ? roll() < 0.85 : p[1] < 1.7 && roll() < 0.35)) continue;
+    // Hair combed back to a tie starts at the hairline and runs all the way.
+    if (lay.tie && up > 0.03 && roll() < 0.7) continue;
     const own = roll() * 0.97 + 0.01, points = [], normals = [], rank = roll();
     if (lay.curl) {
       const g = normal(p), d = unit(add(flow(p), g, -dot(flow(p), g))), side = cross(g, d), { r: r0, turns, out: rise } = lay.curl, turn = roll() * 6.283, hand = roll() < 0.5 ? 1 : -1, size = 0.7 + roll() * 0.7, lean = (roll() - 0.5) * 1.6;

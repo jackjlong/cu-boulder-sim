@@ -8,6 +8,8 @@ import { advance, RUN, WALK, type Feet, type Indoors } from "../../motion.ts";
 import { throughRooms, wayOut } from "../../interiors/guide.ts";
 import { campusWorld } from "../../testWorld.ts";
 import { followRoute, walkingGrid } from "../../wayfinding/routes.ts";
+import { walkLeeds } from "../grounds.ts";
+import { arch } from "../wing.ts";
 import { collect, leeds } from "./index.ts";
 import baked from "./tex/leeds.json" with { type: "json" };
 
@@ -123,6 +125,36 @@ test("the guide leads out of the building by the door that suits the place, and 
       assert(used, `left at ${[p.x, p.z]}`);
       if (Math.hypot(x - door.x, z - door.z) < 20) assert.equal(used, door);
     }
+});
+
+test("the west doors lead in from the arched porch, through the lobby and on to the south doors and the cafe", () => {
+  const west = leeds.doors.find(({ name }) => name === "Koelbel Building, west doors")!;
+  // The measured opening of the outside model: 1.9 m wide, on the main floor.
+  assert(Math.abs(west.z - 347.4) < 0.01 && west.x > 612 && west.x < 612.2 && west.width <= 1.9);
+  assert.equal(west.y, leeds.entry);
+  assert(walkingGrid(campusWorld).route({ x: 593, z: 372 }, west), "no way to the porch");
+  const inside = [[610.9, west.y, west.z], [614.4, west.y, 347.4], [616, west.y, 348.8], [625.17, west.y, 348.8]] as const;
+  for (const line of [inside, [...inside].reverse()]) for (const [speed, hz] of [[WALK, 60], [RUN, 30]] as const) follow(line, speed, hz);
+  // The porch floor is flush with the lobby, and a camera on the porch does not enter the wall beside the doors.
+  const porch = walkLeeds(() => -9.5);
+  for (let x = arch.x; x < arch.back; x += 0.1) assert.equal(porch(x, west.z), leeds.entry);
+  for (const z of [345.6, 348.7, 350]) {
+    const [from, to] = [new Vector3(610.5, west.y + 1.5, z), new Vector3(614, west.y + 1.7, z)];
+    assert(from.clone().lerp(to, rooms.sweep(from, to, 0.17)).x < arch.back - 0.16, `the camera enters the wall at ${z}`);
+  }
+  // The walls hold on both sides of the doorway, and the single leaf beside it stays shut.
+  for (const z of [345.6, 348.7, 349.45]) {
+    const p: Feet = { x: 613.2, y: west.y, z };
+    const v = { x: 0, z: 0 };
+    for (let i = 0; i < 90; i++) advance(p, v, { x: -RUN, z: 0 }, 1 / 30, world);
+    assert(p.x > 612.2, `through the wall at ${z}`);
+  }
+  for (const [goal, door] of [[{ x: 632, z: 420 }, "Koelbel Building, south doors"], [{ x: 590, z: 350 }, "Koelbel Building, west doors"]] as const) {
+    const way = wayOut(leeds, { x: 625.17, y: west.y, z: 356 }, (d) => Math.hypot(d.x - goal.x, d.z - goal.z))!;
+    const [x, , z] = way[way.length - 2];
+    const used = leeds.doors.find((d) => d.name === door)!;
+    assert(Math.hypot(x - used.x, z - used.z) < 2, `${door} is not the way to ${goal.x}, ${goal.z}`);
+  }
 });
 
 test("soles rest on the drawn step of the level the walker is on", () => {

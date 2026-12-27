@@ -6,7 +6,7 @@ import type { Point } from "./route.ts";
 
 export const board = {
   /** Metres a second. */
-  cruise: 11,
+  cruise: 11.5,
   /** Keep the shorter glide distance for positioning over roofs. */
   flightCruise: 9.5,
   boost: 14.5,

@@ -1,4 +1,5 @@
 import {
+  Box3,
   InstancedMesh,
   Mesh,
   type Object3D,
@@ -148,7 +149,13 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
         instanceBatches.push(instanceVisibility(child, 16, DETAIL_RADIUS_M));
     });
   }
-  const view = cameraVolumes(umcScreen, norlinScreens);
+  const view = cameraVolumes(umcScreen, norlinScreens, {
+    // North Dining, inset from the walls. Retain the full room and its shell.
+    bounds: new Box3(new Vector3(-67.8, 2.8, 177.5), new Vector3(-26.2, 6.3, 188.7)),
+    // Both doorways to the corridor.
+    exit: new Box3(new Vector3(-64.4, 2.6, 188.8), new Vector3(-37, 5.5, 189.2)),
+    radius: 44,
+  });
   const sunlight = new Vector3();
   // True while the camera, trees and light stay where the last pass saw them.
   let settled = false;

@@ -1,9 +1,28 @@
 import { duration, gesture, gestureWeight, type Gesture } from "./people/gesture.ts";
-import { Group, type Scene } from "three";
+import { DataTexture, Group, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene } from "three";
 import { createCast } from "./people/cast.ts";
 import { player, type Look } from "./people/look.ts";
 import { blend, bone, type Pose } from "./people/skeleton.ts";
 import { createStride } from "./stride.ts";
+
+// The baked floor cannot include the moving player's contact shadow.
+function footShadow() {
+  const size = 64;
+  const pixels = new Uint8Array(size * size * 4);
+  for (let i = 0; i < size * size; i++) {
+    const u = ((i % size) + 0.5) / size - 0.5,
+      v = (Math.floor(i / size) + 0.5) / size - 0.5;
+    const d = u * u + v * v;
+    pixels[4 * i + 3] = Math.round(73 * Math.exp(-21 * d) + 93 * Math.exp(-95 * d));
+  }
+  const map = new DataTexture(pixels, size, size);
+  map.magFilter = LinearFilter;
+  map.needsUpdate = true;
+  const shadow = new Mesh(new PlaneGeometry(1.64, 1.24), new MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.visible = false;
+  return shadow;
+}
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const ease = (t: number) => { const c = clamp(t, 0, 1); return c * c * (3 - 2 * c); };
@@ -26,14 +45,21 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
     cast.show(look.build === "m" ? [[[0]], [[]]] : [[[]], [[0]]]);
   }
   dress(player);
-  group.add(cast.group);
+  const shadow = footShadow();
+  group.add(cast.group, shadow);
 
   const stride = createStride(group, grade, treads);
   let held: ((seconds: number) => Pose) | null = null, holding = 0, holdTime = 0, holdRate = 1 / 0.35, lastHeld: Pose | null = null;
 
   let action: Gesture | undefined, elapsed = 0;
 
-  function animate(dt: number, speed: number, jumpHeight = 0) {
+  function animate(dt: number, speed: number, jumpHeight = 0, indoors = false) {
+    shadow.visible = indoors && jumpHeight < 0.65 && treads(group.position.x, group.position.z) == null;
+    if (shadow.visible) {
+      const floor = grade(group.position.x, group.position.z);
+      shadow.position.y = floor - group.position.y + 0.016;
+      shadow.material.opacity = Math.max(0, 1 - Math.abs(group.position.y - floor) * 1.5);
+    }
     const { pose, facing, gaze, sudden } = stride.animate(dt, speed, jumpHeight);
     cast.mind(0, gaze, 0);
     let shown = pose;

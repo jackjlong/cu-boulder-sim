@@ -158,7 +158,9 @@ const masses: Mass[] = [
     near(R(-2.1, xs(503.75, 496.4, 499.45, 502.5, 505.55, 508.6), curtain({ w: 1.72, h: 4.2, deep: 0.2, cols: 2, rows: [2.4, 1.8], stone: 0.07, stoneFinish: "black", surround: { ...framed, foot: true } }))),
   )]),
   { name: "north light", outline: box(497.35, 508.25, 452.65, 467.8), foot: 10.4, roof: gable({ eave: 14.55, ridge: 16.6, along: "n", ...edges, over: 0.3 }), faces: [none, rows("n", R(12.5, xs(452.65, 501.0, 502.8, 504.6), vent({ w: 1.0, h: 1.75, head: "round" })))] },
-  { name: "atrium", outline: box(497.35, 508.25, 470.25, 482.4), foot: 10.4, roof: gable({ eave: 14.55, ridge: 16.6, along: "n", ...edges, over: 0.3 }), faces: [none] },
+  { name: "atrium", outline: box(497.35, 508.25, 470.25, 482.4), foot: 10.4, roof: gable({ eave: 14.55, ridge: 16.6, along: "n", ...edges, over: 0.3 }), faces: [none,
+    // Clerestory lights over the atrium, known from the inside only: architects' photograph C4C_Atrium_7592. Square heads are a simplification.
+    rows("s", R(11.45, xs(482.4, 500.3, 504.7), curtain({ w: 3.5, h: 2.1, deep: 0.12, cols: 4, rows: 1, stone: 0.06, stoneFinish: "black", surround: null, fill: { kind: "sash", lights: [1, 2], finish: "black" } })))] },
 
   // North-east wing, with a sunk roof in its middle.
   mass("north-east front", [[515.2, 444.3], [538.3, 444.3], [538.3, 447.75], [558.6, 447.75], [558.6, 453.3], [535.9, 453.3], [535.9, 451.7], [526.2, 451.7], [526.2, 446], [515.2, 446]], [ne.n], [

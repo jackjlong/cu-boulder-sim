@@ -1,4 +1,5 @@
 import { beside, block, box, facing, hallSite, open, punched, row, turnedShaft, type FaceSpec, type Mass, type Pt } from "../kit/index.ts";
+import { champagne, leader, reframe, tube, weathered } from "../engineeringDetail.ts";
 import { deck, dresser, grille, joints, pane, posts, recess, spot, stone, tiles, withCourt } from "./parts/engineering.ts";
 
 // Engineering Center Office Tower, 1965. Four office blocks turn around a tall core, each with a stair of its own.
@@ -10,11 +11,11 @@ const under = -7.65; // photo: where the offices end, over a storey of glass tha
 const storeys = (top: number, count: number) => Array.from({ length: count }, (_, i) => top - 3.09 * i);
 const west = storeys(11.5, 6), south = storeys(8.45, 5); // photo: heads of the glass. The south and east blocks are one floor lower
 const own = dresser(floor);
-const { dress } = own;
+const dress: typeof own.dress = (...wall) => weathered(own.dress(...wall));
 /** A window near each end and a pair in the middle. */
 const four = (a: number, b: number) => [a + 1.35, (a + b) / 2 - 0.78, (a + b) / 2 + 0.78, b - 1.35];
 /** The square lights of a stair, one on each landing. */
-const landings = (stretch: Parameters<typeof pane>[1], tops: readonly number[]) => tops.map((top) => pane(floor, stretch, top - 1.8, top));
+const landings = (stretch: Parameters<typeof pane>[1], tops: readonly number[]) => reframe(tops.map((top) => pane(floor, stretch, top - 1.8, top)), champagne, { frame: 0.05 });
 
 const glassUnder = (name: string, w: number, e: number, n: number, s: number, ways: readonly ("n" | "e" | "s" | "w")[]): Mass => ({
   name: name + ", glass storey", outline: box(w, e, n, s), roof: open(under + 0.05), walls: "boards",
@@ -130,6 +131,21 @@ export const engineeringTower = hallSite(
         for (const x of [646.45, 647.7, 649]) block(sink, "concrete", facing(x, 0, 159.6, 180), [-0.15, 0.15], [27.5, 29.4], [0, 0.35]);
         sink.tone = [1, 1, 1];
       },
+      // Photo tower2025: long antennas on pipes at the west end of the south face, clear of the wall.
+      ({ sink }) => {
+        if (sink.far) return;
+        for (const [x, from, to] of [[638.75, 24.2, 26.6], [639.35, 25.6, 27.9], [640.05, 23.1, 25.4]] as const) {
+          const f = facing(x, 0, 159.6, 180);
+          sink.tone = [0.55, 0.54, 0.52];
+          block(sink, "concrete", f, [-0.15, 0.15], [from, to], [0.38, 0.55], { back: true });
+          sink.tone = [1, 1, 1];
+          tube(sink, "steel", f.at(0, from - 0.3, 0.3), f.at(0, to + 0.25, 0.3), 0.035);
+          for (const y of [from + 0.3, to - 0.3]) tube(sink, "metal", f.at(0, y, 0), f.at(0, y, 0.38), 0.03);
+          block(sink, "metal", f, [-0.13, 0.13], [from - 0.55, from - 0.2], [0.22, 0.42], { back: true });
+        }
+      },
+      // Photo west2013: the boxes under the low eaves of the south block and its stair.
+      leader(180, [635.1, 172.25], 9.41), leader(180, [642.05, 172.25], 9.41), leader(180, [640.75, 178], 6.58),
       ({ sink }) => { if (!sink.far) turnedShaft(sink, "steel", [639.3, 28.8, 157.3], [[0, 0.05], [3, 0.04], [6.8, 0.02]], 6); },
       posts([...corners(632.85, 644.3, 159.6, 172.25).slice(2), [633.09, 159.84], ...corners(650.35, 662.6, 152.9, 165.55).slice(2), ...corners(643.8, 655.25, 134.55, 147.35)], floor - 0.8, under + 0.02),
     ],

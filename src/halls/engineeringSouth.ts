@@ -3,6 +3,7 @@ import {
   type Mass, type Part, type Pt,
 } from "../kit/index.ts";
 import { deck, dresser, duct, grille, joints, pane, run, skylight, spot, stack, stone, tiles } from "./parts/engineering.ts";
+import { weathered } from "../engineeringDetail.ts";
 
 // Engineering Center, south of the tower: the South Tower shed, the Chemical, Civil and Administration wings, and the
 // workshops at the service yard. Outlines: survey ways 205668772, 205668773, 205668781, 205668783 and relation 2762971.
@@ -15,7 +16,7 @@ const roof = -6.24;
 /** Roofs with a pale skin, as in the aerial. */
 const pale = (y: number) => deck(y, "metal", "concrete");
 const own = dresser(floor);
-const { dress } = own;
+const dress: typeof own.dress = (...wall) => weathered(own.dress(...wall)); // the windows of 1965
 const hooded = { glass: 1.95, foot: 2.65, stone: [0.55, 2.72] as const };
 const slope = 26.5;
 

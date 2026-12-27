@@ -1,6 +1,6 @@
-import { attribute, bool, cameraViewMatrix, cross, float, fract, interleavedGradientNoise, screenCoordinate, mix, normalize, normalWorldGeometry, smoothstep, texture, uv, varying, vec3, vec4 } from "three/tsl";
+import { attribute, bool, cameraPosition, cameraViewMatrix, cross, dot, float, fract, interleavedGradientNoise, screenCoordinate, mix, normalize, normalWorldGeometry, positionWorld, smoothstep, texture, uv, varying, vec3, vec4 } from "three/tsl";
 import { DoubleSide } from "three/webgpu";
-import type { F, V3 } from "../frame.ts";
+import { sunDirection, type F, type V3 } from "../frame.ts";
 import { SurfaceMaterial, shared } from "../material.ts";
 import { frameTick } from "../softShadow.ts";
 import { cutoutMap, surfaceMap } from "../textures.ts";
@@ -10,6 +10,9 @@ import { windy } from "./wind.ts";
 const ashBarkUrl = new URL("../tex/bark-ash.jpg", import.meta.url).href;
 const pineBarkUrl = new URL("../tex/bark-pine.jpg", import.meta.url).href;
 const leavesUrl = new URL("../tex/leaves.webp", import.meta.url).href;
+
+/** Width of leaves.webp. */
+export const LEAF_PIXELS = 2048;
 
 type Tone = [number, number, number];
 type Leaf = { summer: Tone; autumn: Tone; through: number; gloss: number };
@@ -40,15 +43,33 @@ export function leafTone(species: Species, own: F, open: F, season: V3) {
   const order = own.mul(0.65).add(open.oneMinus().mul(0.35));
   const turned = smoothstep(order.sub(0.16), order.add(0.16), season.x.mul(1.35).sub(0.17));
   const fresh = vec3(...look.summer).mul(mix(vec3(1), vec3(1.35, 1.12, 0.85), own.mul(0.55).add(season.y)));
-  return mix(fresh, vec3(...look.autumn).mul(own.mul(0.35).add(0.8)), turned).mul(season.z) as V3;
+  // No two trees turn quite the same colour. A warm one goes redder, a cool one yellower.
+  const gold = vec3(...look.autumn).mul(own.mul(0.35).add(0.8)).mul(mix(vec3(0.94, 1.12, 1.1), vec3(1.06, 0.88, 0.9), season.y.mul(3).add(0.5).clamp(0, 1)));
+  // Light deep in a crown has already passed through other leaves, which take out its blue.
+  const filtered = mix(vec3(0.9, 1.04, 0.76), vec3(1), open);
+  return mix(fresh, gold, turned).mul(filtered).mul(season.z) as V3;
 }
-/** Light that comes through a leaf is yellower than light off its face. */
-export const leafGlow = (species: Species, colour: V3) => colour.mul(vec3(1.05, 1.25, 0.55)).mul(leaves[species].through) as V3;
+/** Light that comes through a leaf is yellower than light off its face. It carries on mostly the way it was going, so a
+ * crown glows most toward the sun, and least where other leaves have used the light up. */
+export const leafGlow = (species: Species, colour: V3, open: F) => {
+  const along = dot(normalize(positionWorld.sub(cameraPosition)), sunDirection).max(0).toVar();
+  const square = along.mul(along);
+  const ahead = square.mul(square).mul(square);
+  return colour.mul(vec3(1.05, 1.25, 0.55)).mul(leaves[species].through).mul(ahead.mul(0.9).add(0.9)).mul(mix(0.6, 1.1, open)) as V3;
+};
 /** Light and dark within one spray. */
 export const leafLight = (texel: F, own: F) => texel.mul(1.45).add(0.12).mul(own.mul(0.24).add(0.88)) as F;
 
 /** A threshold that changes every frame settles into the true cover. */
 export const ticking = (salt = 0) => fract(interleavedGradientNoise(screenCoordinate.xy.add(salt)).add(frameTick.mul(0.61803))) as F;
+/** Where a leaf picture is cut. Close up its own edge is sharp, so the cut barely moves. From afar one pixel holds many
+ * leaves, and the full range of cuts adds up to their true cover. `texels` is how many of the picture's a pixel spans.
+ * `own` keeps sprays that lie behind each other from opening the same pixels. */
+export const leafCut = (texels: F, own: F) => {
+  const chance = fract(ticking().add(own.mul(7.31)));
+  const afar = smoothstep(0.5, 2, texels);
+  return mix(0.42, 0.48, afar).add(chance.sub(0.5).mul(mix(0.16, 0.7, afar))) as F;
+};
 /** Trees change models by swapping pixels. `share` above 0 keeps that share, below 0 it drops it. */
 export const swapped = (share: F) => {
   const noise = ticking(37);
@@ -71,16 +92,16 @@ function foliageNodes(species: Species) {
   const colour = leafTone(species, leaf.y as F, open as F, season.xyz as V3).mul(leafLight(texel.r as F, leaf.y as F)).toVar();
 
   const colorNode = vec4(colour, texel.a);
-  // Thin sprays are partly clear from afar.
-  const alphaTestNode = ticking().mul(0.7).add(0.13);
+  const spot = uv().mul(LEAF_PIXELS);
+  const alphaTestNode = leafCut(spot.dFdx().length().max(spot.dFdy().length()) as F, leaf.y as F);
   const roughnessNode = float(look.gloss);
-  const throughNode = leafGlow(species, colour as V3);
+  const throughNode = leafGlow(species, colour as V3, open as F);
   const n = normalWorldGeometry;
   const across = varying(attribute<"vec3">("across", "vec3"));
   const upward = cross(n, across);
   const normalNode = inView(n.add(across.mul(texel.g.sub(0.5).mul(1.5))).add(upward.mul(texel.b.sub(0.5).mul(1.5))) as V3);
   // The inside of a crown sees little sky.
-  const aoNode = mix(0.28, 1, open.mul(open));
+  const aoNode = mix(0.35, 1, open.mul(open));
   const positionNode = windy(leaf.z as F, leaf.w.mul(leaf.z) as F);
   return { colorNode, alphaTestNode, roughnessNode, throughNode, normalNode, aoNode, positionNode, maskNode: swapped(season.w as F), maskShadowNode: bool(true) };
 }

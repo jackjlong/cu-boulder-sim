@@ -7,3 +7,15 @@ dist
 /HANDOFF.md
 /EVIDENCE.md
 /checks.local/
+
+# Local credentials, measurement notes and distribution products
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+/refs.local/
+/docs/buildings/*.md
+/release/
+*.bundle
+__pycache__/

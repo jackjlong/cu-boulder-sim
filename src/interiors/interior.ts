@@ -16,6 +16,9 @@ export interface Rooms {
   light?: () => void;
   /** Hides the parts that cannot be seen from this eye. */
   show?: (x: number, y: number, z: number) => void;
+  /** An optional action at the player's position, shared by the hint and F key. */
+  prompt?: (x: number, z: number) => string | undefined;
+  action?: (x: number, z: number) => { does: string; run: () => void } | undefined;
   /** Runs before each frame while the rooms are drawn. */
   animate?: (seconds: number, dt: number, feet: { x: number; y: number; z: number }, locked: boolean) => void;
 }
@@ -39,6 +42,8 @@ export interface Interior {
   /** The floor a map jump lands on, in world height. */
   entry: number;
   doors: readonly DoorSpec[];
+  /** The building has other entrances that lead nowhere yet. The map keeps those that are not beside one of `doors`. */
+  partial?: boolean;
   /** Names of the campus groups that draw the outside. */
   shell: readonly string[];
   /** Space to empty when the rooms are drawn: the rooms themselves, and each door and window through the wall. */

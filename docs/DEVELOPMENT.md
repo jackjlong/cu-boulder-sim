@@ -1,5 +1,7 @@
 # Working on CU Boulder Sim
 
+See the [December 27 baseline](BASELINE_2026-12-27.md) for movement measurements and known gaps. Use the [workflow](WORKFLOW.md) for current branch and release instructions.
+
 Start with the [play and build guide](../README.md) and [change history](../CHANGELOG.md).
 The source, processed data, public assets and lockfile in the same Git revision form one build.
 Vite replaces `dist/` on each build. Never use a generated HTML file as source.
@@ -175,6 +177,7 @@ Rules:
 - Add the building to `list.ts`, to `BUILDINGS` in `bake.mjs` and its `tex` folder to `IMPORTED` in `scripts/offline.mjs`. Then run `node --experimental-strip-types scripts/interiors/bake.mjs shed draft`, and without `draft` before you commit. Bake again after any change to walls, lamps, colors or furniture: the pictures only fit the rooms they were made from, and a test checks that.
 - `collect` runs in Node for the baker and the tests. It must not touch the page. Anything that needs a renderer comes in through `build(tools)`, as the seated people of Leeds do.
 - Outer walls must stop the walker, because the building's outline no longer does inside `plan`. Windows made with `glazing()` stop them too. Give stairs and balconies a `rail()`.
+- Set `partial` when only some doors of a building open. The map then keeps the surveyed entrances more than 20 m from an open door. Norlin Library does this for its east side.
 - A door is a destination when it has a `name`. Set `place` to the map's name for the building if that differs.
 - Copy `src/leeds/interior/route.test.ts`. It walks every line of `paths` both ways, checks the camera, and sends random walkers around to find gaps and drops.
 
@@ -211,6 +214,8 @@ The campus always runs at one quality level, for a keyboard and a mouse or track
 
 Run from the repository root with the locked dependencies installed.
 
+`npm run look -- hale` draws a hall on the processor, with no browser: south, north, west, east and a slanted view from above, on one labelled sheet. Name several halls, or a list such as `quad`. `--far` draws the distant version. `--photo <file> --view "x,y,z,yaw,pitch,hfov[,roll]"` puts the photo on the left and the hall on the right; `python3 scripts/photo_camera.py` works that camera out from a few points. Pictures go in `checks.local/look/`. The drawing has no textures, light or shadows, so the finished hall still needs one look in the game.
+
 1. `npm run check` runs `scripts/check.mjs`, which type-checks the app, runs every `*.test.ts` file under `src` and validates core buildings, landscape and grounds, all at once. The core check also builds district batches on a slope and inspects geometry and visibility ranges.
 2. `npm run offline` builds the static site and the portable file. It checks relative bundle paths, image bytes and embedded credits. CI runs both steps with Node 22. The single JavaScript chunk exceeds Vite's default warning threshold.
 3. For interactive changes use the existing separate Playwright WebKit installation. If needed, point `NODE_PATH` at its node_modules directory. No browser dependency is bundled with the app.
@@ -239,7 +244,7 @@ The district run captures two map scales, every numbered stop and seven extra vi
 
 ### Comparing Norlin Quad rendering
 
-Build each revision separately and save its portable file outside `dist/`. Use the same runner revision for both files and separate absolute output paths. Close other graphics workloads and run each command to completion before starting the next. The runner uses headless WebKit and blocks HTTP and HTTPS requests from the portable file.
+Build each revision separately and save its portable file outside `dist/`. Use the same runner revision for both files and separate absolute output paths. Close other graphics workloads and run each command to completion before starting the next. The runner defaults to headless WebKit. Set `CHROME_PATH` to the Chrome executable and point `NODE_PATH` to a separate installation of playwright-core for Chromium. Set `SERIAL=1` for one regular browser job at a time. The benchmark records the native backend, uses a separate WebGL pass for upload counters and blocks HTTP and HTTPS requests from the portable file.
 
 ```sh
 BENCHMARK=1 npm run check:browser -- "$PWD/checks.local/before" "$BASELINE_HTML"

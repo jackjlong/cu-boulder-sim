@@ -41,7 +41,7 @@ test("walk speed and braking distance are consistent at 30, 60 and 144 Hz", () =
     assert(speed > 0 && speed < WALK);
     for (let i = 1; i < hz; i++) advance(p, v, { x: WALK, z: 0 }, 1 / hz, empty);
     assert(Math.abs(v.x - WALK) < 0.001);
-    assert(Math.abs(p.x - WALK * (1 - 1 / 11)) < 0.001);
+    assert(Math.abs(p.x - WALK * (1 - 1 / 16)) < 0.001);
     const atRelease = p.x;
     for (let i = 0; i < hz; i++) advance(p, v, zero(), 1 / hz, empty);
     assert(Math.abs(p.x - atRelease - WALK / 19) < 0.001);

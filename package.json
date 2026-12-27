@@ -3,10 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "status": "node scripts/status.mjs",
+    "finish": "node scripts/status.mjs --complete",
+    "candidate": "python3 scripts/release.py",
+    "verify:release": "python3 scripts/release.py --verify",
+    "predev": "node scripts/status.mjs",
     "dev": "vite",
     "build": "vite build",
     "offline": "npm run build && node scripts/offline.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
+    "look": "node --experimental-strip-types --no-warnings scripts/look.ts",
     "check:browser": "node scripts/verify.cjs",
     "check": "node scripts/check.mjs"
   },
