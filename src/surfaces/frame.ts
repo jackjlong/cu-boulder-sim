@@ -13,6 +13,7 @@ import {
   normalize,
   normalWorldGeometry,
   positionWorld,
+  renderGroup,
   screenCoordinate,
   select,
   smoothstep,
@@ -34,7 +35,7 @@ export type V2 = Node<"vec2">;
 export type V3 = Node<"vec3">;
 
 /** Unit vector toward the sun. `createLight` sets it. */
-export const sunDirection = uniform(new Vector3(0.5, 0.7, 0.4).normalize());
+export const sunDirection = uniform(new Vector3(0.5, 0.7, 0.4).normalize()).setGroup(renderGroup);
 
 /** `around` wraps a surface about an upright axis, for drums, apses and domes. */
 export type Around = { x: number; z: number; radius: number; y?: number };
