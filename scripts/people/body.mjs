@@ -573,6 +573,6 @@ export function phone() {
   return (x, y, z) => { const p = [x - W[0], y - W[1], z - W[2]], dot = (v) => p[0] * v[0] + p[1] * v[1] + p[2] * v[2]; return box(dot(palm) * flip - 0.021, dot(along) - 0.098, dot(side) + 0.004, 0.0042, 0.073, 0.036, 0.004); };
 }
 export const shapes = { skull, neckShape, hair, beard, beanie, cap, hand, shoe, arm, leg, trunk, thick };
-/** Bare arms for short sleeves. */
-export const bareArms = (kind) => { const k = thick[kind].arm; const f = arm([[-0.02, 0.03 * k, 0.045 * k, 0.045 * k, -0.014], [0.04, 0.049 * k, 0.058 * k, 0.058 * k, -0.004], [0.12, 0.049 * k, 0.056 * k], [0.2, 0.042 * k, 0.048 * k], [0.29, 0.038 * k, 0.041 * k]], [[-0.02, 0.038 * k, 0.041 * k], [0.05, 0.042 * k, 0.045 * k], [0.13, 0.036 * k, 0.038 * k], [0.22, 0.026 * k, 0.029 * k], [0.262, 0.024 * k, 0.029 * k]]); return mirror((x, y, z) => { const d = f(x, y, z); return meet(d, 0.1 - f.s, 0.01); }); };
+/** Bare arms for short sleeves. They start 48 mm inside the hem, where the closed sleeve hides them. Any higher and a runner's armpit pushes them out through the cloth. */
+export const bareArms = (kind) => { const k = thick[kind].arm; const f = arm([[-0.02, 0.03 * k, 0.045 * k, 0.045 * k, -0.014], [0.04, 0.049 * k, 0.058 * k, 0.058 * k, -0.004], [0.12, 0.049 * k, 0.056 * k], [0.2, 0.042 * k, 0.048 * k], [0.29, 0.038 * k, 0.041 * k]], [[-0.02, 0.038 * k, 0.041 * k], [0.05, 0.042 * k, 0.045 * k], [0.13, 0.036 * k, 0.038 * k], [0.22, 0.026 * k, 0.029 * k], [0.262, 0.024 * k, 0.029 * k]]); return mirror((x, y, z) => { const d = f(x, y, z); return meet(d, 0.16 - f.s, 0.01); }); };
 void UP; void TOP;

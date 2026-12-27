@@ -17,9 +17,15 @@ const R = (n) => bone[n];
 const chain = (y) => { const a = smooth(0.98, 1.1, y), b = smooth(1.12, 1.27, y); return [[R("pelvis"), 1 - a], [R("spine"), a * (1 - b)], [R("chest"), a * b]]; };
 const side = (x) => (x < 0 ? "L" : "R");
 const share = (list, k) => list.map(([b, w]) => [b, w * k]);
-/** Share of the forearm at `s` metres down the arm. Wide, so a running arm bends in a curve. Skin and sleeve must agree. */
+/** Share of the forearm at `s` metres down the arm. Skin and sleeve must agree, so it depends on the way round the arm and not on its girth. */
+// A runner folds the elbow about 140 degrees. A short, steep blend turns the cloth in the crook inside out there, so the crook
+// (`inside` 1) blends over a longer stretch than the point of the elbow (0), and mostly in a straight line.
 // `far` pieces are drawn without src/people/bend.ts, and there a wide blend would only make the arm thinner.
-const elbow = (s, far) => { const w = far ? 0.04 : 0.09; return smooth(-w, w, s - 0.285); };
+const elbow = (s, inside, far) => {
+  if (far) return smooth(-0.04, 0.04, s - 0.285);
+  const w = 0.1 + 0.05 * inside, t = clamp((s - 0.285 + w) / (2 * w));
+  return 0.8 * t + 0.2 * smooth(0, 1, t);
+};
 const holds = {
   head: () => [[R("head"), 1]],
   neck: (x, y) => { const a = smooth(1.425, 1.5, y), b = smooth(1.53, 1.59, y); return [[R("chest"), 1 - a], [R("neck"), a * (1 - b)], [R("head"), a * b]]; },
@@ -41,11 +47,11 @@ const holds = {
     f(x, y, z);
     const s = side(x), seam = far ? 0.022 : 0.032, on = smooth(-seam, seam, f.body - f.sleeve), t = on * (far ? smooth(-0.045, 0.08, f.s) : smooth(-0.06, 0.09, f.s));
     const c = smooth(0.06, 0.15, Math.abs(x)) * smooth(1.28, 1.41, y) * 0.75 * (1 - t);
-    const e = elbow(f.s, far), h = smooth(0.52, 0.55, f.s) * 0.7;
+    const e = elbow(f.s, crook(x, y, z), far), h = smooth(0.52, 0.55, f.s) * 0.7;
     const low = (1 - t) * smooth(1.0, 0.9, y) * 0.5 * smooth(0.02, 0.07, Math.abs(x));
     return [[R("fore" + s), t * e * (1 - h)], [R("hand" + s), t * e * h], [R("arm" + s), t * (1 - e)], [R("clav" + s), c], [R("thigh" + s), low], ...share(chain(y), 1 - t - c - low)];
   },
-  arm: (x, y, z, f, far) => { f(x, y, z); const s = side(x), e = elbow(along(x, y, z), far); return [[R("arm" + s), 1 - e], [R("fore" + s), e]]; },
+  arm: (x, y, z, f, far) => { f(x, y, z); const s = side(x), e = elbow(along(x, y, z), crook(x, y, z), far); return [[R("arm" + s), 1 - e], [R("fore" + s), e]]; },
   leg: (x, y, z) => {
     const r = smooth(-0.016, 0.016, x), t = smooth(0.985, 0.845, y), k = smooth(0.545, 0.45, y), a = smooth(0.13, 0.07, y) * 0.55;
     const pelvis = 1 - t, sp = smooth(0.99, 1.06, y) * 0.5;
@@ -62,6 +68,13 @@ function along(x, y, z) {
   const seg = (u, v) => { const d = v.map((q, i) => q - u[i]), l = Math.hypot(...d), t = d.reduce((k, q, i) => k + (q / l) * (p[i] - u[i]), 0); return [t, l, Math.hypot(...p.map((q, i) => q - u[i] - (d[i] / l) * t))]; };
   const [t0, l0] = seg(a, b), [t1] = seg(b, c);
   return t1 > 0 && t0 > l0 * 0.8 ? l0 + t1 : t0;
+}
+
+/** 1 on the side of the arm the forearm folds toward, which is ahead (-z), and 0 behind. */
+function crook(x, y, z) {
+  const a = place("armR"), b = place("foreR"), d = b.map((q, i) => q - a[i]), l = Math.hypot(...d), p = [Math.abs(x) - a[0], y - a[1], z - a[2]];
+  const t = d.reduce((k, q, i) => k + (q / l) * p[i], 0), out = p.map((q, i) => q - (d[i] / l) * t);
+  return smooth(-1, 1, -out[2] / (Math.hypot(...out) || 1));
 }
 
 const both = (f) => (x, y, z) => f(Math.abs(x), y, z);

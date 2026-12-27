@@ -4,7 +4,7 @@ import { bone, rest, type Vec } from "./skeleton.ts";
 // the joint, so an elbow bent as far as a runner's goes flat. One formula, for the shader in figure.ts and for scripts and tests.
 
 /** How much of the lost fullness to give back. All of it would stretch the point of the elbow. */
-export const FULL = 0.8;
+export const FULL = 0.9;
 /** Smallest volume the blend is taken to have, so an arm folded shut does not blow up. */
 export const LEAST = 0.04;
 

@@ -83,7 +83,7 @@ test("bare arms move with the short sleeve they come out of", () => {
   const m = new Float32Array(BONES * 12);
   for (const build of ["m", "f"]) {
     const sleeve = level(build + "-tee"), skin = level(build + "-arms"), pairs: number[][] = [], slid: number[] = [];
-    for (let i = 0; i < sleeve.shade.length; i += 3) {
+    for (let i = 0; i < sleeve.shade.length; i++) {
       const p = corner(sleeve.position, i);
       let near = -1, gap = 0.03;
       for (let j = 0; j < skin.shade.length; j++) { const d = Math.hypot(...less(corner(skin.position, j), p)); if (d < gap) { gap = d; near = j; } }
@@ -96,6 +96,55 @@ test("bare arms move with the short sleeve they come out of", () => {
     }
     slid.sort((a, b) => a - b);
     assert.ok(slid[Math.floor(slid.length * 0.95)] < 0.014, build);
+  }
+});
+
+/** How many times a closed mesh goes round a point: 1 inside, 0 outside. */
+function windings(P: Vec[], index: ArrayLike<number>, p: Vec) {
+  let sum = 0;
+  for (let t = 0; t < index.length; t += 3) {
+    const [a, b, c] = [0, 1, 2].map((k) => less(P[index[t + k]], p)), [x, y, z] = [a, b, c].map((v) => Math.hypot(...v));
+    sum += Math.atan2(plain.dot(a, plain.cross(b, c)), x * y * z + plain.dot(a, b) * z + plain.dot(b, c) * x + plain.dot(c, a) * y);
+  }
+  return Math.abs(sum / (2 * Math.PI));
+}
+
+test("bare arms stay inside a short sleeve at a sprint", () => {
+  // Skin reaching up to the armpit used to come 19 mm out through the cloth.
+  const m = new Float32Array(BONES * 12), a = placeOf(bone.armR), d = less(placeOf(bone.foreR), a), long = Math.hypot(...d);
+  for (const build of ["m", "f"]) for (const at of [0, 1, 2]) {
+    const sleeve = level(build + "-tee", at), skin = level(build + "-arms", at), all = (l: Level, f: (i: number) => Vec) => Array.from({ length: l.shade.length }, (_, i) => f(i));
+    const still = all(sleeve, (i) => corner(sleeve.position, i));
+    // Corners at least 8 mm above the hem, which is 208 mm down the arm.
+    const covered = all(skin, (i) => corner(skin.position, i)).flatMap((p, i) => plain.dot(less([Math.abs(p[0]), p[1], p[2]], a), d) / long < 0.2 ? [i] : []);
+    assert.ok(covered.length > 10, `${build} ${at}: only ${covered.length} corners`);
+    for (const i of covered) assert.ok(windings(still, sleeve.index, corner(skin.position, i)) > 0.5, `${build} ${at} at rest`);
+    for (const pose of clip(6.6).filter((_, i) => i % 2 === 0)) {
+      matrices(place(pose), m);
+      const cloth = all(sleeve, (i) => bend(sleeve, i, m));
+      for (const i of covered) assert.ok(windings(cloth, sleeve.index, bend(skin, i, m)) > 0.5, `${build} ${at} sprinting: ${corner(skin.position, i)}`);
+    }
+  }
+});
+
+test("the crook of a sprinting elbow does not turn inside out", () => {
+  // Share of faces whose own direction opposes the one they are lit by. It was 5 to 11% of cloth and 3 to 5% of skin.
+  const m = new Float32Array(BONES * 12);
+  for (const name of ["m-hoodie", "f-hoodie", "m-sweater", "f-sweater", "m-jacket", "f-jacket", "you-jacket", "m-arms", "f-arms"]) for (const joint of [bone.foreL, bone.foreR]) {
+    const l = level(name), faces = around(l, joint, name.endsWith("arms") ? 0.1 : 0.12);
+    let turned = 0, seen = 0;
+    for (const pose of clip(6.6)) {
+      matrices(place(pose), m);
+      for (const face of faces) {
+        const side = (f: (i: number) => Vec) => { const [a, b, c] = face.map(f); return plain.cross(less(b, a), less(c, a)); };
+        const flat = side((i) => corner(l.position, i)), now = side((i) => bend(l, i, m));
+        let lit = 0;
+        for (const i of face) for (let k = 0; k < 3; k++) for (let r = 0; r < 3; r++) lit += (l.weights[i * 4 + k] / 255) * now[r] * plain.dot(Array.from(m.subarray(l.bones[i * 4 + k] * 12 + r * 4, l.bones[i * 4 + k] * 12 + r * 4 + 3)) as Vec, flat);
+        seen++;
+        if (lit < 0) turned++;
+      }
+    }
+    assert.ok(faces.length > 100 && turned / seen < 0.03, `${name}: ${(100 * turned) / seen}% of ${faces.length} faces`);
   }
 });
 
