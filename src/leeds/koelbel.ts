@@ -102,7 +102,7 @@ function half(k: Kit, side: 1 | -1) {
   if (k.fine)
     for (const [ridge, peak, foot, ends] of [[bay.ridge, bay.peak, 4.62, valley], [block.ridge, block.peak, 4.62, back]] as const) {
       const at = (y: number): P3 => [m(ridge - (peak - y) / bay.pitch), y + 0.05, ends(y)];
-      k.bar("copper", at(foot), at(peak), 0.3, 0.03, false);
+      k.bar("slate", at(foot), at(peak), 0.3, 0.03, false);
     }
   const front = facing.S(bay.front);
   k.rake(front, [m(bayOut - 0.06), bayLow], [m(bay.ridge), bay.peak + 0.02], verge, 0.28);
@@ -532,7 +532,7 @@ function dome(k: Kit) {
       const mid: P3 = [(a[0] + c[0]) / 2 - axis, 2, (a[2] + c[2]) / 2 - z];
       k.quad("dome", a, b, c, d, mid);
     }
-  for (let i = 0; i < 8; i++) for (let j = 0; j < rows; j++) k.bar("copper", at(i, j, 0.04), at(i, j + 1, 0.04), 0.3, 0.15, j === 0);
+  for (let i = 0; i < 8; i++) for (let j = 0; j < rows; j++) k.bar("slate", at(i, j, 0.04), at(i, j + 1, 0.04), 0.3, 0.15, j === 0);
   if (k.fine) {
     k.run("frame", clockwise(Array.from({ length: 8 }, (_, i) => corner(i, radius - 0.02))), [[0, base - 0.02], [0.1, base], [0.1, base + 0.1], [0, base + 0.13]], { closed: true });
     // Rounded cover ends along the foot of each segment.
@@ -545,5 +545,5 @@ function dome(k: Kit) {
     }
   }
   const top = shell[shell.length - 1][1];
-  k.turn("copper", axis, z, [[0.86, top - 0.12], [0.8, top + 0.04], [0.56, top + 0.16], [0.52, top + 0.3], [0.6, top + 0.33], [0.6, top + 0.41], [0.42, top + 0.5], [0, top + 0.54]], k.fine ? 24 : 8);
+  k.turn("slate", axis, z, [[0.86, top - 0.12], [0.8, top + 0.04], [0.56, top + 0.16], [0.52, top + 0.3], [0.6, top + 0.33], [0.6, top + 0.41], [0.42, top + 0.5], [0, top + 0.54]], k.fine ? 24 : 8);
 }

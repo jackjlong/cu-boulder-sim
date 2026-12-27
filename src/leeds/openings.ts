@@ -22,7 +22,7 @@ const low = (a: number, w = 1.18): Opening => ({ a, w, y0: -7.22, y1: -5.52, col
 export const koelbel = {
   bay: [619.75, 622.57, 625.43].flatMap((a): Opening[] => [
     upper(a),
-    { a, w: 1.18, y0: -7.36, y1: -1.56, cols: 2, rows: [-2.14, -2.72, -3.3, -5.65, -6.22, -6.79], panels: [[-5.09, -3.9]], trim: { ...lowTrim, foot: 0.05 } },
+    { a, w: 1.18, y0: -7.36, y1: -1.56, cols: 2, rows: [-2.14, -2.72, -3.3, -5.65, -6.22, -6.79], panels: [[-5.09, -3.9]], boxed: "slate", trim: { ...lowTrim, foot: 0.05 } },
   ]),
   wing: [610.36, 613.19, 616].flatMap((a) => [upper(a), middle(a), low(a)]),
   flank: [

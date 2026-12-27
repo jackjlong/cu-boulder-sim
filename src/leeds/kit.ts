@@ -49,6 +49,8 @@ export interface Opening {
   rows?: number | number[];
   /** Solid dark metal between these heights. */
   panels?: P2[];
+  /** Draw the panels as deep boxes of this finish, with a cornice and a stepped recess, between jointed jambs. */
+  boxed?: string;
   trim?: Trim | null;
   /** What the sides of the opening are made of, if not the trim or the wall. */
   lining?: string;
@@ -338,13 +340,13 @@ export class Kit {
   }
   /** Sides, glass, bars and surround of one opening. */
   window(wall: string, face: Face, o: Opening) {
-    const { a, w, y0, y1, set = 0.2, cols = 2, rows = 1, panels = [], trim, clear, bars = "frame", sash = 0.055 } = o;
+    const { a, w, y0, y1, set = 0.2, cols = 2, rows = 1, panels = [], boxed, trim, clear, bars = "frame", sash = 0.055 } = o;
     const [a0, a1] = [a - w / 2, a + w / 2];
     if (!this.fine) {
       if (clear) return;
       const pane: P2[] = o.round ? ringOf(o, 6) : [[a0, y0], [a1, y0], [a1, y1], [a0, y1]];
       this.sheet("glass", face, pane, [], 0.05);
-      for (const [p0, p1] of panels) this.sheet(bars, face, [[a0, p0], [a1, p0], [a1, p1], [a0, p1]], [], 0.07);
+      for (const [p0, p1] of panels) this.sheet(boxed ?? bars, face, [[a0, p0], [a1, p0], [a1, p1], [a0, p1]], [], 0.07);
       if (trim && !o.round)
         this.sheet(trim.mat, face, [[a0 - trim.side, y0 - (trim.foot ?? trim.side)], [a1 + trim.side, y0 - (trim.foot ?? trim.side)], [a1 + trim.side, y1 + trim.head], [a0 - trim.side, y1 + trim.head]], [], 0.03);
       return;
@@ -378,12 +380,44 @@ export class Kit {
       for (const t of [Math.PI / 4, Math.PI / 2, (3 * Math.PI) / 4]) this.seam(bars, face, at(t, inner), at(t, w / 2 - 0.02), face0, 0.04);
     }
     for (const [p0, p1] of panels) {
+      if (boxed) {
+        this.spandrel(boxed, face, o, p0, p1);
+        for (const y of [p0, p1]) line(y, 0.07);
+        continue;
+      }
       this.sheet(bars, face, [[a0, p0], [a1, p0], [a1, p1], [a0, p1]], [], front - 0.03);
       for (const y of [p0, p1]) line(y, 0.07);
       // Raised mouldings: one frame inside another.
       const plate = front - 0.03;
       for (const inset of [0.12, 0.24]) this.frame(bars, face, [[a0 + inset, p0 + inset], [a1 - inset, p0 + inset], [a1 - inset, p1 - inset], [a0 + inset, p1 - inset]], [[0, plate], [0, plate + 0.025], [0.035, plate + 0.025], [0.035, plate]], true);
     }
+  }
+  /** A metal box between two windows, one above the other. It fills the opening nearly to the wall face. */
+  private spandrel(mat: string, face: Face, { a, w, set = 0.2, trim }: Opening, p0: number, p1: number) {
+    const [a0, a1] = [a - w / 2, a + w / 2];
+    const plate = -0.05;
+    const [l, r, foot, head] = [a0 + 0.12, a1 - 0.12, p0 + 0.13, p1 - 0.4];
+    // The plate and its underside, then a recess that steps back twice.
+    this.sheet(mat, face, [[a0, p0], [a1, p0], [a1, p1], [a0, p1]], [[[l, foot], [r, foot], [r, head], [l, head]]], plate);
+    this.quad(mat, face.at(a0, p0, -set), face.at(a1, p0, -set), face.at(a1, p0, plate), face.at(a0, p0, plate), [0, -1, 0]);
+    const [step, deep] = [0.1, 0.035];
+    const [i0, i1, j0, j1] = [l + step * 2, r - step * 2, foot + step * 2, head - step * 2];
+    const [mid, back] = [plate - deep, plate - deep * 2];
+    this.sheet(mat, face, [[i0, j0], [i1, j0], [i1, j1], [i0, j1]], [], back);
+    this.frame(mat, face, [[i0, j0], [i1, j0], [i1, j1], [i0, j1]], [[0, back], [step, back], [step, mid], [step * 2, mid], [step * 2, plate]], true);
+    // Three courses of cornice under the upper window, each further out.
+    for (const [y0, y1, d] of [[0.27, 0.19, -0.03], [0.19, 0.07, 0], [0.07, 0, 0.04]]) this.block(mat, face, a0, a1, p1 - y0, p1 - y1, -set, d, "blr");
+    if (!trim) return;
+    // The stone jambs are jointed level with the head and the foot of the box.
+    const { side, proud } = trim;
+    for (const y of [p0, p1])
+      for (const s of [-1, 1]) {
+        const at = (t: number) => a + s * (w / 2 + t);
+        const edge = at(-0.003);
+        this.quad("joint", face.at(edge, y - 0.006, -set), face.at(edge, y - 0.006, proud * 0.55), face.at(edge, y + 0.006, proud * 0.55), face.at(edge, y + 0.006, -set), sub(face.at(-s, 0, 0), face.at(0, 0, 0)));
+        this.seam("joint", face, [at(0), y], [at(side * 0.22), y], proud * 0.55 + 0.004);
+        this.seam("joint", face, [at(side * 0.26), y], [at(side), y], proud + 0.004);
+      }
   }
   private surround(face: Face, o: Opening, { mat, side, head, crown, proud, sill, foot }: Trim) {
     const [a0, a1] = [o.a - o.w / 2, o.a + o.w / 2];

@@ -1,3 +1,4 @@
+import { drawBuffalo } from "../../stadium/art.ts";
 import type { Builder } from "../../interiors/build.ts";
 import type { P3 } from "../../interiors/collider.ts";
 import { glazing, lounger, Piece, plant, roundTable, chair, table } from "../../interiors/parts.ts";
@@ -76,9 +77,9 @@ function wordsMat(ctx: CanvasRenderingContext2D, wide: number, high: number) {
   ctx.strokeStyle = "#c8a24a";
   ctx.strokeRect(wide * 0.465, high * 0.06, wide * 0.07, high * 0.2);
 }
-/** The suites' painted wall: hills in blue with a rust buffalo-colored shape kept as a plain sun. */
-function mural(ctx: CanvasRenderingContext2D, wide: number, high: number) {
-  ctx.fillStyle = "#24547c";
+/** Original landscape panels using the existing stadium buffalo. The 2025 suite photos inform the palette and extent. */
+function mural(ctx: CanvasRenderingContext2D, wide: number, high: number, graduate: boolean) {
+  ctx.fillStyle = graduate ? "#364f67" : "#5b85a6";
   ctx.fillRect(0, 0, wide, high);
   const hill = (color: string, base: number, tall: number, shift: number) => {
     ctx.fillStyle = color;
@@ -89,7 +90,14 @@ function mural(ctx: CanvasRenderingContext2D, wide: number, high: number) {
     ctx.fill();
   };
   hill("#1d4467", 0.72, 0.34, 0.4);
+  hill("#3d6c75", 0.84, 0.27, 1.2);
   hill("#17395a", 0.9, 0.3, 2.1);
+  if (!graduate) {
+    ctx.save();
+    ctx.translate(wide * 0.49, high * 0.43);
+    drawBuffalo(ctx, wide * 0.48, { body: "#b4613f", mark: "#e4cd96", horn: "#fff6d8", edge: "#e4cd96" });
+    ctx.restore();
+  }
   ctx.strokeStyle = "#d9d4c2";
   ctx.lineWidth = high * 0.006;
   ctx.beginPath();
@@ -199,8 +207,9 @@ function suites(b: Builder) {
     shutDoor(b, "z", PIER_S, 1, at(3.35), L2, undefined, { wide: 0.95, high: 2.41, lite: true, skin: S.mapleUp, frame: S.mapleUp, glass: S.brightPane });
     suiteSign(b, side, PIER_S, 1);
     skirting(b, "z", PIER_S, 1, x0, x1, L2);
-    // The blue wall. In the photo it starts just past the sign, on the north side.
-    b.picture(S.ink, [at(7.3), L2 + 1.35, PIER_S + 0.015], [3.3, 0, 0], [0, 1.6, 0], 130, mural);
+    // Estimated visible extent behind the glass. The actual suites extend farther back.
+    b.picture(S.ink, [at(7.335), L2 + 1.2, PIER_S + 0.015], [3.27, 0, 0], [0, 2.2, 0], 130,
+      (ctx, wide, high) => mural(ctx, wide, high, graduate));
     for (const x of [4.2, 6.1, 8]) for (const z of [365.6, 367.9, 370]) light(b, at(x), TOP, z, 0.7);
     framed(b, "x", far, side < 0 ? 1 : -1, 367.7, L2 + 1.55, 1.6, 0.95, graduate ? 3 : 1);
     framed(b, "z", SOUTH, -1, at(6), L2 + 1.55, 1.6, 0.95, graduate ? 0 : 2);
