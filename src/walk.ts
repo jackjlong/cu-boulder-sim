@@ -3,6 +3,7 @@ import { SPAWN, type CampusWorld } from "./campus.ts";
 import { createRoomCamera, ROOM_CHASE } from "./interiors/camera.ts";
 import { interiors } from "./interiors/list.ts";
 import { createIndoors } from "./interiors/world.ts";
+import { reducedMotion, settings } from "./screens/settings.ts";
 import {
   advance,
   cameraReach,
@@ -67,7 +68,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   const ground = { ...world, indoors };
   let placedCamera: Vector3 | undefined;
   const velocity = { x: 0, z: 0 };
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const reduced = reducedMotion;
   let yaw = 0;
   let pitch = 0;
   let speed = 0;
@@ -117,13 +118,19 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     teleport(SPAWN.x, SPAWN.z);
   }
 
-  function toggleView() {
+  function toggleView(atOnce = false) {
     zoom = zoom < (CHASE + CLOSE) / 2 ? CHASE : CLOSE;
+    if (atOnce) distance = zoom;
   }
 
   function look(dx: number, dy: number) {
     yaw -= dx;
     pitch = MathUtils.clamp(pitch - dy, -0.946, 0.434);
+  }
+
+  /** The mouse, at the speed and the way round that the player likes. */
+  function aim(dx: number, dy: number) {
+    look(dx * settings.mouse, dy * settings.mouse * (settings.invert ? -1 : 1));
   }
 
   reset();
@@ -165,7 +172,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     if (document.pointerLockElement !== canvas) stop();
   });
   document.addEventListener("mousemove", (event) => {
-    if (document.pointerLockElement === canvas) look(event.movementX * 0.0022, event.movementY * 0.0022);
+    if (document.pointerLockElement === canvas) aim(event.movementX * 0.0022, event.movementY * 0.0022);
   });
 
   canvas.addEventListener(
@@ -191,7 +198,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
       release(event);
       return;
     }
-    look((event.clientX - drag.x) * 0.0035, (event.clientY - drag.y) * 0.0035);
+    aim((event.clientX - drag.x) * 0.0035, (event.clientY - drag.y) * 0.0035);
     drag.x = event.clientX;
     drag.y = event.clientY;
   });

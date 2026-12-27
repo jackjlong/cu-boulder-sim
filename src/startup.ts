@@ -29,6 +29,7 @@ export function startupScreen(canvas: HTMLCanvasElement) {
   const title = document.getElementById("loadingTitle")!;
   const message = document.getElementById("loadingMessage")!;
   const retry = document.getElementById("retry")!;
+  const bar = document.querySelector<HTMLElement>("#loadingBar i")!;
   const hud = document.getElementById("hud")!;
   const panel = document.querySelector<HTMLDialogElement>("#panel")!;
   screen.dataset.started = "true";
@@ -57,7 +58,10 @@ export function startupScreen(canvas: HTMLCanvasElement) {
       return screen.hidden;
     },
     progress(loaded: number, total: number) {
-      if (screen.dataset.failure || !retry.hidden) return;
+      if (screen.dataset.failure) return;
+      // The images are most of the wait. Building the shaders and the first picture are the rest.
+      bar.style.transform = `scaleX(${(0.75 * loaded) / total})`;
+      if (!retry.hidden) return;
       message.textContent = loaded === total ? "Drawing campus…" : `Loading campus images · ${loaded} of ${total}`;
     },
     reveal() {

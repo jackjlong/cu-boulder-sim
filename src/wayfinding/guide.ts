@@ -117,7 +117,7 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
     ctx.fillStyle = "#ffd36b";
     ctx.strokeStyle = "#322708";
     ctx.lineJoin = "round";
-    ctx.lineWidth = small ? 4 : 3;
+    ctx.lineWidth = small ? 4 : 2.5;
     ctx.beginPath();
     if (small && radius > rim) {
       ctx.moveTo(0, -16);
@@ -125,7 +125,7 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
       ctx.lineTo(0, 2);
       ctx.lineTo(-13, 7);
       ctx.closePath();
-    } else ctx.arc(0, 0, small ? 10 : 12, 0, 2 * Math.PI);
+    } else ctx.arc(0, 0, small ? 10 : 7, 0, 2 * Math.PI);
     ctx.fill();
     ctx.stroke();
     ctx.restore();

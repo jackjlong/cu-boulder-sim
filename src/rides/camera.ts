@@ -32,7 +32,7 @@ export function openReach({ x, y, z }: Focus, yaw: number, slope: number, arm: n
   return arm;
 }
 
-export function createRideCamera(world: Surroundings, reduced: MediaQueryList) {
+export function createRideCamera(world: Surroundings, reduced: { readonly matches: boolean }) {
   let yaw = 0,
     tilt = 0,
     y = 0,

@@ -1,3 +1,4 @@
+import { hints } from "../screens/hintArea.ts";
 import { MISSES, type Contest } from "./contest.ts";
 
 // The words and buttons of game day over the picture. It has its own element and its own style, so nothing else changes.
@@ -5,12 +6,8 @@ import { MISSES, type Contest } from "./contest.ts";
 const style = `
 #gameday { position: fixed; inset: 0; pointer-events: none; user-select: none; color: #fff; font-size: 15px; text-shadow: 0 1px 3px #0007; }
 #gameday .card { background: #0b151dd1; backdrop-filter: blur(14px); border: 1px solid #ffffff2e; border-radius: 16px; }
-#gameday .offer { position: absolute; left: 50%; bottom: 82px; transform: translateX(-50%); height: auto; min-height: 48px; padding: 10px 20px 10px 12px; gap: 12px; font-size: 16px; border-radius: 28px; background: #0b151dd1; white-space: nowrap; }
 #gameday kbd { display: inline-block; min-width: 28px; padding: 4px 8px; border-radius: 7px; background: #ffd36b; color: #17211f; font: 700 14px/1.3 inherit; font-family: inherit; text-align: center; text-shadow: none; }
-#gameday .day { position: absolute; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 14px; height: 42px; padding: 0 16px; border-radius: 22px; white-space: nowrap; font-weight: 600; }
-#gameday .day i { width: 1px; height: 18px; background: #fff4; }
-#gameday .day b { color: #ffd36b; }
-#gameday .sound { position: absolute; right: var(--gutter); bottom: 82px; display: flex; align-items: center; gap: 10px; pointer-events: auto; }
+#gameday .sound { position: absolute; right: var(--gutter); bottom: 24px; display: flex; align-items: center; gap: 10px; pointer-events: auto; }
 #gameday .sound button { padding: 0 16px; }
 #gameday .sound input { width: 110px; accent-color: #ffd36b; }
 #gameday .play { position: absolute; left: 50%; bottom: 3.6vh; transform: translateX(-50%); width: min(720px, 92vw); padding: 10px 18px 12px; }
@@ -40,9 +37,11 @@ body.kicking #hud { visibility: hidden; }
 body.kicking #hud * { pointer-events: none; }
 body.kicking #view { cursor: none; }
 body.kicking #gameday .sound { bottom: 24px; right: 22px; }
-body:not(.playing) #gameday .day, body:not(.playing) #gameday .offer, body:has(dialog[open]) #gameday { visibility: hidden; }
-@media (max-width: 900px) { #gameday .day span { display: none; } }
-@media (prefers-reduced-motion: no-preference) { #gameday .word { animation: gameday-in .32s cubic-bezier(.2,1.5,.4,1); } @keyframes gameday-in { from { transform: translate(-50%, 0) scale(.6); opacity: 0; } } }
+body.photo #gameday, body:has(dialog[open]) #gameday { visibility: hidden; }
+[data-motion="full"] #gameday .word { animation: gameday-in .32s cubic-bezier(.2,1.5,.4,1); }
+@keyframes gameday-in { from { transform: translate(-50%, 0) scale(.6); opacity: 0; } }
+@media (max-width: 1100px) { #gameday .sound input { display: none; } body.kicking #gameday .sound { top: 14px; bottom: auto; } }
+@media (max-width: 900px) { body:not(.kicking) #gameday .sound { bottom: 14px; } #gameday .sound button { height: 38px; font-size: 13px; padding: 0 12px; } }
 `;
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, name = "", inside = "") => { const e = document.createElement(tag); if (name) e.className = name; e.innerHTML = inside; return e; };
@@ -52,34 +51,28 @@ const write = (e: Element, html: string) => { if (e.innerHTML !== html) e.innerH
 export function createHud({ sound, volume, offer }: { sound(): void; volume(v: number): void; offer(): void }) {
   const sheet = document.createElement("style");
   sheet.textContent = style;
-  const root = make("div"), chip = make("div", "day card"), prompt = make("button", "offer"), word = make("div", "word"), end = make("div", "end card"), panel = make("div", "play card"), loud = make("div", "sound");
+  const root = make("div"), word = make("div", "word"), end = make("div", "end card"), panel = make("div", "play card"), loud = make("div", "sound");
   root.id = "gameday";
-  prompt.setAttribute("aria-live", "polite");
   word.setAttribute("role", "status");
   panel.innerHTML = `<div class="row"><div class="far"></div><div class="wind"></div><div class="miss"></div></div><div class="bar"><div class="zone"></div><div class="risk"></div><div class="fill"></div></div><div class="tip"></div>`;
   loud.innerHTML = `<input type="range" min="0" max="100" value="50" aria-label="Volume" hidden><button>Turn sound on</button>`;
   const [slider, button] = [loud.querySelector("input")!, loud.querySelector("button")!];
   const part = (name: string) => panel.querySelector<HTMLElement>("." + name)!;
-  root.append(chip, prompt, word, panel, end, loud);
+  root.append(word, panel, end, loud);
   document.head.append(sheet);
   document.body.append(root);
-  for (const e of [chip, prompt, word, panel, end, loud]) e.hidden = true;
-  prompt.onclick = () => { offer(); prompt.blur(); };
+  for (const e of [word, panel, end, loud]) e.hidden = true;
   button.onclick = () => { sound(); button.blur(); };
   slider.oninput = () => volume(Number(slider.value) / 100);
   slider.onchange = () => slider.blur();
-  let offered = "";
   return {
     root,
     /** A line with a key to press, or nothing. */
     offer(key: string, text: string) {
-      const now = key + text;
-      if (now === offered) return;
-      offered = now;
-      prompt.hidden = !text;
-      if (text) write(prompt, `<kbd>${key}</kbd>${text}`);
+      if (key) hints.put("game", "action", { keys: [{ key, does: text, run: offer }] });
+      else hints.put("game", "notice", text ? { words: text } : undefined);
     },
-    day(text: string | undefined) { chip.hidden = !text; if (text) write(chip, text); },
+    day(text: string | undefined) { hints.status(text); },
     sound(shown: boolean, on: boolean) { loud.hidden = !shown; slider.hidden = !on; write(button, on ? "Mute" : "Turn sound on"); },
     contest(c: Contest | undefined, need = 0, safe = 1, tip = "") {
       panel.hidden = !c;

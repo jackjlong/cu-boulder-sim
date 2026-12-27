@@ -1,0 +1,81 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { choose, createCoach, lessons, REST, STAY, type Entry, type Scene } from "./hints.ts";
+import { controls } from "./controls.ts";
+import { createStore } from "./store.ts";
+import { defaults, tidy } from "./settings.ts";
+
+const quad: Scene = { walked: 0, ran: 0, looked: 0, mapped: false, rode: false, bused: false, leeds: 800, game: false, capture: false };
+
+test("the hint area says the most important thing, and shares the line between things to do here", () => {
+  const tip: Entry = { rank: "tip", keys: [{ key: "M", does: "Open the map" }] };
+  const news: Entry = { rank: "news", words: "The bus is arriving" };
+  const ride: Entry = { rank: "ride", keys: [{ key: "B", does: "Step off" }] };
+  const scooter: Entry = { rank: "action", keys: [{ key: "E", does: "Ride the scooter" }] };
+  const gate: Entry = { rank: "action", keys: [{ key: "G", does: "Start game day" }, { key: "E", does: "Kick" }] };
+  const notice: Entry = { rank: "notice", words: "Come down first" };
+  assert.equal(choose([]), undefined);
+  assert.equal(choose([{ rank: "notice", words: "" }, tip]), tip);
+  assert.equal(choose([tip, news]), news);
+  assert.equal(choose([news, ride, tip]), ride);
+  assert.equal(choose([ride, scooter]), scooter);
+  assert.equal(choose([scooter, notice, gate]), notice);
+  assert.deepEqual(choose([tip, scooter, gate])!.keys!.map(({ key, does }) => key + " " + does), ["E Ride the scooter", "G Start game day"]);
+});
+
+test("a new player who does nothing sees every tip within a minute", () => {
+  const seen = new Set<string>();
+  const coach = createCoach([], () => assert.fail("nothing was done"));
+  const said = (line = coach.update(1 / 60, quad)) => line && seen.add(JSON.stringify(line));
+  let seconds = 0;
+  // The tip about the doors of Leeds is only for players who stand near them.
+  while (seen.size < lessons.length - 1 && seconds < 200) said(), (seconds += 1 / 60);
+  assert(seconds < 60, `the last tip came after ${seconds} s`);
+  assert(STAY > 4 && REST > 0);
+});
+
+test("a tip that was followed never comes back, in this visit or the next", () => {
+  const known: string[] = [];
+  const coach = createCoach([], (id) => known.push(id));
+  assert.match(JSON.stringify(coach.update(1, quad)), /Walk/);
+  const walked = { ...quad, walked: 9 };
+  for (let i = 0; i < 40; i++) coach.update(0.1, walked);
+  assert.deepEqual(known, ["walk"]);
+  const later = createCoach(known, () => {});
+  for (let i = 0; i < 4000; i++) assert.doesNotMatch(JSON.stringify(later.update(0.1, quad) ?? ""), /W A S D/);
+  // Nothing goes on for ever: tips that nobody follows stop too.
+  assert.equal(later.update(0.1, quad), undefined);
+});
+
+test("a tip waits while something more important is on screen, and the doors of Leeds come first beside them", () => {
+  const coach = createCoach([], () => {});
+  for (let i = 0; i < 1000; i++) assert.match(JSON.stringify(coach.update(0.1, quad, false)), /Walk/);
+  const near = createCoach([], () => {});
+  assert.match(JSON.stringify(near.update(0.1, { ...quad, leeds: 40 })), /Walk/);
+  let line = "";
+  for (let i = 0; i < 40; i++) line = JSON.stringify(near.update(0.1, { ...quad, leeds: 36, walked: 4 }) ?? "");
+  assert.match(line, /open by themselves/);
+});
+
+test("the controls sheet lists the keys that the game listens for, and no others", () => {
+  const files = ["src/walk.ts", "src/navigation.ts", "src/rides/index.ts", "src/gameday/index.ts", "src/gameday/play.ts", "src/screens/photo.ts"];
+  const code = files.map((file) => readFileSync(file, "utf8")).join("\n");
+  const used = new Set(code.match(/\b(Key[A-Z]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Escape)\b/g));
+  const listed = new Set(controls.flatMap(({ rows }) => rows.flatMap(({ codes }) => codes)));
+  assert.deepEqual([...listed].sort(), [...used].sort());
+});
+
+test("tips and settings survive storage that is blocked, damaged or full", () => {
+  const throws = () => {
+    throw new Error("blocked");
+  };
+  for (const box of [undefined, { getItem: throws, setItem: throws }, { getItem: () => "{oops", setItem: throws }]) {
+    const store = createStore(box);
+    assert.equal(store.get("tips"), undefined);
+    store.set("tips", ["walk"]);
+    assert.deepEqual(store.get("tips"), ["walk"]);
+  }
+  assert.deepEqual(tidy({ mouse: "fast", view: 900, motion: "odd", tips: 3 }), { ...defaults, view: 72 });
+  assert.deepEqual(tidy(null), defaults);
+});

@@ -1,0 +1,52 @@
+// Every key of the game, for the Controls sheet. hints.test.ts compares it with the code that listens for them.
+
+export type Control = { does: string; keys: string[]; codes: string[] };
+const row = (does: string, keys: string | string[], ...codes: string[]): Control => ({ does, keys: [keys].flat(), codes });
+
+export const controls: readonly { title: string; rows: Control[] }[] = [
+  {
+    title: "On foot",
+    rows: [
+      row("Walk", ["W", "A", "S", "D", "or arrows"], "KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"),
+      row("Run", "Shift", "ShiftLeft", "ShiftRight"),
+      row("Look", ["Drag", "or", "I", "J", "K", "L"], "KeyI", "KeyJ", "KeyK", "KeyL"),
+      row("Jump", "Space", "Space"),
+      row("Camera distance", ["Wheel", "or", "V"], "KeyV"),
+      row("Doors", "open by themselves"),
+    ],
+  },
+  {
+    title: "Rides",
+    rows: [
+      row("Hoverboard on or off", "B", "KeyB"),
+      row("Hop, or hold to climb", "Space", "Space"),
+      row("Come down", "C", "KeyC"),
+      row("Scooter on or off", "T", "KeyT"),
+      row("Ride a parked scooter, or step off", "E", "KeyE"),
+      row("Bus: get on or off", "E", "KeyE"),
+      row("Bus: sit or stand", "F", "KeyF"),
+      row("Bus: look from outside", "V", "KeyV"),
+    ],
+  },
+  {
+    title: "Game day at Folsom",
+    rows: [
+      row("Start or end, at a gate", "G", "KeyG"),
+      row("Go down to the field", "F", "KeyF"),
+      row("Kick, beside the ball", "E", "KeyE"),
+      row("Aim", ["Mouse", "or", "A", "D"], "KeyA", "KeyD", "ArrowLeft", "ArrowRight"),
+      row("Power, let go to kick", "Space", "Space"),
+      row("Leave the contest", "Esc", "Escape"),
+    ],
+  },
+  {
+    title: "Everywhere",
+    rows: [
+      row("Campus map", "M", "KeyM"),
+      row("Photo mode", "P", "KeyP"),
+      row("Hide or show the small map and names", "H", "KeyH"),
+      row("Back to Norlin Quad", "R", "KeyR"),
+      row("Menu", "Esc", "Escape"),
+    ],
+  },
+];
