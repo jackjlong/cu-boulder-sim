@@ -1,11 +1,12 @@
-import { Matrix4 } from "three";
+import { LatheGeometry, Matrix4, Vector2 } from "three";
 import { Builder, rect, type Flat, type Hole } from "../build.ts";
 import type { P3 } from "../collider.ts";
-import { ball, beam, chair, flight, glazing, lounger, Piece, pane, postTable, rail, strip } from "../parts.ts";
+import { beam, chair, flight, glazing, lounger, Piece, pane, postTable, rail, strip } from "../parts.ts";
 import type { Skin } from "../skins.ts";
 import type { GridBox } from "../surface.ts";
 import { exitSign, light, plate, skirting } from "../../leeds/interior/common.ts";
 import { S } from "../../leeds/interior/plan.ts";
+import { menu } from "./menu.ts";
 import { mural } from "./mural.ts";
 import { BEAM, columns, DOOR, EAST, ENTRY, FLOOR, HALL, NICHE, porches, RIDGE, roofAt, SKYLIGHT, skylights, SLAB, SOUTH, THIRD, UPPER, VOID, WEST, windows, X } from "./plan.ts";
 import { H } from "./skins.ts";
@@ -207,6 +208,12 @@ function cafe(b: Builder) {
   b.box(H.walnut, EAST - 0.1, EAST, FLOOR + 2.6, FLOOR + 2.95, z0 + 0.15, z1 - 0.4, { skip: "e" });
   plate(b, "x", EAST - 0.1, -1, (z0 + z1) / 2 - 0.12, FLOOR + 2.77, ["CAFÉ"], 0.8, 0.22, { ink: "#f1e6d0" });
   strip(b, S.tube, EAST - 0.35, SLAB, (z0 + z1) / 2, 3, "z", 0.75);
+  // DESIGN: a green menu board with a slim lamp over it, between the counter and the first porch door. GUESS: its size and words.
+  const [middle, half, low, high] = [127.55, 0.36, FLOOR + 1.08, FLOOR + 2.33];
+  b.box(H.black, EAST - 0.024, EAST, low - 0.018, high + 0.018, middle - half - 0.018, middle + half + 0.018, { skip: "e" });
+  b.picture(S.ink, [EAST - 0.027, (low + high) / 2, middle], [0, 0, half * 2], [0, high - low, 0], 400, menu);
+  for (const s of [-1, 1]) b.box(H.black, EAST - 0.13, EAST, high + 0.1, high + 0.112, middle + s * 0.16 - 0.006, middle + s * 0.16 + 0.006, { skip: "e" });
+  b.box(H.black, EAST - 0.15, EAST - 0.12, high + 0.092, high + 0.12, middle - 0.25, middle + 0.25);
 }
 
 /** What is seen through the opening: gallery, black truss, room behind it and the timber roof with its skylights. */
@@ -338,25 +345,48 @@ export const sofaAt = { x: -162.5, z: 124.6 } as const;
 export const tables = [[-164.7, 130.6], [-164.7, 133.45], [-159.3, 130.6], [-159.3, 133.45]] as const;
 export const chairOut = 0.72;
 
-function furniture(b: Builder) {
-  b.enter("furniture", [WEST, EAST, FLOOR, SLAB, HALL.south, NICHE], [-162.4, FLOOR + 1.5, 129.2]);
-  const { x, z } = sofaAt;
-  b.box(H.rug, x - 3.75, x + 3.75, FLOOR, FLOOR + 0.012, 123.05, 126.2, { skip: "d" });
-  // Back-to-back sofa: brown hide seats, a long green roll between them, a half-round table at each end.
-  const s = new Piece(b, x, FLOOR, z);
-  s.box(H.black, -2.25, 2.25, 0.02, 0.14, -0.72, 0.72, "d");
-  for (const side of [-1, 1]) for (let i = 0; i < 4; i++) {
-    const [a, c] = [-2.3 + i * 1.15 + 0.008, -2.3 + (i + 1) * 1.15 - 0.008], [d0, d1] = side < 0 ? [-0.88, -0.13] : [0.13, 0.88];
-    s.box(H.hide, a, c, 0.14, 0.4, d0, d1, "d").box(H.hide, a + 0.02, c - 0.02, 0.4, 0.45, d0 + 0.025, d1 - 0.025, "d");
-    s.sheet(H.moss, [[0.06, 0.4], [0.17, 0.45], [0.19, 0.62], [0.15, 0.78], [0.0, 0.86]].map(([d, y]) => [a, (a + c) / 2, c].map((u): P3 => [u, y, side * d])), 0.03);
-  }
+/** Back-to-back sofa: brown hide seats, a long green roll between them, a half-round table at each end.
+ * PHOTO: its two colors and back-to-back form, as noted in docs/research/historic-core.md. DESIGN: the upright channels sewn into
+ * seats and roll. GUESS: ten of them, and every size. */
+function sofaBody(b: Builder) {
+  const s = new Piece(b, sofaAt.x, FLOOR, sofaAt.z), half = 2.3, count = 10, each = (half * 2) / count;
+  s.box(H.black, -half, half, 0.01, 0.14, -0.72, 0.72, "d");
+  // Side lines, out from the middle and up from the floor.
+  const seat: Flat[] = [[0.79, 0.075], [0.855, 0.1], [0.88, 0.17], [0.885, 0.27], [0.875, 0.37], [0.845, 0.425], [0.77, 0.45], [0.46, 0.453], [0.16, 0.445]];
+  const arch = Array.from({ length: 11 }, (_, i): Flat => [-Math.cos((i * Math.PI) / 10) * 0.2, 0.665 + Math.sin((i * Math.PI) / 10) * 0.195]);
+  const roll: Flat[] = [[-0.19, 0.41], [-0.205, 0.54], ...arch, [0.205, 0.54], [0.19, 0.41]];
+  /** One stuffed length after another. Each is full in its middle and drawn in at its seams, toward `core`. */
+  const channels = (skin: Skin, line: readonly Flat[], core: Flat, pull: number, side: number) => {
+    const at = (u: number, [d, y]: Flat, keep: number): P3 => [u, core[1] + (y - core[1]) * keep, side * (core[0] + (d - core[0]) * keep)];
+    for (let i = 0; i < count; i++)
+      s.sheet(skin, line.map((point) => [0, 0.05, 0.18, 0.5, 0.82, 0.95, 1].map((t) => at(-half + (i + t) * each, point, 1 - pull * Math.abs(2 * t - 1) ** 5))), 0.004);
+    for (const e of [-1, 1]) s.sheet(skin, [1 - pull, 0.01].map((keep) => line.map((point) => at(e * half, point, keep))), 0.004);
+  };
+  for (const side of [-1, 1]) channels(H.hide, seat, [0.5, 0.28], 0.055, side);
+  channels(H.moss, roll, [0, 0.6], 0.07, 1);
   for (const e of [-1, 1]) {
-    const fan = Array.from({ length: 13 }, (_, i) => -Math.PI / 2 + (i * Math.PI) / 12);
-    const ring = (r: number, y: number) => fan.map((t): P3 => [e * (2.32 + Math.cos(t) * r), y, Math.sin(t) * r]);
+    const fan = Array.from({ length: 25 }, (_, i) => -Math.PI / 2 + (i * Math.PI) / 24);
+    const ring = (r: number, y: number) => fan.map((t): P3 => [e * (half + 0.004 + Math.cos(t) * r), y, Math.sin(t) * r]);
+    s.sheet(H.black, [ring(0.74, 0.005), ring(0.74, 0.08)], 0.01);
     s.sheet(H.walnutDark, [ring(0.8, 0.06), ring(0.8, 0.39)], 0.02);
     s.sheet(H.tableTop, [ring(0.88, 0.395), ring(0.88, 0.445)], 0.01);
     s.sheet(H.tableTop, [ring(0.88, 0.445), ring(0.001, 0.445)], 0.008);
   }
+}
+
+/** Shade of the hanging lamps. DESIGN: about as tall as wide, with full shoulders and a flattened top and foot. */
+const LANTERN = { radius: 0.25, half: 0.23 } as const;
+const lantern = new LatheGeometry(Array.from({ length: 25 }, (_, i) => {
+  const t = -Math.PI / 2 + (i * Math.PI) / 24, round = (v: number) => Math.sign(v) * Math.abs(v) ** 0.62;
+  return new Vector2(i % 24 ? LANTERN.radius * round(Math.cos(t)) : 0, LANTERN.half * round(Math.sin(t)));
+}), 32);
+
+function furniture(b: Builder) {
+  b.enter("furniture", [WEST, EAST, FLOOR, SLAB, HALL.south, NICHE], [-162.4, FLOOR + 1.5, 129.2]);
+  const { x, z } = sofaAt;
+  b.box(H.rug, x - 3.75, x + 3.75, FLOOR, FLOOR + 0.012, 123.05, 126.2, { skip: "d" });
+  sofaBody(b);
+  const s = new Piece(b, x, FLOOR, z);
   s.block(-2.3, 2.3, -0.88, 0.88, 1);
   for (const e of [-1, 1]) s.block(e * 2.3, e * 3.1, -0.62, 0.62, 1);
   // Small side tables that reach over the seats.
@@ -374,11 +404,11 @@ function furniture(b: Builder) {
   }
   for (const [lx, skin, yaw] of [[-168.2, H.rose, 2.5], [-164.0, H.sage, 2.9], [-161.0, H.rose, 3.4], [-156.9, H.sage, 3.8]] as const) lounger(new Piece(b, lx, FLOOR, 136.55, yaw), skin, H.black);
   postTable(new Piece(b, -162.5, FLOOR, 136.7), H.tableTop, H.walnut, H.black, 0.6, 0.6, 0.5);
-  // White globes in the south half.
+  // White lanterns in the south half. Their feet stay just above the lamps that light the room.
   for (const gx of [-167, -164.7, -159.3, -157.2]) for (const gz of [130.4, 133.4]) {
-    const y = 8.85 + 0.12 * Math.sin(gx * 3 + gz);
-    b.add(H.globe, ball, new Matrix4().makeScale(0.26, 0.2, 0.26).setPosition(gx, y, gz));
-    new Piece(b, gx, 0, gz).drum(H.black, 0, 0, y + 0.19, y + 0.24, 0.05, 10).drum(H.black, 0, 0, y + 0.24, SLAB, 0.006, 5);
+    const y = 8.85 + 0.12 * Math.sin(gx * 3 + gz), top = y - 0.2 + LANTERN.half * 2;
+    b.add(H.globe, lantern, new Matrix4().makeTranslation(gx, top - LANTERN.half, gz));
+    new Piece(b, gx, 0, gz).drum(H.black, 0, 0, top - 0.008, top + 0.022, 0.045, 16).drum(H.black, 0, 0, top + 0.022, SLAB, 0.006, 6).drum(S.frameWhite, 0, 0, SLAB - 0.025, SLAB, 0.06, 16);
     b.lamp(H.globe, [gx, y - 0.21, gz], [0.42, 0, 0], [0, 0, 0.42], 0.8, [1, 0.9, 0.76], false);
   }
   for (const lx of [-168, -165, -159.8, -156.9]) for (const lz of [128.1, 136]) light(b, lx, SLAB, lz, 0.6);

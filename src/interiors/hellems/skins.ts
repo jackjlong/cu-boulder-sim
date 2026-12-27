@@ -28,7 +28,8 @@ export const H = {
   shell: { color: 0xd2c19f, wood: 0.25, rough: 0.5 },
   rose: { color: 0x9b6a66, fiber: 0.45, rough: 0.95 },
   sage: { color: 0x76877a, fiber: 0.45, rough: 0.95 },
-  globe: { color: 0xfff1da, glow: 1.15 },
+  /** Milk glass. At 1.15 it burned out to a flat white disc. This level is a guess until it is seen in a render. */
+  globe: { color: 0xfff1da, glow: 0.7, rough: 0.35 },
   skirt: { color: 0x7f7a70, rough: 0.6 },
   /** Glass in front of rooms that are not built. */
   shut: { color: 0x39444a, rough: 0.14, polish: 0.25 },

@@ -5,6 +5,7 @@
 // Good to about 0.2 m near the south wall and 0.3 m elsewhere.
 // SCAN: from the roof planes of 2020 in data/processed. The roof was relaid, not reshaped.
 // PHOTO: seen in a photograph, size judged beside something known.
+// DESIGN: seen in the architect's pictures, drawn before the hall was finished. Used for shape only, and a photograph wins over it.
 // GUESS: nothing public shows it. No floor plan of the rebuilt hall was found.
 
 /** Middle of the main door, and the door's floor. SCAN, as outside. */
