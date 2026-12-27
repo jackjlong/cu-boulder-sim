@@ -4,7 +4,7 @@
  */
 import { Bucket } from "./facade.ts";
 import { buildFacadeBatches } from "./buildings.ts";
-import { regentPlanters, regentWalk } from "./halls.ts";
+import { regent } from "../../../../halls/regent.ts";
 import perimeter from "../../../../../data/processed/boulder/main-campus/core/perimeter.json" with { type: "json" };
 import { sites, ringOf, surfaces } from "../../../../districts.ts";
 import { advance } from "../../../../motion.ts";
@@ -164,12 +164,11 @@ for (const bays of [batches.glass, batches.frames, batches.recesses]) {
 // Climb Regent's front steps from the lawn to the mapped north door.
 const regentHall = all.find((b) => b.name === "Regent Administrative Building")!;
 const regentDoor = regentHall.entrances.find((e) => e.z < 460)!;
-const lawn = (_x: number, z: number) => 2.1 + (z - 426) * 0.088;
-const climb = regentWalk(lawn);
+const climb = regent.walk!(measured);
 {
   const p = { x: 326.5, z: 420 };
   const v = { x: 0, z: 1 };
-  const plaza = { rings: [...regentPlanters, regentHall.ring.map(([x, z]) => ({ x, z }))], nearTrunks: [] };
+  const plaza = { rings: [...(regent.low ?? []), ...(regent.rings ?? []), regentHall.ring.map(([x, z]) => ({ x, z }))], nearTrunks: [] };
   let previous = climb(p.x, p.z);
   for (let i = 0; i < 360; i++) {
     advance(p, { ...v }, v, 0.1, plaza);

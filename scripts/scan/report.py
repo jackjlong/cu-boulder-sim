@@ -1,7 +1,7 @@
 """Compare the game with the scan and list the CU buildings.
 
 Run game-surface.ts first. Writes report-buildings.md, differences.json,
-ground-differences.json, buildings.md and buildings.json into $SCAN_WORK. File names are those at commit 9dcf051.
+ground-differences.json, buildings.md and buildings.json into $SCAN_WORK.
 """
 import json
 import re
@@ -15,7 +15,7 @@ HALLS = "src/worlds/boulder/main-campus/core/"
 OWN = {
     "Koelbel Building/Leeds School of Business": ("src/leeds/", "measured", "photographs and the laser scan"),
     "Rustandy Building": ("src/leeds/", "measured", "photographs and the laser scan"),
-    "University Memorial Center": ("src/umc.ts", "measured", "four photographs"),
+    "University Memorial Center": ("src/halls/umc.ts", "measured", "laser scan and photographs"),
     "Folsom Field": ("src/folsom.ts", "measured", "photographs"),
     "Dal Ward Athletic Center": ("src/dalWard.ts", "part measured", "field and street side"),
     "Champions Center": ("src/dalWard.ts", "part measured", "field and street side"),
@@ -29,7 +29,7 @@ OWN = {
     "Smith Hall": ("src/kittredge.ts", "generic", "own shape, no photograph"),
     "Arnett Hall": ("src/kittredge.ts", "generic", "own shape, no photograph"),
     "Joint Institute for Lab Astrophysics": ("src/halls/jila.ts", "measured", "laser scan and three photographs"),
-    "Eaton Humanities": (HALLS + "halls.ts", "part measured", "entrance side"),
+    "Eaton Humanities": ("src/halls/humanities.ts", "part measured", "laser scan and estimated details"),
     "Claire Small Arts and Sciences": ("src/halls/clareSmall.ts", "measured", "laser scan and one photograph"),
     "CU Student Recreation Center": ("src/halls/recCenter.ts", "measured", "laser scan and one photograph"),
     "Balch Fieldhouse": ("src/stadium/balch.ts", "measured", "laser scan"),
@@ -44,7 +44,7 @@ OWN = {
     "Mathematics Building": ("src/halls/mathematics.ts", "measured", "laser scan and two photographs"),
     "Wardenburg Health Center": ("src/halls/wardenburg.ts", "measured", "laser scan and one photograph"),
     "Cooperative Institute for Research in Environmental Sciences Building": ("src/halls/cires.ts", "measured", "laser scan and one photograph"),
-    "Regent Administrative Building": (HALLS + "halls.ts", "part measured", "one photograph, by eye"),
+    "Regent Administrative Building": ("src/halls/regent.ts", "part measured", "laser scan and estimated details"),
     "Norlin Library": ("src/halls/norlin.ts", "measured", "laser scan and photographs"),
     "Old Main": ("src/halls/oldMain.ts", "measured", "laser scan and photographs"),
     "Macky Auditorium": ("src/halls/macky.ts", "measured", "laser scan and photographs"),
@@ -54,20 +54,53 @@ OWN = {
     "Museum of Natural History - Henderson Building": ("src/halls/henderson.ts", "measured", "laser scan and photographs"),
     "McKenna Languages": ("src/halls/mckenna.ts", "measured", "laser scan, one small photograph"),
     "Sewall Hall": ("src/sewall.ts", "generic", "own builder, no recorded photo solve"),
-    "Center for Community (C4C)": ("src/south.ts", "generic", "own builder, no recorded photo solve"),
+    "Center for Community (C4C)": ("src/halls/c4c.ts", "part measured", "laser scan and estimated details"),
+    "Aden Hall": ("src/halls/aden.ts", "part measured", "laser scan and estimated details"),
+    "University Admin Center Annex": ("src/halls/adminAnnex.ts", "part measured", "laser scan and estimated details"),
+    "University Admin Center": ("src/halls/adminCenter.ts", "part measured", "laser scan and estimated details"),
+    "Armory Building": ("src/halls/armory.ts", "part measured", "laser scan and estimated details"),
+    "CU Art Museum": ("src/halls/artMuseum.ts", "part measured", "laser scan and estimated details"),
+    "ATLAS Center": ("src/halls/atlas.ts", "part measured", "laser scan and estimated details"),
+    "Baker Hall": ("src/halls/baker.ts", "part measured", "laser scan and estimated details"),
+    "Brackett Hall": ("src/halls/brackett.ts", "part measured", "laser scan and estimated details"),
+    "Lucile Berkeley Buchanan Building": ("src/halls/buchanan.ts", "part measured", "laser scan and estimated details"),
+    "The Center for Academic Success and Engagement": ("src/halls/case.ts", "part measured", "laser scan and estimated details"),
+    "Cheyenne Arapaho Hall": ("src/halls/cheyenne.ts", "part measured", "laser scan and estimated details"),
+    "Cockerell Hall": ("src/halls/cockerell.ts", "part measured", "laser scan and estimated details"),
+    "Continuing Education Building": ("src/halls/continuingEducation.ts", "part measured", "laser scan and estimated details"),
+    "Cristol Chemistry and Biochemistry": ("src/halls/cristol.ts", "part measured", "laser scan and estimated details"),
+    "Crosman Hall": ("src/halls/crosman.ts", "part measured", "laser scan and estimated details"),
+    "Museum Collections - Bruce Curtis Building": ("src/halls/curtis.ts", "part measured", "laser scan and estimated details"),
+    "Denison Arts and Sciences": ("src/halls/denison.ts", "part measured", "laser scan and estimated details"),
+    "Department of Economics": ("src/halls/economics.ts", "part measured", "laser scan and estimated details"),
+    "Ekeley Sciences Building": ("src/halls/ekeley.ts", "part measured", "laser scan and estimated details"),
+    "Environmental Design": ("src/halls/environmentalDesign.ts", "part measured", "laser scan and estimated details"),
+    "Farrand Hall": ("src/halls/farrand.ts", "part measured", "laser scan and estimated details"),
+    "1320 Grandview Avenue": ("src/halls/grandview.ts", "part measured", "laser scan and estimated details"),
+    "1338 Grandview Avenue": ("src/halls/grandview.ts", "part measured", "laser scan and estimated details"),
+    "Guggenheim Geography": ("src/halls/guggenheim.ts", "part measured", "laser scan and estimated details"),
+    "Hale Science": ("src/halls/hale.ts", "part measured", "laser scan and estimated details"),
+    "Hallett Hall": ("src/halls/hallett.ts", "part measured", "laser scan and estimated details"),
+    "Imig Music": ("src/halls/imig.ts", "part measured", "laser scan and estimated details"),
+    "Department of Information Science": ("src/halls/informationScience.ts", "part measured", "laser scan and estimated details"),
+    "Institute of Behavioral Science": ("src/halls/jessor.ts", "part measured", "laser scan and estimated details"),
+    "Ketchum Arts and Sciences Building": ("src/halls/ketchum.ts", "part measured", "laser scan and estimated details"),
+    "Koenig Alumni Center": ("src/halls/koenig.ts", "part measured", "laser scan and estimated details"),
+    "Libby Hall": ("src/halls/libby.ts", "part measured", "laser scan and estimated details"),
+    "A&S Office Building 1 (OB1)": ("src/halls/office1.ts", "part measured", "laser scan and estimated details"),
+    "Page Foundation Center": ("src/halls/page.ts", "part measured", "laser scan and estimated details"),
+    "Varsity Lake Pump Station": ("src/halls/pumpStation.ts", "part measured", "laser scan and estimated details"),
+    "Ramaley Biology": ("src/halls/ramaley.ts", "part measured", "laser scan and estimated details"),
+    "Albert and Vera Ramírez Temporary Building 1": ("src/halls/ramirez.ts", "part measured", "laser scan and estimated details"),
+    "Reed Hall": ("src/halls/reed.ts", "part measured", "laser scan and estimated details"),
+    "Stadium Ticket Building": ("src/halls/ticketBuilding.ts", "part measured", "laser scan and estimated details"),
+    "University Club": ("src/halls/universityClub.ts", "part measured", "laser scan and estimated details"),
+    "Visual Arts Complex": ("src/halls/visualArts.ts", "part measured", "laser scan and estimated details"),
+    "West District Energy Plant": ("src/halls/westEnergyPlant.ts", "part measured", "laser scan and estimated details"),
+    "Willard Hall": ("src/halls/willard.ts", "part measured", "laser scan and estimated details"),
+    "Gates Woodruff Women’s Studies Cottage": ("src/halls/woodruffCottage.ts", "part measured", "laser scan and estimated details"),
 }
-for file, names in {
-    "src/historic.ts": ["Guggenheim Geography"],
-    "src/arts.ts": ["Visual Arts Complex", "CU Art Museum", "ATLAS Center", "The Center for Academic Success and Engagement"],
-    HALLS + "southern.ts": ["Baker Hall", "Imig Music", "Farrand Hall"],
-    HALLS + "science.ts": ["Hale Science", "Cristol Chemistry and Biochemistry", "Ramaley Biology"],
-    HALLS + "residences.ts": ["Libby Hall", "Cheyenne Arapaho Hall", "Willard Hall", "Hallett Hall"],
-    HALLS + "central.ts": ["Ekeley Sciences Building", "Ketchum Arts and Sciences Building", "Lucile Berkeley Buchanan Building"],
-}.items():
-    for name in names:
-        OWN[name] = (file, "generic", "own shape, shared parts, no recorded photo solve")
 ENGINEERING = "ECAD ITLL DLC ECCE ECCR ECCS ECEE ECME ECNT ECOT ECST ECSL".split()
-HALL_NAMES = set(re.findall(r'case "([^"]+)"', (REPO / HALLS / "halls.ts").read_text()))
 SHARED = (HALLS + "buildings.ts", "generic", "plain shared hall")
 
 
@@ -79,8 +112,6 @@ def builder(b):
         return "src/engineering.ts", "measured" if seen else "part measured", "five photographs, mostly tower and west wing"
     if b["source"].startswith("districts"):
         return "src/perimeter.ts", "generic", "eastSkyline massing"
-    if b["name"] in HALL_NAMES:
-        return HALLS + "halls.ts", "generic", "own shape, shared parts, no recorded photo solve"
     return SHARED
 
 

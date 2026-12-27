@@ -68,12 +68,7 @@ Rules:
 
 #### Moving a core hall into its own file
 
-Halls such as Denison are drawn by `core/halls.ts` and its neighbors into shared batches. To take one out, create its file with a site that claims the name, and either
-
-- keep the shared facade parts: set `facade: (f) => { ... }` and move the hall's function there. Begin with `const g = withFronts(f)` and end with `finishDoors(g)` to keep its row in `fronts`, which draws the front steps and lets the walker climb them. Or
-- draw a new model: set `build`, and delete the hall's row from `fronts`. Supply the steps, `walk` and `low` yourself.
-
-Then delete its `case` in the old file and move its rows from `core/hallsSite.ts` to `clear` and `clearPlanted`. The site is asked before every district builder, so the old code is already unused by then.
+For a hall such as Denison, put the model in `src/halls/` and register it in the appropriate list under `src/halls/lists/`. Claim the surveyed footprint in the site. For an open passage, provide complete collision rings and set `ownWalls` so the survey outline does not block the passage. Test both the walk through it and a solid wall beside it.
 
 ### Digging into the ground
 
@@ -192,9 +187,9 @@ Rules:
 | Core buildings | `src/worlds/boulder/main-campus/core/` owns the footprint catalogue, district builders, shared facade parts and render batches. |
 | Grounds, trees | The sibling `grounds/` and `landscape/` directories own generation and validation. |
 | The list of sites, tree openings, collision | `src/sites.ts`, `src/site.ts`, `src/planting.ts` and `core/hallsSite.ts`. See [Sites](#sites). |
-| Measured landmarks | `src/leeds/` (Koelbel and Rustandy) with the ground around it in `src/leedsGround.ts`, `src/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
+| Measured landmarks | `src/leeds/` (Koelbel and Rustandy) with the ground around it in `src/leedsGround.ts`, `src/halls/umc.ts`, `src/engineering.ts` with `src/engineeringCourt.ts`, `src/folsom.ts`, `src/dalWard.ts` (Dal Ward and Champions Center), `src/kittredge.ts`, `src/wolfLaw.ts`, `src/fiske.ts` and `src/eventsCenter.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
 | Halls built from the laser scan | One file each in `src/halls/`, drawn with the parts in `src/kit/` and listed in `src/halls.ts`. Those round the Norlin Quad are in `src/halls/lists/quad.ts`. Their doors, stairs and porches are walked in `src/quad.test.ts`. |
-| Other landmarks | `src/varsitySite.ts` defines the lake and crossing. `src/varsity.ts`, `src/sewall.ts`, `src/arts.ts` and `src/historic.ts` build individual sites. |
+| Other landmarks | `src/varsitySite.ts` defines the lake and crossing. `src/varsity.ts`, `src/sewall.ts`, `src/historic.ts` and the arts halls in `src/halls/lists/south.ts` build individual sites. |
 | Rooms and doors | `src/interiors/` and `src/leeds/interior/`. See [Walking inside a building](#walking-inside-a-building). |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
 | Environment | `src/surfaces/`, `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
@@ -202,7 +197,7 @@ Rules:
 
 ### Changing a facade
 
-Read the building's ring and entrances in the processed data first. In `core/`, `footprints.ts` exposes that data without a renderer. `buildings.ts` first asks the site that claims a footprint. It dispatches the rest to `southern`, `science`, `central` and `halls` in order. A builder returning true owns the whole facade, including entrances. Unclaimed halls use the shared fallback.
+Read the building's ring and entrances in the processed data first. In `core/`, `footprints.ts` exposes that data without a renderer. `buildings.ts` first asks the site that claims a footprint. A site with its own model supplies the whole facade, including entrances. Unclaimed halls use the shared fallback.
 
 Import the shared contract from `facade.ts` in district modules. Append geometry to its material buckets and instances. The dispatcher closes each footprint's material ranges once. `batches.ts` turns the result into shared meshes. This keeps district code independent and lets visibility trim whole buildings. A site with its own mesh claims its `footprints`, which keeps them out of the ordinary wall pass.
 

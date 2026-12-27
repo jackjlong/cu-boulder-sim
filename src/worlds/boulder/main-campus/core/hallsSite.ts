@@ -1,5 +1,4 @@
 import type { Area, Site } from "../../../../site.ts";
-import { regentPlanters, regentTreads, regentWalk } from "./halls.ts";
 
 // The grounds of the halls in this folder, which are drawn into shared batches
 // and have no site of their own yet. When a hall moves to its own file, its
@@ -38,9 +37,6 @@ const clearPlanted: Openings = {
 
 export const hallsSite: Site = {
   name: "Core halls",
-  low: regentPlanters,
-  walk: regentWalk,
-  treads: regentTreads,
   clear: Object.values(clear).flat(),
   clearPlanted: Object.values(clearPlanted).flat(),
 };

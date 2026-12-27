@@ -1,8 +1,4 @@
-import { central } from "./central.ts";
-import { science } from "./science.ts";
 import { campusSites, claims } from "../../../../sites.ts";
-import { southern } from "./southern.ts";
-import { halls } from "./halls.ts";
 import { renderBatches } from "./batches.ts";
 import { coreBuildings } from "./footprints.ts";
 import {
@@ -22,10 +18,6 @@ import {
 export function createCoreBuildings(elevationAt: Facade["elevationAt"]) {
   return renderBatches(buildFacadeBatches(elevationAt));
 }
-
-// Return true when a district has supplied the complete facade, including its entrances.
-// A site that claims a footprint comes before all of these.
-const districts = [southern, science, central, halls];
 
 export function buildFacadeBatches(elevationAt: Facade["elevationAt"], sites = campusSites): FacadeBatches {
   const owners = claims(sites);
@@ -54,7 +46,7 @@ export function buildFacadeBatches(elevationAt: Facade["elevationAt"], sites = c
     const datum = Math.min(grade, y0 + 2.7);
     const details: Facade = { ...batches, building, ring, mains, y0, datum, hallEave, elevationAt };
     if (owner?.facade) owner.facade(details);
-    else if (!districts.some((build) => build(details))) standardHall(details);
+    else standardHall(details);
     // Close every material once per footprint so culling never splits a building.
     for (const bucket of buckets) bucket.finishBuilding();
   }

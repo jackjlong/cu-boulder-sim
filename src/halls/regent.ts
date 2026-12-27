@@ -126,6 +126,11 @@ export const regent = hallSite(
       slats(N + back, "n"), slats(S - back, "s"), ...entrance(N + back, "n"), ...entrance(S - back, "s"),
       // The steps up from the lawn, between two planters of ribbed concrete.
       steps({ at: [plaza.mid, 431.4], faces: "n", wide: plaza.half * 2, top: plaza.top, bottom: 1.5, landing: 0.4, tread: 0.38, finish: "concrete", cheeks: null, rails: null }),
+      // Carry the landing across the dip in the ground scan to the plaza.
+      deck({
+        finish: "concrete", skirt: "concrete", skirts: [[0, 1], [0, 3]],
+        patches: [[[321.5, plaza.top, 431.4], [336.3, plaza.top, 431.4], [336.3, plaza.top, 437.4], [321.5, plaza.top, 437.4]]],
+      }),
       ...[-3.6, 3.7].map((d) => railing({ path: [[plaza.mid + d, plaza.top, 431.2], [plaza.mid + d, 1.55, 426]], gap: 1.3, high: 0.95 })),
       ...planter(336.4, 341.8), ...planter(315.9, 321.4),
       plant({ at: [327, 474], y: 13.74, size: [6, 1.1, 4], finish: "metal" }),
