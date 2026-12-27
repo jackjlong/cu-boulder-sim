@@ -8,6 +8,7 @@
     "offline": "npm run build && node scripts/offline.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "check:browser": "node scripts/verify.cjs",
+    "check:open": "node scripts/open.cjs",
     "check": "node scripts/check.mjs"
   },
   "dependencies": {

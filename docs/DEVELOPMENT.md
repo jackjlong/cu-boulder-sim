@@ -213,7 +213,8 @@ Run from the repository root with the locked dependencies installed.
 
 1. `npm run check` runs `scripts/check.mjs`, which type-checks the app, runs every `*.test.ts` file under `src` and validates core buildings, landscape and grounds, all at once. The core check also builds district batches on a slope and inspects geometry and visibility ranges.
 2. `npm run offline` builds the static site and the portable file. It checks relative bundle paths, image bytes and embedded credits. CI runs both steps with Node 22. The single JavaScript chunk exceeds Vite's default warning threshold.
-3. For interactive changes use the existing separate Playwright WebKit installation. If needed, point `NODE_PATH` at its node_modules directory. No browser dependency is bundled with the app.
+3. `npm run check:open` builds the site into a folder of its own and opens it in Chromium with software WebGPU. It fails on any page, shader or pipeline error, and when the ground or the main walls are not drawn at three places. It takes about half a minute and CI runs it on every pull request. It needs Playwright 1.66 with its Chromium: `npm install --no-save playwright@1.66.1 && npx playwright install --only-shell chromium`. It leaves out trees, shadows and most small materials when drawing, because they take minutes without a graphics card. Their main shaders are still built.
+4. For interactive changes use the existing separate Playwright WebKit installation. If needed, point `NODE_PATH` at its node_modules directory. No browser dependency is bundled with the app.
 
 ```sh
 npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"
@@ -262,7 +263,7 @@ Run this separately after the production build using the same WebKit installatio
 RECOVERY_ONLY=1 npm run check:browser -- "$PWD/checks.local/recovery" "dist/CU Boulder Sim.html"
 ```
 
-The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each case checks disabled gameplay, a retry, a rendered avatar and a working map. The last case holds the terrain request past the retry prompt and then lets it finish. The event test leaves the host graphics device alone. Two more pages imitate a phone, one for the site and one for the standalone file. They must show the note about using a computer without requesting any game file. GitHub Actions runs the source and packaging checks. These browser checks run locally.
+The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each case checks disabled gameplay, a retry, a rendered avatar and a working map. The last case holds the terrain request past the retry prompt and then lets it finish. The event test leaves the host graphics device alone. Two more pages imitate a phone, one for the site and one for the standalone file. They must show the note about using a computer without requesting any game file. GitHub Actions runs the source and packaging checks and `check:open`. These WebKit checks run locally.
 
 ## Coordinating a change
 
