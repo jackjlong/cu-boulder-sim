@@ -1,9 +1,15 @@
 // Compare this feature with the common ancestor, including the current working copy.
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { appendFileSync, lstatSync } from "node:fs";
 const git = (...args) => execFileSync("git", args, {encoding:"utf8",maxBuffer:32*1024*1024});
 const lines = s => s.trim().split("\n").filter(Boolean);
-const base = process.env.REVIEW_BASE || (git("branch", "-r", "--list", "origin/main").trim() ? "origin/main" : "main");
+const base = process.env.REVIEW_BASE || ["origin/main", "main"].find(ref =>
+  spawnSync("git", ["rev-parse", "--verify", "--quiet", ref], { stdio: "ignore" }).status === 0
+);
+if (!base) {
+  console.warn("No main ref available for comparison. Fetch origin/main in a Git checkout for the scope report.");
+  process.exit(process.env.GITHUB_ACTIONS ? 1 : 0);
+}
 const head = process.env.REVIEW_HEAD || "HEAD";
 const fork = git("merge-base",base,head).trim();
 const [behind,ahead] = git("rev-list","--left-right","--count",base+"..."+head).trim().split(/\s+/);
