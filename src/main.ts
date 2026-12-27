@@ -10,6 +10,7 @@ import { campusTime, createPipeline, exposure, hazeRange } from "./surfaces/inde
 import { WebGPURenderer } from "three/webgpu";
 import { createCampus } from "./campus.ts";
 import { createWalker } from "./walk.ts";
+import { createTurn } from "./turn.ts";
 import { createStudent } from "./student.ts";
 import { createRides } from "./rides/index.ts";
 import { startupScreen } from "./startup.ts";
@@ -64,6 +65,7 @@ async function start() {
   const walker = createWalker(canvas, world);
   const navigation = setupNavigation(canvas, walker, shot, world);
   const student = createStudent(world.elevationAt, walker.treads);
+  const turn = createTurn();
   world.scene.add(student.group);
   const people = createPeople(world);
   const rides = createRides(world, walker, student, canvas, people);
@@ -184,8 +186,9 @@ async function start() {
     canopyFocus.value.copy(feet).y += 0.95;
     student.group.visible = !pinned && rides.seen;
     student.group.position.copy(feet);
-    student.group.rotation.y = walker.yaw;
+    student.group.rotation.set(0, walker.yaw, 0);
     student.animate(dt, rides.on ? 0 : walker.speed, walker.jumpHeight);
+    turn(student.group, dt, walker.speed, !rides.on && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
     rides.pose(dt);
     rides.hint();
     gameday?.update(dt, !!pinned);

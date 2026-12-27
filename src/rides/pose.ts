@@ -1,4 +1,5 @@
-import { grip, handTurn, holdRail, hoverboard, scooter as standOnScooter, sit } from "../people/postures.ts";
+import { grip, handTurn, holdRail, shape, sit, type Board, type Hand } from "../people/postures.ts";
+import { mul, spin, turn } from "../people/skeleton.ts";
 import { footrest, grips } from "./scooterModel.ts";
 
 // The poses of the people module, fitted to the board, the scooter and the bus.
@@ -9,13 +10,58 @@ export const seatHeight = 0.45,
 /** Where the feet are centred on the scooter, behind the middle of its wheels. */
 export const footing = 0.08;
 const bar = { height: grips.y - footrest, ahead: footing - grips.z, half: grips.wide - 0.045 };
-/** The pose turns the bar by this much for a whole unit of steering. */
-const TURN = 0.35;
-
 /** Feet across the board. `steer` runs from -1 at the left to 1. */
-export const onBoard = hoverboard;
+export function onBoard({ t = 0, steer = 0, crouch = 0.35, push = 0, regular = true }: Board = {}) {
+  const c = Math.max(0, Math.min(1, crouch));
+  const side = regular ? 1 : -1;
+  const sway = 0.008 * Math.sin(2.6 * t) + 0.005 * Math.sin(1.1 * t);
+  const spread = 0.37 + 0.33 * c + 0.28 * Math.abs(steer);
+  // Sit back over the heels as the knees flex. The lead shoulder opens toward
+  // travel and the arms balance each other as weight shifts along the deck.
+  const lead = { swing: 0.18 + sway * 5, out: spread + 0.1 * push, bend: 0.48 + 0.2 * c, curl: 0.32 };
+  const trail = { swing: -0.16 - sway * 5, out: spread + 0.12 - 0.1 * push, bend: 0.36 + 0.2 * c, curl: 0.3 };
+  const front = { x: -0.034 * side, z: -0.245, out: -0.98 };
+  const back = { x: -0.045 * side, z: 0.225, out: 1.52 };
+  return shape({
+    hips: [steer * 0.065 + sway - side * (0.035 + 0.095 * c), 0.91, -0.025 - 0.075 * push],
+    straight: 0.974 - 0.19 * c,
+    pelvis: [0.09 + 0.16 * c, -1.17 * side + 0.08 * steer, -0.06 * push * side],
+    trunk: [0.13 + 0.22 * c + 0.12 * steer * side, 0.51 * side - 0.23 * steer, 0.09 * push * side],
+    head: [-0.13 - 0.22 * c - 0.16 * steer * side, 0.66 * side - 0.11 * steer, -0.08 * side],
+    feet: regular ? [front, back] : [back, front],
+    knees: [[side, 0, regular ? -0.7 : 0.15], [side, 0, regular ? 0.15 : -0.7]],
+    hands: regular ? [lead, trail] : [trail, lead],
+  });
+}
+
 /** `angle` is the turn of the bar in radians, positive to the left. */
-export const onScooter = (t: number, angle: number, crouch: number) => standOnScooter({ t, steer: -angle / TURN, crouch, bar });
+export function onScooter(t: number, angle: number, crouch: number) {
+  const c = Math.max(0, Math.min(1, crouch));
+  // Rotate the wrist offset and palm together around the model's raked column.
+  const rake = 0.2;
+  const steering = turn(0, Math.cos(rake), Math.sin(rake), angle);
+  function hand(side: "left" | "right"): Hand {
+    const k = side === "left" ? -1 : 1;
+    const [x, y, z] = spin(steering, [k * (bar.half + 0.01), 0.045, 0.075]);
+    return {
+      at: [x, bar.height + y, z - bar.ahead],
+      elbow: [k * (0.7 + 0.3 * c), -1, 0.42],
+      turn: mul(steering, handTurn(side, [-k * 0.18, -0.12, -1], [0, -1, -0.25])),
+      curl: 1.25,
+    };
+  }
+  // The hips follow the staggered stance while the shoulders follow the bars.
+  return shape({
+    hips: [-0.012 - 0.065 * angle + 0.006 * Math.sin(3 * t), 0.92, 0.025 + 0.095 * c],
+    straight: 0.97 - 0.145 * c,
+    pelvis: [0.08 + 0.18 * c, -0.33 - 0.1 * angle, 0],
+    trunk: [0.12 + 0.19 * c, 0.33 + 0.68 * angle, -0.085 * angle],
+    head: [-0.16 - 0.32 * c, 0.12 * angle, 0.05 * angle],
+    feet: [{ x: -0.012, z: -0.145, out: 0.06 }, { x: 0.01, z: 0.145, out: 0.32 }],
+    knees: [[-0.15, 0, -1], [0.45, 0, -1]],
+    hands: [hand("left"), hand("right")],
+  });
+}
 
 /** Passengers rest, look at a phone or read. */
 export const onSeat =
