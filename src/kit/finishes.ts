@@ -1,8 +1,8 @@
-import { Fn, interleavedGradientNoise, float, floor, fract, materialReference, materialRoughness, max, mix, screenCoordinate, select, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
+import { Fn, interleavedGradientNoise, float, floor, fract, materialRoughness, max, mix, screenCoordinate, select, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
 import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type MeshStandardMaterial, type Node } from "three/webgpu";
 import { SHARP, cellHash, near, slope, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
 import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, sandstone, stonePanels, tile } from "../surfaces/index.ts";
-import { SurfaceMaterial, shared, tint, type Look, type Nodes } from "../surfaces/material.ts";
+import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look, type Nodes } from "../surfaces/material.ts";
 import { frameTick } from "../surfaces/softShadow.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
 import { blocks, keyOf, namedFinishes, type Blocks, type Finish } from "./finish.ts";
@@ -43,15 +43,12 @@ function numbers(o: Blocks): Numbers {
 /** Coursed blocks: ashlar, brick, slates and shingles. There are four shaders for all of them: even or broken courses, sawn or split. */
 function laid(o: Blocks): SurfaceMaterial {
   const broken = !!o.broken, split = o.rough > 0.05;
-  const material = new SurfaceMaterial("sandstone", { name: "blocks" }, laidNodes(broken, split));
-  material.userData.blocks = numbers(o);
-  return material;
+  return carry(new SurfaceMaterial("sandstone", { name: "blocks" }, laidNodes(broken, split)), "blocks", numbers(o));
 }
 
 const laidNodes = (broken: boolean, rough: boolean) =>
   shared("blocks", [broken, rough], () => {
-    const own1 = (name: string) => materialReference("userData.blocks." + name, "float") as unknown as F;
-    const own3 = (name: string) => materialReference("userData.blocks." + name, "vec3") as unknown as V3;
+    const own1 = (name: string) => carried1("blocks." + name), own3 = (name: string) => carried3("blocks." + name);
     const o = { high: own1("high"), long: own1("long"), gap: own1("gap"), rough: own1("rough"), vary: own1("vary"), joint: own3("joint"), broken };
     const grain = surfaceMap(grainUrl);
     const f = wallFrame();
@@ -120,16 +117,12 @@ const laidNodes = (broken: boolean, rough: boolean) =>
   });
 
 /** One colour with a little grain: clay, painted steel, vent darkness. The colour and grain travel with the material, so all share one shader. */
-const plain = (name: string, colour: readonly [number, number, number], roughness: number, grainy = 0.5) => {
-  const material = new SurfaceMaterial("concrete", { name, roughness }, shared("plain-finish", 0, () => {
+const plain = (name: string, colour: readonly [number, number, number], roughness: number, grainy = 0.5) =>
+  carry(new SurfaceMaterial("concrete", { name, roughness }, shared("plain-finish", 0, () => {
     const f = wallFrame();
     const fine = texture(surfaceMap(grainUrl), f.uv.div(0.4));
-    const own = materialReference("userData.plain.colour", "vec3") as unknown as V3, grain = materialReference("userData.plain.grainy", "float") as unknown as F;
-    return { colorNode: own.mul(mix(float(1), fine.b.mul(2), near(f, 0.006).mul(grain))).mul(tint()), roughnessNode: materialRoughness };
-  }));
-  material.userData.plain = { colour: new Vector3(...colour), grainy };
-  return material;
-};
+    return { colorNode: carried3("plain.colour").mul(mix(float(1), fine.b.mul(2), near(f, 0.006).mul(carried1("plain.grainy")))).mul(tint()), roughnessNode: materialRoughness };
+  })), "plain", { colour: new Vector3(...colour), grainy });
 
 /** Boards laid across `v`, or upright grain when `board` is 0. */
 const timber = (name: string, colour: readonly [number, number, number], board: number, roughness: number) =>
@@ -253,7 +246,7 @@ function trio(finish: Finish): Trio {
         own.userData.leaving = way === "leaving" ? 1 : 0;
         own.maskNode = once("fade", () => {
           const left = share().greaterThan(fadeOf());
-          return select((materialReference("userData.leaving", "float") as unknown as F).greaterThan(0.5), left, left.not());
+          return select(carried1("leaving").greaterThan(0.5), left, left.not());
         });
       }
       return own;

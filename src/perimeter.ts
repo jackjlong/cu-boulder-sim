@@ -826,8 +826,8 @@ function districtSurface() {
   const masonry = warm.mul(step(up, 0.18));
   // Red slopes are clay tile. Brown ones are shingle, and flat ones are ledges and decks.
   const clay = step(base.g.mul(2.2), base.r).mul(window.oneMinus()).mul(step(0.18, up)).mul(step(up, 0.985));
-  const stone = sandstone() as Nodes;
-  const roof = tile() as Nodes;
+  const cut = sandstone(), clad = tile();
+  const stone = cut as Nodes, roof = clad as Nodes;
   const coat = plainNodes();
   const own = base.mul(REAL);
   const laid = mix(own, mix(own.div(STONE), float(1), 0.5).mul(stone.colorNode as V3), masonry);
@@ -847,6 +847,8 @@ function districtSurface() {
     normalNode: mix(mix(coat.normalNode as V3, stone.normalNode as V3, masonry), roof.normalNode as V3, clay),
     bumpShadeNode: mix(mix(float(1), stone.bumpShadeNode!, masonry), roof.bumpShadeNode!, clay),
   });
+  // The borrowed shaders read their numbers from the material.
+  Object.assign(material.userData, cut.userData, clad.userData);
   // The shader reads the vertex colors itself, and `applyLook` still settles them.
   material.userData.painted = true;
   return material;
