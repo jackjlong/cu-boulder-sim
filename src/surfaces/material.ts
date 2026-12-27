@@ -59,7 +59,8 @@ class SurfaceLighting extends PhysicalLightingModel {
     const { indirectSpecular } = (builder.context as unknown as { reflectedLight: { indirectSpecular: V3 } }).reflectedLight;
     const before = this.glare && indirectSpecular.toVar();
     super.indirectSpecular(builder);
-    if (before) indirectSpecular.assign(mix(before, indirectSpecular, this.glare!));
+    // Open sky comes from all sides, so more of it finds a way in. Without it shaded grass turns to bottle green.
+    if (before) indirectSpecular.assign(mix(before, indirectSpecular, this.glare!.mul(0.4).add(0.6)));
   }
 }
 // The renderer copies this onto its own node material and calls it there.
