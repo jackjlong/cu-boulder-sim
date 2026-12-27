@@ -64,10 +64,12 @@ export type GrassOptions = {
   /** Ground height, and whether mown grass grows there (0 to 1). Called for about 65,000 points when the eye moves 8 m. */
   height: (x: number, z: number) => number;
   cover: (x: number, z: number) => number;
+  /** Metres past the edge of the turf, less than nothing on it. `cover` is too coarse for a clean edge along a walk. */
+  edge?: (at: V2) => F;
 };
 
 /** Real blades of mown grass around the eye, over the `lawn` surface. */
-export function createGrass({ height, cover }: GrassOptions) {
+export function createGrass({ height, cover, edge }: GrassOptions) {
   const group = new Group();
   group.name = "grass";
   // Height and cover near the eye, read by every blade in the vertex stage.
@@ -112,7 +114,8 @@ export function createGrass({ height, cover }: GrassOptions) {
     const level = mix(mix(h(0, 0), h(1, 0), part.x), mix(h(0, 1), h(1, 1), part.x), part.y);
     const away = at.sub(cameraPosition.xz).length().toVar();
     const fade = smoothstep(to, to * 0.5, away).mul(from ? smoothstep(from * 0.8, from, away) : 1);
-    const size = fade.mul(smoothstep(0.35, 0.75, here.y)).mul(hash(seed.add(0.71)).mul(0.55).add(0.7)).toVar();
+    const lawn = lawnTint(vec2(at.x, at.y.negate()) as V2);
+    const size = fade.mul(smoothstep(0.35, 0.75, here.y)).mul(hash(seed.add(0.71)).mul(0.55).add(0.7)).mul(lawn.lump.mul(0.5).add(1)).mul(edge ? smoothstep(0.0, -0.05, edge(at)) : 1).toVar();
     const turn = hash(seed.add(0.13)).mul(6.283);
     const spun = (x: F, z: F) => vec2(x.mul(cos(turn)).sub(z.mul(sin(turn))), x.mul(sin(turn)).add(z.mul(cos(turn))));
 
@@ -123,7 +126,7 @@ export function createGrass({ height, cover }: GrassOptions) {
       positionPrevious.assign(p);
       return p;
     })();
-    const tint = varying(lawnTint(vec2(at.x, at.y.negate()) as V2).tint);
+    const tint = varying(lawn.tint);
     const tone = shape.y;
     const straw = smoothstep(0.975, 0.985, tone);
     const green = mix(vec3(0.052, 0.088, 0.024), vec3(0.105, 0.140, 0.040), tone);
