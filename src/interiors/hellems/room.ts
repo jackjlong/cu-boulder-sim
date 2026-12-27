@@ -4,9 +4,8 @@ import type { P3 } from "../collider.ts";
 import { beam, chair, flight, glazing, lounger, Piece, pane, postTable, rail, strip } from "../parts.ts";
 import type { Skin } from "../skins.ts";
 import type { GridBox } from "../surface.ts";
-import { exitSign, light, plate, skirting } from "../../leeds/interior/common.ts";
+import { exitSign, light, plate, shutDoor, skirting } from "../../leeds/interior/common.ts";
 import { S } from "../../leeds/interior/plan.ts";
-import { menu } from "./menu.ts";
 import { mural } from "./mural.ts";
 import { BEAM, columns, DOOR, EAST, ENTRY, FLOOR, HALL, NICHE, porches, RIDGE, roofAt, SKYLIGHT, skylights, SLAB, SOUTH, THIRD, UPPER, VOID, WEST, windows, X } from "./plan.ts";
 import { H } from "./skins.ts";
@@ -136,6 +135,8 @@ function longWall(b: Builder, at: number, face: 1 | -1) {
     glazing(b, { frame: H.black, glass: S.glass, axis: "x", at: out, from, to, low, high, size: door ? 0.1 : 0.05, deep: 0.05, cuts: door ? [] : [-0.4, 0, 0.4].map((d) => middle + d), bars: door ? [FLOOR + 1.02] : [(low + high) / 2] });
     if (!door) continue;
     b.floor(S.mat, Math.min(at, out), Math.max(at, out), from, to, FLOOR);
+    // PHOTO: a metal threshold at each porch door, IMG_0679.
+    b.box(H.steel, Math.min(at, at + face * 0.08), Math.max(at, at + face * 0.08), FLOOR, FLOOR + 0.012, from, to, { skip: "d" });
     exitSign(b, at + face * 0.05, FLOOR + 2.62, middle, "x");
   }
   let from: number = HALL.south;
@@ -147,15 +148,24 @@ function longWall(b: Builder, at: number, face: 1 | -1) {
 
 function commons(b: Builder) {
   b.enter("commons", [WEST, EAST, FLOOR, SLAB, HALL.south, NICHE], [-162.4, FLOOR + 1.5, 129.2]);
-  b.floor(H.border, WEST, EAST, HALL.south, HALL.south + 0.34, FLOOR);
-  b.floor(H.oak, WEST, EAST, HALL.south + 0.34, NICHE, FLOOR, [], 9);
-  // Ceiling around the opening. Thin ribs run across, with deep beams from the columns to the west wall.
+  // PHOTO: pale strip floor with a darker border along the walls, IMG_0679 and First day 0120. Border about 0.34 m.
+  const rim = 0.34;
+  b.floor(H.border, WEST, EAST, HALL.south, HALL.south + rim, FLOOR);
+  b.floor(H.border, WEST, WEST + rim, HALL.south + rim, NICHE - rim, FLOOR);
+  b.floor(H.border, EAST - rim, EAST, HALL.south + rim, NICHE - rim, FLOOR);
+  b.floor(H.border, WEST, EAST, NICHE - rim, NICHE, FLOOR);
+  b.floor(H.oak, WEST + rim, EAST - rim, HALL.south + rim, NICHE - rim, FLOOR, [], 9);
+  // Ceiling around the opening. Thin ribs run across, with deep beams from the columns to the long walls.
   b.ceiling(H.slab, WEST, EAST, vn - 0.4, NICHE, SLAB, [rect(vw, ve, vn, vs)], CEILING.density);
-  for (let z = 127.6; z < 137; z += 0.62) b.box(H.slab, z > 133.8 || z < 128.4 ? WEST : -161, EAST, SLAB - 0.17, SLAB, z - 0.07, z + 0.07, { skip: "uwe" });
-  for (const z of [129.1, 131.6, 134.1]) b.box(H.plaster, WEST, -161.35, BEAM + 0.05, SLAB, z - 0.17, z + 0.17, { skip: "u", stop: "lid" });
-  b.box(H.plaster, -161.4, -161, BEAM + 0.02, SLAB, vs + 0.4, SOUTH, { skip: "u", stop: "lid" });
-  // The four edges of the opening: board-marked concrete, up to the floor above.
-  const edge = (x0: number, x1: number, z0: number, z1: number) => b.box(H.concrete, x0, x1, BEAM, UPPER, z0, z1, { stop: "lid" });
+  for (let z = 127.6; z < 137; z += 0.62) b.box(H.slab, WEST, EAST, SLAB - 0.17, SLAB, z - 0.07, z + 0.07, { skip: "uwe" });
+  // PHOTO: deep board-marked beams, IMG_0679. They stay above the walking camera.
+  for (const z of [129.1, 131.6, 134.1]) {
+    b.box(H.concrete, WEST, -161.35, BEAM + 0.05, SLAB, z - 0.17, z + 0.17, { skip: "u", stop: "lid" });
+    b.box(H.concrete, -159.4, EAST, BEAM + 0.05, SLAB, z - 0.17, z + 0.17, { skip: "u", stop: "lid" });
+  }
+  b.box(H.concrete, -161.4, -161, BEAM + 0.02, SLAB, vs + 0.4, SOUTH, { skip: "u", stop: "lid" });
+  // PHOTO: the opening edges read as pale gallery fascia, IMG_0741 and First day 0120.
+  const edge = (x0: number, x1: number, z0: number, z1: number) => b.box(H.plaster, x0, x1, BEAM, UPPER, z0, z1, { stop: "lid" });
   edge(WEST, EAST, vs, vs + 0.4);
   edge(WEST, EAST, vn - 0.4, vn);
   edge(vw - 0.4, vw, vn, vs);
@@ -163,6 +173,8 @@ function commons(b: Builder) {
   for (const [x, z] of columns) {
     b.box(H.concrete, x - 0.225, x + 0.225, FLOOR, SLAB, z - 0.225, z + 0.225, { skip: "ud", stop: "wall" });
     b.box(H.skirt, x - 0.235, x + 0.235, FLOOR, FLOOR + 0.05, z - 0.235, z + 0.235, { skip: "d" });
+    // PHOTO: horizontal board-form joints, IMG_0679. Spacing follows the concrete skin, about 0.31 m.
+    for (let y = FLOOR + 0.31; y < SLAB - 0.08; y += 0.31) b.box(H.skirt, x - 0.228, x + 0.228, y, y + 0.01, z - 0.228, z + 0.228, { skip: "ud" });
   }
   longWall(b, WEST, 1);
   longWall(b, EAST, -1);
@@ -178,6 +190,8 @@ function commons(b: Builder) {
   for (const [i, hole] of holes.entries()) {
     b.reveal(H.plaster, "z", NICHE, 137.66, hole);
     sash(b, 137.66, windows[i], 7.15, 10, 8);
+    // PHOTO: a pale sill under each south window, IMG_0679. The wall below stays plain.
+    b.box(H.plaster, windows[i] - 0.82, windows[i] + 0.82, 7.12, 7.18, NICHE - 0.08, NICHE, { skip: "s" });
   }
   skirting(b, "z", NICHE, -1, n0, n1, FLOOR, H.skirt, 0.15);
 
@@ -193,7 +207,7 @@ function sash(b: Builder, at: number, x: number, low: number, high: number, rows
   for (let k = 1; k < rows; k++) b.box(H.black, x - half, x + half, low + ((high - low) * k) / rows - 0.012, low + ((high - low) * k) / rows + 0.012, at - 0.02, at, { skip: "wes" });
 }
 
-/** The counter with its shutter down, as in the photo of the first day of class. That it is the café is an inference, so the sign is plain. */
+/** The counter with its serving opening open, as in First day 0120. That it is the café is an inference, so the sign is plain. */
 function cafe(b: Builder) {
   const [z0, z1, front] = [122.75, 127.05, EAST - 0.75];
   b.box(H.walnutDark, front + 0.04, EAST, FLOOR, FLOOR + 1.02, z0, z1, { skip: "de", stop: "wall" });
@@ -203,17 +217,20 @@ function cafe(b: Builder) {
     b.box(H.walnut, front + 0.012 * (i % 3), front + 0.05, FLOOR + 0.1, FLOOR + 1.02, z - 0.042, z + 0.042, { skip: "ude" });
   }
   b.box(H.top, front - 0.04, EAST, FLOOR + 1.02, FLOOR + 1.07, z0 - 0.03, z1 + 0.03, { skip: "e" });
-  b.box(H.black, EAST - 0.05, EAST, FLOOR + 1.07, FLOOR + 2.75, z0 + 0.2, z1 - 0.45, { skip: "e" });
-  b.box(H.shutter, EAST - 0.07, EAST - 0.05, FLOOR + 1.1, FLOOR + 2.6, z0 + 0.27, z1 - 0.52, { skip: "e" });
+  // PHOTO: open serving recess with a walnut back, a rear counter and a dark equipment block. First day 0120.
+  const [a0, a1, y0, y1] = [z0 + 0.2, z1 - 0.45, FLOOR + 1.07, FLOOR + 2.75];
+  b.box(H.black, EAST - 0.06, EAST, y0, y0 + 0.04, a0, a1, { skip: "e" });
+  b.box(H.black, EAST - 0.06, EAST, y1 - 0.04, y1, a0, a1, { skip: "e" });
+  b.box(H.black, EAST - 0.06, EAST, y0, y1, a0, a0 + 0.04, { skip: "e" });
+  b.box(H.black, EAST - 0.06, EAST, y0, y1, a1 - 0.04, a1, { skip: "e" });
+  b.box(H.walnut, EAST - 0.04, EAST, y0 + 0.04, y1 - 0.04, a0 + 0.04, a1 - 0.04, { skip: "e" });
+  b.box(H.walnutDark, EAST - 0.48, EAST - 0.04, FLOOR + 1.07, FLOOR + 1.12, a0 + 0.08, a1 - 0.08, { skip: "e" });
+  b.box(H.black, EAST - 0.38, EAST - 0.1, FLOOR + 1.12, FLOOR + 1.52, (z0 + z1) / 2 - 0.35, (z0 + z1) / 2 + 0.35, { skip: "e" });
   b.box(H.walnut, EAST - 0.1, EAST, FLOOR + 2.6, FLOOR + 2.95, z0 + 0.15, z1 - 0.4, { skip: "e" });
   plate(b, "x", EAST - 0.1, -1, (z0 + z1) / 2 - 0.12, FLOOR + 2.77, ["CAFÉ"], 0.8, 0.22, { ink: "#f1e6d0" });
   strip(b, S.tube, EAST - 0.35, SLAB, (z0 + z1) / 2, 3, "z", 0.75);
-  // DESIGN: a green menu board with a slim lamp over it, between the counter and the first porch door. GUESS: its size and words.
-  const [middle, half, low, high] = [127.55, 0.36, FLOOR + 1.08, FLOOR + 2.33];
-  b.box(H.black, EAST - 0.024, EAST, low - 0.018, high + 0.018, middle - half - 0.018, middle + half + 0.018, { skip: "e" });
-  b.picture(S.ink, [EAST - 0.027, (low + high) / 2, middle], [0, 0, half * 2], [0, high - low, 0], 400, menu);
-  for (const s of [-1, 1]) b.box(H.black, EAST - 0.13, EAST, high + 0.1, high + 0.112, middle + s * 0.16 - 0.006, middle + s * 0.16 + 0.006, { skip: "e" });
-  b.box(H.black, EAST - 0.15, EAST - 0.12, high + 0.092, high + 0.12, middle - 0.25, middle + 0.25);
+  // PHOTO: a white door between the counter and the first porch door. First day 0120. Size is judged.
+  shutDoor(b, "x", EAST, -1, 127.55, FLOOR, undefined, { skin: H.plaster, frame: H.steel, wide: 0.92, high: 2.15 });
 }
 
 /** What is seen through the opening: gallery, black truss, room behind it and the timber roof with its skylights. */
@@ -260,7 +277,7 @@ function above(b: Builder) {
     box(UPPER - 0.03, UPPER + 0.2, 0.035);
     box(UPPER + 1.08, UPPER + 1.13, 0.028);
     pane(b, S.glass, axis, at, from, to, UPPER + 0.2, UPPER + 1.08, false);
-    for (let s = from + 1.5; s < to - 0.5; s += 1.5) axis === "x" ? b.box(H.black, at - 0.008, at + 0.008, UPPER + 0.2, UPPER + 1.08, s - 0.006, s + 0.006) : b.box(H.black, s - 0.006, s + 0.006, UPPER + 0.2, UPPER + 1.08, at - 0.008, at + 0.008);
+    for (let s = from + 1.5; s < to - 0.5; s += 1.5) axis === "x" ? b.box(H.black, at - 0.016, at + 0.016, UPPER + 0.2, UPPER + 1.08, s - 0.014, s + 0.014) : b.box(H.black, s - 0.014, s + 0.014, UPPER + 0.2, UPPER + 1.08, at - 0.016, at + 0.016);
   };
   guard("x", vw - 0.05, vn, vs);
   guard("x", ve + 0.05, vn, vs);
@@ -277,7 +294,7 @@ function above(b: Builder) {
   }
   pane(b, S.glass, "z", z, WEST, EAST, UPPER + 0.24, chord, false);
 
-  // Timber roof. Boards run down the slope, on purlins along the ridge.
+  // Timber roof. Boards run down the slope, on white painted beams along the ridge. PHOTO: IMG_0741.
   const [r0, r1] = [vn - 0.12, SOUTH];
   for (const s of [1, -1] as const) {
     const at = s > 0 ? EAST : WEST, dx = at - RIDGE, dy = roofAt(at) - ridge, long = Math.hypot(dx, dy), down: P3 = [dx / long, dy / long, 0];
@@ -296,7 +313,12 @@ function above(b: Builder) {
       b.face(S.glass, hole, "glass");
       b.shapes.face("lid", hole);
     }
-    for (const t of [0.28, 1.95, 3.7, 5.5]) beam(b, H.purlin, p(t, r0), p(t, r1), 0.14, 0.2, -0.2);
+    for (const t of [0.28, 1.95, 3.7, 5.5]) {
+      beam(b, H.purlin, p(t, r0), p(t, r1), 0.14, 0.2, -0.2);
+      // PHOTO: black track and spots on the white beams, IMG_0741. Drawn only; the lamps stay on the tie bars.
+      beam(b, H.black, p(t, r0 + 0.35, -0.22), p(t, r1 - 0.35, -0.22), 0.035, 0.028, 0);
+      for (const m of [124.2, 126.4, 129.6, 132.4]) new Piece(b, p(t, m, -0.28)[0], 0, m).drum(H.black, 0, 0, p(t, m, -0.34)[1], p(t, m, -0.26)[1], 0.035, 10);
+    }
   }
   // White tie bars across the opening. Two of them carry spots.
   for (let i = 0; i < 7; i++) {
