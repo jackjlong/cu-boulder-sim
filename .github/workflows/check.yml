@@ -14,7 +14,24 @@ permissions:
   contents: read
 
 jobs:
+  # The tests take most of the time, so they are dealt out over four machines.
+  # To run one part yourself: npm run check -- 2/4
   check:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check -- ${{ matrix.part }}/${{ strategy.job-total }}
+
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -30,7 +47,6 @@ jobs:
           REVIEW_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
         run: npm run status
       - run: npm ci
-      - run: npm run check
       - name: Build and verify static and standalone output
         run: npm run candidate
       - name: Save the offline game and static site

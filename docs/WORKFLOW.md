@@ -21,7 +21,7 @@ Use one implementer by default. Create an agent checkout only when authorized. G
 
 Run `git config --local core.hooksPath .githooks` in a new clone after inspecting the hooks and checking for existing hooks. This checkout can also use copies in the common Git hooks directory to protect older branches. The dev server prints the report at startup. The post-commit hook prints it after each commit. Pre-push blocks the known private checkpoint ancestry and sensitive paths. Hooks are local and bypassable. They cannot identify every photo or secret.
 
-CI reports PR head versus base or main push versus its previous tip. It warns at 500 lines, runs the full project check and packages a clean build. Main artifacts are stored by SHA. CI sees only its checkout. A review warning, feature boundary, human acceptance, protection of private material and publication approval require judgment. No branch protection or deployment settings are changed by these scripts.
+CI reports PR head versus base or main push versus its previous tip. It warns at 500 lines, runs the full project check over four machines and packages a clean build beside it. Main artifacts are stored by SHA even when a test fails, so use one only from a green run. CI sees only its checkout. A review warning, feature boundary, human acceptance, protection of private material and publication approval require judgment. No branch protection or deployment settings are changed by these scripts.
 
 ## Release and rollback
 
