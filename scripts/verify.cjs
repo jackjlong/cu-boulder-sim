@@ -299,18 +299,20 @@ async function verify(browser, url, output) {
   }
   async function guideControls(page) {
     await pin(page, "Norlin Library");
-    assert.equal(await meters(page), 74);
+    // The live map uses the playable west door, beyond the survey point.
+    const westBearing = Math.atan2(-22.66 - (-100.75), 1.95 - 1.12);
+    assert.equal(await meters(page), 78);
     const angle = () =>
       page.locator("#destinationArrow").evaluate((el) => {
         const m = new DOMMatrix(getComputedStyle(el).transform);
         return Math.atan2(m.b, m.a);
       });
-    assert(Math.abs(await angle()) < 0.01);
+    assert(Math.abs((await angle()) - (westBearing - Math.PI / 2)) < 0.01);
     await page.keyboard.down("j");
     await page.waitForFunction(() => window.campusSnapshot().yaw > -1);
     await page.keyboard.up("j");
     const turned = await state(page);
-    assert(Math.abs((await angle()) - (turned.yaw + Math.PI / 2)) < 0.01);
+    assert(Math.abs((await angle()) - (turned.yaw + westBearing)) < 0.01);
     await page.click("#radarButton");
     await page.fill("#lookup", "1710 Hillside");
     assert.match(await page.textContent("#mapLabel"), /1710 Hillside/i);
@@ -787,7 +789,7 @@ async function verify(browser, url, output) {
         }),
     );
     console.log("Moving frame intervals (ms)", timing);
-    await page.waitForFunction(() => window.campusSnapshot().x > -87);
+    await page.waitForFunction(() => window.campusSnapshot().x > -83);
     assert((await state(page)).speed > 5);
     assert((await meters(page)) < 62);
     await save(page, "run");
@@ -967,8 +969,12 @@ async function verify(browser, url, output) {
     await page.click("#clearDestination");
     assert(await page.isHidden("#destinationGuide"));
     await pin(page, "Norlin Library", true);
+    assert.match(await page.textContent("#destinationName"), /Norlin Library/);
+    assert.equal(await meters(page), 78);
     await page.keyboard.down("w");
     await page.waitForFunction(() => window.campusSnapshot().x > -98);
+    assert((await meters(page)) < 77);
+    await page.waitForFunction(() => window.campusSnapshot().x > -94);
     await page.keyboard.up("w");
     assert((await meters(page)) < 73);
     await page.click("#map");
