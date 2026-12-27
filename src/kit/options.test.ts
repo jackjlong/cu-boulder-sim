@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import type { Material, Mesh, Node } from "three/webgpu";
+import { withBlankCanvas } from "../testWorld.ts";
+import { finishSamples } from "./finishes.ts";
 import { drawHall, type HallPlan } from "./hall.ts";
 import { Sink, turnedShaft } from "./mesh.ts";
 import { loggia, middle, punched, tall } from "./kinds.ts";
@@ -103,4 +106,17 @@ test("level planes of a scan can take a finish of their own", () => {
   const roof = (flatCover?: "gravel") => used(drawn({ roof: scanned([[10, 6, 5, 1, 180]], { flatCover }) }).sink);
   assert.ok(roof().includes("tile") && !roof().includes("gravel"));
   assert.ok(!roof("gravel").includes("tile") && roof("gravel").includes("gravel"));
+});
+
+test("block finishes share their shaders", () => {
+  const samples = withBlankCanvas(() => finishSamples()).children as Mesh[];
+  type Shader = Material & Record<"colorNode" | "normalNode" | "maskNode", Node | null | undefined>;
+  // Each finish comes in three: plain, leaving and arriving.
+  const of = (name: string) => samples.map((mesh) => mesh.material as Shader).filter((material) => material.name === "kit-" + name);
+  const nodes = (material: Shader) => [material.colorNode, material.normalNode, material.maskNode];
+  for (const [a, b] of [["brick", "slate"], ["slate", "shingle"], ["redAshlar", "buffAshlar"]]) {
+    assert.equal(of(a).length, 3);
+    of(a).forEach((material, i) => nodes(material).forEach((node, k) => assert.ok(node === nodes(of(b)[i])[k], `${a} and ${b} differ`)));
+  }
+  assert.ok(of("brick")[0].colorNode !== of("redAshlar")[0].colorNode);
 });

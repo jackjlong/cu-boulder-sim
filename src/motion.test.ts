@@ -4,7 +4,6 @@ import { parking } from "./parking.ts";
 import { basinRing } from "./trumbo.ts";
 import { sewall } from "./halls/sewall.ts";
 import { bridgeWalk, bridgePoint, deck, lakeTerrain, shoreDistance } from "./varsitySite.ts";
-import { terraceFurniture } from "./terrace.ts";
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -23,8 +22,6 @@ import {
   travelTarget,
   WALK,
 } from "./motion.ts";
-import { norlinWalkway } from "./worlds/boulder/main-campus/core/norlin.ts";
-import campus from "../data/processed/boulder/main-campus/core/buildings.json" with { type: "json" };
 
 const empty = { rings: [], nearTrunks: [] };
 const zero = () => ({ x: 0, z: 0 });
@@ -62,25 +59,6 @@ test("run into a narrow wall and slide along it for both footprint windings", ()
   }
 });
 
-test("the central approach stops outside the mapped Norlin entrance", () => {
-  const norlin = campus.buildings.find((building) => building.role === "norlin")!;
-  const ring = norlin.ring.map(([x, z]) => ({ x, z }));
-  const door = norlin.entrances.find(({ x, kind }) => x < 0 && kind === "main")!;
-  const terrace = norlinWalkway(() => 0);
-  const world = { ...empty, rings: [ring, ...terrace.rings] };
-  const p = { x: -40, z: door.z };
-  const v = zero();
-  let previous = 0;
-  for (let i = 0; i < 180; i++) {
-    advance(p, v, east, 1 / 60, world);
-    const height = terrace.elevationAt(p.x, p.z);
-    assert(height >= previous && height - previous < 0.05);
-    previous = height;
-  }
-  assert(previous > 1);
-  assert(Math.abs(door.x - p.x - 0.42) < 0.001);
-});
-
 test("tree trunks stop a runner and the camera boom", () => {
   const world = { ...empty, nearTrunks: [{ x: 2, z: 0, r: 0.3 }] };
   const p = zero();
@@ -93,23 +71,6 @@ test("camera arm shortens before crossing a wall, including a clear endpoint", (
   const world = { ...empty, rings: [strip] };
   assert.equal(cameraReach(zero(), -Math.PI / 2, world), 4.4);
   assert(cameraReach(zero(), Math.PI / 2, world) < 0.8);
-});
-
-test("the quad approach is clear between benches with solid stops at pier and parapet", () => {
-  const ground = () => 0;
-  const terrace = norlinWalkway(ground);
-  const furniture = terraceFurniture(ground);
-  const world = { rings: [...terrace.rings, ...furniture.rings], nearTrunks: [] };
-  for (const [z, expected] of [
-    [-1.12, -30],
-    [-8.15, -40.46],
-    [-3.53, -32.03],
-    [-18, -36.92],
-  ]) {
-    const p = { x: -48, z };
-    advance(p, { ...east }, east, 18 / RUN, world);
-    assert(Math.abs(p.x - expected) < 0.001, JSON.stringify(p));
-  }
 });
 
 test("third-person framing keeps the whole student below the entrance and above the lower edge", () => {
@@ -215,9 +176,10 @@ test("camera and player remain on terrain around buildings crossing every map ed
 });
 
 test("Norlin doorway keeps the jumping student in frame against a compressed camera", () => {
-  const position = { x: -29, z: -1.03 };
+  // At the doors, which are in the back wall of the open porch.
+  const position = { x: -25, z: -1.95 };
   const clearance = cameraReach(position, Math.PI / 2, buildings, CHASE);
-  assert(Math.abs(clearance - 1.77) < 0.02);
+  assert(Math.abs(clearance - 1.74) < 0.02);
   for (const fov of [52, 67]) {
     const pose = followCamera(CHASE, 0.06, clearance, fov);
     const jump = createJump();
@@ -338,7 +300,7 @@ test("new lecture and residence hall entries reach the wall and allow retreat", 
   for (const [x, z, tx, tz] of [
     [-350.17, -34, -350.17, -44.17],
     [84, -2.58, 94.47, -2.58],
-    [-163.04, 219, -163.04, 205.61],
+    [-162.3, 219, -162.3, 205.14],
     [-79.96, 96, -79.96, 107.99],
     [381.2, 173, 381.2, 190.78],
     [373, 388.54, 384.99, 388.54],

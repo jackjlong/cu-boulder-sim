@@ -14,8 +14,8 @@ import {
 } from "three";
 import { glassMaterial, palette, tint } from "../../../../look.ts";
 import { concrete, limestone, metal, plain } from "../../../../surfaces/index.ts";
-import { norlinFinishes, westTerrace } from "./norlin.ts";
-import type { Bucket, Bay, Facade, FacadeBatches } from "./facade.ts";
+import { norlinFinishes } from "./norlin.ts";
+import type { Bucket, Bay, FacadeBatches } from "./facade.ts";
 
 function bayMatrix(bay: Bay, target: Matrix4) {
   target.set(
@@ -115,14 +115,13 @@ function addMesh(group: Group, name: string, bucket: Bucket, material: MeshStand
   group.add(mesh);
 }
 
-/** Submit shared draws in stable material order, including the unique Norlin entrance. */
-export function renderBatches(batches: FacadeBatches, elevationAt: Facade["elevationAt"]): Group {
+/** Submit shared draws in stable material order. */
+export function renderBatches(batches: FacadeBatches): Group {
   const { walls, buff, rose, slate, tile, trim, precast, doors, glass, frames, recesses } = batches;
   const group = new Group();
   group.name = "main-campus-buildings";
 
   const finishes = norlinFinishes();
-  group.add(westTerrace(elevationAt, finishes));
 
   addMesh(group, "sandstone-walls", walls, finishes.sandstone, true);
   const brick = finishes.sandstone.clone();

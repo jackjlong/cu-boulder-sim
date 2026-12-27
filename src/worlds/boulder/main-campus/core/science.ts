@@ -19,9 +19,6 @@ export function science(f: Facade): boolean {
     case "Hale Science":
       hale(f);
       break;
-    case "Museum of Natural History - Henderson Building":
-      henderson(f);
-      break;
     case "Cristol Chemistry and Biochemistry":
       cristol(f);
       break;
@@ -253,55 +250,6 @@ function hale(f: Facade) {
       }
     }
   }
-}
-
-function henderson(f: Facade) {
-  // The south front of Henderson has a continuous run of tall steel
-  // glazing over buff panels, interrupted by the blockwork door surround.
-  const base = f.elevationAt(-163.04, 205.19),
-    eave = base + 10.87;
-  addWalls(f.walls, f.ring, f.y0 - 0.8, eave);
-  roof(f, -163.62, eave, 197.41, 46.95, 15.77, 2.28);
-  const front = face(f, south, 205.24);
-  for (let i = -4; i <= 4; i++) {
-    const x = -163.04 + i * 3.47;
-    const sill = i ? base + 3.51 : base + 4.16;
-    const h = base + 9.48 - sill;
-    front.panel(f.trim, x, base + 9.68, 2.36, 0.38, 0.06, 0.26);
-    for (const t of [-1, 1]) {
-      front.light(x + t * 0.52, sill + h * 0.5, 0.99, h, false, 0.045);
-      front.panel(f.trim, x + t * 1.105, base + 5.62, 0.105, 8.28, 0.082, 0.17);
-    }
-    for (let j = 1; j < 6; j++) front.panel(f.doors, x, sill + (j * h) / 6, 2.07, 0.049, 0.184, 0.047);
-    if (i) {
-      front.panel(f.rose, x, base + 2.49, 2.12, 1.94, 0.041, 0.14);
-      front.panel(f.trim, x, base + 1.45, 2.34, 0.15, 0.068, 0.17);
-    }
-  }
-  for (const side of [-1, 1]) {
-    const cx = -163.04 + side * 1.33;
-    for (let j = 0; j < 9; j++)
-      front.panel(f.trim, cx, base + 0.17 + j * 0.369, j % 2 ? 0.51 : 0.64, 0.334, 0.094, 0.219);
-    front.panel(f.trim, -163.04 + side * 1.88, base + 9.69, 0.61, 0.91, 0.08, 0.3);
-    front.panel(f.rose, -163.04 + side * 1.88, base + 9.69, 0.31, 0.63, 0.25, 0.08);
-    const x = side > 0 ? -144.55 : -182.13,
-      z = side > 0 ? 210.11 : 209.82;
-    const wing = face(f, south, z);
-    box(f.walls, x, eave + 1.05, z - 6.29, 5.77, 2.48, 12.53);
-    roof(f, x, eave + 2.31, z - 6.29, 5.84, 12.53, 0.97);
-    for (const t of [-1, 1]) {
-      wing.light(x + t * 0.61, eave + 1.05, 0.87, 1.47);
-      wing.arch(x + t * 0.61, eave + 1.77, 0.43, 0.136);
-      for (const y of [2.27, 5.78, 9]) wing.light(x + t * 1.13, base + y, 1.16, 1.97);
-    }
-    const tx = x + side * 2.01;
-    box(f.walls, tx, eave + 2.37, z - 1.11, 1.79, 5.07, 1.93);
-    box(f.trim, tx, eave + 4.91, z - 1.11, 2.03, 0.16, 2.14);
-    addPyramid(f.tile, rectangle(tx, z - 1.11, 1.95, 2.06), eave + 5, 0.49, 0.07);
-    wing.panel(f.doors, tx, eave + 4.27, 0.81, 0.86, -0.08, 0.16);
-  }
-  front.panel(f.trim, -163.04, base + 3.51, 3.3, 0.25, 0.051, 0.186);
-  secondary(f, eave - 0.35, (_, z) => z > 204.9);
 }
 
 function cristol(f: Facade) {

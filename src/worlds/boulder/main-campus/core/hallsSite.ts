@@ -21,20 +21,14 @@ const clear: Openings = {
     [-363, -338, -49, -9],
     [-363, -338, -99, -65],
   ],
-  "Museum of Natural History - Henderson Building": [[-174, -151, 205, 234]],
   "Ramaley Biology": [[71, 95, -11, 6]],
   "Ekeley Sciences Building": [[-91, -74, 90, 108]],
   "Cristol Chemistry and Biochemistry": [[-91, -43, 136, 169]],
-  "McKenna Languages": [
-    [-219, -194, -104.54, -98.34],
-    [-238, -207, -128, -118],
-  ],
   "Lucile Berkeley Buchanan Building": [[-228, -196, 161.78, 167.98]],
   "Ketchum Arts and Sciences Building": [
     [91, 117, 65.93, 72.13],
     [48, 62, 44, 61],
   ],
-  "University Theatre": [[-222, -209, 25, 46]],
 };
 
 /** The same, but surveyed trees stay. */

@@ -8,7 +8,7 @@ const places: readonly [name: string, x: number, z: number, count: number][] = [
   ["Norlin Quad", -112, -8, 2],
   ["Old Main", -205, -8, 1],
   ["UMC", -118, 218, 2],
-  ["Mary Rippon walk", -150, 118, 1],
+  ["Hellems", -158, 92, 1],
   ["Sewall Hall", -15, -132, 1],
   ["Recreation Center", 112, -74, 2],
   ["Folsom Field", 340, 66, 2],

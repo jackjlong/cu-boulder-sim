@@ -2,7 +2,7 @@
 // they can be compared with the laser scan. No browser needed.
 // node --experimental-strip-types scripts/scan/game-surface.ts <output folder>
 import { writeFileSync } from "node:fs";
-import { Group, InstancedMesh, Matrix4, Mesh, Vector3, type Object3D } from "three";
+import { BufferGeometry, Float32BufferAttribute, Group, InstancedMesh, Matrix4, Mesh, Vector3, type Object3D } from "three";
 import { createArts } from "../../src/arts.ts";
 import { createDalWard } from "../../src/dalWard.ts";
 import { createEngineering } from "../../src/engineering.ts";
@@ -13,7 +13,10 @@ import { createHistoric } from "../../src/historic.ts";
 import { createKittredge } from "../../src/kittredge.ts";
 import { createLeeds, createLeedsGrounds } from "../../src/leeds/index.ts";
 import { createNorth } from "../../src/north.ts";
-import { oldMainDetails } from "../../src/oldMain.ts";
+import { halls } from "../../src/halls.ts";
+import { drawHall } from "../../src/kit/hall.ts";
+import { Sink } from "../../src/kit/mesh.ts";
+import type { HallSite } from "../../src/kit/site.ts";
 import { eastSkyline } from "../../src/perimeter.ts";
 import { createSewall } from "../../src/sewall.ts";
 import { createSouth } from "../../src/south.ts";
@@ -105,9 +108,14 @@ withBlankCanvas(() => {
     kittredge: () => createKittredge(at, buildings),
     wolfLaw: () => createWolfLaw(at, buildings),
     umc: () => createUmc(buildings, at).group,
-    oldMain: () => oldMainDetails(at).group,
     skyline: () => eastSkyline(at),
   };
+  for (const hall of halls as readonly HallSite[])
+    landmarks[hall.name] = () => {
+      const { sink } = drawHall(hall.plan, new Sink(), at);
+      const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(sink.position.done(), 3));
+      return new Mesh(geometry.setIndex([...sink.batches.values()].flatMap(({ index }) => [...index.done()])));
+    };
   const parts: Object3D[] = [buildings];
   for (const [name, build] of Object.entries(landmarks)) {
     try {

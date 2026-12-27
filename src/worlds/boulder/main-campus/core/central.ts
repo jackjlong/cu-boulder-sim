@@ -13,17 +13,11 @@ import {
 
 export function central(f: Facade): boolean {
   switch (f.building.name) {
-    case "University Theatre":
-      theatre(f);
-      break;
     case "Ekeley Sciences Building":
       ekeley(f);
       break;
     case "Ketchum Arts and Sciences Building":
       ketchum(f);
-      break;
-    case "McKenna Languages":
-      mckenna(f);
       break;
     case "Lucile Berkeley Buchanan Building":
       buchanan(f);
@@ -156,71 +150,7 @@ function shell(f: Facade, material: Bucket, eave: number, custom: number[], skip
       );
   });
 }
-// The former library's pale north front faces Norlin Quad. Compress the
-// stair podium into a rusticated base to keep the entrance at walking grade.
-function theatre(f: Facade) {
-  const c = -215.49,
-    y = f.elevationAt(c, 45.48),
-    e = y + 14.55;
-  shell(f, f.rose, e, [4, 5, 2, 30, 7]);
-  roof(f.tile, -216, 57.5, 22, 24.4, e, 2.45);
-  roof(f.tile, -215, 76.5, 33.9, 23.8, e + 0.04, 2.84);
-  roof(f.tile, -202.4, 52.46, 6, 9.33, e + 0.03, 1.14);
-  roof(f.tile, -234, 59.1, 17, 20.8, e + 0.02, 1.45);
-  roof(f.tile, -252.61, 59.8, 22.68, 25, e, 2.7);
-  roof(f.tile, -259.93, 72.2, 11.4, 14, e + 0.06, 1.5);
-  for (const [idx, positions] of [
-    [2, [-238, -234, -230]],
-    [7, [-202.3]],
-    [30, [-260, -255, -250, -246]],
-  ] as const) {
-    const wing = front(f, idx);
-    for (const u of positions) {
-      wing.panel(f.trim, u, y + 8.3, 1.93, 8.64, 0.088);
-      wing.pane(u, y + 8.3, 1.28, 7.96);
-    }
-  }
-  const { pane, panel, arch, lantern } = front(f, 4, 2);
-  panel(f.trim, c, y + 8.23, 20.45, 12.4, 0.029);
-  for (const s of [-1, 1]) panel(f.trim, c + s * 6.44, y + 2.02, 7.57, 0.28, 0.13);
-  for (const [v, w, h, d] of [
-    [7.7, 20.55, 0.17, 0.15],
-    [8.04, 17.84, 0.26, 0.206],
-    [12.42, 20.56, 0.15, 0.127],
-    [13.88, 20.6, 0.17, 0.176],
-    [14.28, 20.99, 0.23, 0.42],
-  ]) {
-    panel(f.rose, c, y + v, w, h, d);
-  }
-  panel(f.slate, c, y + 14.57, 21.48, 0.28, 0.72);
-  for (let u = -9.9; u <= 10; u += 0.9) panel(f.doors, c + u, y + 14.26, 0.25, 0.32, 0.48);
-  function light(x: number, base: number, h: number, r: number) {
-    const spring = base + h;
-    pane(x, base + h / 2, 2 * r, h);
-    arch(x, spring, r, 0.29, true);
-    panel(f.rose, x, spring + r + 0.16, 0.31, 0.47, 0.197);
-    for (const s of [-1, 1]) panel(f.rose, x + s * (r + 0.15), spring, 0.46, 0.19, 0.195);
-  }
-  for (const sign of [-1, 1]) {
-    for (const dx of [4.52, 7.75]) light(c + sign * dx, y + 2.26, 3.18, 1.02);
-    for (const dx of [1.36, 4.45, 7.54]) light(c + sign * dx, y + 8.35, 2.05, 0.84);
-    for (const dx of [4.52, 7.75]) pane(c + sign * dx, y + 1.08, 1.4, 0.92, false);
-    panel(f.rose, c + sign * 2.33, y + 2.01, 0.52, 4.19, 0.177);
-    panel(f.trim, c + sign * 2.33, y + 3.99, 0.74, 0.29, 0.215);
-    // Bracket lanterns flanking the arch.
-    const lamp = c + sign * 2.95;
-    panel(f.doors, lamp, y + 1.25, 0.105, 2.74, 0.19);
-    lantern(lamp, y + 2.77);
-    panel(f.slate, c + sign * 1.66, y + 2, 0.17, 4.06, 0.112);
-    panel(f.trim, c + sign * 2.32, y + 1.94, 0.24, 4.01, 0.188);
-    panel(f.rose, c + sign * 2.33, y + 0.39, 0.68, 0.85, 0.198);
-  }
-  panel(f.doors, c, y + 1.98, 4.15, 4.1, 0.089);
-  arch(c, y + 4.03, 2.07, 0.41, true);
-  panel(f.slate, c, y + 4.03, 4.1, 0.11, 0.133);
-  panel(f.slate, c, y + 3.59, 3.45, 0.093, 0.138);
-  panel(f.rose, c, y + 6.46, 0.42, 0.72, 0.209);
-}
+
 // North ribbon and rooftop plant across the quad. The gabled east and
 // west ends flank a taller lab block. South entrance treatment inferred.
 function ekeley(f: Facade) {
@@ -347,49 +277,6 @@ function ketchum(f: Facade) {
         for (const h of [2.36, 6.23, 10.28]) wing.pane(centerZ + d, y + h, 3.26, h === 6.23 ? 3.68 : 2.21);
       }
     }
-  }
-}
-// Small casements and a balustraded arcade around the lakeside wing.
-// The arcades are dark infill on the same closed collision wall.
-function mckenna(f: Facade) {
-  const y = f.datum,
-    e = y + 7.29;
-  shell(f, f.walls, e, [3, 7, 8, 9]);
-  roof(f.tile, -236.88, -102.2, 39.49, 10.73, e, 1.84);
-  roof(f.tile, -237.18, -124, 9.59, 33.68, e + 0.06, 1.86);
-  roof(f.tile, -231.39, -124.3, 4.96, 25.91, e + 0.09, 1.21);
-  box(f.walls, -240.12, e - 0.09, -124, 3.78, 0.37, 12.44);
-  const east = front(f, 7, 2);
-  for (const u of [-105.1, -98.79]) {
-    east.pane(u, y + 1.82, 1.07, 1.69);
-    east.pane(u, y + 5.68, 1.16, 1.77);
-  }
-  east.panel(f.trim, -101.44, y + 3.48, 3.14, 0.31, 0.192);
-  east.pane(-101.44, y + 5.73, 1.37, 1.43);
-  east.lantern(-101.44, y + 4.05);
-  for (const side of [-1, 1]) east.panel(f.slate, -101.44 + side * 1.74, y + 1.86, 0.31, 0.63, 0.089);
-  const south = front(f, 9);
-  for (const x of [-222, -226, -230, -234, -238, -242, -246, -250, -254]) {
-    south.pane(x, y + 5.64, 1.04, 1.95);
-    south.pane(x, y + 2.47, 1.11, 2.03);
-  }
-  const gallery = front(f, 3);
-  for (const z of [-133.71, -128.64, -123.57, -118.5, -113.43]) {
-    gallery.panel(f.doors, z, y + 0.54, 3.92, 4.1, 0.085);
-    gallery.arch(z, y + 2.59, 1.96, 0.17, true);
-    // Shaded inner jambs and paired casements on the closed rear wall.
-    for (const side of [-1, 1]) {
-      gallery.panel(f.slate, z + side * 1.86, y + 0.54, 0.21, 4.1, 0.132);
-      gallery.pane(z + side * 0.65, y + 1.51, 1.05, 1.89, false);
-    }
-    gallery.panel(f.slate, z, y + 0.43, 3.61, 0.16, 0.169);
-    gallery.panel(f.doors, z, y + 5.87, 4.33, 1.18, 0.061);
-    for (let k = -3; k <= 3; k++) gallery.panel(f.rose, z + 0.58 * k, y + 5.87, 0.18, 1.22, 0.168);
-  }
-  gallery.panel(f.rose, -124.16, y + 6.57, 25.32, 0.24, 0.212);
-  for (const x of [-248, -233]) {
-    box(f.walls, x, e + 1.33, -102.3, 1.35, 3.33, 1.18);
-    box(f.trim, x, e + 3.07, -102.3, 1.63, 0.25, 1.48);
   }
 }
 

@@ -9,7 +9,6 @@ import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
 import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
-import { oldMainSite } from "./oldMain.ts";
 import { sewallSite } from "./sewall.ts";
 import type { Elevation, Outlines, Props, Ring, Site, Treads } from "./site.ts";
 import { southSite } from "./south.ts";
@@ -18,8 +17,6 @@ import { umcSite } from "./umc.ts";
 import { varsitySite } from "./varsity.ts";
 import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
 import { hallsSite } from "./worlds/boulder/main-campus/core/hallsSite.ts";
-import { norlinSite } from "./worlds/boulder/main-campus/core/norlin.ts";
-import { mackySite } from "./worlds/boulder/main-campus/core/quad.ts";
 import { balch } from "./stadium/balch.ts";
 import { practice } from "./stadium/practice.ts";
 import { bridgeSite } from "./ground/bridges.ts";
@@ -29,7 +26,7 @@ import { wallSite } from "./ground/walls.ts";
  * Every site on campus. To add a building, add its line at the end. To replace
  * one, edit its own file. The order settles a few ties, so do not sort it:
  * - which of two touching surfaces is drawn last, by the order materials are made
- * - which of two touching walls pushes the walker first (Macky's steps, then its beds)
+ * - which of two touching walls pushes the walker first (Macky's hedges, then its steps)
  * - which `grade` or `walk` wins where two overlap, since a later one wraps an earlier one
  * - the order hand-placed trees are stored in
  */
@@ -37,13 +34,10 @@ export const campusSites: readonly Site[] = [
   varsitySite,
   bicyclesSite,
   norlinPlazaSite,
-  oldMainSite,
   artsSite,
   historicSite,
   northSite,
   southSite,
-  norlinSite,
-  mackySite,
   courtsSite,
   sewallSite,
   folsomSite,

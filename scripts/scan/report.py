@@ -45,19 +45,24 @@ OWN = {
     "Wardenburg Health Center": ("src/halls/wardenburg.ts", "measured", "laser scan and one photograph"),
     "Cooperative Institute for Research in Environmental Sciences Building": ("src/halls/cires.ts", "measured", "laser scan and one photograph"),
     "Regent Administrative Building": (HALLS + "halls.ts", "part measured", "one photograph, by eye"),
-    "Norlin Library": (HALLS + "norlin.ts", "generic", "own builder, no recorded photo solve"),
-    "Old Main": ("src/oldMain.ts", "generic", "own builder, no recorded photo solve"),
-    "Macky Auditorium": (HALLS + "quad.ts", "generic", "own builder, no recorded photo solve"),
+    "Norlin Library": ("src/halls/norlin.ts", "measured", "laser scan and photographs"),
+    "Old Main": ("src/halls/oldMain.ts", "measured", "laser scan and photographs"),
+    "Macky Auditorium": ("src/halls/macky.ts", "measured", "laser scan and photographs"),
+    "Hellems Arts and Sciences": ("src/halls/hellems.ts", "measured", "laser scan and photographs"),
+    "University Theatre": ("src/halls/universityTheatre.ts", "measured", "laser scan and photographs"),
+    "Woodbury Arts and Sciences": ("src/halls/woodbury.ts", "measured", "laser scan and photographs"),
+    "Museum of Natural History - Henderson Building": ("src/halls/henderson.ts", "measured", "laser scan and photographs"),
+    "McKenna Languages": ("src/halls/mckenna.ts", "measured", "laser scan, one small photograph"),
     "Sewall Hall": ("src/sewall.ts", "generic", "own builder, no recorded photo solve"),
     "Center for Community (C4C)": ("src/south.ts", "generic", "own builder, no recorded photo solve"),
 }
 for file, names in {
-    "src/historic.ts": ["Woodbury Arts and Sciences", "Guggenheim Geography", "Hellems Arts and Sciences"],
+    "src/historic.ts": ["Guggenheim Geography"],
     "src/arts.ts": ["Visual Arts Complex", "CU Art Museum", "ATLAS Center", "The Center for Academic Success and Engagement"],
     HALLS + "southern.ts": ["Baker Hall", "Imig Music", "Farrand Hall"],
-    HALLS + "science.ts": ["Hale Science", "Museum of Natural History - Henderson Building", "Cristol Chemistry and Biochemistry", "Ramaley Biology"],
+    HALLS + "science.ts": ["Hale Science", "Cristol Chemistry and Biochemistry", "Ramaley Biology"],
     HALLS + "residences.ts": ["Libby Hall", "Cheyenne Arapaho Hall", "Willard Hall", "Hallett Hall"],
-    HALLS + "central.ts": ["University Theatre", "Ekeley Sciences Building", "Ketchum Arts and Sciences Building", "McKenna Languages", "Lucile Berkeley Buchanan Building"],
+    HALLS + "central.ts": ["Ekeley Sciences Building", "Ketchum Arts and Sciences Building", "Lucile Berkeley Buchanan Building"],
 }.items():
     for name in names:
         OWN[name] = (file, "generic", "own shape, shared parts, no recorded photo solve")

@@ -217,25 +217,38 @@ const made = new Map<string, Trio>();
 /** Hand-over between the near and far versions. Each pixel belongs to one of them, and the smoothing pass blends the grain away. */
 const share = () => Fn(() => fract(interleavedGradientNoise(screenCoordinate.xy).add(frameTick.mul(0.61803))))() as F;
 
+/**
+ * The renderer knows a shader by the nodes it is made of, so every finish has to get the same ones. New nodes for each
+ * finish would build the same shader again, about 35 ms each at the start.
+ */
+const wrapped = new Map<unknown, Node>();
+const once = (from: unknown, make: () => unknown): never => {
+  let node = wrapped.get(from);
+  if (!node) wrapped.set(from, (node = make() as Node));
+  return node as never;
+};
+const fadeOf = () => userData("fade", "float") as unknown as F;
+
 function trio(finish: Finish): Trio {
   const key = keyOf(finish);
   let found = made.get(key);
   if (!found) {
     const first = typeof finish === "string" ? makers[finish]() : laid(finish);
-    const variant = (mask?: (fade: F) => Node) => {
+    const variant = (way?: "leaving" | "arriving") => {
       const own = first.clone() as MeshStandardMaterial & Required<Nodes>;
       own.name = "kit-" + (typeof finish === "string" ? finish : "blocks");
       own.vertexColors = true;
       // Material.copy writes user data out as text and reads it back, which would leave plain objects here.
       own.userData = { ...first.userData };
       // Tones are stored a little under full so that a stone can also be lighter than its neighbours.
-      own.colorNode = (own.colorNode as unknown as V3).mul(1 / TONE_ONE) as never;
+      const { colorNode, emissiveNode } = own;
+      own.colorNode = once(colorNode, () => (colorNode as unknown as V3).mul(1 / TONE_ONE));
       // Far windows store how much of them is glass. See glassShare.
-      if (own.emissiveNode) own.emissiveNode = (own.emissiveNode as unknown as V3).mul(vertexColor().r.div(TONE_ONE)) as never;
-      if (mask) own.maskNode = mask(userData("fade", "float") as unknown as F) as never;
+      if (emissiveNode) own.emissiveNode = once(emissiveNode, () => (emissiveNode as unknown as V3).mul(vertexColor().r.div(TONE_ONE)));
+      if (way) own.maskNode = once(way, () => (way === "leaving" ? share().greaterThan(fadeOf()) : share().lessThanEqual(fadeOf())));
       return own;
     };
-    found = { plain: variant(), leaving: variant((fade) => share().greaterThan(fade)), arriving: variant((fade) => share().lessThanEqual(fade)) };
+    found = { plain: variant(), leaving: variant("leaving"), arriving: variant("arriving") };
     made.set(key, found);
   }
   return found;

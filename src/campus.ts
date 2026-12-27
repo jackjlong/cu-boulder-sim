@@ -6,7 +6,6 @@ import {
   Scene,
   Vector3,
   type PerspectiveCamera,
-  type Group,
   type LoadingManager,
 } from "three";
 import type { WebGPURenderer } from "three/webgpu";
@@ -36,7 +35,7 @@ import {
   instanceVisibility,
 } from "./visibility.ts";
 import { createCoreBuildings } from "./worlds/boulder/main-campus/core/buildings.ts";
-import { norlinScreens } from "./worlds/boulder/main-campus/core/norlin.ts";
+import { norlinScreens } from "./halls/norlin.ts";
 import type {
   GeoCollection,
   GreenProps,
@@ -122,10 +121,9 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   scene.add(buildings, ...groups, finishSamples());
   // Before the visibility filters copy any instance colors.
   applyLook(buildings, field, ...groups);
-  const terrace = buildings.getObjectByName("norlin-west-terrace") as Group;
   const culled = (how: "whole" | "parts") =>
     models.filter(({ cull = "both" }) => cull === "both" || cull === how).map(({ group }) => group);
-  const cullWhole = landmarkVisibility([...culled("whole"), terrace]);
+  const cullWhole = landmarkVisibility(culled("whole"));
   const animated = models.flatMap(({ animate }) => animate ?? []);
 
   const nearTrunks: NearTrunk[] = [];
@@ -156,8 +154,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
         instanceBatches.push(instanceVisibility(child, 16, DETAIL_RADIUS_M));
     });
   }
-  const view = cameraVolumes(umcScreen, norlinScreens(terrace));
-  terrace.getObjectByName("norlin-sandstone")!.renderOrder = -2;
+  const view = cameraVolumes(umcScreen, norlinScreens);
   const sunlight = new Vector3();
   // True while the camera, trees and light stay where the last pass saw them.
   let settled = false;

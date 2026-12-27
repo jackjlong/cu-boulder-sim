@@ -14,8 +14,8 @@ const treads = drawnTreads(ground, built);
 test("every outdoor stair with known steps gives them, close to the walking surface", () => {
   // The middle of each stair, from its foot upward.
   const stairs: Record<string, [from: [number, number], to: [number, number], steps: number]> = {
-    Norlin: [[-36.4, 0], [-33.4, 0], 8],
-    Macky: [[-162.45, -109.95], [-162.45, -111.6], 5],
+    Norlin: [[-34.6, 0], [-31, 0], 6],
+    Macky: [[-162.4, -106.75], [-162.4, -109], 5],
     Leeds: [[631.77, 384.5], [631.77, 377.5], leedsSteps.count],
   };
   for (const [name, [from, to, steps]] of Object.entries(stairs)) {

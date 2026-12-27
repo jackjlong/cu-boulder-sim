@@ -1,6 +1,5 @@
 import { parking } from "./parking.ts";
 import { basin, fountainWater } from "./trumbo.ts";
-import { mackyWalk } from "./worlds/boulder/main-campus/core/quad.ts";
 import {
   BoxGeometry,
   CanvasTexture,
@@ -18,6 +17,7 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { hedges } from "./hedge.ts";
 import type { Site } from "./site.ts";
 
 type Grade = (x: number, z: number) => number;
@@ -134,27 +134,13 @@ export function publicCourts(grade: Grade) {
   sign("Farrand Field", 362, 292, -Math.PI / 2);
   sign("Old Main", -205.6, -39.9);
   sign("Varsity Lake", -280.4, -106.3, Math.PI / 2 - 0.42);
-  // Shallow stone planting beds in front of the twin bays at Macky.
-  let seed = 2781;
-  const random = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
-  function bed(x: number, z: number, w: number) {
-    const y = grade(x, z);
-    block(x, z, w, 1.1);
-    box(x, y + 0.13, z, w, 0.51, 1.1, 0xae7355);
-    box(x, y + 0.4, z, w + 0.12, 0.09, 1.2, stone);
-    box(x, y + 0.45, z, w - 0.2, 0.04, 0.93, 0x412b25);
-    for (let i = 0; i < w * 4; i++) {
-      const px = x - w / 2 + 0.24 + random() * (w - 0.48),
-        pz = z + (random() - 0.5) * 0.7;
-      const h = 0.23 + random() * 0.35;
-      crown(px, y + 0.5 + h * 0.3, pz, 0.38, h, 0.38, random() > 0.5 ? 0x485725 : 0x667c37, i);
-      crown(px, y + 0.48 + h * 1.2, pz, 0.12, 0.1, 0.11, random() > 0.42 ? 0xe49628 : 0xb73732, i);
-    }
-  }
-  for (const s of [-1, 1]) {
-    bed(-162.45 + s * 11.8, -111.1, 13);
-    bed(-162.45 + s * 6.24, -117.6, 3);
-  }
+  // The clipped hedges on Macky's terrace, either side of its steps. Places and heights: laser scan.
+  const clipped = [
+    { west: -172.2, east: -165.95, north: -109.9, south: -106, top: 3.8 },
+    { west: -158.85, east: -149.3, north: -109.9, south: -106, top: 3.8 },
+  ];
+  for (const { west, east, north, south } of clipped) block((west + east) / 2, (north + south) / 2, east - west, south - north);
+  group.add(hedges(clipped.map((one) => ({ ...one, foot: grade(one.west, one.south) - 0.1 }))));
   // UMC south terrace.
   // Fixed picnic tables, four individual seats on steel pedestals.
   for (const x of [-75.5, -70.2, -54.1, -49.1]) {
@@ -203,6 +189,8 @@ export function publicCourts(grade: Grade) {
       box(x + 1.2 * s, y + 0.69, z, 0.065, 0.48, 0.43, iron);
     }
   }
+  let seed = 2781;
+  const random = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
   // Low, irregular plantings flank the residence walks. The flowers
   // frame the pale columns while leaving the center path clear.
   for (const [x, z, w] of [
@@ -236,9 +224,8 @@ export function publicCourts(grade: Grade) {
 export const courtsSite: Site = {
   name: "Courts, signs and parking",
   rings: fieldThresholds,
-  // The Macky sign and beds stand on its landing, not on the ground below.
   props(ground) {
-    const { group, rings, tall } = publicCourts(mackyWalk(ground));
+    const { group, rings, tall } = publicCourts(ground);
     return { group, low: rings, high: tall, shade: rings, cull: "parts" };
   },
 };
