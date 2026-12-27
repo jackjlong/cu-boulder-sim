@@ -7,6 +7,7 @@ import { campusPicture, ink, paintCampus } from "../wayfinding/atlas.ts";
 import type { createGuide } from "../wayfinding/guide.ts";
 import type { Walker } from "../walk.ts";
 import { choiceFor, choices, viewOf, type Choice, type Group, type View } from "./choices.ts";
+import { distanceBar, radarScale, radarStep } from "./mapRange.ts";
 
 // The campus map with its search and lists, and the small round map. Both are north up.
 
@@ -56,6 +57,9 @@ export function createMap(options: {
     jump = el("jump"),
     enter = el("goInside");
   const picture = campusPicture();
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  let reach = radarScale.walk;
+  let lastRadar = 0;
 
   const landmarks = sites.map((site) => {
     const path = new Path2D();
@@ -166,6 +170,8 @@ export function createMap(options: {
     // The buttons, the legend and the north mark lie over the corners.
     taken.push([0, 0, 176, 50], [0, 50, 50, 94], [w - 34, 0, w, 36], [w - 206, h - 42, w, h]);
     if (w > 480) taken.push([0, h - 42, 262, h]);
+    const bar = distanceBar(scale);
+    taken.push([w - bar.pixels - 34, h - 84, w, h - 42]);
     // Bus stops, then the sights and what can be entered.
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -250,9 +256,30 @@ export function createMap(options: {
     ctx.lineTo(w - 13.5, 16);
     ctx.lineTo(w - 22.5, 16);
     ctx.fill();
+    drawBar(ctx, bar, w - 10, h - 48);
     // For the browser checks: the middle of the plan and its pixels for each metre.
     plan.dataset.view = [centre.x, centre.z, scale].map((v) => v.toFixed(4)).join(" ");
     zoom.textContent = onMain() && scale > least() * 1.4 ? "All campuses" : "Main Campus";
+  }
+  /** The distance bar, with its bottom right corner at a point above the note in the corner. */
+  function drawBar(ctx: CanvasRenderingContext2D, { pixels, label }: ReturnType<typeof distanceBar>, right: number, bottom: number) {
+    const end = right - 12,
+      start = end - pixels;
+    ctx.fillStyle = "#0d1e22d9";
+    ctx.beginPath();
+    ctx.roundRect(start - 12, bottom - 34, pixels + 24, 34, 9);
+    ctx.fill();
+    ctx.strokeStyle = ctx.fillStyle = "#fff";
+    ctx.lineWidth = 2;
+    ctx.lineJoin = "miter";
+    ctx.beginPath();
+    ctx.moveTo(start, bottom - 13);
+    ctx.lineTo(start, bottom - 8);
+    ctx.lineTo(end, bottom - 8);
+    ctx.lineTo(end, bottom - 13);
+    ctx.stroke();
+    ctx.font = `650 12px ${FONT}`;
+    ctx.fillText(label, (start + end) / 2, bottom - 21);
   }
   function arrow(ctx: CanvasRenderingContext2D, s = 1) {
     ctx.beginPath();
@@ -272,7 +299,11 @@ export function createMap(options: {
   function drawRadar() {
     const ctx = radar.getContext("2d")!;
     const { x, z } = walker.position;
-    const s = 1.65,
+    // The game stands still behind a panel, so a long gap counts as one short step.
+    const now = performance.now();
+    reach = radarStep(reach, !!walker.ride, walker.speed, Math.min(0.1, (now - lastRadar) / 1000), reduced.matches);
+    lastRadar = now;
+    const s = reach,
       c = radar.width / 2;
     ctx.fillStyle = ink.land;
     ctx.fillRect(0, 0, radar.width, radar.height);
