@@ -1,7 +1,7 @@
 import { float, floor, fract, mix, smoothstep, texture, vec2, vec3 } from "three/tsl";
-import { DoubleSide } from "three/webgpu";
+import { DoubleSide, Vector3 } from "three/webgpu";
 import { SHARP, bumpShadow, cellHash, near, slope, tilted, wallFrame, type Around, type F, type V2, type V3 } from "./frame.ts";
-import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
+import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look } from "./material.ts";
 import { surfaceMap } from "./textures.ts";
 
 const grainUrl = new URL("./tex/grain.jpg", import.meta.url).href;
@@ -44,10 +44,31 @@ export const mixedBlend: TileBlend = [
  * Use `around` for domes: covers then narrow toward the top as laid tiles do. */
 export function tile({ around, burnt = 0.13, blend, ...look }: Look & { around?: Around; burnt?: number; blend?: TileBlend } = {}) {
   // Roof planes are single sheets. Both sides must draw into the shadow map or eaves throw no shade.
-  return new SurfaceMaterial("tile", { name: "barrel-tile", shadowSide: DoubleSide, ...look }, shared("tile", [around, burnt, blend], () => tileNodes(blend ?? plainBlend(burnt), around)));
+  const material = new SurfaceMaterial("tile", { name: "barrel-tile", shadowSide: DoubleSide, ...look }, shared("tile", around, () => tileNodes(around)));
+  return carry(material, "tiles", numbers(blend ?? plainBlend(burnt)));
 }
 
-function tileNodes(blend: TileBlend, around?: Around) {
+/** Colours a blend may have. The shader reads them all, so that every blend can use the same one. */
+const MOST = 6;
+function numbers(blend: TileBlend) {
+  if (blend.length > MOST) throw new Error(`A roof takes at most ${MOST} colours, not ${blend.length}. Raise MOST in src/surfaces/roof.ts.`);
+  const total = blend.reduce((sum, { share }) => sum + share, 0);
+  // The average of the blend, for distances where one tile is under a pixel or two.
+  const average = new Vector3(), out: Record<string, number | Vector3> = { average };
+  let sum = 0;
+  for (let i = 0; i < MOST; i++) {
+    const m = blend[i];
+    // A colour starts where the ones before it end. Those not used start past the last.
+    out["from" + i] = m ? sum / total : 2;
+    out["color" + i] = new Vector3(...(m?.color ?? [0, 0, 0]));
+    if (!m) continue;
+    average.addScaledVector(out["color" + i] as Vector3, m.share / total);
+    sum += m.share;
+  }
+  return out;
+}
+
+function tileNodes(around?: Around) {
   const relief = surfaceMap(reliefUrl, { anisotropy: 12 });
   const grain = surfaceMap(grainUrl);
   const f = wallFrame(around);
@@ -61,15 +82,10 @@ function tileNodes(blend: TileBlend, around?: Around) {
   const salt = pan.select(float(0.5), float(0));
   const a = cellHash(cell.add(vec2(salt, 0)) as V2, 1);
   const b = cellHash(cell.add(vec2(0, salt)) as V2, 2);
-  const total = blend.reduce((sum, { share }) => sum + share, 0);
-  let own = vec3(...blend[0].color) as V3, sum = blend[0].share;
-  for (const { color, share } of blend.slice(1)) {
-    own = a.greaterThan(sum / total).select(vec3(...color), own) as unknown as V3;
-    sum += share;
-  }
+  let own = carried3("tiles.color0");
+  for (let i = 1; i < MOST; i++) own = a.greaterThan(carried1("tiles.from" + i)).select(carried3("tiles.color" + i), own) as unknown as V3;
   own = own.mul(b.mul(0.44).add(0.78)) as V3;
-  // The average of the blend, for distances where one tile is under a pixel or two.
-  const average = vec3(...([0, 1, 2] as const).map((k) => blend.reduce((sum, { color, share }) => sum + (color[k] * share) / total, 0)));
+  const average = carried3("tiles.average");
   const seen = near(f, 0.8);
   // Broad fading by the sun, and soot and lichen that rain draws out down the slope.
   const runs = texture(grain, f.uv.div(vec2(2.3, 15))).b.sub(0.5);

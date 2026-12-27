@@ -6,6 +6,7 @@ Import everything from `src/surfaces/index.ts`. See it at `lab.html` with `npm r
 
 - Every factory returns a `MeshStandardMaterial` with shader nodes attached. `clone()` and `instanceof` work.
 - Calls with the same options share one shader. `color` is a live tint and never makes a new shader.
+- Numbers that differ between buildings go on the material with `carry`, where the shader reads them. Written into the shader, each set needs one of its own, and players wait for every shader on a first visit.
 - Patterns are placed in world metres. Geometry needs normals but no texture coordinates. Joints follow world height, so they meet at corners. Build walls at real size and do not move them after they are drawn.
 - Leave `color` out, or pass the palette color for that kind, to get the measured tone.
 - For drums and domes pass `around: { x, z, radius, y }`. Leave `y` out for a drum.
@@ -22,7 +23,7 @@ Import everything from `src/surfaces/index.ts`. See it at `lab.html` with `npm r
 | `tile({ burnt, blend, around })` | Barrel tile. `burnt` is the share of dark tiles. `blend: mixedBlend` is the mix of many colours on Aden, Brackett and Crosman. |
 | `glass({ room, through, mirror })` | Windows with a dim room behind. A `map` is kept as a painted sash. |
 | `metal({ color, roughness, metalness })` | Frames, rails, gutters, posts. |
-| `walk({ joints, angle })`, `asphalt()`, `lawn()`, `mulch()` | Ground. To blend by a mask, mix their `colorNode`. |
+| `walk({ joints, angle })`, `asphalt()`, `lawn()`, `mulch()` | Ground. To blend by a mask, mix the nodes from `walkNodes`, `asphaltNodes`, `lawnNodes` and `mulchNodes`, as `src/ground/paint.ts` does. |
 | `plain({ color })` | Paint, plaster and roofing with light wear. `applyLook` gives this to bare materials. |
 | `createForest(plantings)` | Ash, maple, locust, pine, spruce, lilac. Full models to 22 m, lighter ones to 56 m, then flat pictures drawn from the models at startup. Call `prepare(renderer)` once, then `update(camera, seconds)`. |
 | `createGrass({ height, cover })` | Blades near the eye over `lawn()`. Call `update(camera)`. |

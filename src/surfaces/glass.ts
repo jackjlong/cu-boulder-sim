@@ -1,7 +1,7 @@
 import { cameraPosition, dot, float, floor, fract, luminance, materialReference, mix, mx_noise_float, positionWorld, reflect, select, smoothstep, vec2, vec3 } from "three/tsl";
 import { cellHash, tilted, wallFrame, type F, type V2, type V3 } from "./frame.ts";
-import type { Node } from "three/webgpu";
-import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
+import { Vector3, type Node } from "three/webgpu";
+import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look } from "./material.ts";
 import { skyline } from "./sky.ts";
 
 export type GlassOptions = {
@@ -15,17 +15,15 @@ export type GlassOptions = {
 
 /** Window glass: a mirror of the sky and tree line that strengthens at a glance, over a dim furnished room. */
 export function glass({ room, through, mirror, ...look }: Look & GlassOptions = {}) {
-  const options = {
-    room: room ?? { wide: 3.1, high: 3.9, deep: 5.5, floor: 0.25 },
-    through: through ?? ([0.62, 0.70, 0.66] as [number, number, number]),
-    mirror: mirror ?? 0.13,
-  };
+  const { wide, high, deep, floor } = room ?? { wide: 3.1, high: 3.9, deep: 5.5, floor: 0.25 };
   const sash = !!look.map;
   // The image of the sky is worked out here, so the fill light must not add its own.
-  return new SurfaceMaterial("glass", { name: "window-glass", color: 0x43566c, ...look, envMapIntensity: 0 }, shared("glass", [options, sash], () => glassNodes(options, sash)));
+  const material = new SurfaceMaterial("glass", { name: "window-glass", color: 0x43566c, ...look, envMapIntensity: 0 }, shared("glass", sash, () => glassNodes(sash)));
+  return carry(material, "glass", { room: new Vector3(wide, high, deep), floor, through: new Vector3(...(through ?? [0.62, 0.70, 0.66])), mirror: mirror ?? 0.13 });
 }
 
-function glassNodes({ room, through, mirror }: Required<GlassOptions>, sash: boolean) {
+function glassNodes(sash: boolean) {
+  const size = carried3("glass.room"), level = carried1("glass.floor"), mirror = carried1("glass.mirror");
   const f = wallFrame();
   const view = positionWorld.sub(cameraPosition).normalize().toVar() as V3;
 
@@ -34,28 +32,27 @@ function glassNodes({ room, through, mirror }: Required<GlassOptions>, sash: boo
   const lean = vec2(bow(3), bow(31)) as V2;
   const normal = f.n.add(f.t.mul(lean.x)).add(f.b.mul(lean.y)).normalize();
   const facing = dot(view, normal).negate().clamp(0, 1);
-  const fresnel = float(mirror).add(float(1 - mirror).mul(float(1).sub(facing).pow(5)));
+  const fresnel = mirror.add(mirror.oneMinus().mul(float(1).sub(facing).pow(5)));
   const sky = skyline(reflect(view, normal) as V3);
 
   // Follow the ray into a box-shaped room and see which side it meets.
-  const size = vec3(room.wide, room.high, room.deep);
-  const cell = vec2(f.uv.x.div(room.wide), f.uv.y.sub(room.floor).div(room.high)).toVar();
+  const cell = vec2(f.uv.x.div(size.x), f.uv.y.sub(level).div(size.y)).toVar();
   const id = floor(cell).add(floor(dot(positionWorld, f.n)).mul(7)) as V2;
   const start = vec3(fract(cell).mul(size.xy), 0);
   const inward = vec3(dot(view, f.t), dot(view, f.b), dot(view, f.n).negate().max(0.02)).toVar();
   // Distance along the ray to the wall it faces in each direction.
-  const away = (way: F, from: F, long: number) => select(way.greaterThan(0), float(long).sub(from), from.negate()).div(select(way.abs().lessThan(1e-4), float(1e-4), way));
-  const reach = vec3(away(inward.x, start.x, room.wide), away(inward.y, start.y, room.high), away(inward.z, start.z, room.deep)).toVar();
+  const away = (way: F, from: F, long: F) => select(way.greaterThan(0), long.sub(from), from.negate()).div(select(way.abs().lessThan(1e-4), float(1e-4), way));
+  const reach = vec3(away(inward.x, start.x, size.x), away(inward.y, start.y, size.y), away(inward.z, start.z, size.z)).toVar();
   const t = reach.x.min(reach.y).min(reach.z).toVar();
   const hit = start.add(inward.mul(t)).toVar();
-  const depth = hit.z.div(room.deep);
+  const depth = hit.z.div(size.z);
   const onBack = reach.z.lessThanEqual(t.add(1e-4));
   const onLevel = reach.y.lessThanEqual(t.add(1e-4));
   const ceiling = onLevel.and(inward.y.greaterThan(0));
-  const lampLine = smoothstep(0.62, 0.55, fract(hit.z.div(2.4)).sub(0.5).abs().mul(2)).mul(smoothstep(0.5, 0.42, hit.x.div(room.wide).sub(0.5).abs()));
+  const lampLine = smoothstep(0.62, 0.55, fract(hit.z.div(2.4)).sub(0.5).abs().mul(2)).mul(smoothstep(0.5, 0.42, hit.x.div(size.x).sub(0.5).abs()));
   const lampsOn = cellHash(id, 5).greaterThan(0.45).select(float(1), float(0));
   const walls = mix(vec3(0.42, 0.40, 0.37), vec3(0.34, 0.25, 0.19), cellHash(id, 3));
-  const furniture = smoothstep(0.16, 0.12, hit.y.div(room.high).sub(cellHash(floor(hit.x.mul(1.4)) as never, 6).mul(0.12)));
+  const furniture = smoothstep(0.16, 0.12, hit.y.div(size.y).sub(cellHash(floor(hit.x.mul(1.4)) as never, 6).mul(0.12)));
   const surface = select(
     ceiling,
     vec3(0.52).add(lampLine.mul(lampsOn).mul(5)),
@@ -66,7 +63,7 @@ function glassNodes({ room, through, mirror }: Required<GlassOptions>, sash: boo
   // Roller blinds hang part way down in some rooms.
   const drop = smoothstep(0.55, 0.95, cellHash(id, 4)).mul(0.75);
   const blind = fract(cell.y).greaterThan(float(1).sub(drop));
-  const seen = select(blind, vec3(0.115, 0.11, 0.098), inside).mul(vec3(...through));
+  const seen = select(blind, vec3(0.115, 0.11, 0.098), inside).mul(carried3("glass.through"));
 
   // Low-emission coatings give the mirror image a grey cast.
   const coated = mix(sky, vec3(luminance(sky)).mul(vec3(0.92, 1.03, 1.0)), 0.5);

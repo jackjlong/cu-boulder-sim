@@ -1,6 +1,7 @@
 import { float, floor, fract, mix, smoothstep, texture, vec2, vec3 } from "three/tsl";
+import { Vector3 } from "three/webgpu";
 import { SHARP, bumpShadow, cellHash, near, slope, tilted, wallFrame, type Around, type F, type V2 } from "./frame.ts";
-import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
+import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look } from "./material.ts";
 import { surfaceMap } from "./textures.ts";
 
 const colourUrl = new URL("./tex/stone-c.jpg", import.meta.url).href;
@@ -46,12 +47,14 @@ const DEPTH = 0.075;
 
 /** Lyons sandstone in random courses. Joints follow world height, so they line up around corners. */
 export function sandstone({ mix: mixture = campusMix, around, ...look }: Look & { mix?: StoneMix; around?: Around } = {}) {
-  const material = new SurfaceMaterial("sandstone", look, shared("sandstone", [mixture, around], () => stoneNodes(mixture, around)));
+  const material = new SurfaceMaterial("sandstone", look, shared("sandstone", around, () => stoneNodes(around)));
   if (!material.name) material.name = "sandstone";
-  return material;
+  const { rose, gold, grey, joint, warmth, pointing } = mixture;
+  return carry(material, "stone", { rose: new Vector3(...rose), gold: new Vector3(...gold), grey: new Vector3(...grey), joint: new Vector3(...joint), warmth, pointing });
 }
 
-function stoneNodes(mixture: StoneMix, around?: Around) {
+function stoneNodes(around?: Around) {
+  const rgb = (name: string) => carried3("stone." + name), pointing = carried1("stone.pointing");
   const colours = surfaceMap(colourUrl, { anisotropy: 12 });
   const relief = surfaceMap(reliefUrl, { anisotropy: 12 });
   const grain = surfaceMap(grainUrl);
@@ -74,9 +77,8 @@ function stoneNodes(mixture: StoneMix, around?: Around) {
   const fine = texture(grain, f.uv.div(0.5)).toVar();
   const close = near(f, 0.006).toVar();
 
-  const rgb = (v: [number, number, number]) => vec3(...v);
-  const buff = c.r.add(mixture.warmth).sub(0.12).div(0.8).clamp(0, 1);
-  const stone = mix(mix(rgb(mixture.rose), rgb(mixture.gold), buff), rgb(mixture.grey), c.b.sub(0.12).mul(0.95).clamp(0, 1));
+  const buff = c.r.add(carried1("stone.warmth")).sub(0.12).div(0.8).clamp(0, 1);
+  const stone = mix(mix(rgb("rose"), rgb("gold"), buff), rgb("grey"), c.b.sub(0.12).mul(0.95).clamp(0, 1));
   // Height tells stone from joint, and still gives the right share when averaged far away.
   const jointed = smoothstep(0.25, 0.11, r.b);
   // Slow drift in tone over several metres, and long faint runs where rain has carried dirt down the wall.
@@ -86,12 +88,12 @@ function stoneNodes(mixture: StoneMix, around?: Around) {
   const beds = texture(grain, vec2(f.uv.x.div(1.7), f.uv.y.div(0.23)).add(vec2(c.r, c.g).mul(3))).grad(f.dx.div(vec2(1.7, 0.23)), f.dy.div(vec2(1.7, 0.23))).b.sub(0.5).mul(near(f, 0.03));
   const value = c.g.div(0.54).pow(1.6).min(1.42).mul(beds.mul(0.75).add(1));
   // Mortar has been patched over the years, so some of it is paler and some has weathered dark.
-  const joint = rgb(mixture.joint).mul(runs.mul(1.3).add(1.05));
-  const base = mix(stone.mul(value), joint.mul(mix(value, float(1), mixture.pointing)), jointed.mul(0.85));
+  const joint = rgb("joint").mul(runs.mul(1.3).add(1.05));
+  const base = mix(stone.mul(value), joint.mul(mix(value, float(1), pointing)), jointed.mul(0.85));
 
-  const depth = 1 - 0.55 * mixture.pointing;
-  const normalNode = tilted(f, slope(r, 1.5 * depth).add(slope(fine, close.mul(0.9))) as V2);
-  const bumpShadeNode = bumpShadow(f, (o) => read(relief, o).b as F, r.b as F, DEPTH * depth, 0.12, 0.66 + 0.22 * mixture.pointing, 0.11);
+  const depth = pointing.mul(-0.55).add(1);
+  const normalNode = tilted(f, slope(r, depth.mul(1.5) as F).add(slope(fine, close.mul(0.9))) as V2);
+  const bumpShadeNode = bumpShadow(f, (o) => read(relief, o).b as F, r.b as F, depth.mul(DEPTH) as F, 0.12, pointing.mul(0.22).add(0.66) as F, 0.11);
   const colorNode = base.mul(drift.add(1)).mul(mix(1, fine.b.mul(2), close.mul(0.8))).mul(tint());
   // Joints and hollows see less of the sky, so a wall in the shade keeps its relief.
   const aoNode = mix(float(1), mix(0.55, 1, smoothstep(0.08, 0.5, r.b)), near(f, 0.11));
@@ -100,13 +102,13 @@ function stoneNodes(mixture: StoneMix, around?: Around) {
 
 /** A dressed stone panel, such as the red sandstone slabs behind Koelbel's columns. */
 export function stonePanels({ wide = 1.05, high = 1.1, ...look }: Look & { wide?: number; high?: number } = {}) {
-  return new SurfaceMaterial("sandstone", { name: "stone-panels", color: 0x9a6558, ...look }, shared("panels", [wide, high], () => panelNodes(wide, high)));
+  return carry(new SurfaceMaterial("sandstone", { name: "stone-panels", color: 0x9a6558, ...look }, shared("panels", 0, panelNodes)), "panels", { wide, high });
 }
 
-function panelNodes(wide: number, high: number) {
+function panelNodes() {
   const grain = surfaceMap(grainUrl);
   const f = wallFrame();
-  const size = vec2(wide, high);
+  const size = vec2(carried1("panels.wide"), carried1("panels.high"));
   const cell = f.uv.div(size);
   const id = floor(cell) as V2;
   const edge = fract(cell).sub(0.5).abs().sub(0.5).negate().mul(size);

@@ -1,5 +1,5 @@
-import { attribute, bool, cameraPosition, cameraViewMatrix, cross, dot, float, fract, interleavedGradientNoise, screenCoordinate, mix, normalize, normalWorldGeometry, positionWorld, smoothstep, texture, uv, varying, vec3, vec4 } from "three/tsl";
-import { DoubleSide } from "three/webgpu";
+import { attribute, bool, cameraPosition, cameraViewMatrix, cross, dot, float, fract, interleavedGradientNoise, reference, screenCoordinate, mix, normalize, normalWorldGeometry, positionWorld, smoothstep, texture, uv, varying, vec3, vec4 } from "three/tsl";
+import { DoubleSide, Vector3 } from "three/webgpu";
 import { sunDirection, type F, type V3 } from "../frame.ts";
 import { SurfaceMaterial, shared } from "../material.ts";
 import { frameTick } from "../softShadow.ts";
@@ -28,7 +28,23 @@ export const leaves: Record<Species, Leaf> = {
 };
 
 const barks: Record<"pine" | "spruce" | "other", Tone> = { pine: [0.215, 0.135, 0.105], spruce: [0.19, 0.15, 0.125], other: [0.235, 0.205, 0.17] };
-export const barkTone = (species: Species) => vec3(...barks[species === "pine" || species === "spruce" ? species : "other"]);
+
+/** What the shaders read of a species. Written into the code, these numbers would give every species a shader of its own to build.
+ * They hang on the species and not on the material, because the shadow pass draws with another material. */
+function numbers(species: Species) {
+  const { summer, autumn, through, gloss } = leaves[species];
+  const from = { summer: new Vector3(...summer), autumn: new Vector3(...autumn), through, gloss, bark: new Vector3(...barks[species === "pine" || species === "spruce" ? species : "other"]) };
+  const one = (name: "through" | "gloss") => reference(name, "float", from) as unknown as F;
+  const three = (name: "summer" | "autumn" | "bark") => reference(name, "vec3", from) as unknown as V3;
+  return { summer: three("summer"), autumn: three("autumn"), through: one("through"), gloss: one("gloss"), bark: three("bark") };
+}
+const known = new Map<Species, ReturnType<typeof numbers>>();
+export function treeLook(species: Species) {
+  let look = known.get(species);
+  if (!look) known.set(species, (look = numbers(species)));
+  return look;
+}
+export const barkTone = (species: Species) => treeLook(species).bark;
 
 /** Bark at a brightness of 0 to 1, one half being its usual tone. Ponderosa plates are orange and their furrows grey. */
 export const barkLight = (species: Species, value: F) => {
@@ -38,13 +54,13 @@ export const barkLight = (species: Species, value: F) => {
 
 /** Color of a leaf. `own` is a random number for each spray, `open` its place in the crown, `season` as on the instance. */
 export function leafTone(species: Species, own: F, open: F, season: V3) {
-  const look = leaves[species];
+  const look = treeLook(species);
   // Leaves in full sun and at the ends of branches turn first.
   const order = own.mul(0.65).add(open.oneMinus().mul(0.35));
   const turned = smoothstep(order.sub(0.16), order.add(0.16), season.x.mul(1.35).sub(0.17));
-  const fresh = vec3(...look.summer).mul(mix(vec3(1), vec3(1.35, 1.12, 0.85), own.mul(0.55).add(season.y)));
+  const fresh = look.summer.mul(mix(vec3(1), vec3(1.35, 1.12, 0.85), own.mul(0.55).add(season.y)));
   // No two trees turn quite the same colour. A warm one goes redder, a cool one yellower.
-  const gold = vec3(...look.autumn).mul(own.mul(0.35).add(0.8)).mul(mix(vec3(0.94, 1.12, 1.1), vec3(1.06, 0.88, 0.9), season.y.mul(3).add(0.5).clamp(0, 1)));
+  const gold = look.autumn.mul(own.mul(0.35).add(0.8)).mul(mix(vec3(0.94, 1.12, 1.1), vec3(1.06, 0.88, 0.9), season.y.mul(3).add(0.5).clamp(0, 1)));
   // Light deep in a crown has already passed through other leaves, which take out its blue.
   const filtered = mix(vec3(0.9, 1.04, 0.76), vec3(1), open);
   return mix(fresh, gold, turned).mul(filtered).mul(season.z) as V3;
@@ -55,7 +71,7 @@ export const leafGlow = (species: Species, colour: V3, open: F) => {
   const along = dot(normalize(positionWorld.sub(cameraPosition)), sunDirection).max(0).toVar();
   const square = along.mul(along);
   const ahead = square.mul(square).mul(square);
-  return colour.mul(vec3(1.05, 1.25, 0.55)).mul(leaves[species].through).mul(ahead.mul(0.9).add(0.9)).mul(mix(0.6, 1.1, open)) as V3;
+  return colour.mul(vec3(1.05, 1.25, 0.55)).mul(treeLook(species).through).mul(ahead.mul(0.9).add(0.9)).mul(mix(0.6, 1.1, open)) as V3;
 };
 /** Light and dark within one spray. */
 export const leafLight = (texel: F, own: F) => texel.mul(1.45).add(0.12).mul(own.mul(0.24).add(0.88)) as F;
@@ -83,7 +99,6 @@ export const foliageMaterial = (species: Species) =>
   new SurfaceMaterial("leaves", { name: "foliage-" + species, side: DoubleSide, alphaTest: 0.42 }, shared("leaves", species, () => foliageNodes(species)));
 
 function foliageNodes(species: Species) {
-  const look = leaves[species];
   const map = cutoutMap(leavesUrl, 4);
   const leaf = attribute<"vec4">("leaf", "vec4");
   const season = varying(attribute<"vec4">("season", "vec4"));
@@ -94,7 +109,7 @@ function foliageNodes(species: Species) {
   const colorNode = vec4(colour, texel.a);
   const spot = uv().mul(LEAF_PIXELS);
   const alphaTestNode = leafCut(spot.dFdx().length().max(spot.dFdy().length()) as F, leaf.y as F);
-  const roughnessNode = float(look.gloss);
+  const roughnessNode = treeLook(species).gloss;
   const throughNode = leafGlow(species, colour as V3, open as F);
   const n = normalWorldGeometry;
   const across = varying(attribute<"vec3">("across", "vec3"));

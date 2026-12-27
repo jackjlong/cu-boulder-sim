@@ -68,7 +68,7 @@ const silted = (slab: Colour, v: Node<"vec4">) => slab.mul(mix(vec3(1), vec3(0.6
 /** All of campus but Leeds: lawn, beds, walks, streets with their gutters, and painted water. */
 export function campusNodes(): Nodes {
   const lawn = lawnNodes(),
-    walk = walkNodes(1.5, 0),
+    walk = walkNodes(float(1.5), 0),
     asphalt = asphaltNodes(),
     mulch = mulchNodes();
   const p = positionWorld.xz as Point;
@@ -146,7 +146,7 @@ export function campusNodes(): Nodes {
 export function leedsNodes(): Nodes {
   const { x0, z0, x1, z1 } = leedsPatch;
   const lawn = lawnNodes(),
-    walk = walkNodes(1.5, 0),
+    walk = walkNodes(float(1.5), 0),
     asphalt = asphaltNodes(),
     mulch = mulchNodes();
   const at = picture(leedsUrl, x0, z0, x1 - x0, z1 - z0);

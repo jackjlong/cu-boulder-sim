@@ -1,6 +1,6 @@
 import { float, floor, fract, mix, mx_noise_float, sin, smoothstep, texture, vec2, vec3 } from "three/tsl";
 import { cellHash, groundFrame, near, slope, tilted, type F, type Frame, type V2 } from "./frame.ts";
-import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
+import { SurfaceMaterial, carried1, carry, shared, tint, type Look } from "./material.ts";
 import { surfaceMap } from "./textures.ts";
 
 const asphaltUrl = new URL("./tex/asphalt.jpg", import.meta.url).href;
@@ -30,10 +30,10 @@ const cracks = (f: Frame, size: number, angle: number) => {
 
 /** Broomed concrete walk. `joints` metres between tooled joints, lined up with x and z unless `angle` turns them. */
 export function walk({ joints = 1.5, angle = 0, ...look }: Look & { joints?: number; angle?: number } = {}) {
-  return new SurfaceMaterial("ground", { name: "walk", ...look }, shared("walk", [joints, angle], () => walkNodes(joints, angle)));
+  return carry(new SurfaceMaterial("ground", { name: "walk", ...look }, shared("walk", angle, () => walkNodes(carried1("walk.joints"), angle))), "walk", { joints });
 }
 
-export function walkNodes(joints: number, angle: number) {
+export function walkNodes(joints: F, angle: number) {
   const map = surfaceMap(walkUrl);
   const f = groundFrame();
   const p = turned(f.uv, angle);
@@ -47,7 +47,7 @@ export function walkNodes(joints: number, angle: number) {
   // The edging tool leaves a smooth pale border.
   const border = smoothstep(0.07, 0.05, gap).mul(near(f, 0.05));
   const a = texture(map, turned(p, 0).div(2).add(cellHash(id, 1))).grad(f.dx.div(2), f.dy.div(2)).toVar();
-  const slab = cellHash(id, 2).sub(0.5).mul(0.13).mul(near(f, joints * 1.6));
+  const slab = cellHash(id, 2).sub(0.5).mul(0.13).mul(near(f, joints.mul(1.6)));
   const shade = a.b.mul(2).sub(1).mul(border.mul(0.5).oneMinus()).mul(0.62).add(1).add(slab).add(drift(f).mul(0.45)).add(border.mul(0.03));
   // A crack stays inside its slab, and most slabs have none.
   const cracked = smoothstep(0.85, 0.86, cellHash(id, 3)).mul(0.35);

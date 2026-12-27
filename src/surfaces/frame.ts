@@ -87,7 +87,7 @@ function frame(n: V3, t: V3, b: V3, uv: V2) {
 export type Frame = ReturnType<typeof frame>;
 
 /** 1 up close, 0 once a detail of `size` metres is smaller than a pixel or two. */
-export const near = (f: Frame, size: number) => smoothstep(size, size * 0.25, f.pixel) as F;
+export const near = (f: Frame, size: number | F) => smoothstep(size, typeof size === "number" ? size * 0.25 : size.mul(0.25), f.pixel) as F;
 
 /** Read a tiling picture that is `size` metres wide. */
 export const tiled = (map: Texture, f: Frame, size: number, offset: V2 = vec2(0) as V2) => texture(map, f.uv.div(size).add(offset));
@@ -105,7 +105,7 @@ export function tilted(f: Frame, tilt: V2) {
  * Sun shadows that the bumps of a surface throw on each other. `height` reads the height (0 to 1) at an offset in metres.
  * `depth` is the full height range in metres. Where a pixel covers more than `until` metres, beyond the range where bumps can be seen it settles on their average.
  */
-export function bumpShadow(f: Frame, height: (offset: V2) => F, here: F, depth: number, reach: number, average: number, until = reach * 0.35) {
+export function bumpShadow(f: Frame, height: (offset: V2) => F, here: F, depth: number | F, reach: number, average: number | F, until = reach * 0.35) {
   const steps = 6;
   return Fn(() => {
     const along = vec2(dot(sunDirection, f.t), dot(sunDirection, f.b)).toVar();

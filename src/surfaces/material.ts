@@ -1,5 +1,5 @@
 import { Fn, dot, materialReference, normalView, positionLocal, positionPrevious } from "three/tsl";
-import { Color, MeshStandardMaterial, PhysicalLightingModel, type Material, type MeshStandardMaterialParameters, type Node, type NodeBuilder } from "three/webgpu";
+import { Color, MeshStandardMaterial, PhysicalLightingModel, type Material, type Vector3, type MeshStandardMaterialParameters, type Node, type NodeBuilder } from "three/webgpu";
 import type { F, V3 } from "./frame.ts";
 
 // Every surface is an ordinary three material with shader nodes attached, Clones,
@@ -79,6 +79,17 @@ export function shared(kind: string, options: unknown, build: () => Nodes): Node
   if (!nodes) built.set(key, (nodes = build()));
   return nodes;
 }
+
+/**
+ * Numbers a shader reads from the material it draws. Written into the shader, every set of them would need a shader of its own,
+ * and those are most of the wait on a first visit. `carry` puts them on the material and the other two read them.
+ */
+export function carry<M extends Material>(material: M, name: string, numbers: Record<string, number | Vector3>) {
+  material.userData[name] = numbers;
+  return material;
+}
+export const carried1 = (name: string) => materialReference("userData." + name, "float") as unknown as F;
+export const carried3 = (name: string) => materialReference("userData." + name, "vec3") as unknown as V3;
 
 /** The material's own `color`, which works as a tint. `base` is the color that leaves the surface as measured. */
 export function tint(base: number | string = 0xffffff) {
