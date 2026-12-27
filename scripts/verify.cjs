@@ -344,7 +344,7 @@ async function verify(browser, url, output) {
     ["regent-lot", 185, 424, -2.1, 0.06],
     ["euclid-west", -246, 351, 1.52, 0.06],
     ["college-west", -327, 152, 1.52, 0.06],
-    ["broadway-crossing", -127, 284, 2.43, 0.04],
+    ["broadway-crossing", -128, 284, 2.43, 0.04], // Keep the camera off the trunk at (-126.6, 283.9).
     ["norlin-open", -100.75, -1.12, -Math.PI / 2, 0.06],
     ["norlin-mid", -70, -1.12, -Math.PI / 2, 0.06],
     ["norlin-left", -58, -29, -2, 0.19],
@@ -550,7 +550,7 @@ async function verify(browser, url, output) {
         ["practice", 511, -37, -0.07, 0.19],
         ["champions", 462, -125, 0.63, 0.32],
         ["broadway", -251, 200, -2.5, 0.05],
-        ["hill", -201, 325, 0.6, 0.07],
+        ["hill", -203, 325, 0.6, 0.07], // Clear of the surveyed trunk at (-200.8, 324.9).
         ["vac", 36, 184, 0.13, 0.21],
         ["duane", 275, 43, 2.7, 0.39],
         ["gamow", 250, 0, -3.02, 0.36],
