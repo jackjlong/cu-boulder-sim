@@ -192,9 +192,19 @@ export function hallSite(source: HallPlan, rest: Omit<GameSite, "name" | "build"
       const under = rest.walk?.(base) ?? base;
       const { steps } = hallOutlines(plan, base);
       if (!steps.length) return under;
+      // Most feet are nowhere near this hall. Skip the entire set of steps
+      // before testing individual treads, keeping the surface order intact.
+      const west = Math.min(...steps.map(({ box }) => box[0]));
+      const east = Math.max(...steps.map(({ box }) => box[1]));
+      const north = Math.min(...steps.map(({ box }) => box[2]));
+      const south = Math.max(...steps.map(({ box }) => box[3]));
       return (x, z) => {
         let y = under(x, z);
-        for (const { ring, height, box: [w, e, n, s] } of steps) if (x >= w && x <= e && z >= n && z <= s && inside(ring, x, z)) y = Math.max(y, height(x, z));
+        if (x < west || x > east || z < north || z > south) return y;
+        for (const { ring, height, box } of steps) {
+          if (x >= box[0] && x <= box[1] && z >= box[2] && z <= box[3] && inside(ring, x, z))
+            y = Math.max(y, height(x, z));
+        }
         return y;
       };
     },

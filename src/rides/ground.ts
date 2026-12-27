@@ -83,7 +83,25 @@ export function createRoofs(area: { left: number; top: number; right: number; bo
       vx = c.x - a.x,
       vz = c.z - a.z;
     const area2 = ux * vz - uz * vx;
-    const flat = Math.abs(area2) > 0.5 && (x1 - x0 > 1 || z1 - z0 > 1);
+    const large = x1 - x0 > 1 || z1 - z0 > 1;
+    const flat = large && Math.abs(area2) > 0.5;
+    // These terms depend on the triangle, not the cell. Large diagonal
+    // faces can cover thousands of cells in the roof survey.
+    const slack = flat ? 0.75 * (Math.abs(vx) + Math.abs(vz) + Math.abs(ux) + Math.abs(uz)) / Math.abs(area2) : 0;
+    const slope = flat
+      ? (Math.abs((b.y - a.y) * vz - (c.y - a.y) * uz) + Math.abs((c.y - a.y) * ux - (b.y - a.y) * vx)) / Math.abs(area2)
+      : 0;
+    let dx = ux, dz = uz, ox = 0, oz = 0, length = 0;
+    if (large && !flat) {
+      // An upright face projects onto its longest edge.
+      const u = Math.hypot(ux, uz), v = Math.hypot(vx, vz), w = Math.hypot(vx - ux, vz - uz);
+      length = Math.max(u, v, w);
+      if (length !== u) {
+        if (length !== v) { ox = ux; oz = uz; }
+        dx = vx - ox;
+        dz = vz - oz;
+      }
+    }
     for (let j = z0; j <= z1; j++)
       for (let i = x0; i <= x1; i++) {
         let y = high;
@@ -93,18 +111,9 @@ export function createRoofs(area: { left: number; top: number; right: number; bo
           const s = (px * vz - pz * vx) / area2,
             t = (ux * pz - uz * px) / area2;
           // Half a diagonal of slack, so thin slivers and edges still count.
-          const slack = (0.75 * (Math.abs(vx) + Math.abs(vz) + Math.abs(ux) + Math.abs(uz))) / Math.abs(area2);
           if (s < -slack || t < -slack || s + t > 1 + slack) continue;
-          const slope = (Math.abs((b.y - a.y) * vz - (c.y - a.y) * uz) + Math.abs((c.y - a.y) * ux - (b.y - a.y) * vx)) / Math.abs(area2);
           y = Math.min(high, a.y + s * (b.y - a.y) + t * (c.y - a.y) + slope / 2);
-        } else if (x1 - x0 > 1 || z1 - z0 > 1) {
-          // An upright face seen from above is a line.
-          const l = Math.max(Math.hypot(ux, uz), Math.hypot(vx, vz), Math.hypot(vx - ux, vz - uz));
-          const [dx, dz] =
-            Math.hypot(ux, uz) === l ? [ux, uz] : Math.hypot(vx, vz) === l ? [vx, vz] : [vx - ux, vz - uz];
-          const [ox, oz] = Math.hypot(vx - ux, vz - uz) === l && Math.hypot(ux, uz) !== l && Math.hypot(vx, vz) !== l ? [ux, uz] : [0, 0];
-          if (Math.abs((px - ox) * dz - (pz - oz) * dx) / l > 1.2) continue;
-        }
+        } else if (large && Math.abs((px - ox) * dz - (pz - oz) * dx) / length > 1.2) continue;
         const k = j * wide + i;
         const level = Math.min(32767, Math.ceil(y / STEP));
         if (level > tops[k]) tops[k] = level;
