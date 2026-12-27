@@ -101,6 +101,13 @@ export const doorsOf = (interiors: readonly Interior[], place: string) =>
     doors.filter((door) => door.name && (door.place ?? building) === place).map(({ x, z }) => ({ x, z, kind: "main" })),
   );
 
+/** Surveyed entrances of a place that can be entered only in part, away from the doors that open. They stay on the map. */
+export function shutDoorsOf<T extends Point>(interiors: readonly Interior[], { name, entrances = [] }: { name: string; entrances?: readonly T[] }) {
+  if (!interiors.some((interior) => interior.partial && interior.name === name)) return [];
+  const doors = doorsOf(interiors, name);
+  return entrances.filter((e) => doors.every((door) => Math.hypot(e.x - door.x, e.z - door.z) > 20));
+}
+
 type Course = {
   update(from: Point): { next: Point; distance: number; direct: boolean };
   readonly points: Point[];

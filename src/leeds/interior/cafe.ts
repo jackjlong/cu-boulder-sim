@@ -1,5 +1,5 @@
 import type { Builder } from "../../interiors/build.ts";
-import { chair, glazing, pane, Piece, plant, postTable, roundTable, stool } from "../../interiors/parts.ts";
+import { chair, glazing, pane, Piece, plant, postTable, roundTable, stool, table } from "../../interiors/parts.ts";
 import type { Skin } from "../../interiors/skins.ts";
 import { SPINE } from "./atrium.ts";
 import { exitSign, led, light, plate, skirting } from "./common.ts";
@@ -109,8 +109,10 @@ function lane(b: Builder, side: 1 | -1) {
     b.floor(S.libraryCarpet, x0, x1, z0, z1, L2);
     b.ceiling(S.bigTile, x0, x1, z0, z1, high);
     b.wall(S.white, "x", at(deep), face, z0, z1, L2, high);
-    b.wall(S.white, "z", z0 + 0.04, 1, x0, x1, L2, high);
-    b.wall(S.white, "z", z1 - 0.04, -1, x0, x1, L2, high);
+    // Shared walls between team rooms are glass, the middle one frosted, as in `team-rooms-by-cafe.jpg`.
+    if (i === 0) b.wall(S.white, "z", z0 + 0.04, 1, x0, x1, L2, high);
+    else glazing(b, { frame: S.frameBlack, glass: i === 1 ? S.brightPane : S.glass, axis: "z", at: z0, from: x0, to: x1, low: L2, high, size: 0.06, deep: 0.08 });
+    if (i === 2) b.wall(S.white, "z", z1 - 0.04, -1, x0, x1, L2, high);
     // Doors stand in pairs, as in the photo.
     const door = i % 2 ? [z0 + 0.09, z0 + 0.95] : [z1 - 0.95, z1 - 0.09];
     glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "x", at: at(GLASS), from: z0, to: z1, low: L2, high, cuts: [i % 2 ? door[1] : door[0]], size: 0.075, deep: 0.09 });
@@ -124,13 +126,14 @@ function lane(b: Builder, side: 1 | -1) {
     plate(b, "x", at(GLASS) + face * 0.05, face, tag, L2 + 1.62, ["Team room"], 0.3, 0.2);
     plate(b, "x", at(GLASS) + face * 0.05, face, tag, L2 + 1.44, [String((side > 0 ? 246 : 245) - i * 2)], 0.3, 0.13);
     const zm = (z0 + z1) / 2;
-    roundTable(new Piece(b, at(639.3), L2, zm), S.tableTop, S.steel, 0.52, 0.74, S.maple);
-    for (const t of [0.6, 2.2, 3.9, 5.3]) chair(new Piece(b, at(639.3) + Math.sin(t) * 0.78, L2, zm + Math.cos(t) * 0.78, t), S.greyShell, S.steel, false);
+    table(new Piece(b, at(639.3), L2, zm), S.maple, S.steel, 1.5, 0.9, 0.74);
+    for (const [dx, dz, yaw] of [[-0.45, 0.7, 0], [0.45, 0.7, 0], [-0.45, -0.7, Math.PI], [0.45, -0.7, Math.PI]] as const)
+      chair(new Piece(b, at(639.3) + dx, L2, zm + dz, yaw), S.greyShell, S.steel, false);
     b.box(S.screen, Math.min(at(deep), at(deep) + face * 0.04), Math.max(at(deep), at(deep) + face * 0.04), L2 + 1.05, L2 + 1.75, zm - 0.6, zm + 0.6);
-    // A white board on one side wall.
-    const [w0, w1] = span(638.2, 640.1);
-    b.box(S.quartz, w0, w1, L2 + 0.85, L2 + 2.05, z1 - 0.07, z1 - 0.04);
-    b.box(S.steel, w0, w1, L2 + 0.83, L2 + 0.86, z1 - 0.13, z1 - 0.04);
+    // A white board on the back wall, as in the team-room photos.
+    const board = at(deep) + face * 0.04;
+    b.box(S.quartz, Math.min(board, board + face * 0.03), Math.max(board, board + face * 0.03), L2 + 0.85, L2 + 2.05, z0 + 0.12, z0 + 0.48);
+    b.box(S.steel, Math.min(board, board + face * 0.08), Math.max(board, board + face * 0.08), L2 + 0.83, L2 + 0.86, z0 + 0.12, z0 + 0.48);
     led(b, at(639.1), high, zm, 1.5, "x", 0.95);
   }
   // Wall, alcove, wall.

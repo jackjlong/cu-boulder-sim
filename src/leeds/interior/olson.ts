@@ -51,8 +51,11 @@ export function olson(b: Builder) {
     glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "z", at: 263.1, from: hole[0], to: hole[1], low: hole[2], high: hole[3], cuts, size: 0.065 });
     b.box(S.white, hole[0], hole[1], -6.98, -6.65, 263.06, z0 + 0.06);
   }
-  plate(b, "z", z0, 1, 633.25, HALL + 2.35, ["Olson Atrium"], 1.1, 0.16, { ink: "#4b5157", size: 0.8 }, 170);
-  b.box(S.screen, 633, 633.5, HALL + 1.35, HALL + 1.95, z0, z0 + 0.03);
+  plate(b, "z", z0, 1, 633.4, -7.92, ["Olson Atrium"], 1, 0.16, { ink: "#4b5157", size: 0.8 }, 170);
+  b.box(S.screen, 633.55, 633.98, -8.62, -8.1, z0, z0 + 0.03);
+  // Stepped piers in the west part, with a grey plaque between them. The 2021 photo gives their edges; their depth is a guess.
+  for (const [p, q] of [[618.64, 619.91], [622.47, 623.93]]) b.box(S.white, p, q, HALL, under, z0, z0 + 0.3, { skip: "dun", stop: "block" });
+  b.box(S.edge, 621.8, 622.4, -8.85, -7.93, z0, z0 + 0.02, { skip: "n" });
 
   // End walls.
   for (const [at, face, out] of [[x0, 1, PANE[0]], [x1, -1, PANE[1]]] as const) {
@@ -204,6 +207,12 @@ export function olson(b: Builder) {
   for (const [x, z] of [[618.8, 268], [622.4, 273.2], [625, 268], [628, 268.2], [635.6, 267.6], [642.1, 267.6]]) diffuser(b, x, under, z);
   sprinklers(b, [[631.6, 274.4], [635.2, 271.4], [638.8, 274.4]], SKY);
   sprinklers(b, [[617, 271], [620.6, 268.2], [623.6, 270.8], [626.8, 268.2], [633.6, 267.7], [639.4, 267.7]], under);
+  // Air slots on the faces of the floor above, the projector and the hanging exit sign, from the same photo.
+  for (const z of [270.85, 271.9]) b.box(S.darkLouvre, OPEN.x0, OPEN.x0 + 0.012, -5.19, -5.01, z - 0.16, z + 0.16, { skip: "w" });
+  for (const x of [629.95, 633.94]) b.box(S.darkLouvre, x - 0.16, x + 0.16, -5.09, -4.88, OPEN.z0, OPEN.z0 + 0.012, { skip: "n" });
+  b.box(S.frameWhite, 633.62, 634.08, -5.48, -5.3, OPEN.z0 + 0.05, OPEN.z0 + 0.4);
+  b.box(S.steel, 633.82, 633.88, -5.3, -5.16, OPEN.z0, OPEN.z0 + 0.2);
+  exitSign(b, 633.6, under - 0.14, 266.8, "x");
   for (const z of [269.9, 271.5]) b.box(S.bin, OPEN.x1 - 0.012, OPEN.x1, L3 - 0.75, L3 - 0.5, z - 0.16, z + 0.16, { skip: "e" });
   lounge(b);
   b.resume(section);
@@ -300,7 +309,6 @@ function desk(b: Builder) {
     b.box(S.steel, x - 0.03, x + 0.03, HALL + 0.73, HALL + 0.87, z0 + 0.44, z0 + 0.46);
   }
   b.shapes.box("block", x0, x1, HALL, HALL + 1.6, z0, z1);
-  plate(b, "z", z0 - 0.002, -1, (x0 + x1) / 2, HALL + 0.52, ["Welcome"], 1.2, 0.2, { ink: "#4d3416", size: 0.86 });
 }
 
 /** Level 3: the lounge behind the tall west windows, the gallery along the north side and the east balcony. */
@@ -345,7 +353,20 @@ function lounge(b: Builder) {
   // The bridge to Engineering lies behind these doors. It stays shut, because its inside is not in any photo.
   shutDoor(b, "z", z0, 1, 629.2, L3, undefined, { lite: true, skin: S.frameBlack });
   shutDoor(b, "z", z0, 1, 630.2, L3, undefined, { lite: true, skin: S.frameBlack });
-  plate(b, "z", z0, 1, 631.7, L3 + 1.65, ["Engineering"], 0.9, 0.24, { back: "#2a2320" });
+  // The photo shows a black-framed glass screen with a pale shade along this wall. What is behind it is not known.
+  const screen = (from: number, to: number, low: number) => {
+    const count = Math.round((to - from) / 1.25);
+    b.box(S.frameBlack, from, to, low, SKY - 0.05, z0, z0 + 0.02, { skip: "n" });
+    for (let i = 0; i < count; i++) {
+      const [p, q] = [from + (i * (to - from)) / count + 0.03, from + ((i + 1) * (to - from)) / count - 0.03];
+      if (low < L3 + 1) b.box(S.mirrorGlass, p, q, low + 0.06, L3 + 2.2, z0 + 0.02, z0 + 0.024, { skip: "nwedu" });
+      b.box(S.frameWhite, p, q, L3 + 2.26, SKY - 0.1, z0 + 0.02, z0 + 0.024, { skip: "nwedu" });
+    }
+  };
+  screen(LOFT_X + 0.08, 628.6, L3 + 0.1);
+  screen(628.6, 630.8, L3 + 2.2);
+  screen(630.8, 632.1, L3 + 0.1);
+  plate(b, "z", z0, 1, 632.75, L3 + 1.65, ["Engineering"], 0.9, 0.24, { back: "#2a2320" });
   plate(b, "z", z1, -1, 624.8, L3 + 1.75, ["Caruso Connection"], 2.4, 0.3, { ink: "#3a3f44" }, 150);
 
   // Furniture placed from the photo that looks south-west.
@@ -377,7 +398,6 @@ function lounge(b: Builder) {
   sprinklers(b, [[623, 271], [627.6, 268.2], [637.6, 266.6]], SKY);
   for (const [x, z] of [[619.4, 272.8], [619.4, 267.2]]) diffuser(b, x, LOFT, z);
   // Prints on the long north wall are a guess.
-  framed(b, "z", z0, 1, 626.4, L3 + 1.6, 1.6, 0.95, 0, S.oakUp);
   framed(b, "z", z0, 1, 635.4, L3 + 1.6, 1.6, 0.95, 3, S.oakUp);
   framed(b, "z", z0, 1, 638.4, L3 + 1.6, 1.6, 0.95, 1, S.oakUp);
 }

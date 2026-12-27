@@ -159,6 +159,7 @@ async function start() {
   }
 
   function render(dt: number) {
+    if (navigation.aerial?.active) dt = 0;
     rides.update(dt);
     navigation.update(dt, performance.now());
     const feet = walker.position;
@@ -171,7 +172,7 @@ async function start() {
     strideZoom += (desired - strideZoom) * (reduced.matches ? 1 : 1 - Math.exp(-4 * dt));
     const fov = pinned?.fov ?? settings.view + strideZoom;
     const shift = pinned?.shift ?? 0;
-    if (pinned || shot) openingOffset = 0;
+    if (pinned || shot || navigation.aerial?.active) openingOffset = 0;
     else if (navigation.opening) openingOffset = 0.36;
     else openingOffset = reduced.matches || openingOffset < 0.001 ? 0 : openingOffset * Math.exp(-10 * dt);
     if (Math.abs(camera.fov - fov) > 0.01 || shift !== shifted || camera.projectionMatrix.elements[8] !== -openingOffset) {
@@ -205,12 +206,13 @@ async function start() {
     student.group.rotation.set(0, walker.yaw, 0);
     hoops.update(dt);
     social.update(dt);
-    student.animate(dt, rides.on ? 0 : walker.speed, walker.jumpHeight);
+    student.animate(dt, rides.on ? 0 : walker.speed, walker.jumpHeight, !!walker.inside);
     turn(student.group, dt, walker.speed, !rides.on && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
     rides.pose(dt);
     rides.hint();
     gameday?.update(dt, !!pinned);
-    hazeRange.value = pinned?.clear ? 1e7 : clearAir;
+    navigation.aerial?.draw(camera);
+    hazeRange.value = pinned?.clear ? 1e7 : clearAir * (1 + 2.5 * (navigation.aerial?.clarity ?? 0));
     light.update();
     if (!startup.ready) {
       // Uploads the trees and people that the library windows look at.

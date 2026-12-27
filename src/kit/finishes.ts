@@ -52,16 +52,33 @@ const laidNodes = (broken: boolean, rough: boolean) =>
     const o = { high: own1("high"), long: own1("long"), gap: own1("gap"), rough: own1("rough"), vary: own1("vary"), joint: own3("joint"), broken };
     const grain = surfaceMap(grainUrl);
     const f = wallFrame();
+    const coarse = rough && o.broken;
+    // Thin split slabs are laid as rubble. Tall blocks and smoother faces are ashlar and keep their courses.
+    const rubble = (coarse ? smoothstep(float(0.45), float(0.8), o.rough).mul(smoothstep(float(0.2), float(0.12), o.high)).toVar() : float(0)) as F;
+    // Broken edges wander by up to a centimetre or so. The coarse picture has no grain, and is the same at every distance.
+    const wander = coarse ? texture(grain, f.uv.div(vec2(2.9, 1.7))).level(float(4)).toVar() : null;
+    const laidAt = (wander ? f.uv.add(wander.xy.sub(0.5).mul(o.high.min(0.12)).mul(vec2(6, 3.6)).mul(rubble.mul(0.8).add(0.2))) : f.uv).toVar() as V2;
     // Courses go in pairs that share a height, so broken courses still line up around corners.
-    const pair = f.uv.y.div(o.high.mul(2)), group = floor(pair), inPair = fract(pair);
-    const cut = o.broken ? cellHash(vec2(group, 5) as V2).mul(0.3).add(0.35) : float(0.5);
+    const pair = laidAt.y.div(o.high.mul(2)), group = floor(pair).toVar() as F, inPair = fract(pair);
+    const even = o.broken ? cellHash(vec2(group, 5) as V2).mul(0.3).add(0.35) : float(0.5);
+    // In rubble both courses of a pair break at the same places. Between breaks the bed joint sits at its own height, and now
+    // and then one stone fills both courses.
+    const loose = rubble.greaterThan(0.5);
+    let cut = even as F;
+    if (coarse) {
+      const reach = cellHash(vec2(group.mul(2), 7) as V2).mul(0.6).add(0.7).mul(o.long.mul(2));
+      const stretch = vec2(floor(laidAt.x.div(reach).add(cellHash(vec2(group.mul(2), 13) as V2))), group) as V2;
+      const step = cellHash(stretch, 51).mul(0.44).add(0.28);
+      cut = loose.select(cellHash(stretch, 52).greaterThan(0.84).select(float(2), step), even).toVar() as F;
+    }
     const upper = inPair.greaterThan(cut);
     const row = group.mul(2).add(upper.select(float(1), float(0))).toVar() as F;
-    const tall = upper.select(float(1).sub(cut), cut).mul(o.high.mul(2));
+    const tall = upper.select(float(1).sub(cut), cut.min(1)).mul(o.high.mul(2));
     const v = upper.select(inPair.sub(cut), inPair).mul(o.high.mul(2));
-    const long = cellHash(vec2(row, 7) as V2).mul(o.broken ? 0.6 : 0).add(o.broken ? 0.7 : 1).mul(o.long.mul(2));
-    const shift = o.broken ? cellHash(vec2(row, 13) as V2) : fract(row.mul(0.25));
-    const two = f.uv.x.div(long).add(shift), at = floor(two), inTwo = fract(two);
+    const key = coarse ? loose.select(group.mul(2), row) as F : row;
+    const long = cellHash(vec2(key, 7) as V2).mul(o.broken ? 0.6 : 0).add(o.broken ? 0.7 : 1).mul(o.long.mul(2));
+    const shift = o.broken ? cellHash(vec2(key, 13) as V2) : fract(row.mul(0.25));
+    const two = laidAt.x.div(long).add(shift), at = floor(two), inTwo = fract(two);
     const split = o.broken ? cellHash(vec2(at, row) as V2, 3).mul(0.36).add(0.32) : float(0.5);
     const right = inTwo.greaterThan(split);
     const id = vec2(at.mul(2).add(right.select(float(1), float(0))), row).toVar() as V2;
@@ -99,14 +116,17 @@ const laidNodes = (broken: boolean, rough: boolean) =>
       // A split face: broad hollows that differ from stone to stone, one lean per stone, and rounded edges.
       const by = vec2(cellHash(id, 31), cellHash(id, 32)).mul(8);
       const read = (size: V2) => texture(grain, f.uv.add(by).div(size)).grad(f.dx.div(size).mul(SHARP), f.dy.div(size).mul(SHARP));
-      const lumps = read(vec2(1.9, 1.5) as V2), chips = read(vec2(0.83, 0.61) as V2);
+      // Sandstone splits along its beds, so the smaller chips run level.
+      const lumps = read(vec2(1.9, 1.5) as V2), chips = read(vec2(1.15, 0.27) as V2);
       const tip = vec2(cellHash(id, 33).sub(0.5), cellHash(id, 34).sub(0.5)).mul(o.rough.mul(0.34)).mul(near(f, 0.06));
       const roll = (d: Node, side: Node) => smoothstep(0.055, 0.0, d as F).mul(side as F);
       const lean = vec2(roll(du, u.lessThan(wide.sub(u)).select(float(-1), float(1))), roll(dv, v.lessThan(tall.sub(v)).select(float(-1), float(1))));
       slopes = slope(lumps, near(f, 0.05).mul(o.rough.mul(1.5))).add(slope(chips, near(f, 0.025).mul(o.rough.mul(0.9)))).add(tip).add(lean.mul(o.rough.mul(0.75)).mul(near(f, 0.05))).add(slope(fine, close.mul(0.7))) as V2;
       shade = mix(float(1), lumps.b.sub(0.5).mul(1.1).add(chips.b.sub(0.5).mul(0.6)).add(1), near(f, 0.08).mul(o.rough.mul(0.8))) as F;
       // The lower edge of a rough stone shades the joint under it.
-      shade = shade.mul(smoothstep(0.05, 0, tall.sub(v)).mul(o.rough.mul(0.35)).mul(near(f, 0.03)).oneMinus()) as F;
+      // Stones stand out by different amounts, so some throw a deep line and some hardly any.
+      const proud = coarse ? mix(float(0.35), cellHash(id, 35).mul(0.55).add(0.25), rubble) : float(0.35);
+      shade = shade.mul(smoothstep(0.05, 0, tall.sub(v)).mul(o.rough.min(1.2).mul(proud)).mul(near(f, 0.06)).oneMinus()) as F;
     } else slopes = slope(fine, close.mul(0.3)) as V2;
     const base = mix(own.mul(shade), o.joint, joint);
     return {

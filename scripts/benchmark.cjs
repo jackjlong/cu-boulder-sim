@@ -96,15 +96,9 @@ function summarize(frames) {
 }
 
 // Tips come and go, so leave them out of a measurement.
-async function withoutTips(page) {
-  await page.click("#home");
-  await page.click('#pause [data-screen="settings"]');
-  await page.uncheck("#set-tips");
-  await page.click(".close");
-  await page.waitForSelector("#hint", { state: "hidden" });
-}
+const withoutTips = require("./quiet.cjs");
 
-async function measure(page, name, profile, route) {
+async function measure(page, name, profile, route, reloadGL) {
   await withoutTips(page);
   profile.trials = [];
   for (let i = 1; i <= 3; i++) {
@@ -113,10 +107,17 @@ async function measure(page, name, profile, route) {
     profile.trials.push({ fromX, toX, summary, frames });
     console.log(name, i, summary);
   }
+  if (profile.backend !== "WebGL 2") {
+    await reloadGL();
+    await page.click("#walk");
+    await withoutTips(page);
+  }
+  const backend = await page.evaluate(() => window.campusSnapshot().backend);
+  assert.equal(backend, "WebGL 2");
   await page.evaluate(instrument);
   const { frames, submitted } = await page.evaluate(sprint, route);
   assert(submitted.offscreenTriangles > 0 && submitted.bufferSubDataBytes > 0);
-  profile.resources = { frames: frames.length, submitted };
+  profile.resources = { backend, frames: frames.length, submitted };
   console.log(name, profile.resources);
 }
 
@@ -159,7 +160,7 @@ async function shadows(page, url, ready, save) {
 
 module.exports = async function benchmark(browser, url, output, ready, navigate) {
   const route = { startX: -100.75, z: -1.12, warmup: 10, metres: 32 };
-  const results = { webkit: browser.version(), route, profiles: {} };
+  const results = { browser: browser.browserType().name(), version: browser.version(), route, profiles: {} };
   for (const [name, width, height, dpr] of [["desktop", 1440, 900, 1]]) {
     const page = await browser.newPage({
       viewport: { width, height }, deviceScaleFactor: dpr,
@@ -180,7 +181,7 @@ module.exports = async function benchmark(browser, url, output, ready, navigate)
       const profile = await page.evaluate(() => {
         const canvas = document.querySelector("#view");
         return {
-          viewport: [innerWidth, innerHeight], dpr: devicePixelRatio,
+          backend: window.campusSnapshot().backend, viewport: [innerWidth, innerHeight], dpr: devicePixelRatio,
           canvas: [canvas.width, canvas.height],
         };
       });
@@ -211,7 +212,7 @@ module.exports = async function benchmark(browser, url, output, ready, navigate)
         fs.writeFileSync(path.join(output, "benchmark.json"), JSON.stringify(results, null, 2) + "\n");
         continue;
       }
-      if (process.env.BENCHMARK !== "stills") await measure(page, name, profile, route);
+      if (process.env.BENCHMARK !== "stills") await measure(page, name, profile, route, () => ready(page, url, "webgl"));
       await page.addInitScript(instrument);
       profile.stills = {};
       for (const id of ["quad", "portico", "steps", "west"]) {

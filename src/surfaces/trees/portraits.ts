@@ -4,7 +4,10 @@ import {
   attribute,
   bool,
   cameraViewMatrix,
+  cross,
+  dot,
   float,
+  exp,
   floor,
   fract,
   instanceIndex,
@@ -69,6 +72,7 @@ export type Portrait = { x: number; y: number; z: number; yaw: number; wide: num
 const reachOf = (model: TreeModel) => {
   let wide = 0;
   let top = 0;
+  let low = Infinity;
   for (const { attributes } of [model.levels[0].wood, model.levels[0].leaves]) {
     const p = attributes.position;
     for (let i = 0; i < p.count; i++) {
@@ -76,7 +80,11 @@ const reachOf = (model: TreeModel) => {
       top = Math.max(top, p.getY(i));
     }
   }
-  return { half: wide * 1.02, high: (top + SINK) * 1.02 };
+  // Where the crown begins, as a share of the picture's height.
+  const leaves = model.levels[0].leaves.attributes.position;
+  for (let i = 0; i < leaves.count; i++) low = Math.min(low, leaves.getY(i));
+  const high = (top + SINK) * 1.02;
+  return { half: wide * 1.02, high, base: Math.min(0.9, Math.max(0, (low + SINK) / high)) };
 };
 
 /** Cards for every tree. They show from `from` metres on, and throw shadows out to `shadowRange`. */
@@ -102,9 +110,9 @@ export function createPortraits(trees: Portrait[], { from, band, until, shadowRa
     const shape = new Float32Array(own.length * 4);
     const season = new Float32Array(own.length * 3);
     own.forEach((tree, i) => {
-      const { row, half, high } = sizes.get(tree.model)!;
+      const { row, half, high, base } = sizes.get(tree.model)!;
       root.set([tree.x, tree.y - SINK * tree.tall, tree.z, tree.yaw], i * 4);
-      shape.set([half * tree.wide, high * tree.tall, row, 0], i * 4);
+      shape.set([half * tree.wide, high * tree.tall, row, base], i * 4);
       season.set(tree.season, i * 3);
     });
     geometry.setAttribute("root", new InstancedBufferAttribute(root, 4));
@@ -203,11 +211,13 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
     positionPrevious.assign(at);
     return at;
   })();
-  // The two nearest sides, swapped pixel by pixel as the walker goes round.
+  // The two nearest sides, swapped pixel by pixel as the walker goes round. Each side stands alone for half of the way,
+  // so half of all trees carry no swapping grain at any moment. The sun does not walk round, so a shadow keeps to its nearest side.
   const turn = fract(atan(toward.x, toward.z).sub(root.w).div(Math.PI * 2)).mul(SIDES);
   const spot = varying(vec4(turn, shape.z, positionGeometry.x.mul(0.5).add(0.5), positionGeometry.y));
   const side = floor(spot.x);
-  const column = side.add(ticking(11).lessThan(spot.x.sub(side)).select(float(1), float(0))).mod(SIDES);
+  const next = shade ? spot.x.sub(side).greaterThanEqual(0.5) : ticking(11).lessThan(smoothstep(0.25, 0.75, spot.x.sub(side)));
+  const column = side.add(next.select(float(1), float(0))).mod(SIDES);
   const base = vec2(spot.z.div(SIDES), spot.w.div(rows).negate()) as V2;
   const at = vec2(column.add(spot.z).div(SIDES), float(1).sub(spot.y.add(spot.w).div(rows)));
   const read = (map: typeof atlas.texture) => texture(map, at).grad(base.dFdx().mul(0.7), base.dFdy().mul(0.7)) as unknown as Node<"vec4">;
@@ -227,16 +237,27 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   const ahead = varying(toward);
   const across = varying(right);
   const world = across.mul(facing.x).add(vec3(0, 1, 0).mul(facing.y)).add(ahead.mul(facing.z));
+  // Real crowns shade their own far side. The card stands for the half of a round crown that faces the eye, seen from
+  // above when the eye is high. `sun` is the sun's direction as that half sees it: right, up and toward the eye.
+  const eye = normalize(treeEye.sub(root.xyz.add(vec3(0, shape.y.mul(0.5), 0))).add(vec3(1e-4, 0, 0))).toVar();
+  const sun = varying(vec3(dot(sunDirection, right), dot(sunDirection, cross(eye, right)), dot(sunDirection, eye)));
+  const crownBase = varying(shape.w);
+  const flat = vec2(spot.z.mul(2).sub(1), spot.w.sub(crownBase).div(crownBase.oneMinus()).mul(2).sub(1));
+  const inside = flat.div(flat.length().max(1));
+  const bulge = float(1).sub(dot(inside, inside)).max(0).sqrt();
+  // Leaves the sun crosses before it gets here, in crown radii.
+  const crossed = dot(vec3(inside, bulge), sun).negate().max(0).mul(2);
+  const reached = mix(0.18, 1, exp(crossed.mul(-1.3)));
   return new SurfaceMaterial("leaves", look, {
     colorNode: vec4(colour, first.a),
     alphaTestNode,
     positionNode,
     roughnessNode: treeLook(species).gloss,
-    throughNode: leafGlow(species, colour).mul(wood.oneMinus()) as V3,
+    throughNode: leafGlow(species, colour, open).mul(wood.oneMinus()) as V3,
     normalNode: normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz),
-    aoNode: mix(0.28, 1, open.mul(open)),
+    aoNode: mix(0.35, 1, open.mul(open)),
     // Leaves deep in the crown stand in its own shade.
-    bumpShadeNode: mix(0.3, 1, smoothstep(0.1, 0.9, open)) as F,
+    bumpShadeNode: mix(0.42, 1, smoothstep(0.1, 0.9, open)).mul(reached) as F,
     maskNode: swapped(varying(shown) as F),
     maskShadowNode: bool(true),
     // A card lies in the middle of its crown. Look for shade in front of it, or it would stand in its own.

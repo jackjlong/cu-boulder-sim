@@ -12,12 +12,13 @@ export type Destination = Point & { name: string; target: "entrance" | "edge" | 
 // Coordinates in local metres. Use the modeled threshold when a surveyed
 // door sits behind steps, or a named landmark has its own exterior entrance.
 const approaches = new Map<string, Point>([
+  ["University Memorial Center", { x: -80.665, z: 169 }],
   ["Farrand Hall", { x: 376, z: 298 }],
   ["Chemistry and Applied Mathematics", { x: 682.6, z: 366 }],
   ["Guggenheim Geography", { x: -288.3, z: 73.39 }],
   ["Baker Hall", { x: 258.5, z: 222.27 }],
   ["Balch Fieldhouse", { x: 250.19, z: -38.28 }],
-  ["Center for Community (C4C)", { x: 501.86, z: 446.63 }],
+  ["Center for Community (C4C)", { x: 502.5, z: 446.1 }],
   ["Folsom Field", { x: 336, z: 36.5 }],
   ["Varsity Lake", bridgePoint(0, 0)],
   // These buildings lack public door coordinates. Their nearest edge can
@@ -36,8 +37,10 @@ const approaches = new Map<string, Point>([
   ["Civil & Environmental Wing", { x: 724.6, z: 169.4 }],
   ["Electrical Wing", { x: 724.8, z: 149.6 }],
   ["North Tower", { x: 682.9, z: 103.3 }],
-  // South Tower has no outside face. Use the shared west lobby.
-  ["South Tower", { x: 632.85, z: 164.82 }],
+  // Use the plaza, two metres in front of the modeled west lobby doors.
+  // The tower's mapped point is inside the complex. See docs/research/academic.md.
+  ["Engineering Center Office Tower", { x: 606.35, z: 164.3 }],
+  ["South Tower", { x: 606.35, z: 164.3 }],
   ["Stores & Labs", { x: 701.2, z: 244.3 }],
   ["Stearns East Hall", { x: 1664.2, z: 1090.7 }],
   ["Arnett Hall", { x: 842.4, z: 591.9 }],

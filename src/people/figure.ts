@@ -1,14 +1,15 @@
 import {
-  attribute, bitAnd, cos, cross, dot, float, floor, Fn, If, int, ivec2, mix, normalLocal, positionPrevious, select, shiftRight, sin, smoothstep, textureLoad, time, varyingProperty, vec2, vec3, vec4,
+  attribute, bitAnd, cos, cross, dot, float, floor, Fn, If, int, ivec2, max, mix, normalLocal, positionPrevious, select, shiftRight, sin, smoothstep, sqrt, textureLoad, time, varyingProperty, vec2, vec3, vec4,
 } from "three/tsl";
 import {
   BufferAttribute, DataTexture, FloatType, InstancedBufferAttribute, InstancedBufferGeometry, MeshStandardMaterial, NearestFilter, RGBAFormat,
   type Node,
 } from "three/webgpu";
+import { FULL, joints, LEAST, refill, type Maths } from "./bend.ts";
 import { bendFace, chatter } from "./face.ts";
 import { about, drawing, hairOf, paintOf, restBent, strandRow } from "./paint.ts";
 import type { Level } from "./pieces.ts";
-import { BONES } from "./skeleton.ts";
+import { bone, BONES, rest as restOf } from "./skeleton.ts";
 import { pieces, wearables, worn, zone, zones, type Wearable } from "./stock.ts";
 
 // How a figure is drawn. Every person is one row in a small picture of numbers: where they stand, which poses they are between
@@ -95,6 +96,13 @@ const whole = (a: F) => int(a.mul(255).add(0.5)) as unknown as Node<"int">;
 /** Height of the rim of a hat around the head: higher over the brow, lower behind. */
 const rimAt = (brim: F, z: F) => brim.add(smoothstep(0.02, -0.09, z).mul(0.01)).sub(smoothstep(0.0, 0.1, z).mul(0.024)) as unknown as F;
 
+const nodes: Maths<V3, F> = {
+  cross: (a, b) => cross(a, b).toVar() as unknown as V3,
+  dot: (a, b) => dot(a, b) as unknown as F,
+  root: (volume) => sqrt(max(volume, LEAST)).toVar() as unknown as F,
+  gain: (line, turned, size) => { const l = line.toVar(); return l.add(turned.div(size)).div(size.add(1)).sub(l).mul(FULL) as unknown as F; },
+};
+
 /** Bend the rest shape into its pose, dress it and put it in the world. `still` skips last frame's pose, for people far away. */
 const posed = (people: Text, poses: Text, still: boolean) =>
   Fn(() => {
@@ -164,9 +172,20 @@ const posed = (people: Text, poses: Text, still: boolean) =>
         return joint.map((j) => [0, 1, 2].map((r) => { const x = j.add(r) as unknown as Node<"int">; return mix(load(poses, x, from), load(poses, x, to), at.z).toVar() as unknown as V4; }));
       };
       const blended = (m: V4[][]) => [0, 1, 2].map((r) => m[0][r].mul(share[0]).add(m[1][r].mul(share[1])).add(m[2][r].mul(share[2])).toVar() as unknown as V4);
+      // Sleeves and arms keep their girth at the shoulder and elbow. People far away do without, as their own coarse pieces allow for, and so does whatever one bone holds.
+      const last = floor(max(bones.x, bones.y, bones.z).mul(255).add(0.5)).toVar();
+      const isJoint = (i: number) => last.equal(joints[i]);
+      const arms = isJoint(0).or(isJoint(1)).or(isJoint(2)).or(isJoint(3)).and(weights.x.lessThan(0.999)).toVar();
+      const placeOf = (name: "armR" | "foreR") => vec3(...(Array.from(restOf.subarray(bone[name] * 3, bone[name] * 3 + 3)) as [number, number, number]));
+      const fromJoint = rest.sub(select(isJoint(1).or(isJoint(3)), placeOf("foreR"), placeOf("armR")).mul(vec3(select(last.lessThan(bone.clavR), -1, 1), 1, 1))).toVar() as unknown as V3;
       const stand = (m: V4[], at: V4) => {
         const p = vec4(rest, 1);
-        const local = vec3(dot(m[0], p), dot(m[1], p), dot(m[2], p)).mul(pose.w).toVar();
+        const local = vec3(dot(m[0], p), dot(m[1], p), dot(m[2], p)).toVar();
+        if (!still) If(arms, () => {
+          const [a, b, c] = m.map((row) => row.xyz as unknown as V3);
+          local.addAssign(vec3(...refill(nodes, a, b, c, fromJoint)));
+        });
+        local.mulAssign(pose.w);
         // Feet follow a slope while the body stays upright.
         const low = smoothstep(1.0, 0.1, local.y);
         local.y.addAssign(local.x.mul(build.x).add(local.z.mul(build.y)).mul(low));

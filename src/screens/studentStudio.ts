@@ -1,6 +1,6 @@
 import { Color, DirectionalLight, HemisphereLight, PerspectiveCamera, Scene, type WebGPURenderer } from "three/webgpu";
 import { RUN, WALK } from "../motion.ts";
-import { gaitPose, strideAt } from "../people/gait.ts";
+import { easePlayer, gaitPose, strideAt } from "../people/gait.ts";
 import { blend } from "../people/skeleton.ts";
 import { stand } from "../people/postures.ts";
 import { someFace, type Look } from "../people/look.ts";
@@ -277,6 +277,7 @@ export function createStudio(student: ReturnType<typeof createStudent>, renderer
     camera.position.set(0, 0.88 + 0.65 * zoom, 4.2 - 3.08 * zoom);
     const idle = stand(reducedMotion.matches ? 0 : time);
     const pose = pace ? blend(idle, gaitPose(phase, Math.max(0.5, pace)), Math.min(1, pace / 0.95)) : idle;
+    easePlayer(pose, pace);
     student.preview(scene, pose, yaw, () => renderer.render(scene, camera));
     return true;
   };

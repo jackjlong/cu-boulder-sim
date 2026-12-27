@@ -905,6 +905,12 @@ dialog[data-screen="destinations"]:not([open]) {
 .legend i:not(:first-child) {
   margin-left: 8px;
 }
+.mapArea:not(.indoors) .indoorKey,
+.mapArea.indoors .outdoorKey {
+  display: none;
+}
+.legend .route { background: #9feadd; }
+.legend .level { background: #799597; }
 .legend .open {
   width: 13px;
   height: 13px;

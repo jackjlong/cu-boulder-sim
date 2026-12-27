@@ -15,12 +15,12 @@ type Rgb = readonly [number, number, number];
 /** Colours a tile can take, in linear reflectance, and how often. */
 export type TileBlend = readonly { color: Rgb; share: number }[];
 
-/** The usual roof: red to orange, with about one tile in eight burnt dark. Fitted to the Engineering Center (2013), Duane
- * and an aerial of Leeds (2019). */
+/** The usual roof: red to orange, with about one tile in eight burnt dark and a few pale ones. Fitted to the Engineering
+ * Center (2013), Duane and an aerial of Leeds (2019). The pale share is from the UMC (2015). */
 const plainBlend = (burnt: number): TileBlend => [
-  { color: [0.345, 0.098, 0.041], share: 0.45 * (0.985 - burnt) },
-  { color: [0.43, 0.142, 0.059], share: 0.55 * (0.985 - burnt) },
-  { color: [0.52, 0.27, 0.13], share: 0.015 },
+  { color: [0.345, 0.098, 0.041], share: 0.45 * (0.97 - burnt) },
+  { color: [0.43, 0.142, 0.059], share: 0.55 * (0.97 - burnt) },
+  { color: [0.58, 0.36, 0.21], share: 0.03 },
   { color: [0.165, 0.068, 0.044], share: burnt },
 ];
 /** Leeds: red, as in its photographs of 2015 and 2025. */
@@ -87,7 +87,9 @@ function tileNodes(around?: Around) {
   own = own.mul(b.mul(0.44).add(0.78)) as V3;
   const average = carried3("tiles.average");
   const seen = near(f, 0.8);
-  const patches = texture(grain, f.uv.div(vec2(14, 9))).b.sub(0.5).mul(0.7).add(1);
+  // Broad fading by the sun, and soot and lichen that rain draws out down the slope.
+  const runs = texture(grain, f.uv.div(vec2(2.3, 15))).b.sub(0.5);
+  const patches = texture(grain, f.uv.div(vec2(14, 9))).b.sub(0.5).mul(0.7).add(runs.mul(0.55)).add(1);
   const speck = texture(grain, f.uv.div(0.45)).b;
 
   // Dirt gathers in the pans.

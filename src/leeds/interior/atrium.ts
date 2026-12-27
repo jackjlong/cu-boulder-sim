@@ -2,8 +2,9 @@ import type { Builder, Flat, Hole } from "../../interiors/build.ts";
 import type { P3 } from "../../interiors/collider.ts";
 import { beam, chair, flight, glazing, Piece, plant, rail, table, tube } from "../../interiors/parts.ts";
 import { diffuser, framed, grille, led, light, pinboard, plate, shutDoor, skirting, sprinklers } from "./common.ts";
-import { HALL_E, HALL_W } from "./hall.ts";
+import { HALL_E, HALL_W, suiteSign } from "./hall.ts";
 import { AXIS, CEILING, DOME_Z, L1, L2, L3, L4, S } from "./plan.ts";
+import { PASSAGE } from "./west.ts";
 
 // The Koelbel atrium under the dome. The square, columns, windows, stairs and octagon are solved from the 2007 photo
 // pair and the 2025 entry photo together. The solved middle lies 9 cm from the dome's own middle.
@@ -61,7 +62,7 @@ export function atrium(b: Builder) {
     const main = bays(mid, L2, L2 + 2.6);
     const office = key === "n" ? bays(mid, L3, L3 + 2.45) : bays(mid, ...OFFICE);
     const top = bays(mid, ...FACULTY);
-    b.wall(S.cream, axis, at, face, mid - HALF, mid + HALF, L1, TOP, [...low, ...main, ...office, ...top]);
+    b.wall(S.panel, axis, at, face, mid - HALF, mid + HALF, L1, TOP, [...low, ...main, ...office, ...top]);
     for (const hole of [...low, ...main]) b.reveal(S.creamPlain, axis, at, out, hole, false);
     for (const hole of office) b.reveal(S.creamPlain, axis, at, out, hole, key !== "n");
     for (const hole of top) b.reveal(S.creamPlain, axis, at, out, hole);
@@ -92,7 +93,20 @@ export function atrium(b: Builder) {
     for (const s of [-2.85, 2.85]) {
       grille(b, axis, at, face, mid + s, L2 + 3.15);
       grille(b, axis, at, face, mid + s, L4 - 0.55, 0.28);
+      // Wall lights on the lower columns. The photo shows the one on the west; the others repeat it, which is a guess.
+      const lamp = (skin: typeof S.white, w: number, y0: number, y1: number, d0: number, d1: number) => {
+        const [a, c] = [at + face * d0, at + face * d1].sort((p, q) => p - q);
+        if (axis === "z") b.box(skin, mid + s - w, mid + s + w, y0, y1, a, c);
+        else b.box(skin, a, c, y0, y1, mid + s - w, mid + s + w);
+      };
+      if (key !== "n") {
+        lamp(S.steel, 0.05, L1 + 1.85, L1 + 2.7, 0, 0.04);
+        lamp(S.bowl, 0.07, L1 + 1.9, L1 + 2.65, 0.04, 0.1);
+      }
     }
+    joints(b, side);
+    // A long air slot over the lower opening on the west side.
+    if (key === "w") grille(b, axis, at, face, 354.1, L1 + 3.2, 0.2, 2.2);
   }
   well(b);
   mainStair(b);
@@ -103,9 +117,27 @@ export function atrium(b: Builder) {
     offices(b, side, L4, false);
   }
   b.resume(section);
+  // Half wall with a maple top in the north-east bay of the lower floor, from the photo.
+  b.box(S.creamPlain, AXIS + 3.2, E, L1, -10.97, N - DEEP - 0.01, N - DEEP + 0.13, { skip: "d", stop: "block" });
+  b.box(S.maple, AXIS + 3.2, E, -10.97, -10.93, N - DEEP - 0.04, N - DEEP + 0.16);
+  framed(b, "z", N + 1.13, 1, 633.65, -10.7, 0.45, 0.35, 0, S.frameBlack);
   gallery(b);
   ring(b);
   tables(b);
+}
+
+/** Joints between the panels. In both photos the clear ones cross the columns at the sills and heads of the openings and
+ * halfway up each spandrel. */
+function joints(b: Builder, { axis, at, face, mid }: Side) {
+  const d = at + face * 0.003;
+  const way = axis === "z" ? face : -face;
+  const heights = [L1 + 2.7, (L1 + 2.7 + L2) / 2, L2, L2 + 2.6, (L2 + 2.6 + OFFICE[0]) / 2, OFFICE[0], OFFICE[1], (OFFICE[1] + FACULTY[0]) / 2, FACULTY[0], FACULTY[1]];
+  for (const y of heights)
+    for (const s of [-2.85, 2.85]) {
+      const [p, q] = [mid + s - way * 0.35, mid + s + way * 0.35];
+      const c = (t: number, h: number): P3 => (axis === "z" ? [t, h, d] : [d, h, t]);
+      b.face(S.seam, [c(p, y - 0.006), c(q, y - 0.006), c(q, y + 0.006), c(p, y + 0.006)]);
+    }
 }
 
 /** Ceiling, octagon well and drum windows. */
@@ -133,7 +165,12 @@ function well(b: Builder) {
     const u: P3 = [(x1 - x0) / flat, 0, (z1 - z0) / flat];
     // The shell's drum window.
     const pane = (y0: number, y1: number): Flat[] => [[flat / 2 - 0.46, y0 - TOP], [flat / 2 + 0.46, y0 - TOP], [flat / 2 + 0.46, y1 - TOP], [flat / 2 - 0.46, y1 - TOP]];
-    b.panel(S.cream, [x0, TOP, z0], u, [0, 1, 0], [[0, -0.34], [flat, -0.34], [flat, high], [0, high]], [pane(10.4, 12.42)], { stop: "wall", density: 5 });
+    b.panel(S.panel, [x0, TOP, z0], u, [0, 1, 0], [[0, -0.34], [flat, -0.34], [flat, high], [0, high]], [pane(10.4, 12.42)], { stop: "wall", density: 5 });
+    // Two rings of joints, below and between the small windows on the north-west side.
+    for (const y of [3.5, 6.22]) {
+      const c = (s: number, h: number): P3 => [x0 + u[0] * s - u[2] * 0.004, h, z0 + u[2] * s + u[0] * 0.004];
+      b.face(S.seam, [c(0, y - 0.012), c(flat, y - 0.012), c(flat, y + 0.012), c(0, y + 0.012)]);
+    }
     // Reveals of the drum windows.
     const n = [-u[2], u[0]] as const;
     const mid = [(x0 + x1) / 2, (z0 + z1) / 2] as const;
@@ -195,14 +232,14 @@ function mainStair(b: Builder) {
   const mid = foot - 11 * RUN;
   const half = L2 + 12 * RISE;
   const back = N + 0.42 + 11 * RUN;
-  flight(b, { foot: [AXIS, L2, foot], way: "n", wide: WIDE, steps: 12, rise: RISE, run: RUN, tread: S.stairCarpet, riser: S.stairCarpet, nose: S.dark, body: S.creamPlain, deep: 0.36 });
-  flight(b, { foot: [AXIS, half, back], way: "n", wide: WIDE, steps: 12, rise: RISE, run: RUN, tread: S.stairCarpet, riser: S.stairCarpet, nose: S.dark, body: S.creamPlain, deep: 0.36 });
+  flight(b, { foot: [AXIS, L2, foot], way: "n", wide: WIDE, steps: 12, rise: RISE, run: RUN, tread: S.stairDark, riser: S.stairDark, nose: S.stairEdge, body: S.creamPlain, deep: 0.36 });
+  flight(b, { foot: [AXIS, half, back], way: "n", wide: WIDE, steps: 12, rise: RISE, run: RUN, tread: S.stairDark, riser: S.stairDark, nose: S.stairEdge, body: S.creamPlain, deep: 0.36 });
   // Landing, wider in the middle.
   const bulge = (t: number) => WIDE / 2 + 0.5 * Math.sin(Math.PI * t);
   const steps = 8;
   const line = (s: number): P3[] => Array.from({ length: steps + 1 }, (_, i): P3 => [AXIS + s * bulge(i / steps), half, mid + (back - mid) * (i / steps)]);
   const ring = [...line(1), ...line(-1).reverse()].map(([x, , z]): Flat => [x, -z]);
-  b.panel(S.stairCarpet, [0, half, 0], [1, 0, 0], [0, 0, -1], ring, [], { stop: "floor" });
+  b.panel(S.stairDark, [0, half, 0], [1, 0, 0], [0, 0, -1], ring, [], { stop: "floor" });
   b.panel(S.creamPlain, [0, half - 0.36, 0], [1, 0, 0], [0, 0, 1], ring.map(([x, z]) => [x, -z] as const), [], { stop: "lid" });
   for (const s of [-1, 1]) {
     const edge = line(s);
@@ -230,7 +267,14 @@ function mainStair(b: Builder) {
     rail(b, { ...bars, line: edge, high: 1.0, every: 0.75, grip });
     // Plates where the stringers meet the landing.
     for (const z of [mid, back]) b.box(S.teal, x - 0.05, x + 0.05, half - 0.42, half + 0.2, z - 0.13, z + 0.13);
+    // Plates hung on the outside of the flights and on the bulge, solved from the west photo.
+    for (const [z, low3, high3] of [[359, -7.27, -6.63], [357.7, -6.55, -5.9], [353.5, -5.72, -5.06], [352.2, -4.93, -4.3], [350.98, -4.19, -3.55]])
+      b.box(S.teal, AXIS + s * (WIDE / 2 + 0.015) - 0.015, AXIS + s * (WIDE / 2 + 0.015) + 0.015, low3, high3, z - 0.13, z + 0.13);
+    const out = AXIS + s * (bulge(0.5) + 0.015);
+    b.box(S.teal, out - 0.015, out + 0.015, -6.28, -5.6, (mid + back) / 2 - 0.13, (mid + back) / 2 + 0.13);
   }
+  // Blue edge of the floor in the south opening, as in the 2025 photo.
+  b.box(S.teal, AXIS - 2.5, AXIS + 2.5, L2 - 0.26, L2 - 0.004, Z - 0.02, Z, { skip: "s" });
   // Bridge from the last step to the gallery.
   b.floor(S.charcoal, AXIS - WIDE / 2, AXIS + WIDE / 2, N, N + 0.42, L3);
   b.box(S.creamPlain, AXIS - WIDE / 2, AXIS + WIDE / 2, L3 - 0.4, L3 - 0.002, N, N + 0.42, { skip: "u" });
@@ -244,7 +288,7 @@ function lowerStair(b: Builder) {
   const zm = N + 0.6;
   const wide = 1.1;
   const reach = 0.75 + 11 * RUN;
-  const treads = { tread: S.stairCarpet, riser: S.stairCarpet, nose: S.dark, body: S.creamPlain, deep: 0.34, rise, run: RUN, steps: 12 };
+  const treads = { tread: S.stairCarpet, riser: S.stairCarpet, body: S.creamPlain, deep: 0.34, rise, run: RUN, steps: 12 };
   flight(b, { ...treads, foot: [AXIS, L1, z1 + 11 * RUN], way: "n", wide: 1.5 });
   b.floor(S.stairCarpet, AXIS - 0.75, AXIS + 0.75, N, z1, y);
   b.box(S.creamPlain, AXIS - 0.75, AXIS + 0.75, y - 0.34, y - 0.002, N, z1, { skip: "u" });
@@ -262,6 +306,16 @@ function lowerStair(b: Builder) {
     beam(b, S.teal, [AXIS + s * reach, L2, z1 + 0.02], [AXIS + s * 0.75, y + rise, z1 + 0.02], 0.04, 0.3, -0.16);
     // A maple handrail on the wall side.
     tube(b, S.maple, [[AXIS + s * 0.4, y + 0.9, N + 0.08], [AXIS + s * 0.75, y + 0.9 + rise, N + 0.08], [AXIS + s * reach, L2 + 0.9, N + 0.08], [AXIS + s * 4.5, L2 + 0.9, N + 0.08]], 0.021, 8);
+    // Solid wall below the landing and the first part of each side flight. The east half is solved from the photo; the
+    // west half repeats it, which is a guess.
+    const end = 2.23;
+    const under = (d: number) => y - 0.34 + ((d - 0.75) / RUN) * rise;
+    const wedge: P3[] = [[AXIS + s * 0.75, L1, z1 - 0.03], [AXIS + s * end, L1, z1 - 0.03], [AXIS + s * end, under(end) + 0.06, z1 - 0.03], [AXIS + s * 0.75, under(0.75) + 0.06, z1 - 0.03]];
+    b.face(S.creamPlain, s > 0 ? wedge : wedge.reverse());
+    const cheek: P3[] = [[AXIS + s * end, L1, z1 - 0.03], [AXIS + s * end, L1, N], [AXIS + s * end, under(end) + 0.06, N], [AXIS + s * end, under(end) + 0.06, z1 - 0.03]];
+    b.face(S.creamPlain, s > 0 ? cheek : cheek.reverse());
+    // Small plates on the outside of the side flights, continued from the ones in the photo.
+    for (const d of [1.1, 2.7]) b.box(S.teal, AXIS + s * d - 0.13, AXIS + s * d + 0.13, under(d) - 0.05, under(d) + 0.6, z1 + 0.04, z1 + 0.06);
     // The sloping space under the side flights is closed off below head height.
     b.shapes.box("block", Math.min(AXIS + s * 0.75, AXIS + s * 3), Math.max(AXIS + s * 0.75, AXIS + s * 3), L1, L1 + 1.6, N, z1);
     b.shapes.box("block", AXIS - 0.75, AXIS + 0.75, L1, L1 + 1.4, z1, z1 + 1.4);
@@ -324,11 +378,12 @@ function offices(b: Builder, { axis, at, face, mid }: Side, floor: number, board
     table(new Piece(b, mid, floor, depth), S.maple, S.mapleUp, 6.4, 1.1, 0.74);
     for (let i = 0; i < 8; i++) chair(new Piece(b, mid - 2.8 + i * 0.8, floor, depth - 0.75, Math.PI), S.frameBlack, S.steel, false);
   } else {
+    // The photo of level 4 shows only white walls and lamps, so just the rooms on level 3 have doors.
     for (const s of [-3.2, -1.1, 1.1, 3.2]) {
       const [x, z] = spot(mid + s, depth);
       led(b, x, top, z, 1.2, axis === "z" ? "x" : "z", 0.75);
     }
-    for (const s of [-2.6, 2.4]) {
+    if (floor === L3) for (const s of [-2.6, 2.4]) {
       const [x, z] = spot(mid + s, far + face * 0.03);
       b.box(S.mapleUp, x - (axis === "z" ? 0.45 : 0.02), x + (axis === "z" ? 0.45 : 0.02), floor, floor + 2.1, z - (axis === "z" ? 0.02 : 0.45), z + (axis === "z" ? 0.02 : 0.45), { skip: "du" });
     }
@@ -369,17 +424,19 @@ function ring(b: Builder) {
   const hole: Flat[] = [[W - DEEP, N - DEEP], [E + DEEP, N - DEEP], [E + DEEP, Z + DEEP], [W - DEEP, Z + DEEP]];
   b.floor(S.stone, x0, x1, z0, z1, L2, [hole]);
   b.ceiling(S.ceilingTile, x0, x1, z0, z1, top, [hole]);
-  b.wall(S.white, "x", x0, 1, z0, z1, L2, top);
+  b.wall(S.white, "x", x0, 1, z0, z1, L2, top, [[PASSAGE.z0, PASSAGE.z1, L2, top]]);
   b.wall(S.white, "x", x1, -1, z0, z1, L2, top);
   b.wall(S.white, "z", z0, 1, x0, x1, L2, top, [[SPINE.x0, SPINE.x1, L2, top]]);
   b.wall(S.white, "z", z1, -1, x0, x1, L2, top, [[HALL_W + 0.46, HALL_E - 0.46, L2, top]]);
   // The aisle side of the maple doors into the two suites.
   shutDoor(b, "z", z1, -1, AXIS - 3.75, L2, undefined, { high: 2.35, lite: true, skin: S.mapleUp, frame: S.mapleUp });
   shutDoor(b, "z", z1, -1, AXIS + 3.75, L2, undefined, { high: 2.35, lite: true, skin: S.mapleUp, frame: S.mapleUp });
-  plate(b, "z", z1, -1, AXIS - 5.2, L2 + 1.6, ["Undergraduate", "programs"], 0.9, 0.3, { back: "#2a2320" });
-  plate(b, "z", z1, -1, AXIS + 5.2, L2 + 1.6, ["Graduate", "programs"], 0.9, 0.3, { back: "#2a2320" });
+  // The same sign that the entry hall sees in mirror writing reads the right way from here.
+  for (const s of [-1, 1]) suiteSign(b, s, z1, -1);
+  // Maple doors in the north aisle, from the west photo. Where they lead is not known.
+  for (const x of [628.7, 630.15]) shutDoor(b, "z", z0, 1, x, L2, undefined, { wide: 0.86 });
   plate(b, "z", z0, 1, SPINE.x0 - 0.9, L2 + 1.75, ["Cafe", "Library", "Olson Atrium"], 1.1, 0.62, { back: "#2a2320", align: "left", size: 0.52 });
-  for (const [axis, at, face, from, to] of [["x", x0, 1, z0, z1], ["x", x1, -1, z0, z1], ["z", z0, 1, x0, SPINE.x0], ["z", z0, 1, SPINE.x1, x1], ["z", z1, -1, x0, HALL_W + 0.46], ["z", z1, -1, HALL_E - 0.46, x1]] as const) skirting(b, axis, at, face, from, to, L2, S.stoneBase, 0.15);
+  for (const [axis, at, face, from, to] of [["x", x0, 1, z0, PASSAGE.z0], ["x", x0, 1, PASSAGE.z1, z1], ["x", x1, -1, z0, z1], ["z", z0, 1, x0, SPINE.x0], ["z", z0, 1, SPINE.x1, x1], ["z", z1, -1, x0, HALL_W + 0.46], ["z", z1, -1, HALL_E - 0.46, x1]] as const) skirting(b, axis, at, face, from, to, L2, S.stoneBase, 0.15);
   for (let i = 0; i < 6; i++) {
     const z = z0 + 1.6 + i * 2.7;
     light(b, x0 + 1.5, top, z, 1.5);
@@ -399,9 +456,10 @@ function ring(b: Builder) {
     shutDoor(b, "x", x, face, 355.7, L2, undefined, { lite: "narrow" });
     framed(b, "x", x, face, 352.6, L2 + 1.6, 1.4, 0.9, n);
     framed(b, "x", x, face, 358.8, L2 + 1.6, 1.4, 0.9, n + 2);
-    pinboard(b, "x", x, face, 349.6, L2 + 1.5, 1.7, 1.05, n);
+    // The corridor to the west doors takes this place on the west side.
+    if (n) pinboard(b, "x", x, face, 349.6, L2 + 1.5, 1.7, 1.05, n);
   }
-  framed(b, "z", z0, 1, AXIS - 5.6, L2 + 1.6, 1.4, 0.9, 1);
+  framed(b, "z", z0, 1, 626.2, L2 + 1.6, 1.4, 0.9, 1);
   framed(b, "z", z0, 1, AXIS + 6.4, L2 + 1.6, 1.2, 0.8, 0);
   // Benches and plants along the outer walls are a guess.
   for (const z of [352.6, 358.8]) {
@@ -410,7 +468,7 @@ function ring(b: Builder) {
     b.box(S.oak, x1 - 0.5, x1 - 0.06, L2 + 0.38, L2 + 0.45, z - 0.9, z + 0.9, { stop: "block" });
     for (const s of [-0.75, 0.75]) b.box(S.oakUp, x1 - 0.46, x1 - 0.1, L2, L2 + 0.38, z + s - 0.04, z + s + 0.04);
   }
-  for (const [x, z] of [[x0 + 0.45, z0 + 0.5], [x1 - 0.45, z1 - 0.5], [x0 + 0.45, z1 - 0.5]]) {
+  for (const [x, z] of [[x0 + 0.45, 350.75], [x1 - 0.45, z1 - 0.5], [x0 + 0.45, z1 - 0.5]]) {
     const p = new Piece(b, x, L2, z);
     plant(p, S.leaf, S.pot, S.soil, 1.55, 0.5, 0.46, x);
     p.block(-0.25, 0.25, -0.25, 0.25);
@@ -444,8 +502,10 @@ function tables(b: Builder) {
     table(new Piece(b, x, L1, z, yaw), S.tableTop, S.steel, 1.5, 0.9, 0.74);
     for (const [u, v, t] of [[-0.38, 0.62, 0], [0.38, 0.62, 0], [-0.38, -0.62, Math.PI], [0.38, -0.62, Math.PI]]) chair(new Piece(b, x + u * c + v * s, L1, z - u * s + v * c, yaw + t), S.maple, S.steel);
   };
-  set(AXIS - 3.1, 357.6);
-  set(AXIS - 3.1, 353.7);
+  // These three are solved from the 2007 photo. The rest are placed by eye.
+  set(628.1, 357.55, Math.PI / 2);
+  set(628.1, 354.25, Math.PI / 2);
+  set(627.55, 351.4, Math.PI / 2);
   set(AXIS + 3, 355.9);
   set(AXIS + 3, 359.2);
   set(AXIS - 6.9, 359.6, Math.PI / 2);

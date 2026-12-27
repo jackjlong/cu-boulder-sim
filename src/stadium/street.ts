@@ -1,3 +1,4 @@
+import { gateTunnel } from "./folsomTunnel.ts";
 import { arches, GATE, HALF, pavilions, PROUD, STEP } from "./gates.ts";
 import type { Hole, Kit } from "./kit.ts";
 import { centre, chords, clear, concourse, metresPer, outward, shoulder, spotAt, upper, upperR, upperWest, upperY, type Along, type P2, type P3 } from "./plan.ts";
@@ -322,13 +323,13 @@ export function underTier(kit: Kit) {
   kit.sheet("hall", at(upperWest + 0.04, front, y - 0.05), at(upperWest + 0.04, inner, y - 0.05), at(upperWest + 0.04, inner, soffit(inner)), at(upperWest + 0.04, front, soffit(front)));
   kit.bar("hall", at(upperWest + 0.1, front + 0.4, y - 0.05), at(upperWest + 0.1, front + 0.4, soffit(front + 0.4)), 0.3);
   for (const g of gates) {
-    // Sides and flat head of the passage behind each arch.
+    // Sides and vaulted head of the passage behind each arch.
     const w = (GATE.width / 2 / inner) * (180 / Math.PI);
     for (const s of [-1, 1]) {
       const c = [at(g + s * w, inner, wallY.ground - 0.2), at(g + s * w, WALL, wallY.ground - 0.2), at(g + s * w, WALL, GATE.top), at(g + s * w, inner, GATE.top)] as const;
       kit.sheet("sandstone", c[0], c[1], c[2], c[3]);
     }
-    kit.sheet("under", at(g - w, inner, GATE.top), at(g + w, inner, GATE.top), at(g + w, WALL - 0.2, GATE.top), at(g - w, WALL - 0.2, GATE.top));
+    gateTunnel(kit, g);
     kit.quad("paving", at(g - w, WALL + 0.6, wallY.ground + 0.05), at(g + w, WALL + 0.6, wallY.ground + 0.05), at(g + w, slope - 0.06, y - 0.003), at(g - w, slope - 0.06, y - 0.003));
     for (const s of [-1, 1]) kit.sheet("hallfloor", at(g + s * w, slope, y), at(g + s * w, slope, y - 0.05), at(g + s * w, WALL + 0.6, wallY.ground), at(g + s * w, WALL, y));
   }

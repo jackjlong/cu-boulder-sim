@@ -54,7 +54,8 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
 
   // People within reach of the camera get a finer shape than detail 0. Whoever calls `show` need not know. The camera that drew
   // the last picture says how close they are.
-  const eye = new Vector3(), spot = new Vector3(), within = new Uint8Array(capacity), first = details.indexOf(0), CLOSEST = 12;
+  const eye = new Vector3(), spot = new Vector3(), within = new Uint8Array(capacity), first = details.indexOf(0), CLOSEST = 8;
+  const distance = new Float32Array(capacity);
   let seen = false;
   const finest = first < 0 || details.includes(-1) || builds.includes("you") ? [] : builds.map((build, b) => {
     const mesh = new Mesh(figureGeometry(build, -1, CLOSEST), meshes[b][first].material);
@@ -70,7 +71,8 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
   const reached = (person: number) => {
     const o = at(person, column.place), away = seen ? group.localToWorld(spot.set(cells[o], cells[o + 1] + 1.2, cells[o + 2])).distanceTo(eye) : 1e9;
     // A little slack, so nobody flickers between two shapes.
-    return (within[person] = away < (within[person] ? 4.4 : 4) ? 1 : 0) === 1;
+    distance[person] = away;
+    return (within[person] = away < (within[person] ? 6.5 : 5.8) ? 1 : 0) === 1;
   };
   function fill(mesh: Mesh, list: number[], more: number[]) {
     const geometry = mesh.geometry as InstancedBufferGeometry, person = geometry.getAttribute("person"), all = list.length + more.length;
@@ -159,7 +161,7 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
         for (const [d, mesh] of row.entries()) {
           let list = lists[b]?.[d] ?? [];
           if (d === first && finest[b]) {
-            const close = list.filter(reached).slice(0, CLOSEST);
+            const close = list.filter(reached).sort((a, b) => distance[a] - distance[b]).slice(0, CLOSEST);
             if (close.length) { const taken = new Set(close); list = list.filter((person) => !taken.has(person)); }
             fill(finest[b], close, []);
           }

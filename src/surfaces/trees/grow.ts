@@ -1,4 +1,5 @@
 import { BufferGeometry, Float32BufferAttribute, Vector3 } from "three/webgpu";
+import { lightCrown, type Lit } from "./crown.ts";
 
 // Tree shapes. Broadleaf branches grow toward points scattered in a crown, which gives natural forks. Conifers are laid
 // out whorl by whorl. Lengths are metres for a tree of the species' usual height; instances scale them.
@@ -28,6 +29,8 @@ type Card = {
   open: number;
   out: Vector3;
 };
+/** A card with its light and colour. Lighter models copy these from the full one. */
+type LitCard = Card & Lit;
 
 type Broadleaf = {
   height: number;
@@ -411,7 +414,7 @@ function woodOf(nodes: Node[], thinnest: number, fine: boolean, trunkR: number) 
 }
 
 /** One mesh of twig cards. `fold` bends each card along its stem, which catches light from more sides. */
-function leavesOf(cards: Card[], random: Random, fold: boolean, height: number) {
+function leavesOf(cards: LitCard[], random: Random, fold: boolean, height: number) {
   const position: number[] = [];
   const normal: number[] = [];
   const across: number[] = [];
@@ -427,7 +430,6 @@ function leavesOf(cards: Card[], random: Random, fold: boolean, height: number) 
     s.normalize();
     f.crossVectors(s, card.along).normalize();
     if (f.dot(card.out) < 0 && f.y < 0) f.negate();
-    const tone = random();
     const row = position.length / 3;
     const u0 = (card.cell % 4) / 4;
     const v0 = 1 - (Math.floor(card.cell / 4) + 1) / 4;
@@ -444,11 +446,11 @@ function leavesOf(cards: Card[], random: Random, fold: boolean, height: number) 
           card.at.y + s.y * w + card.along.y * a + f.y * sink,
           card.at.z + s.z * w + card.along.z * a + f.z * sink,
         );
-        n.copy(f).addScaledVector(s, fold ? c * 0.35 : 0).normalize().multiplyScalar(0.62).addScaledVector(card.out, 0.75).normalize();
+        n.copy(f).addScaledVector(s, fold ? c * 0.35 : 0).normalize().multiplyScalar(0.62).addScaledVector(card.toward, 0.75).normalize();
         normal.push(n.x, n.y, n.z);
         across.push(s.x * mirror, s.y * mirror, s.z * mirror);
         uv.push(u0 + (0.5 + c * 0.5 * mirror) / 4, v0 + v / 4);
-        leaf.push(card.open, tone, sway, v);
+        leaf.push(card.light, card.tone, sway, v);
       }
     if (fold) index.push(row, row + 1, row + 3, row + 3, row + 1, row + 4, row + 1, row + 2, row + 4, row + 4, row + 2, row + 5);
     else index.push(row, row + 1, row + 2, row + 2, row + 1, row + 3);
@@ -464,9 +466,9 @@ function leavesOf(cards: Card[], random: Random, fold: boolean, height: number) 
 }
 
 /** Fewer, larger cards that cover the same crown. */
-function thinned(cards: Card[], keep: number, grow: number, cell?: number) {
+function thinned(cards: LitCard[], keep: number, grow: number, cell?: number) {
   const step = cards.length / Math.max(1, Math.round(cards.length * keep));
-  const out: Card[] = [];
+  const out: LitCard[] = [];
   for (let i = 0; i < cards.length; i += step) {
     const card = cards[Math.floor(i)];
     out.push({ ...card, size: card.size * grow, cell: cell ?? card.cell });
@@ -475,15 +477,15 @@ function thinned(cards: Card[], keep: number, grow: number, cell?: number) {
 }
 
 /** Whole boughs on single cards, for trees across the campus. */
-function massed(cards: Card[], count: number, size: number, cell: number, random: Random) {
+function massed(cards: LitCard[], count: number, size: number, cell: number, random: Random) {
   const outer = cards.filter((c) => c.open > 0.3);
-  return Array.from({ length: count }, (): Card => {
+  return Array.from({ length: count }, (): LitCard => {
     const card = outer[Math.floor(random() * outer.length)];
     const along = spread(random, 1).normalize();
     const face = card.out.clone().add(spread(random, 0.75)).normalize();
     const large = size * (0.75 + random() * 0.5);
     const at = card.at.clone().addScaledVector(card.out, -0.16 * large).addScaledVector(along, -large / 2);
-    return { ...card, at, along, face, size: large, cell, open: card.open * 0.85 };
+    return { ...card, at, along, face, size: large, cell, light: card.light * 0.85 };
   });
 }
 
@@ -496,7 +498,9 @@ export function growTree(species: Species, seed: number): TreeModel {
       : species === "spruce"
         ? growSpruce(random)
         : { ...growBroadleaf(broadleaf[species], random), height: broadleaf[species].height, radius: broadleaf[species].radius };
-  const { nodes, cards, height, radius } = grown;
+  const { nodes, height, radius } = grown;
+  const lit = lightCrown(grown.cards, random);
+  const cards = grown.cards.map((card, i): LitCard => ({ ...card, ...lit[i] }));
   const trunk = nodes[0].r;
   const mass = species === "lilac" ? 0.6 : conifer ? 0.95 : 1.15;
   const count = species === "lilac" ? 110 : species === "spruce" ? 380 : conifer ? 420 : 560;

@@ -1,5 +1,11 @@
 # CU Boulder Sim history
 
+## December 27, 2026 · Campus and player integration
+
+- Updated all seven playable buildings. The Rec has a connected cardio junction, upper gym and roof courts. Folsom has vaulted south gates. Leeds, Hellems, C4C, Norlin and the UMC gained details based on plans and photos.
+- Revised the student silhouette, hands, hair, garments, backpack and upper-body motion. Walking now reaches 2.3 m/s and sprinting reaches 7.1 m/s.
+- Saved repeatable camera positions. Kept the research index private. Fixed jump framing beneath the Norlin lintel. The [baseline review](docs/BASELINE_2026-12-27.md) lists measurements, uncertainties and follow-up checks.
+
 ## December 26, 2026 · Realistic light and a new Leeds
 
 The painted look is gone. The whole campus now has measured surfaces under one physical sun and sky, and Leeds is the first part rebuilt to match its photographs up close.

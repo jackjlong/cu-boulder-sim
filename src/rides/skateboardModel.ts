@@ -43,6 +43,7 @@ export function createSkateboardModel() {
   const group = new Group();
   group.rotation.order = "YXZ";
   const board = meshes(deck.build());
+  board.rotation.order = "YXZ";
   group.add(board);
 
   const truck = createShapes(), tyre = createShapes();
@@ -71,12 +72,17 @@ export function createSkateboardModel() {
     return { side, axle, wheels };
   });
   function pose(s: SkateState) {
-    group.position.set(s.x, s.y + skate.deck, s.z);
-    group.rotation.set(s.pitch + s.pop, s.yaw, s.lean * 0.35);
-    board.rotation.z = s.flip;
+    // In a manual the board tips about its back wheels, which stay on the ground.
+    const drop = skate.deck - skate.wheel;
+    const lift = skate.axle * Math.sin(s.tilt) - drop * (1 - Math.cos(s.tilt));
+    group.position.set(s.x, s.y + skate.deck + lift, s.z);
+    group.rotation.set(s.pitch + s.pop + s.tilt, s.yaw, s.lean * 0.35 + s.wobble);
+    // After a shove-it the tail leads, so steering, roll and flips turn the other way in the board's own frame.
+    const way = s.facing;
+    board.rotation.set(0, s.spin + (way < 0 ? Math.PI : 0), s.flip * way);
     for (const { side, axle, wheels } of trucks) {
-      axle.rotation.set(0, -side * s.steer * 0.12, -group.rotation.z, "ZYX");
-      for (const wheel of wheels) wheel.rotation.x = s.roll;
+      axle.rotation.set(0, -side * way * s.steer * 0.12, -way * group.rotation.z, "ZYX");
+      for (const wheel of wheels) wheel.rotation.x = s.roll * way;
     }
   }
   return { group, pose };

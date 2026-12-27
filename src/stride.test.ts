@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Group } from "three";
-import { WALK, RUN, createJump } from "./motion.ts";
+import { WALK, RUN, advance, createJump } from "./motion.ts";
 import { ANKLE, BALL, HEEL, bone, place, spin } from "./people/skeleton.ts";
 import { createStride } from "./stride.ts";
 
@@ -100,5 +100,68 @@ test("a standing jump absorbs impact without sliding either foot", () => {
     }
     assert.ok(lowest < rest - 0.05);
     assert.ok(Math.abs(height - rest) < 0.02);
+  }
+});
+
+// Drive the real acceleration and braking through one change of direction or speed.
+function drive(hz: number, seconds: number, command: (t: number) => [x: number, z: number]) {
+  const group = new Group(), stride = createStride(group, () => 0, () => null);
+  const v = { x: 0, z: 0 }, empty = { rings: [], nearTrunks: [] };
+  let before: { hip: number; feet: { at: number[]; sole: number[]; plant: ReturnType<typeof stride.feet>[0] }[] } | undefined;
+  const worst = { ankle: 0, tilt: 0, hip: 0, low: 9, lifted: 0 };
+  for (let i = 0; i < hz * seconds; i++) {
+    const [x, z] = command(i / hz);
+    advance(group.position, v, { x, z }, 1 / hz, empty);
+    const { pose, facing } = stride.animate(1 / hz, Math.hypot(v.x, v.z));
+    const rig = place(pose), c = Math.cos(facing), s = Math.sin(facing), hip = pose.pelvis[1];
+    const world = ([x, y, z]: readonly number[]) => [x * c + z * s, y, z * c - x * s];
+    const planted = stride.feet();
+    const feet = [bone.footL, bone.footR].map((joint, k) => {
+      const at = world(rig.at[joint]);
+      return { at: [at[0] + group.position.x, at[1], at[2] + group.position.z], sole: world(spin(rig.turns[joint], [0, 0, -1])), plant: planted[k] };
+    });
+    if (before && i > 1) feet.forEach((foot, k) => {
+      const old = before!.feet[k];
+      worst.ankle = Math.max(worst.ankle, Math.hypot(...foot.at.map((n, j) => n - old.at[j])));
+      worst.tilt = Math.max(worst.tilt, Math.acos(Math.min(1, foot.sole.reduce((sum, n, j) => sum + n * old.sole[j], 0))));
+      if (foot.plant.down && old.plant.down) assert.deepEqual(foot.plant, old.plant, `foot slid at frame ${i}`);
+    });
+    if (before) worst.hip = Math.max(worst.hip, Math.abs(hip - before.hip));
+    worst.low = Math.min(worst.low, hip);
+    if (planted.some((foot) => !foot.down)) worst.lifted = i / hz;
+    before = { hip, feet };
+  }
+  return { ...worst, group, stride };
+}
+// Every part of the cycle a key could be pressed or let go in.
+const moments = Array.from({ length: 16 }, (_, i) => 1 + i * 0.05);
+
+for (const speed of [WALK, RUN]) {
+  test(`${speed} m/s stops, restarts and turns without a foot or hip snapping`, () => {
+    // Leg speed of the steady gait at 60 Hz, with a little room.
+    const reach = speed === RUN ? 0.23 : 0.15;
+    for (const t of moments) {
+      const stop = drive(60, 3.2, (now) => [0, now < t ? -speed : 0]);
+      assert.ok(stop.ankle < reach && stop.tilt < 0.45 && stop.hip < 0.1, `stop at ${t}: ${stop.ankle} ${stop.tilt} ${stop.hip}`);
+      assert.ok(stop.lifted < t + 1, `still stepping ${stop.lifted - t} s after a stop`);
+      assert.ok(stop.stride.feet().every((foot) => foot.down && foot.y === 0));
+      const again = drive(60, 3, (now) => [0, now < t || now > t + 0.25 ? -speed : 0]);
+      assert.ok(again.ankle < reach && again.tilt < 0.5 && again.hip < 0.1, `restart at ${t}: ${again.ankle} ${again.tilt} ${again.hip}`);
+      for (const angle of [Math.PI / 4, Math.PI / 2, Math.PI]) {
+        const turn = drive(60, 3, (now) => now < t ? [0, -speed] : [Math.sin(angle) * speed, -Math.cos(angle) * speed]);
+        assert.ok(turn.ankle < reach && turn.tilt < 0.6 && turn.hip < 0.1, `turn ${angle} at ${t}: ${turn.ankle} ${turn.tilt} ${turn.hip}`);
+        assert.ok(turn.low > 0.72, `hips at ${turn.low} in a turn`);
+      }
+    }
+  });
+}
+
+test("a first step answers at once and opens toward the turn", () => {
+  for (const hz of [30, 60, 144]) for (const side of [-1, 1]) {
+    const group = new Group(), stride = createStride(group, () => 0, () => null);
+    stride.animate(1 / hz, 0);
+    group.position.x += side * WALK / hz;
+    stride.animate(1 / hz, WALK);
+    assert.deepEqual(stride.feet().map((foot) => foot.down), side < 0 ? [false, true] : [true, false]);
   }
 });
