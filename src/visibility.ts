@@ -49,7 +49,7 @@ export type Casters = Pick<Frustum, "intersectsBox">;
 /** The horizontal mirror sees the same scene reflected across the water.
  * Use both frusta near the lake. The one-off library probe renders before
  * any culling. Offscreen casters can still shadow visible surfaces. */
-export function cameraVolumes(wall?: Box3, westWalls: Box3[] = []) {
+export function cameraVolumes(wall?: Box3, westWalls: Box3[] = [], room?: { bounds: Box3; exit: Box3; radius: number }) {
   // Rotate west-facing solids to the same (lateral, up, depth) coordinates as the UMC.
   const west = westWalls.map(({ min, max }) =>
     wallScreen(new Box3(new Vector3(min.z, min.y, -max.x), new Vector3(max.z, max.y, -min.x))),
@@ -70,6 +70,7 @@ export function cameraVolumes(wall?: Box3, westWalls: Box3[] = []) {
   let shadowRay: Vector3 | undefined;
   const mirror = new Matrix4().makeScale(1, -1, 1).setPosition(0, 2 * waterLevel, 0);
   let lake = false;
+  let enclosed = false;
   return {
     /** How far solid buildings and ground are drawn. Smaller parts pass a
      * shorter limit to `box`, and the mountains pass none. */
@@ -87,6 +88,9 @@ export function cameraVolumes(wall?: Box3, westWalls: Box3[] = []) {
       previous.copy(view);
       initialized = true;
       direct.setFromProjectionMatrix(view);
+      // The opaque shades close this wing. Keep the full landscape whenever
+      // even a corner of the passage back to the exterior is in frame.
+      enclosed = !!room && room.bounds.containsPoint(eye) && !direct.intersectsBox(room.exit);
       lake = (camera.position.x + 295) ** 2 + (camera.position.z + 115) ** 2 < 90 ** 2;
       if (lake) reflection.setFromProjectionMatrix(view.multiply(mirror));
       return changed;
@@ -95,6 +99,7 @@ export function cameraVolumes(wall?: Box3, westWalls: Box3[] = []) {
       // Keep all casters for the lake mirror. Else sweep the bounding sphere
       // along the sunlight. Each plane limits when it can enter or leave the
       // view. One extra metre covers PCF sampling and the normal offset.
+      if (enclosed && s.center.distanceTo(eye) > room!.radius + s.radius) return false;
       if (lake || !shadowRay) return true;
       let enter = 0,
         exit = Infinity;
@@ -113,6 +118,7 @@ export function cameraVolumes(wall?: Box3, westWalls: Box3[] = []) {
       return b.distanceToPoint(eye) < 300 && this.castsIntoView(b.getBoundingSphere(ball));
     },
     sphere(s: Sphere, limit?: number) {
+      if (enclosed && s.center.distanceTo(eye) > room!.radius + s.radius) return false;
       if (limit !== undefined && this.reach < Infinity && s.center.distanceTo(eye) - s.radius > limit) return false;
       if (lake && reflection.intersectsSphere(s)) return true;
       if (!direct.intersectsSphere(s)) return false;
@@ -123,6 +129,7 @@ export function cameraVolumes(wall?: Box3, westWalls: Box3[] = []) {
       );
     },
     box(b: Box3, limit?: number) {
+      if (enclosed && b.distanceToPoint(eye) > room!.radius) return false;
       // An unlimited view, such as an aerial still, lifts every limit.
       if (this.reach < Infinity && b.distanceToPoint(eye) > (limit ?? this.reach)) return false;
       return (

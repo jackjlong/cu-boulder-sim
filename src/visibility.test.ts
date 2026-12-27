@@ -421,3 +421,23 @@ test("grass stands on the drawn ground and only where grass is mown", () => {
     assert(tips.every((count) => count <= 1) && tips.includes(1));
   }
 });
+
+test("enclosed dining views skip distant scenery until the opening is visible", () => {
+  const bounds = new Box3(new Vector3(-5, -2, -5), new Vector3(5, 2, 5));
+  const exit = new Box3(new Vector3(-5, -2, -2), new Vector3(-4.9, 2, 2));
+  const view = cameraVolumes(undefined, [], { bounds, exit, radius: 15 });
+  const camera = new PerspectiveCamera(60, 1, 0.1, 500);
+  const far = new Sphere(new Vector3(100, 0, 0), 1);
+  camera.lookAt(1, 0, 0);
+  view.update(camera);
+  assert.equal(view.sphere(far), false);
+  assert.equal(view.box(far.getBoundingBox(new Box3())), false);
+  assert.equal(view.sphere(new Sphere(new Vector3(4,0,0), 1)), true);
+  camera.lookAt(-1, 0, 0);
+  view.update(camera);
+  assert.equal(view.sphere(new Sphere(new Vector3(-100,0,0), 1)), true);
+  camera.position.x = 6;
+  camera.lookAt(100, 0, 0);
+  view.update(camera);
+  assert.equal(view.sphere(far), true);
+});
