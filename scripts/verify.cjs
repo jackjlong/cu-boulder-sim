@@ -165,7 +165,9 @@ async function verify(browser, url, output) {
     await openSettings(page);
     await page.uncheck("#set-tips");
     await page.click(".close");
-    await page.waitForSelector("#hint", { state: "hidden" });
+    // Nearby rides still offer actions when coaching tips are off.
+    assert.equal(await page.isChecked("#set-tips"), false);
+    await page.waitForSelector('#hint[data-rank="tip"]', { state: "hidden" });
   }
   if (process.env.CROSS_CAMPUS) {
     const page = await browser.newPage();

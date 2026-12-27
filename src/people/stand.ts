@@ -257,7 +257,7 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
   });
 
   // Whole figures for the seats beside the camera.
-  const FRAMES = 48, CLOSE = 220;
+  const FRAMES = 48, CLOSE = 48;
   const clips = createClips(Object.fromEntries(poses.map((keys, i) => [`${i}`, { frames: FRAMES, pose: (part: number) => { const u = Math.min(1, (part * FRAMES) / (FRAMES - 2)) * (KEYS - 1), k = Math.min(KEYS - 2, Math.floor(u)); return blend(keys[k], keys[k + 1], u - k); } }])));
   const cast = createCast({ capacity: CLOSE, builds: ["m", "f"], details: [0, 1, 2], clips, stillFrom: 9, shadowsTo: 1 });
   group.add(cast.group);
@@ -298,7 +298,7 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
         builds[s] = l.build === "m" ? 0 : 1;
         cast.stand(s, rows[i * 8], rows[i * 8 + 1], rows[i * 8 + 2], rows[i * 8 + 3] % 8);
       }
-      fine[s] = d < 7 ? 0 : d < 15 ? 1 : 2;
+      fine[s] = d < 2.5 ? 0 : d < 6.5 ? 1 : 2;
     }
     for (const [level, mesh] of meshes.entries()) {
       const seat = mesh.geometry.getAttribute("seat") as InstancedBufferAttribute, list = lists[level];
