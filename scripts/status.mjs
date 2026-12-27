@@ -12,7 +12,7 @@ import { promisify } from "node:util";
 
 /** Added lines of game and tool code that call for a review. At twice this, commits wait for a decision. */
 const REVIEW = 500;
-const code = /^(src|scripts)\/.*\.(?:[cm]?[jt]sx?|py|css|html|sh|wgsl|glsl)$|^[^/]+\.html$/;
+const code = /^(src|scripts|server)\/.*\.(?:[cm]?[jt]sx?|py|css|html|sh|wgsl|glsl)$|^[^/]+\.html$/;
 
 const options = { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] };
 const git = (...args) => execFileSync("git", args, options).trimEnd();

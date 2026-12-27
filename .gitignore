@@ -19,3 +19,7 @@ dist
 /release/
 *.bundle
 __pycache__/
+
+# The site as it is handed to Cloudflare, and its local state
+/server/site/
+.wrangler/
