@@ -2,7 +2,8 @@ import { Group } from "three";
 import { createCast } from "./people/cast.ts";
 import { footAt, footGap, footTurn, looseHands, roll, standOn, stanceAt, strideAt, trunkAt } from "./people/gait.ts";
 import { player } from "./people/look.ts";
-import { shape, stand } from "./people/postures.ts";
+import { flightSeconds, jumpPose } from "./people/jumpPose.ts";
+import { stand } from "./people/postures.ts";
 import { ANKLE, blend, bone, copyPose, mul, newPlaced, newPose, rest, turn, type Pose, type Quat, type Vec } from "./people/skeleton.ts";
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -42,7 +43,7 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
   group.add(cast.group);
 
   const feet: Foot[] = ([-1, 1] as const).map((side) => ({ side, x: 0, z: 0, y: 0, yaw: 0, mode: "down", from: { x: 0, z: 0, y: 0, yaw: 0 }, time: 0, slack: { x: 0, z: 0, y: 0 }, shift: 0 }));
-  const pose = newPose(), placed = newPlaced();
+  const pose = newPose(), takeoff = newPose(), placed = newPlaced();
   let phase = 0, time = 0, facing = 0, pace = 0, moving = false, landed = 9, launch = 0, high = 0, bank = 0, climb = 0, stairs = 0, dip = 0, look = 0, gaze = 0;
   // The pack hangs from the shoulders and lags behind the body.
   const pack = { tip: 0, tipSpeed: 0, roll: 0, rollSpeed: 0, height: 0, rise: 0 };
@@ -74,6 +75,8 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
     return 0;
   }
   function reset() {
+    landed = 9;
+    launch = high = 0;
     facing = group.rotation.y;
     phase = pace = bank = climb = stairs = 0;
     moving = false;
@@ -87,11 +90,16 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
     time += dt;
     if (sudden) reset();
     const floor = group.position.y - jumpHeight, air = jumpHeight > 0;
-    if (air && high === 0) launch = 0;
-    if (air) launch += dt;
-    if (!air && high > 0) { landed = 0; for (const foot of feet) plant(foot, spot(foot, foot.side * -0.06 * clamp(pace, 0, 2), foot.side * 0.1)); }
+    if (air && high === 0) {
+      copyPose(pose, takeoff);
+      launch = 0;
+    }
+    if (air || high > 0) launch += dt;
+    if (!air && high > 0) {
+      landed = Math.max(0, launch - flightSeconds);
+      for (const foot of feet) plant(foot, spot(foot, foot.side * -0.06 * clamp(pace, 0, 2), foot.side * 0.1));
+    } else if (!air) landed += dt;
     high = jumpHeight;
-    landed += dt;
 
     // Heading follows the way the body really moves. Standing still, it stays.
     const go = speed > 0.12 && moved > 1e-4 && !sudden;
@@ -134,9 +142,6 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
     pose.turns[bone.head] = mul(turn(0, 1, 0, look * 0.55), pose.turns[bone.head]);
     pose.turns[bone.pelvis] = mul(turn(0, 0, 1, bank * 0.6), pose.turns[bone.pelvis]);
     pose.turns[bone.spine] = mul(mul(turn(1, 0, 0, -clamp(climb, -0.35, 0.7) * 0.32 * amount), turn(0, 0, 1, bank * 0.4)), pose.turns[bone.spine]);
-    const squash = landed < 0.42 ? Math.sin(Math.PI * Math.pow(landed / 0.42, 0.6)) : 0;
-    pose.pelvis[1] -= squash * 0.115;
-    pose.turns[bone.spine] = mul(turn(1, 0, 0, -squash * 0.16), pose.turns[bone.spine]);
 
     // Feet
     const ankles: Vec[] = [], turns: Quat[] = [], toes: number[] = [];
@@ -210,7 +215,7 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
     // On stairs the hips settle toward the lower foot.
     dip += (low * 0.35 + clamp(above, 0, 0.18) * 0.6 * stairs - dip) * (1 - Math.exp(-dt * 10));
     pose.pelvis[1] += dip;
-    if (air) leap(pose, jumpHeight);
+    jumpPose(pose, takeoff, air ? launch : flightSeconds + landed, pace);
     if (!air) standOn(pose, placed, ankles as [Vec, Vec], turns as [Quat, Quat], toes as [number, number], [[-0.13, 0, -1], [0.13, 0, -1]]);
     swingPack(dt, amount, sudden);
 
@@ -231,21 +236,6 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
     foot.from = { x: foot.x, z: foot.z, y: foot.y, yaw: foot.yaw };
     foot.time = 0;
     foot.mode = "step";
-  }
-
-  /** In the air: push off, gather the knees, then reach for the ground. A running jump keeps one leg ahead of the other. */
-  function leap(into: Pose, height: number) {
-    const t = clamp(launch / 0.72, 0, 1), run = clamp(pace / 3, 0, 1), up = ease(t / 0.3) * (1 - ease((t - 0.62) / 0.38));
-    const near = Math.min(height, 0.1);
-    const jump = shape({
-      hips: [0, 0.9 - near * 0.2, 0], pelvis: [0.1 + 0.12 * run, 0, 0], trunk: [0.1 + 0.18 * up + 0.08 * run, 0.12 * run, 0], head: [-0.08, -0.08 * run, 0],
-      feet: [
-        { x: -0.1, z: 0.05 + 0.3 * run * (1 - up * 0.4), y: 0.2 * up + 0.22 * run * up - near * (1 - t) * 0.6, pitch: -0.75 * (1 - ease((t - 0.7) / 0.3)) },
-        { x: 0.1, z: -0.06 - 0.26 * run, y: 0.24 * up - near * (1 - t) * 0.5, pitch: lerp(-0.7, 0.05, ease((t - 0.25) / 0.5)) },
-      ],
-      hands: [{ swing: 0.35 + 0.35 * up + 0.3 * run, out: 0.35 + 0.25 * up, bend: 0.8 }, { swing: 0.25 * up - 0.35 * run, out: 0.35 + 0.25 * up, bend: 0.8 }],
-    });
-    blend(copyPose(into), jump, ease(launch / 0.09), into);
   }
 
   function swingPack(dt: number, amount: number, sudden: boolean) {
