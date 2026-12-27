@@ -99,7 +99,9 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   scene.add(skateModel.group);
 
   // Jetpack. On the ground the walker walks and runs as ever, and the pack only carries in the air and on roofs.
-  const jetpack = createJetpack({ ...ground, roofs: { topAt: solidTop }, standAt: roofs.standAt });
+  /** The field at Folsom: inside a building on the map, and yet open to the sky. */
+  const yard = (x: number, z: number) => surveyed && !!walker.indoors.placeAt(x, z) && solidTop(x, z) < height(x, z) + 1;
+  const jetpack = createJetpack({ ...ground, roofs: { topAt: solidTop }, standAt: roofs.standAt, yard });
   const packs = createJetpackModel();
   const pack = packs.create();
   pack.group.matrixAutoUpdate = pack.group.visible = pack.light.visible = false;
@@ -199,7 +201,11 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     if (input.go <= 0) return input;
     return { ...input, ...courtesy(ride, crowd, input.steer, (x, z) => !landsClear(x, z)) };
   }
-  const aloft = () => (mode === "board" && board.state.flying) || (mode === "jetpack" && jetpack.state.on !== "ground");
+  const indoors = () => !!walker.inside && !yard(walker.position.x, walker.position.z);
+  function aloft() {
+    const { on, x, z } = jetpack.state;
+    return mode === "jetpack" ? on === "air" || (on === "roof" && !yard(x, z)) : mode === "board" && board.state.flying;
+  }
   /** Leave one ride for another. False if that has to wait. */
   function swap() {
     if (mode === "bus") return false;
@@ -251,12 +257,15 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   function wearJetpack() {
     if (!swap()) return;
     const { x, z } = walker.position;
-    jetpack.place(x, z, walker.yaw);
-    wearing.carry = undefined;
+    const open = yard(x, z);
+    if (walker.inside && !open) return say("Go outside to fly");
+    // The doors shut behind a rider, and on the field that comes first.
+    walker.indoors.locked = true;
+    jetpack[open ? "perch" : "place"](x, z, walker.yaw);
+    wearing.carry = open ? fly : undefined;
     walker.ride = wearing;
-    if (!walker.ride) return;
     begin("jetpack", walker.yaw);
-    figure.hold(null);
+    if (!open) figure.hold(null);
     figure.unpack(true);
     pack.group.visible = true;
   }
@@ -268,8 +277,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       jetpack.stay();
     }
     if (wearing.carry) return;
-    const { x, y, z } = walker.position;
-    if (walker.inside && solidTop(x, z) > y + 2) return say("Go outside to fly");
+    const { x, z } = walker.position;
     jetpack.place(x, z, walker.yaw);
     jetpack.lift(stride.x, stride.z);
     wearing.carry = fly;
@@ -576,7 +584,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   ];
   function pick(n: number) {
     picking = 0;
-    if (walker.inside) say("Go outside to ride");
+    if (walker.inside && !(n === 0 && !indoors())) say("Go outside to ride");
     else choices[n]?.[1]();
   }
   const pop = (trick: Trick, n: number) => () => {
@@ -591,7 +599,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     KeyZ() {
       if (mode === "bus") return;
       if (mode) stepOff();
-      else if (walker.inside) say("Go outside to ride");
+      else if (indoors()) say("Go outside to ride");
       else picking = picking ? 0 : clock + 14;
     },
     KeyX: toggleSkateboard,
@@ -640,14 +648,16 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     const { x, z } = walker.position;
     const door = walker.indoors.places.some((p) => p.distance(x, z) < 3.5);
     if (picking) {
-      if (clock > picking || walker.inside) picking = 0;
+      if (clock > picking || indoors()) picking = 0;
       // Buttons for the mouse too, before anything else that could be said.
       else return hints.put("ride", "notice", { keys: [...choices.map(([does], n) => ({ key: String(n + 1), does, run: () => pick(n) })), { key: "Z", does: "Close", run: keys.KeyZ }] });
     }
     if (mode === "jetpack") {
       const { on, landing, low } = jetpack.state;
+      // Beside the key of game day, not under it.
+      if (on !== "ground" && !words) rank = "action";
       if (landing) list = [["Space", "Keep flying"]], (words ||= "Bringing you down");
-      else if (on === "roof") list = [["Hold Space", "Take off"], ["Z", "Land and take it off"]];
+      else if (on === "roof") list = [["Hold Space", "Take off"], ["Z", yard(x, z) ? "Take it off" : "Land and take it off"]];
       else if (on === "air") list = early || low > 0 ? [["Hold Space", "Climb"], ["C", "Come down"], ["Shift", "Burst"]] : since < 20 ? [["C", "Come down"], ["Shift", "Burst"]] : [];
       else if (door) list = [["Z", "Take it off to go inside"]];
       else list = early ? [["Hold Space", "Fly"], ["Z", "Take it off"]] : [["Hold Space", "Fly"]];
@@ -867,6 +877,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
           // Walking with a jetpack on keeps the camera of the walk.
           pace: mode === "jetpack" && !wearing.carry ? 0 : Math.min(1, Math.abs(s.speed) / pace.boost),
           high: walker.position.y - height(walker.position.x, walker.position.z),
+          open: !!wearing.carry && mode === "jetpack" && yard(walker.position.x, walker.position.z),
           lean: s.lean,
         });
       }

@@ -185,3 +185,19 @@ test("the roof map gives feet the slope itself and not the top of each square", 
   for (const [x, z] of [[0, 0], [2.3, -3.1], [-4.7, 4.2]]) assert(Math.abs(roofs.standAt(x, z) - at(x, z).y) < 0.06, `${roofs.standAt(x, z)} for ${at(x, z).y}`);
   assert.equal(roofs.standAt(15, 0), -Infinity);
 });
+
+test("it lands on an open field inside a stadium, and comes down there to be taken off", () => {
+  // The whole block is a building on the map, with nothing over it.
+  const field = (x: number, z: number) => inHall({ x, z });
+  const world = flat({ rings: [hall], yard: field });
+  const pack = createJetpack(world);
+  pack.perch(0, -40, 0);
+  hold(pack, { lift: 1 }, 2);
+  assert(pack.state.y > 5);
+  hold(pack, { lift: -1 }, 4);
+  assert(pack.state.on === "roof" && Math.hypot(pack.state.x, pack.state.z + 40) < 0.1, "it stands where it came down");
+  hold(pack, { lift: 1 }, 2);
+  pack.land();
+  hold(pack, {}, 5);
+  assert(!pack.state.landing && field(pack.state.x, pack.state.z), "let off on the field");
+});

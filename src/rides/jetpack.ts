@@ -89,6 +89,11 @@ export function createJetpack(world: JetWorld) {
     state.y = state.floor = world.elevationAt(x, z);
     v.x = v.z = 0;
   }
+  /** Stand where walking with the pack is not possible, as on a roof. */
+  function perch(x: number, z: number, yaw: number) {
+    place(x, z, yaw);
+    state.on = "roof";
+  }
   /** Leave the ground, keeping the pace of a run. */
   function lift(vx = 0, vz = 0) {
     if (state.on === "air") return;
@@ -354,8 +359,9 @@ export function createJetpack(world: JetWorld) {
   function settle(dt: number, up: number) {
     if (up >= 0 || state.y - state.floor > 0.05) return void (quiet = 0);
     const ground = world.elevationAt(state.x, state.z);
-    const roofed = state.floor > ground + 0.5;
-    if (state.landing && roofed) return;
+    const yard = world.yard?.(state.x, state.z) ?? false;
+    const roofed = state.floor > ground + 0.5 || yard;
+    if (state.landing && roofed && !yard) return;
     if (!roofed) {
       const p = landingPoint(state.x, state.z, world);
       const d = Math.hypot(p.x - state.x, p.z - state.z);
@@ -374,6 +380,6 @@ export function createJetpack(world: JetWorld) {
     state.rise = quiet = 0;
   }
 
-  return { state, velocity: v, place, lift, land, stay, cool, update };
+  return { state, velocity: v, place, perch, lift, land, stay, cool, update };
 }
 export type JetState = ReturnType<typeof createJetpack>["state"];

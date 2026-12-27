@@ -31,6 +31,8 @@ export interface RideWorld {
   elevationAt: (x: number, z: number) => number;
   roofs?: Pick<Roofs, "topAt">;
   crowns?: Iterable<Crown>;
+  /** True on a floor under the open sky inside a building's outline, such as the field at Folsom. */
+  yard?: (x: number, z: number) => boolean;
 }
 
 export interface RideInput {
@@ -51,6 +53,7 @@ export function openSpot(world: RideWorld, x: number, z: number, reach = 90): Po
     for (let i = 0; i < (r ? 16 : 1); i++) {
       const a = (Math.PI * i) / 8;
       const p = { x: x + Math.cos(a) * r, z: z + Math.sin(a) * r };
+      if (world.yard?.(p.x, p.z)) return p;
       if ((world.roofs?.topAt(p.x, p.z, 1.6) ?? -Infinity) > -Infinity) continue;
       let leaves = false;
       for (const c of world.crowns ?? []) if (Math.hypot(c.x - p.x, c.z - p.z) < c.wide + 1.3) leaves = true;
