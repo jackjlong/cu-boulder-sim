@@ -40,3 +40,27 @@ jobs:
           name: cu-boulder-sim-${{ github.sha }}
           path: dist/
           if-no-files-found: error
+
+  # Opens the built game with software WebGPU. It runs beside the job above, so that one still answers first.
+  open:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund playwright@1.66.1
+          npx playwright install --only-shell chromium
+      - run: npm run check:open -- pictures
+      - name: Save the pictures it measured
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: open-pictures
+          path: pictures/
+          if-no-files-found: ignore

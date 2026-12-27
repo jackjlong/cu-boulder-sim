@@ -14,6 +14,7 @@
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "look": "node --experimental-strip-types --no-warnings scripts/look.ts",
     "check:browser": "node scripts/verify.cjs",
+    "check:open": "node scripts/open.cjs",
     "check": "node scripts/check.mjs"
   },
   "dependencies": {
