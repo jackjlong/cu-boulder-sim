@@ -52,7 +52,11 @@ test("the UMC lighting matches the final geometry", () => {
 
 test("each UMC counter serves its own order and the booth accepts one tray at a time", () => {
   const meal = lunchTray();
-  for (const [x, item] of [[-83.8, "coffee"], [-80.7, "a grain bowl"], [-77.5, "a sandwich"]] as const) {
+  for (const [x, item] of [
+    [-83.8, "coffee"],
+    [-80.7, "a grain bowl"],
+    [-77.5, "a sandwich"],
+  ] as const) {
     const counter = meal.action(x, 190.8)!;
     assert.equal(counter.does, "Order " + item);
     counter.run();
@@ -63,5 +67,29 @@ test("each UMC counter serves its own order and the booth accepts one tray at a 
     booth.run();
     assert.equal(meal.tray.visible, true);
     assert.equal(meal.action(-82.3, 179), undefined);
+  }
+});
+
+test("North Dining has a continuous aisle to the stage and back to the exit route", () => {
+  const builder = new Builder();
+  for (const _ of collect(builder));
+  const collider = new Collider(builder.shapes);
+  const indoors: Indoors = {
+    within: (x, z) => foodCourt.plan.some(([w, e, n, s]) => x > w && x < e && z > n && z < s),
+    owns: () => true,
+    floorAt: (x, y, z) => collider.floorAt(x, y, z),
+    push: (p, lo, hi, r) => collider.push(p, lo, hi, r),
+  };
+  const p = { x: diningEntry.x, y: foodCourt.entry, z: 183.55 },
+    v = { x: 0, z: 0 };
+  for (const sign of [1, -1]) {
+    for (let i = 0; i < 640 && (sign > 0 ? p.x < -49 : p.x > diningEntry.x + 0.15); i++) {
+      advance(p, v, { x: sign * 2, z: 0 }, 1 / 30, { ...campusWorld, indoors });
+      assert.ok(indoors.within(p.x, p.z));
+      assert.ok(Math.abs(p.y - foodCourt.entry) < 0.01);
+    }
+    assert.ok(sign > 0 ? p.x >= -49 : p.x <= diningEntry.x + 0.15);
+    assert.ok(wayOut(foodCourt, p, () => 0));
+    assert.equal(lunchTray().action(p.x, p.z), undefined);
   }
 });

@@ -80,9 +80,10 @@ export function lunchTray() {
   return {
     tray,
     action,
-    prompt: (_x: number, z: number) => {
+    prompt: (x: number, z: number) => {
       if (z <= 176) return;
       if (order) return "Bring " + order + " to the empty booth near the doors";
+      if (x > -75.9) return "Follow the aisle west to the grill and exit";
       if (!tray.visible) return "Walk up to a counter to order";
     },
   };
@@ -90,7 +91,11 @@ export function lunchTray() {
 
 export const foodCourt: Interior = {
   name: "University Memorial Center",
-  parts: [{ name: "UMC · Food court concept", plan: [-85.6, -75.6, 176, 195] }],
+  parts: [
+    { name: "UMC · North Dining Stage", plan: [-51, -43.9, 178.4, 188.7] },
+    { name: "UMC · North Dining", plan: [-75.91, -43.9, 178.4, 188.7] },
+    { name: "UMC · Alferd Packer Grill", plan: [-85.6, -75.9, 188.7, 195] },
+  ],
   entry: Y,
   doors: [door],
   shell: [],
@@ -98,9 +103,17 @@ export const foodCourt: Interior = {
   plan: [
     [X - 1.14, X + 1.14, 169.6, 177],
     [-85.6, -75.6, 176.25, 195],
+    [-76, -43.9, 178.4, 188.7],
   ],
-  dug: [[-85.6, -75.6, 176.25, 195]],
+  dug: [
+    [-85.6, -75.6, 176.25, 195],
+    [-76, -43.9, 178.4, 188.7],
+  ],
   paths: [
+    [
+      [X, Y, 183.55],
+      [-49, Y, 183.55],
+    ],
     [
       [X, Y, 175],
       [X, Y, 179],
@@ -125,9 +138,9 @@ export const foodCourt: Interior = {
       [1, 2, 1, 1203],
     ]) {
       people.push({
-        x: X + side * offset,
+        x: row === 2 ? -65.49 : X + side * offset,
         y: Y,
-        z: booths[row] + end * seatGap,
+        z: row === 2 ? 181.91 : booths[row] + end * seatGap,
         yaw: end > 0 ? 0 : Math.PI,
         seed,
         pose: (t) => sit(t, { height: 0.45, doing: row === 2 ? "read" : "talk", legs: seed === 371 ? "crossed" : "even" }),
@@ -157,7 +170,7 @@ export const foodCourt: Interior = {
       },
       extras: [diners.group, tray],
       animate(seconds, dt, feet) {
-        if (Math.abs(feet.x - X) > 16 || feet.z < 164 || feet.z > 204) return;
+        if (feet.x < X - 16 || feet.x > -37 || feet.z < 164 || feet.z > 204) return;
         for (let j = 0; j < 4; j++) {
           const turn = Math.sin(seconds * 0.89 + Math.floor(j / 2) * 2.1) * (j % 2 ? -1 : 1);
           diners.mind(j, 0.13 * Math.sin(seconds + j), -0.08, Math.max(0, turn) * 0.86);

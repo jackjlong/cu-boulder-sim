@@ -13,7 +13,7 @@ Explore the University of Colorado Boulder in a third-person simulator by Jack L
 Choose **Fly over campus** from the welcome screen or the Esc menu. Pick Leeds, the UMC, Norlin Quad or Folsom Field. **Esc** skips the descent. Reduced motion gives you the same overview with instant arrivals. The hosted snapshots above may predate this tour.
 
 - **Leeds** starts on the south approach. Follow the five stops through the atrium, café and Rustandy hall to the west exit. Use the × on the guide to explore on your own.
-- **UMC** starts facing the north porch. Walk straight in or use **Go inside** on the map. Approach a counter and press **F** to order. Return to the empty booth by the doors and press **F** to put your tray down. The food court is an imagined layout with fictional counters.
+- **UMC** starts facing the north porch. Walk straight in or use **Go inside** on the map. Approach a counter and press **F** to order. Return to the empty booth by the doors and press **F** to put your tray down. Turn left from the entrance aisle to explore North Dining and its stage. The [CU floor plan](https://www.colorado.edu/umc/maps/umc-first-floor-map) informed the orientation and the [dining directory](https://www.colorado.edu/umc/dining) informed the names. Distances are compressed and the furniture, counter placement and menu are estimates.
 - **Folsom Field** lands outside the south gates. **Norlin Quad** returns you to the starting lawn.
 
 ## Show someone around in three minutes

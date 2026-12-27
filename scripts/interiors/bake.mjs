@@ -521,7 +521,9 @@ async function main() {
     const inside = new Float32Array(shared.inside);
     // Cells in walls take the light of their neighbours, but stay marked as outside.
     let filled = inside.slice();
-    for (let pass = 0; pass < 3; pass++) {
+    // Raised platforms can hide several rows of probes in a fully enclosed hall.
+    const fillPasses = enclosed ? Math.ceil(4 / grid.step) : 3;
+    for (let pass = 0; pass < fillPasses; pass++) {
       const next = filled.slice();
       for (let c = 0; c < cells; c++) {
         if (filled[c]) continue;

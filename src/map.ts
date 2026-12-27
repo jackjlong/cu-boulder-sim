@@ -86,7 +86,7 @@ export const sites: Landmark[] = [
         "Hellems Arts and Sciences": "Hellems Hall",
         "Hale Science": "Hale Science Building",
         "Museum of Natural History - Henderson Building": "CU museum HEND",
-        "University Memorial Center": "UMC union",
+        "University Memorial Center": "UMC union north dining stage alferd packer grill food court baby doe’s coffee",
         "Ramaley Biology": "Ramaley Hall",
         "Cheyenne Arapaho Hall": "Chey Arap Cheyenne-Arapaho",
         "Balch Fieldhouse": "field house",

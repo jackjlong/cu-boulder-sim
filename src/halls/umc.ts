@@ -189,13 +189,17 @@ const tower: Mass[] = [
   }),
 ];
 
+// The two adjoining shells overlap the first-floor passage to North Dining.
+const diningPassage = row(2.64, beside([0, 183.55]), {
+  w: 10.24, h: 3.87, deep: 0, surround: null, sill: null, fill: { kind: "void" },
+});
 const spine: Mass[] = [
   { name: "roof light on the spine", outline: box(-82.3, -78.4, 191.5, 215), foot: 22, walls: "black", roof: flat({ y: 24.05, coping: "metal", copingHigh: 0.06 }) },
   under("spine", box(-86.08, -75.2, 177.5, 223), [[-83, 22.7, 200, 23.8, 270], [-78.3, 22.7, 200, 23.8, 90]], {
     edges: { over: 0.35, overRake: 0.08 },
     faces: [
       { on: 0, rows: [row(19.05, beside([-80.5, 0]), pane(1.75, 1.7, [2, 2], { wide: 0.16 }))] },
-      { on: 1, rows: [row(18.75, beside(...[0, 1, 2, 3, 4, 5, 6].map((i) => [0, 183.2 + 4.95 * i] as const)), pane(1.15, 1.35, [2, 2])), row(13.2, beside(...[0, 1, 2].map((i) => [0, 183.2 + 4.95 * i] as const)), pane(1.5, 2.6, [2, 3], { wide: 0.18 }))] },
+      { on: 1, rows: [diningPassage, row(18.75, beside(...[0, 1, 2, 3, 4, 5, 6].map((i) => [0, 183.2 + 4.95 * i] as const)), pane(1.15, 1.35, [2, 2])), row(13.2, beside(...[0, 1, 2].map((i) => [0, 183.2 + 4.95 * i] as const)), pane(1.5, 2.6, [2, 3], { wide: 0.18 }))] },
     ],
   }),
   under("north porch", box(-86.08, -74.6, 170.87, 178), [[-80.85, 15.98, 173.53, 23.7, 0]], {
@@ -290,7 +294,7 @@ const low: Mass[] = [
   }),
   capped("east strip, south", box(-9.6, -8.58, 230.5, 243.6), [-8.58, 238], 90, 8.0),
   capped("south-east strip", box(-23.16, -8.58, 243.6, 244.66), [-16, 244.66], 180, 8.0),
-  { name: "low roofs", outline: [[-75, 171.9], [-24.6, 171.9], [-24.6, 178.4], [-20.4, 178.4], [-20.4, 191.1], [-8.9, 191.1], [-8.9, 244], [-23.16, 244], [-23.16, 236], [-75, 236]], roof: flat({ y: 8.08 }) },
+  { name: "low roofs", faces: [{ on: 9, rows: [diningPassage] }], outline: [[-75, 171.9], [-24.6, 171.9], [-24.6, 178.4], [-20.4, 178.4], [-20.4, 191.1], [-8.9, 191.1], [-8.9, 244], [-23.16, 244], [-23.16, 236], [-75, 236]], roof: flat({ y: 8.08 }) },
 ];
 
 // GUESS: a low house with a hipped tile roof beside the north range. Only the scan shows it: eave 7.3, ridge 8.4.
