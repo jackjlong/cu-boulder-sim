@@ -1,4 +1,4 @@
-import { Fn, interleavedGradientNoise, float, floor, fract, materialReference, max, mix, screenCoordinate, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
+import { Fn, interleavedGradientNoise, float, floor, fract, materialReference, materialRoughness, max, mix, screenCoordinate, select, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
 import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type MeshStandardMaterial, type Node } from "three/webgpu";
 import { SHARP, cellHash, near, slope, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
 import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, sandstone, stonePanels, tile } from "../surfaces/index.ts";
@@ -119,13 +119,17 @@ const laidNodes = (broken: boolean, rough: boolean) =>
     };
   });
 
-/** One colour with a little grain: clay, painted steel, vent darkness. */
-const plain = (name: string, colour: readonly [number, number, number], roughness: number, grainy = 0.5) =>
-  new SurfaceMaterial("concrete", { name }, shared("plain-" + name, 0, () => {
+/** One colour with a little grain: clay, painted steel, vent darkness. The colour and grain travel with the material, so all share one shader. */
+const plain = (name: string, colour: readonly [number, number, number], roughness: number, grainy = 0.5) => {
+  const material = new SurfaceMaterial("concrete", { name, roughness }, shared("plain-finish", 0, () => {
     const f = wallFrame();
     const fine = texture(surfaceMap(grainUrl), f.uv.div(0.4));
-    return { colorNode: rgb(colour).mul(mix(float(1), fine.b.mul(2), near(f, 0.006).mul(grainy))).mul(tint()), roughnessNode: float(roughness) };
+    const own = materialReference("userData.plain.colour", "vec3") as unknown as V3, grain = materialReference("userData.plain.grainy", "float") as unknown as F;
+    return { colorNode: own.mul(mix(float(1), fine.b.mul(2), near(f, 0.006).mul(grain))).mul(tint()), roughnessNode: materialRoughness };
   }));
+  material.userData.plain = { colour: new Vector3(...colour), grainy };
+  return material;
+};
 
 /** Boards laid across `v`, or upright grain when `board` is 0. */
 const timber = (name: string, colour: readonly [number, number, number], board: number, roughness: number) =>
@@ -245,7 +249,13 @@ function trio(finish: Finish): Trio {
       own.colorNode = once(colorNode, () => (colorNode as unknown as V3).mul(1 / TONE_ONE));
       // Far windows store how much of them is glass. See glassShare.
       if (emissiveNode) own.emissiveNode = once(emissiveNode, () => (emissiveNode as unknown as V3).mul(vertexColor().r.div(TONE_ONE)));
-      if (way) own.maskNode = once(way, () => (way === "leaving" ? share().greaterThan(fadeOf()) : share().lessThanEqual(fadeOf())));
+      if (way) {
+        own.userData.leaving = way === "leaving" ? 1 : 0;
+        own.maskNode = once("fade", () => {
+          const left = share().greaterThan(fadeOf());
+          return select((materialReference("userData.leaving", "float") as unknown as F).greaterThan(0.5), left, left.not());
+        });
+      }
       return own;
     };
     found = { plain: variant(), leaving: variant("leaving"), arriving: variant("arriving") };

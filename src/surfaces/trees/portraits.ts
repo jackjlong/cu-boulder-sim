@@ -47,7 +47,7 @@ import {
 import { sunDirection, type F, type V2, type V3 } from "../frame.ts";
 import { SurfaceMaterial } from "../material.ts";
 import { cutoutMap, surfaceMap } from "../textures.ts";
-import { barkTone, leafGlow, leafLight, leafTone, leaves, swapped, ticking } from "./foliage.ts";
+import { barkTone, leafGlow, leafLight, leafTone, swapped, ticking, treeLook } from "./foliage.ts";
 import type { Species, TreeModel } from "./grow.ts";
 
 const leavesUrl = new URL("../tex/leaves.webp", import.meta.url).href;
@@ -231,7 +231,7 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
     colorNode: vec4(colour, first.a),
     alphaTestNode,
     positionNode,
-    roughnessNode: float(leaves[species].gloss),
+    roughnessNode: treeLook(species).gloss,
     throughNode: leafGlow(species, colour).mul(wood.oneMinus()) as V3,
     normalNode: normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz),
     aoNode: mix(0.28, 1, open.mul(open)),
