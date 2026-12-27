@@ -247,11 +247,11 @@ async function start() {
   }
   // Hold the first draw until every shader is built. The clock starts after
   // the wait, so stills and the opening frame begin at zero.
-  async function open() {
+  async function open(built: Promise<void>) {
+    await built;
     world.paintTrees(renderer);
     // Before anything is hidden, because the picture covers the whole core campus.
     light.survey(world.solids, { x: 200, z: 140 }, 1400, 4096);
-    await linkPrograms(renderer, scene, picture.main);
     // One hidden frame with everything in it builds the shadow shaders too.
     const restore = showAll(scene);
     light.update();
@@ -259,8 +259,11 @@ async function start() {
     restore();
     requestAnimationFrame(frame);
   }
+  // Shaders do not depend on what the pictures show, so they are built while those download. Each is a long wait on a first visit.
+  const built = linkPrograms(renderer, scene, picture.main);
+  built.catch(broken);
   manager.onLoad = () => {
-    if (!startup.failed) open().catch(broken);
+    if (!startup.failed) open(built).catch(broken);
   };
 }
 
