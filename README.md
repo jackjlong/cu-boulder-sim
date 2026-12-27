@@ -59,6 +59,8 @@ During a slow start you can wait for the remaining images. After 15 seconds the 
 | Wave | Q on foot. A nearby student walking toward you may wave back. |
 | Cheer | Y on foot |
 | Skateboard | X to ride or step off, W to push, S to brake, A/D to carve, Shift for speed, Space to kickflip |
+| Skate tricks | 1 ollie, 2 heelflip, 3 shove-it, 4 360 flip above 3.5 m/s on pavement |
+| Catch and balance | Tap a trick key again just before landing for a clean catch. Hold C to manual and correct with W or S. |
 | Basketball | O on open level ground, hold Space and release in green. Walk away or press O to exit. The menu opens a practice spot on Norlin Quad. |
 | Quad social | U outdoors to join the dance on Norlin Quad. Lead with 1, 2 or 3, or press F to dap up another student. Press U again or walk away to stop. |
 | Dance off | Press N at the Quad social. Match six calls with 1 (Bounce), 2 (Heel step) or 3 (Hands up). Only the first move in each round counts. Press N again for a rematch. |
@@ -105,7 +107,7 @@ This is a game. Paths can cut across grass and roads, and the model simplifies u
 - **23 · Fiske Planetarium** faces the entrance doors, with the silver dome above.
 - **Art and music** — Head east from the UMC to the Visual Arts Complex and CU Art Museum. Look for the ATLAS glass tower to the north. At Farrand Field, face west for the stepped Imig Music wing or east for the fenced Farrand site.
 - **Historic buildings** — Walk south from the west end of the quad for Hellems and follow the center aisle between the curved seating banks to Mary Rippon’s stage. Look for the four columns at Guggenheim farther west. Woodbury faces Norlin Quad from the north.
-- **Fountain Court** — Follow the paths around the UMC to its north side. Look over the fountain toward the square tower at Cristol. Type **Trumbo** in the map to find the basin.
+- **Fountain Court** — Follow the paths around the UMC to its north side. Look over the fountain toward the square tower at Cristol. Type **Trumbo** in the map to find the basin. Search **North Dining** or **Alferd Packer Grill** to select the UMC. The map scale updates with zoom. The minimap widens at riding speed.
 - **Science and housing** — Walk north from the UMC to Cristol, or west for Henderson and the steep gables of Hale. For Ramaley start behind Norlin, east of the library. From Farrand Field head north for Libby or south for Cheyenne Arapaho. Willard and Hallett are farther southeast.
 - **University Theatre and McKenna** — Start at Old Main, turn south and cross the quad for the pale theatre front with two rows of arches. For McKenna, go northwest of Old Main toward Varsity Lake. The arcade is on its west court, and you can walk into it.
 - **Science walk** — Start at Folsom Field, follow Colorado Avenue east and look south for Benson’s arched window between two stone globes. To the west, look for the light upper band of Gold Biosciences behind the bronze buffalo. Search for **JILA** to find the tall glazing and balcony near Imig.
