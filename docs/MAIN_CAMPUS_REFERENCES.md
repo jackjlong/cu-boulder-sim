@@ -372,7 +372,8 @@ Use these after the priority landmarks. Historic west halls already have dedicat
 | --- | --- |
 | [CU Libraries floor plans](https://libraries.colorado.edu/libraries-collections/norlin-library/norlin-library-floor-plans), second floor, August 2026 | The west doors open into M250. Half-round bay at the east end, stairs either side of the entrance, elevator and security on the north, group rooms on the south, book return in the southwest, E230 behind the bay. |
 | [CU Libraries impact report](https://libraries.colorado.edu/libraries-impact-report), picture of the West Entrance Reading Room | The renovated room: raised ceiling, opal globes, square columns on panelled bases, rug, plank carpet, tub chairs, diamond windows at the far end. |
-| [Norlin Library62 (23928920918).jpg](https://commons.wikimedia.org/wiki/File:Norlin_Library62_(23928920918).jpg), 2015, CC0 | The bay from E230: stone piers, iron diamonds, old oak furniture. |
+| The same plans, third floor | M250 is open above its half-round end. The third floor stops at a straight line across the bay, at about x 0.05. |
+| [Norlin Library62 (23928920918).jpg](https://commons.wikimedia.org/wiki/File:Norlin_Library62_(23928920918).jpg), 2015, CC0, and CU Libraries' undated eye-level picture of E230 | The bay from E230: tall stone piers, windows two storeys high, four diamonds across and about nine up, knots at the crossings, window seats of split stone with orange and blue cushions, skylights, drum lights, old oak furniture. Through the glass, a white gallery front with a pale railing. |
 | `src/halls/norlin.ts` | West front, porch paving and door, solved from photographs to about 0.15 m. |
 
 | Dimension | Value | Basis |
@@ -384,9 +385,13 @@ Use these after the priority landmarks. Historic west halls already have dedicat
 | Bay radius | 10.75 m | Same |
 | Rooms, doors and elevator along the side walls | see the code | Same |
 | Ceiling heights | 3.35 m, 3.85 m over the lounge | Guess |
+| Open height at the bay, and E230 | 7.3 m | Guess. The outer roof leaves about 9 m, the window proportions suggest more than 6 m |
+| Gallery edge | x -0.12 | Third floor plan, about 1 m |
+| Gallery floor, front and railing | 4.4 m, 1.2 m, 1.0 m | Guess from their proportions in the pictures |
 | Column grid, place of the lounge, depth of the group rooms | see the code | Guess, in the style of the picture |
-| Number of windows round the bay | 10 | Guess |
-| E230 length, width and height | see the code | Guess |
+| Number of windows round the bay | 12 | Guess, chosen for the slender shape in the pictures |
+| Columns under the gallery edge, lights over the bay, finishes upstairs | see the code | Guess |
+| E230 length and width | see the code | Guess |
 | Furniture | see the code | Type from the pictures, count and place are guesses |
 
 **Open questions.** The plan shows open floor beside the curve between M250 and E230 but no clear doors, so the bay is closed and E230 can only be seen through the glass. The stairs, elevator, group rooms and east doors are shut. The one picture of M250 looks east and shows only part of the north side. None shows its west or south wall.

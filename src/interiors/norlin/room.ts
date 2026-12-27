@@ -1,7 +1,7 @@
-import { SphereGeometry, Matrix4 } from "three";
+import { Matrix4, OctahedronGeometry, SphereGeometry } from "three";
 import type { Builder, Flat, Hole } from "../build.ts";
 import type { P3 } from "../collider.ts";
-import { Piece, downlight, glazing, plant, roundTable, stool, strip, tube } from "../parts.ts";
+import { Piece, downlight, glazing, plant, rail as railing, roundTable, stool, strip, tube } from "../parts.ts";
 import type { Skin } from "../skins.ts";
 import type { GridBox } from "../surface.ts";
 import { diffuser, exitSign, plate, shutDoor, skirting } from "../../leeds/interior/common.ts";
@@ -11,6 +11,7 @@ import { S } from "../../leeds/interior/plan.ts";
 // Sources and what each one settles are listed in docs/MAIN_CAMPUS_REFERENCES.md under "Norlin Library, inside".
 //   [plan]  CU's second floor plan of August 2026, scaled to the survey outline, good to about 1 m
 //   [photo] CU's picture of the finished room in the Libraries impact report
+//   [plan3] CU's third floor plan of the same date, scaled the same way
 //   [bay]   pictures of the bay from E230, 2015 and undated
 //   [shell] src/halls/norlin.ts, solved from photographs to 0.15 m
 //   [guess] nothing shows it
@@ -33,24 +34,33 @@ const HIGH = 3.35, RAISED = 3.85;
 const TOP = Y + HIGH;
 /** The lounge under the raised ceiling. Its columns, rug and lamps follow [photo], its place in the room is a [guess]. */
 export const LOUNGE = { x: -14.6, half: 3.55, deep: 4.0 } as const;
-export const COLUMNS = [-18.6, -10.6, -3.6, 2.6].flatMap((x) => [-4.6, 4.6].map((d) => [x, MID + d] as const));
+export const COLUMNS = [...[-18.6, -10.6, -3.6].flatMap((x) => [-4.6, 4.6].map((d) => [x, MID + d] as const)), ...[-8.2, 8.2].map((d) => [-0.62, MID + d] as const)];
 /** Long tables between the columns. */
 export const TABLES = [-7.1, -0.5].flatMap((x) => [-4.6, 4.6].map((d) => [x, MID + d] as const));
 /** Chairs stand this far from the middle of a table. */
 export const SEAT = 0.9;
-/** E230 behind the bay: only looked into. Far wall, half width and height are guesses. */
-const BEYOND = { east: 15, half: 15.5, high: 6.2 } as const;
+/** E230 behind the bay: only looked into. Far wall, half width and height are guesses. The outer roof sets a limit on the height. */
+const BEYOND = { east: 15, half: 15.5, high: 7.3 } as const;
+/** Flat sides of the bay. [guess] With twelve, the windows come out nearly as slender as in [bay]. */
+const SIDES = 12;
+/**
+ * The third floor stops short of the bay, so the half-round is open to the timber room's full height. [plan3] draws the
+ * edge as a straight line at about x 0.05, and it shows through the lattice in [bay]. Here it meets the first pier on each side.
+ * The levels are a [guess] from the railing: the white front is a little taller than the rail above it. Nobody can go up.
+ */
+const GALLERY = { edge: CX + R * Math.sin(Math.PI / SIDES), back: -6.5, floor: Y + 4.4, curb: Y + 4.55 } as const;
 /** How thick the wall of the bay is. [guess] */
 const THICK = 0.36;
 
-export const grid: GridBox = { min: [-23.5, 1, -18], cells: [78, 14, 64], step: 0.5 };
+export const grid: GridBox = { min: [-23.5, 1, -18], cells: [78, 18, 64], step: 0.5 };
 
 /** True over the floor of M250, `slack` metres in from its walls. */
 export const inRoom = (x: number, z: number, slack = 0) =>
-  x > WEST + slack && Math.abs(z - MID) < R - slack && (x < CX || Math.hypot(x - CX, z - MID) < (R - slack) * Math.cos(Math.PI / 20));
+  x > WEST + slack && Math.abs(z - MID) < R - slack && (x < CX || Math.hypot(x - CX, z - MID) < (R - slack) * Math.cos(Math.PI / (2 * SIDES)));
 export function enclosed(x: number, y: number, z: number) {
   if (y < Y) return false;
-  if (inRoom(x, z)) return y < TOP || (y < Y + RAISED && Math.abs(x - LOUNGE.x) < LOUNGE.half && Math.abs(z - MID) < LOUNGE.deep);
+  const open = x > GALLERY.edge || (x > GALLERY.back && y > GALLERY.floor);
+  if (inRoom(x, z)) return y < TOP || (open && y < Y + BEYOND.high) || (y < Y + RAISED && Math.abs(x - LOUNGE.x) < LOUNGE.half && Math.abs(z - MID) < LOUNGE.deep);
   return x > CX && x < BEYOND.east && Math.abs(z - MID) < BEYOND.half && y < Y + BEYOND.high && Math.hypot(x - CX, z - MID) > R + THICK;
 }
 
@@ -75,6 +85,10 @@ const chairOak: Skin = { color: 0x94602c, wood: -0.4, rough: 0.45 };
 const books: readonly Skin[] = [0x5a2a26, 0x24405a, 0x2f4d3a, 0x6b5a3a, 0x3a3432, 0x7c3f2c, 0x8b8674].map((color) => ({ color, joint: [0.042, 9, 0.004] as const, seam: 0.45, vary: 0.35, rough: 0.8 }));
 const farCarpet: Skin = { color: 0x5f6660, joint: [0.6, 0.2, 0.004, 0.5], seam: 0.8, vary: 0.2, fiber: 1, rough: 1 };
 const timber: Skin = { color: 0x94683f, wood: 0.4, joint: [6, 0.16, 0.005], seam: 0.6, vary: 0.1, rough: 0.7 };
+/** Split stone under the window seats, and their two cushion cloths. [bay] */
+const ledgestone: Skin = { color: 0xb7a27c, joint: [0.31, 0.075, 0.012, 0.41], seam: 0.45, vary: 0.4, fiber: 0.5, rough: 0.95 };
+const cushions: readonly Skin[] = [0xc9853f, 0x24497d, 0x24497d, 0xc9853f].map((color) => ({ color, fiber: 0.35, rough: 0.95 }));
+const skylight: Skin = { color: 0xf1f5ff, glow: 1.5 };
 const farTeal: Skin = { color: 0x3b8696 };
 const blue: Skin = { color: 0x3f7691 };
 const board: Skin = { color: 0xf3f2ee, rough: 0.25 };
@@ -82,7 +96,6 @@ const board: Skin = { color: 0xf3f2ee, rough: 0.25 };
 const onAxis = (x: number, d: number) => [x, MID + d] as const;
 
 /** Corners of the bay from north to south. */
-const SIDES = 10;
 const corner = (i: number, r = R): Flat => {
   const a = -Math.PI / 2 + (i * Math.PI) / SIDES;
   return [CX + r * Math.cos(a), MID + r * Math.sin(a)];
@@ -106,6 +119,12 @@ function column(b: Builder, x: number, z: number) {
   b.shapes.box("wall", x - w, x + w, Y, TOP, z - w, z + w);
 }
 
+const knot = new OctahedronGeometry(0.036);
+/** How many diamonds stand across a window and up it, counted in [bay]. A shelf hides the lowest ones, so the nine may be ten. */
+const ACROSS = 4, ROWS = 9;
+/** The first and last sides stand under and over the gallery floor. */
+const split = (i: number) => i === 0 || i === SIDES - 1;
+
 /** One side of the bay: stone with a window, iron diamonds and glass in it. It is drawn on both faces. */
 function baySide(b: Builder, i: number) {
   const [[ax, az], [bx, bz]] = [corner(i), corner(i + 1)];
@@ -113,24 +132,27 @@ function baySide(b: Builder, i: number) {
   const u: P3 = [(bx - ax) / long, 0, (bz - az) / long], up: P3 = [0, 1, 0];
   const out: P3 = [u[2], 0, -u[0]], back: P3 = [-out[0], 0, -out[2]], left: P3 = [-u[0], 0, -u[2]];
   const at = (s: number, y: number, d: number): P3 => [ax + u[0] * s + out[0] * d, y, az + u[2] * s + out[2] * d];
-  const [s0, s1, low, high] = [0.6, long - 0.6, Y + 0.5, TOP - 0.1];
+  const [s0, s1, low, high] = [0.53, long - 0.53, Y + 0.5, split(i) ? TOP - 0.1 : Y + BEYOND.high - 0.7];
   const box = (a0: number, a1: number, b0: number, b1: number): Flat[] => [[a0, b0], [a1, b0], [a1, b1], [a0, b1]];
-  b.panel(slab, at(0, 0, 0), u, up, box(0, long, Y, TOP), [box(s0, s1, low, high)], { stop: "wall" });
+  b.panel(slab, at(0, 0, 0), u, up, box(0, long, Y, split(i) ? TOP : Y + BEYOND.high), [box(s0, s1, low, high)], { stop: "wall" });
+  if (split(i)) b.panel(slab, at(0, 0, 0), u, up, box(0, long, GALLERY.floor, Y + BEYOND.high));
   b.panel(slab, at(long, 0, THICK), left, up, box(-0.06, long + 0.06, Y, Y + BEYOND.high), [box(long - s1, long - s0, low, high)], { density: 4 });
   b.panel(slab, at(s0, 0, 0), out, up, box(0, THICK, low, high));
   b.panel(slab, at(s1, 0, THICK), back, up, box(0, THICK, low, high));
   b.panel(S.cream, at(0, low, 0), u, out, box(s0, s1, 0, THICK));
   b.panel(slab, at(0, high, THICK), u, back, box(s0, s1, 0, THICK));
-  // Diamonds stand upright, about two thirds as wide as high. [bay]
-  const wide = (s1 - s0) / 5, tall = (high - low) / 4, mid = THICK / 2;
+  // Diamonds stand upright, with a knot where two bars cross. [bay] Short windows keep the size of the tall ones, as near as whole diamonds allow.
+  const size = (BEYOND.high - 1.2) / ROWS, rows = Math.round((high - low) / size);
+  const wide = (s1 - s0) / ACROSS, tall = (high - low) / rows, mid = THICK / 2;
   for (const way of [-1, 1])
-    for (let k = -4; k < 9; k++) {
+    for (let k = 1 - rows; k < ACROSS; k++) {
       const s = (v: number) => (way > 0 ? s0 + k * wide + v * wide : s1 - k * wide - v * wide);
       // `v` counts diamonds from the sill. Keep the piece that lies in the window.
-      const from = Math.max(0, -k), to = Math.min(4, 5 - k);
-      if (to - from < 1e-6) continue;
+      const from = Math.max(0, -k), to = Math.min(rows, ACROSS - k);
       tube(b, iron, [at(s(from), low + from * tall, mid + way * 0.012), at(s(to), low + to * tall, mid + way * 0.012)], 0.019, 4);
     }
+  for (let v = 0.5; v < rows; v += 0.5)
+    for (let k = v % 1 || 1; k < ACROSS; k++) b.add(iron, knot, new Matrix4().setPosition(...at(s0 + k * wide, low + v * tall, mid)));
   for (const [p, q] of [[[s0, low], [s1, low]], [[s1, low], [s1, high]], [[s1, high], [s0, high]], [[s0, high], [s0, low]]] as const) tube(b, iron, [at(p[0], p[1], mid), at(q[0], q[1], mid)], 0.04, 4);
   const pane = [at(s0, low, mid), at(s1, low, mid), at(s1, high, mid), at(s0, high, mid)];
   b.face(S.glass, pane, "glass");
@@ -141,10 +163,61 @@ function baySide(b: Builder, i: number) {
 function pier(b: Builder, i: number) {
   const [x, z] = corner(i), a = -Math.PI / 2 + (i * Math.PI) / SIDES;
   const p = new Piece(b, x, Y, z, Math.PI / 2 - a);
-  const cuts = [0, 1.05, 2.15, HIGH - 0.02];
-  for (let k = 1; k < cuts.length; k++) p.box(slabs[(i * 2 + k) % 3], -0.5, 0.5, cuts[k - 1] + (k > 1 ? 0.012 : 0), cuts[k], -0.17, 0.3, "s" + (k > 1 ? "" : "d"));
-  p.box(S.cream, -0.49, 0.49, 1.0, 2.2, -0.16, 0.28, "s");
+  // Courses of about 1.3 m. Every second one is a wide slab between two narrow strips, under a stepped cap. [bay]
+  const cuts = [0, 1.25, 2.55, 3.85, 5.15, 6.4];
+  for (let k = 1; k < cuts.length; k++) {
+    const [y0, y1] = [cuts[k - 1] + (k > 1 ? 0.012 : 0), cuts[k]], skin = slabs[(i * 2 + k) % 3];
+    if (k % 2) p.box(skin, -0.5, 0.5, y0, y1, -0.17, 0.3, "s" + (k > 1 ? "" : "d"));
+    else for (const [x0, x1, tone] of [[-0.5, -0.37, slabs[2]], [-0.358, 0.358, skin], [0.37, 0.5, slabs[2]]] as const) p.box(tone, x0, x1, y0, y1, -0.17, 0.3, "s");
+  }
+  p.box(S.cream, -0.49, 0.49, 1.2, 6.45, -0.16, 0.28, "s");
+  for (const [k, out] of [0.03, 0.08, 0.13].entries()) p.box(S.creamPlain, -0.5 - out, 0.5 + out, 6.4 + k * 0.09, 6.49 + k * 0.09, -0.17 - out, 0.3, "s");
   p.block(-0.5, 0.5, -0.17, 0.2, HIGH);
+}
+
+/** The open half-round: the gallery's edge, what shows above it, and the ceiling. Finishes upstairs are a [guess]. */
+function gallery(b: Builder) {
+  const { edge, back, floor, curb } = GALLERY, top = Y + BEYOND.high;
+  const [n, s] = [corner(1)[1], corner(SIDES - 1)[1]];
+  const upstairs: Flat[] = [[back, SOUTH], [back, NORTH], corner(0), corner(1), corner(SIDES - 1), corner(SIDES)];
+  b.panel(farCarpet, [0, floor, 0], [1, 0, 0], [0, 0, -1], upstairs.map(([x, z]) => [x, -z] as const), [], { density: 3 });
+  b.panel(pale, [0, top, 0], [1, 0, 0], [0, 0, 1], [[back, SOUTH], [back, NORTH], ...arc()], [], { density: 3 });
+  b.wall(wall, "x", back, 1, NORTH, SOUTH, floor, top, [], { stop: null, density: 4 });
+  b.wall(wall, "z", NORTH, 1, back, CX, floor, top, [], { stop: null, density: 4 });
+  b.wall(wall, "z", SOUTH, -1, back, CX, floor, top, [], { stop: null, density: 4 });
+  // A plain white front, then pale balusters under a wooden rail. [bay]
+  b.wall(pale, "x", edge, 1, n, s, TOP, curb, [], { stop: "lid" });
+  b.box(pale, edge - 0.14, edge, floor, curb, n, s, { skip: "ednsu" });
+  b.box(pale, edge - 0.14, edge, curb, curb + 0.02, n, s, { skip: "dns" });
+  railing(b, { line: [[edge - 0.07, curb, n], [edge - 0.07, curb, s]], high: 1, post: S.frameCream, cap: rail, every: 2, bars: 0.13, capSize: [0.07, 0.05] });
+  // The camera stays below the gallery floor. Nothing is drawn here.
+  b.shapes.face("lid", arc().slice(1, -1).map(([x, z]): P3 => [x, floor, z]));
+  // Drum lights like those of E230, so that the tall windows are lit. Number and place are a [guess].
+  for (const [x, d] of [[2.2, -6.4], [2.2, 0], [2.2, 6.4], [5, -3.3], [5, 3.3]] as const) drumLight(b, x, MID + d);
+  for (const d of [-6.5, 0, 6.5]) strip(b, S.tube, -3.4, top, MID + d, 2.3, "z", 3);
+}
+
+/** A black drum hung under the timber. [bay] */
+function drumLight(b: Builder, x: number, z: number) {
+  const low = BEYOND.high - 1.75;
+  new Piece(b, x, Y, z).drum(iron, 0, 0, low, low + 0.7, 0.2, 20).drum(iron, 0, 0, low + 0.7, BEYOND.high, 0.01, 6);
+  downlight(b, S.bulb, iron, x, Y + low, z, 10, 0.17);
+}
+
+/** Seats along the foot of the windows on the E230 side: split stone, a pale ledge, and a cushion in each window. [bay] Sizes are a [guess]. */
+function windowSeat(b: Builder, i: number) {
+  const inner = R + THICK / Math.cos(Math.PI / (2 * SIDES)), outer = inner + 0.66;
+  const [a, c] = [corner(i, 1), corner(i + 1, 1)];
+  const block = (skin: Skin, f0: number, f1: number, r0: number, r1: number, y0: number, y1: number) => {
+    const at = (f: number, r: number, y: number): P3 => [CX + r * (a[0] - CX + (c[0] - a[0]) * f), Y + y, MID + r * (a[1] - MID + (c[1] - a[1]) * f)];
+    b.face(skin, [at(f1, r1, y0), at(f0, r1, y0), at(f0, r1, y1), at(f1, r1, y1)]);
+    b.face(skin, [at(f0, r0, y1), at(f1, r0, y1), at(f1, r1, y1), at(f0, r1, y1)]);
+    if (f0 > 0) b.face(skin, [at(f0, r1, y0), at(f0, r0, y0), at(f0, r0, y1), at(f0, r1, y1)]);
+    if (f1 < 1) b.face(skin, [at(f1, r0, y0), at(f1, r1, y0), at(f1, r1, y1), at(f1, r0, y1)]);
+  };
+  block(ledgestone, 0, 1, inner, outer - 0.04, 0, 0.4);
+  block(S.creamPlain, 0, 1, inner, outer, 0.4, 0.48);
+  block(cushions[i % 4], 0.2, 0.8, inner + 0.01, outer - 0.06, 0.48, 0.58);
 }
 
 const ball = new SphereGeometry(1, 28, 18);
@@ -426,9 +499,7 @@ function study(b: Builder) {
     strip(b, S.tube, x, y, z, 2.3, "x", 3.1);
     b.lamp(S.tube, [x, y + 0.08, z], [2.3, 0, 0], [0, 0, -0.09], 1, [1, 0.95, 0.87], false);
   };
-  for (const x of [-7.1, -0.5]) for (const d of [-7.1, -2.6, 2.6, 7.1]) line(x, MID + d);
-  line(4.6, MID);
-  for (const d of [-4.6, 4.6]) line(4.1, MID + d * 0.9);
+  for (const x of [-7.1, -1.45]) for (const d of [-7.1, -2.6, 2.6, 7.1]) line(x, MID + d);
   for (const [x, d] of [[-20.4, -8], [-20.4, -3.6], [-20.4, 0], [-20.4, 3.6], [-20.4, 8], [-15.8, -7.6], [-12.4, -7.6], [-15.8, 6.4], [-12.4, 6.4]] as const) {
     diffuser(b, x, TOP, MID + d);
     strip(b, S.cool, x, TOP - 0.02, MID + d, 0.5, "x", 6, 0.5);
@@ -452,13 +523,23 @@ function beyond(b: Builder) {
     const [x, z] = corner(i, R + THICK), a = -Math.PI / 2 + (i * Math.PI) / SIDES;
     new Piece(b, x, top - 0.55, z, Math.PI / 2 - a).box(timber, -0.12, 0.12, 0, 0.5, 0, 4);
   }
+  // A skylight between each pair of beams, close to the bay. [bay]
+  for (let i = 0; i < SIDES; i++) {
+    const a = -Math.PI / 2 + ((i + 0.5) * Math.PI) / SIDES, [c, s] = [Math.cos(a), Math.sin(a)], r = R + 2.1;
+    b.lamp(skylight, [CX + r * c, top - 0.012, MID + r * s], [1.5 * c, 0, 1.5 * s], [-0.9 * s, 0, 0.9 * c], 3, [0.9, 0.95, 1]);
+    windowSeat(b, i);
+  }
   for (const d of [-11, -7.4, -3.7, 0, 3.7, 7.4, 11]) {
     bookcase(new Piece(b, east - 0.2, Y, MID + d, Math.PI / 2), 3, 4, 20 + d);
-    const x = 11.2 - Math.abs(d) * 0.22;
-    new Piece(b, x, Y, MID + d).drum(iron, 0, 0, 3.6, 4.3, 0.2, 20).drum(iron, 0, 0, 4.3, high, 0.01, 6);
-    downlight(b, S.bulb, iron, x, Y + 3.6, MID + d, 5, 0.17);
+    drumLight(b, 11.2 - Math.abs(d) * 0.22, MID + d);
   }
-  for (const d of [-9.4, -5.6, 5.6, 9.4]) bookcase(new Piece(b, 11.4 - Math.abs(d) * 0.2, Y, MID + d, Math.PI / 2), 2.6, 3, 40 + d);
+  // Books face the study tables as well as the glass in the E230 photo.
+  // The depth of these freestanding stacks is an estimate.
+  for (const d of [-9.4, -5.6, 5.6, 9.4]) {
+    const x = 11.4 - Math.abs(d) * 0.2;
+    bookcase(new Piece(b, x, Y, MID + d, Math.PI / 2), 2.6, 3, 40 + d);
+    bookcase(new Piece(b, x + 0.34, Y, MID + d, -Math.PI / 2), 2.6, 3, 60 + d);
+  }
   const t = new Piece(b, 10.6, Y, MID, Math.PI / 2);
   longTable(t, 3, 1.15);
   for (const s of [-1, 1]) for (const d of [-0.8, 0, 0.8]) armchair(new Piece(b, 10.6 + s * 0.95, Y, MID + d, (s * Math.PI) / 2));
@@ -466,16 +547,19 @@ function beyond(b: Builder) {
 
 /** Collect every surface. The baker and the tests call this too, so it must not touch the page. */
 export function* collect(b: Builder): Generator<void, void> {
-  b.enter("M250", [WEST, CX + R, Y, TOP, NORTH, SOUTH], [-9.5, Y + 1.45, MID]);
+  b.enter("M250", [WEST, CX + R, Y, Y + BEYOND.high, NORTH, SOUTH], [-9.5, Y + 1.45, MID]);
   const outline: Flat[] = [[WEST, SOUTH], [WEST, NORTH], ...arc()];
   const { x, half, deep } = LOUNGE;
   b.panel(carpet, [0, Y, 0], [1, 0, 0], [0, 0, -1], outline.map(([p, q]) => [p, -q] as const), [], { stop: "floor" });
-  b.panel(S.ceilingTile, [0, TOP, 0], [1, 0, 0], [0, 0, 1], outline, [[[x - half, MID - deep], [x + half, MID - deep], [x + half, MID + deep], [x - half, MID + deep]]], { stop: "lid", density: 4 });
+  // The low ceiling ends at the gallery's edge.
+  const under: Flat[] = [[WEST, SOUTH], [WEST, NORTH], corner(0), corner(1), corner(SIDES - 1), corner(SIDES)];
+  b.panel(S.ceilingTile, [0, TOP, 0], [1, 0, 0], [0, 0, 1], under, [[[x - half, MID - deep], [x + half, MID - deep], [x + half, MID + deep], [x - half, MID + deep]]], { stop: "lid", density: 4 });
   entrance(b);
   sideWalls(b);
   yield;
   for (const [cx, cz] of COLUMNS) column(b, cx, cz);
   bay(b);
+  gallery(b);
   yield;
   lounge(b);
   yield;

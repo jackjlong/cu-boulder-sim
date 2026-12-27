@@ -1,13 +1,15 @@
 import { Box3, Vector3 } from "three";
 import {
   arc, beside, block, blocks, box, chimney, even, flat, glassDoors, hallSite, louvred, middle, open, plant, portal, punched, railing, row,
-  scanned, shed, steps, storefront, vent, vents, wall, type Band, type FaceSpec, type Frame, type Mass, type Opening, type Part, type Pt, type Row, type Sink, type Vec,
+  scanned, shed, steps, storefront, turnedShaft, vent, vents, wall, type Band, type FaceSpec, type Frame, type Mass, type Opening, type Part, type Pt, type Row, type Sink, type Vec,
 } from "../kit/index.ts";
 import { carved, lantern, own, pot, standing } from "./parts/quad.ts";
 
 // Norlin Library, 1939, with the east side of 1977. Outline: survey way of the campus map. Roof and terrace heights: laser scan, 2020.
 // West front: LIBR-norlin-15 and -10, camera solved, good to 0.15 m. Wings: a Commons photograph of 2020, good to 0.4 m.
 // East front: a Commons photograph of 2007 and a panorama of 2013, good to 0.2 m.
+// Handrails, wall fixtures, sign, plates and the low openings beside the porch: LIBR-norlin-10 (2011) and -west (2013), cameras solved
+// together. The two agree to about 0.15 m. The south rail is edge-on in the photograph of 2011, so its length is from 2013 alone.
 // Guesses: the windows of the north and south sides, the light courts and the north side of the 1977 block. They carry on the
 // pattern of the sides that show.
 
@@ -32,6 +34,8 @@ const attic = punched({ w: 0.95, h: 1.4, surround: { ...framed, head: 0.18, wide
 const small = punched({ w: 0.88, h: 1.0, surround: { ...framed, head: 0.13, wide: 0.12 }, sill: { high: 0.1 }, fill: { kind: "sash", lights: [2, 2], frame: 0.05 } });
 const cellar = punched({ w: 1.3, h: 1.1, surround: null, sill: { high: 0.1 }, fill: { kind: "sash", lights: [2, 2], frame: 0.05 } });
 const slot = vent({ w: 0.42, h: 1.25 });
+/** Long dark openings at the foot of the wall on both sides of the porch, seen over the planters. What is in them does not show. */
+const low = vent({ w: 4.2, h: 0.8, deep: 0.35, sill: { high: 0.08 } });
 
 // Porch: seven tall windows, a door in the middle with a small window on each side, and a stair door at each end.
 const [porchN, porchS] = [mid - 14.02, mid + 14.02];
@@ -158,6 +162,7 @@ const old: Mass[] = [
         rows: [
           row(0, beside([-26.97, mid]), porch),
           row(up(13.92), beside(...topRow), top),
+          row(up(1.67), beside([-26.97, -18.95], [-26.97, 15.0]), low),
           row(up(11.5), beside([-26.97, mid - 18.55], [-26.97, mid + 18.55]), punched({ w: 0.8, h: 1.05, surround: { ...framed, head: 0.14, wide: 0.12 }, sill: { high: 0.1 }, fill: { kind: "sash", lights: [2, 3], frame: 0.05 } })),
         ],
       },
@@ -414,6 +419,51 @@ const bed = (x0: number, x1: number, z0: number, z1: number, y: number): Part[] 
   ];
 };
 
+/** The iron handrail on the end wall of a planter, beside the steps. `s` is the way from the wall to the steps: 1 south, -1 north. */
+const wallRail = (z: number, s: -1 | 1): Part => own([-32.2, z], "w", (sink, f) => {
+  const u = s * 0.08, t = 0.02;
+  // Distance out from the back end of the wall, and height. It runs level, then falls with the steps, and turns down at both ends.
+  const line: Span[] = [[0.55, 1.95], [0.55, 2.13], [1.35, 2.13], [2.95, 1.47], [2.95, 1.27]];
+  for (let i = 1; i < line.length; i++) {
+    const [[w0, v0], [w1, v1]] = [line[i - 1], line[i]];
+    if (w0 === w1) {
+      block(sink, "black", f, [u - t, u + t], [Math.min(v0, v1), Math.max(v0, v1) + (v0 > v1 ? 0 : t)], [w0 - t, w0 + t], { back: true });
+      continue;
+    }
+    const ends = [[w0, v0], [w1, v1]].map(([w, v]) => [[-t, -t], [t, -t], [t, t], [-t, t]].map(([a, b]) => f.at(u + a, v + b, w)));
+    for (let k = 0; k < 4; k++) {
+      const j = (k + 1) % 4, [a, b] = ([[0, -1], [1, 0], [0, 1], [-1, 0]] as const)[k];
+      sink.face("black", [ends[0][k], ends[0][j], ends[1][j], ends[1][k]], [f.right[0] * a, b, f.right[2] * a]);
+    }
+  }
+  // Brackets back to the wall.
+  for (const [w, v] of [[0.7, 2.13], [1.35, 2.13], [2.7, 1.573]]) {
+    block(sink, "black", f, s > 0 ? [0, u] : [u, 0], [v - 0.1, v - 0.075], [w - 0.0125, w + 0.0125], { back: true });
+    block(sink, "black", f, [u - 0.0125, u + 0.0125], [v - 0.1, v], [w - 0.0125, w + 0.0125], { back: true, top: false });
+  }
+}, false);
+
+/** What hangs on the west wall beside the porch, and the plates in the ends of the planters. */
+const wallPieces: Part = own([-26.97, 0], "w", (sink, f) => {
+  // Three grey fixtures on each side. Their use does not show, so they are plain plates with a round head.
+  for (const z of [-19.7, -18.84, -17.98, 14.13, 14.98, 15.8]) {
+    block(sink, "steel", f, [z - 0.15, z + 0.15], [3.83, 4.13], [0, 0.04]);
+    turnedShaft(sink, "steel", f.at(z, 3.84, 0.2), [[0, 0.001], [0, 0.09], [0.04, 0.12], [0.2, 0.12], [0.25, 0.05]], 12, true);
+    block(sink, "steel", f, [z - 0.03, z + 0.03], [3.92, 3.98], [0.04, 0.12], { front: false });
+  }
+  // The red sign north of the porch. Its words cannot be read in the photographs, so it has none.
+  sink.tone = [1.3, 0.45, 0.8];
+  block(sink, "clay", f, [-17.42, -16.62], [5.23, 5.52], [0, 0.04]);
+  sink.tone = plain;
+  // On the planter fronts, x -35.2: a framed plate on the north and a dark vent on the south.
+  const g = f.shift(0, 0, 8.23);
+  block(sink, "copper", g, [-14.5, -13.84], [1.58, 1.98], [0, 0.02]);
+  sink.tone = [0.45, 0.42, 0.4];
+  block(sink, "copper", g, [-14.47, -13.87], [1.61, 1.95], [0.02, 0.025]);
+  sink.tone = plain;
+  block(sink, "dark", g, [10.3, 10.6], [1.13, 1.47], [0, 0.008]);
+}, false);
+
 const masses: Mass[] = [...old, ...wings(-1), ...wings(1), ...east];
 
 /** West, east, north and south of the windows that look at the quad. They mirror it, see src/reflections.ts. */
@@ -443,6 +493,9 @@ export const norlin = hallSite(
       pot({ at: [[-28.4, mid - 3.2], [-28.4, mid + 2.6]], y: 1.62, radius: 0.55, high: 0.95 }),
       // Broad steps the whole width of the porch. Scan: 0.65 to 1.6 in 3.5 m.
       steps({ at: [west + 0.2, -1.95], faces: "w", wide: 22.2, top: 1.62, landing: 4.95, bottom: 0.66, tread: 0.62, finish: "panels", cheeks: null, rails: null }),
+      wallRail(-13.1, 1),
+      wallRail(9.3, -1),
+      wallPieces,
       ...bed(-35.2, -32.2, -21.3, -13.1, 2.32),
       ...bed(-35.2, -32.2, 9.3, 16.0, 2.32),
       ...bed(-35.2, -33.3, -46.6, -21.4, 2.32),
