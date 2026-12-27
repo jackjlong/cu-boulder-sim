@@ -14,7 +14,7 @@ type Part = (
 ) => void;
 type Corner = { x: number; z: number };
 
-export function parking(
+export function parkingRows(
   grade: (x: number, z: number) => number,
   box: Part,
   round: Part,
@@ -95,6 +95,11 @@ export function parking(
       }
     }
   }
+  return row;
+}
+
+export function parking(grade: (x: number, z: number) => number, box: Part, round: Part, footprints: Corner[][]) {
+  const row = parkingRows(grade, box, round, footprints);
   row(66.7, 332.375, Math.PI / 2, [0, 1, 3, 6, 7]);
   row(82.15, 332.375, Math.PI / 2, [1, 4, 5, 7]);
   row(66.7, 371.375, Math.PI / 2, [0, 3, 4, 7, 8]);

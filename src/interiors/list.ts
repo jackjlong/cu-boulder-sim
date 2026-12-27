@@ -12,7 +12,9 @@ export function roomName(x: number, z: number) {
   return building && (building.parts?.find(({ plan }) => within(plan, x, z))?.name ?? building.name);
 }
 
-const plans = interiors.flatMap(({ plan }) => plan);
-/** True inside any building that can be entered. */
+/** Blades of grass lean this far, so none may stand closer to a room than this. */
+const LEAN = 0.4;
+const plans = interiors.flatMap(({ plan }) => plan.map(([w, e, n, s]): Plan => [w - LEAN, e + LEAN, n - LEAN, s + LEAN]));
+/** True inside any building that can be entered, and right beside its rooms. */
 export const underRoof = (x: number, z: number) =>
   plans.some((plan) => within(plan, x, z));

@@ -63,6 +63,64 @@ async function verify(browser, url, output) {
     );
     assert(await page.evaluate(() => window.__campusReady), errors.join("\n"));
   };
+  if (process.env.STUDENT_ONLY) {
+    const page = await browser.newPage({ viewport: { width: 1366, height: 820 } });
+    try {
+      await ready(page, url);
+      assert.match(await page.innerText("#loadingTitle"), /CU Boulder Sim/);
+      assert.doesNotMatch(await page.innerText("body"), /Norlin Quad|Norland Quad/i);
+      await page.click("#designStudent");
+      await page.selectOption("#style-eyes", "Green");
+      await page.click('[data-section="outfit"]');
+      await page.selectOption("#style-preset", "Coffee run");
+      assert.equal(await page.inputValue("#style-fit"), "Slim pants");
+      await page.selectOption("#style-top", "Hoodie");
+      assert.equal(await page.inputValue("#style-preset"), "Custom");
+      await page.click('[data-speed="run"]');
+      await page.click("#studioSave");
+      await navigate(page, url);
+      await page.click("#designStudent");
+      assert.equal(await page.inputValue("#style-eyes"), "Green");
+      await page.click('[data-section="outfit"]');
+      assert.equal(await page.inputValue("#style-top"), "Hoodie");
+      await page.click("#close");
+      await page.click("#startSkate");
+      await page.waitForFunction(() => window.campusRides.state.mode === "skateboard");
+      await page.keyboard.down("w");
+      await page.waitForFunction(() => window.campusRides.state.skateboard.speed > 1);
+      await page.keyboard.press("Space");
+      await page.waitForFunction(() => window.campusRides.state.skateboard.airborne);
+      await page.keyboard.up("w");
+      await page.waitForFunction(() => !window.campusRides.state.skateboard.airborne);
+      await page.keyboard.press("x");
+      await page.keyboard.press("r");
+      await page.keyboard.down("Shift");
+      await page.keyboard.down("w");
+      await page.waitForFunction(() => window.campusSnapshot().speed > 6.5);
+      await page.keyboard.up("w");
+      await page.keyboard.up("Shift");
+      await page.waitForFunction(() => window.campusSnapshot().speed < 0.01);
+      await page.keyboard.press("Escape");
+      await page.click("#menuSkate");
+      await page.waitForFunction(() => window.campusRides.state.mode === "skateboard");
+      assert.deepEqual(errors, []);
+      await page.keyboard.press("x");
+      await page.keyboard.press("u");
+      await page.waitForFunction(() => document.querySelector("#hint").innerText.includes("Dap up"));
+      await page.keyboard.press("n");
+      await page.waitForFunction(() => document.querySelector("#hint").innerText.includes("Match "));
+      const cue = await page.innerText("#hint");
+      await page.keyboard.press(cue.includes("Match Heel") ? "2" : cue.includes("Match Bounce") ? "1" : "3");
+      await page.waitForFunction(() => document.querySelector("#hint").innerText.includes("In sync"));
+      await page.keyboard.press("u");
+      await page.waitForFunction(() => !document.querySelector("#hint").innerText.includes("Heel step"));
+      assert.deepEqual(errors, []);
+      console.log("Welcome, student persistence, skateboarding, sprint and dance off passed.");
+    } finally {
+      await page.close();
+    }
+    return;
+  }
   if (process.env.BENCHMARK) {
     await require("./benchmark.cjs")(browser, pathToFileURL(path.resolve(snapshot)).href, output, ready, navigate);
     assert.deepEqual(errors, []);
@@ -124,6 +182,7 @@ async function verify(browser, url, output) {
     ["cinc", "CINC", 2045, -940],
     ["leeds", "Leeds School of Business", 632, 408],
     ["fiske-stop", "Fiske Planetarium", 588, 567],
+    ["lodge", "The Lodge", 1408.4, 598.85],
   ];
   const farther = new Set(["creek", "east", "seec", "village", "cinc"]);
   // The map lists the stops of the other campuses on a tab of their own.

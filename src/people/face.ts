@@ -39,6 +39,8 @@ export const faces: Record<"m" | "f", Partial<Face>[]> = {
 };
 export const plainFace: Face = { jaw: 0, chin: 0, noseWide: 0, noseLong: 0, cheek: 0, lips: 0, eyes: 0, long: 0, width: 0, brow: 0, age: 0.1, stubble: 0, freckles: 0, iris: 1, smile: 0.1 };
 
+/** An S-curve with no kink where it starts or ends. A plain smoothstep leaves a faint line across the cheeks there. */
+const eased = (from: number, to: number, x: F) => { const t = x.sub(from).div(to - from).clamp(0, 1); return t.mul(t).mul(t).mul(t.mul(t.mul(6).sub(15)).add(10)) as unknown as F; };
 const away = (p: V3, x: number, y: number, z: number, rx: number, ry: number, rz: number) => p.sub(vec3(x, y, z)).div(vec3(rx, ry, rz)).length().pow2().negate().exp() as unknown as F;
 
 /**
@@ -48,7 +50,7 @@ const away = (p: V3, x: number, y: number, z: number, rx: number, ry: number, rz
 export const bendFace = Fn(([at, a, b, c, smile, open]: [V3, V4, V4, V4, F, F]) => {
   const side = at.x.sign().toVar(), p = vec3(at.x.abs(), at.yz).toVar();
   // Nothing below the throat moves, so the neck still meets the collar.
-  const free = smoothstep(1.5, 1.545, p.y).toVar(), low = smoothstep(1.638, 1.572, p.y).mul(free).toVar();
+  const free = smoothstep(1.5, 1.545, p.y).toVar(), low = eased(1.646, 1.556, p.y as unknown as F).mul(free).toVar();
   const ahead = smoothstep(0.03, -0.04, p.z);
   const move = vec3(0).toVar();
   move.x.addAssign(p.x.mul(c.x.mul(0.05).mul(free).add(a.x.mul(0.115).mul(low))));
@@ -57,14 +59,16 @@ export const bendFace = Fn(([at, a, b, c, smile, open]: [V3, V4, V4, V4, F, F]) 
   const nose = away(p, 0, 1.604, -0.103, 0.021, 0.013, 0.022), ridge = away(p, 0, 1.622, -0.1, 0.012, 0.021, 0.024);
   move.x.addAssign(p.x.mul(a.z).mul(0.27).mul(nose));
   move.addAssign(vec3(0, a.w.mul(-0.0022), a.w.mul(-0.0042)).mul(nose.max(ridge.mul(0.9))));
-  move.z.addAssign(c.y.mul(-0.0034).mul(away(p, 0.02, 1.656, -0.088, 0.026, 0.0085, 0.02)));
+  move.z.addAssign(c.y.mul(-0.0034).mul(away(p, 0.02, 1.656, -0.088, 0.026, 0.011, 0.02)));
   const cheek = away(p, 0.049, 1.594, -0.058, 0.02, 0.022, 0.03);
   move.addAssign(vec3(0.0052, 0, -0.0026).mul(b.x).mul(cheek));
   const mouth = away(p, 0, 1.5708, -0.092, 0.021, 0.0095, 0.018).toVar();
   move.addAssign(vec3(0, p.y.sub(1.5712).mul(0.26), -0.0021).mul(b.y).mul(mouth));
   move.y.addAssign(p.y.sub(1.662).min(0).mul(b.w).mul(0.062).mul(free));
+  // Fill the pit where the carved furrow of the mouth ends, past the corners of the lips.
+  move.z.subAssign(away(p, 0.0305, 1.571, -0.082, 0.0046, 0.004, 0.02).mul(0.00012));
   // Expression: corners of the mouth out and up, cheeks up, and the jaw down.
-  const corner = away(p, 0.0235, 1.5712, -0.084, 0.0105, 0.0105, 0.018), apple = away(p, 0.04, 1.599, -0.078, 0.018, 0.013, 0.024);
+  const corner = away(p, 0.0235, 1.5712, -0.084, 0.0125, 0.0125, 0.02), apple = away(p, 0.04, 1.599, -0.078, 0.018, 0.013, 0.024);
   move.addAssign(vec3(0.0034, 0.0042, 0.0012).mul(corner).add(vec3(0.001, 0.0018, -0.0026).mul(apple)).mul(smile));
   move.y.addAssign(open.mul(-0.0085).mul(smoothstep(1.5735, 1.563, p.y)).mul(free).mul(ahead));
   const q = p.add(move);

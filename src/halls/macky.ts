@@ -2,7 +2,7 @@ import {
   arched, beside, block, blocks, box, even, flat, glassDoors, hallSite, middle, paired, punched, row, scanned, serviceDoor, steps, turnedShaft, vents, wall,
   type Band, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
-import { battlement, buttress, drum, own, pointed, quatrefoil, ribs, ring, lantern, standing, thin, distant } from "./parts/quad.ts";
+import { battlement, buttress, drum, own, pointed, ribs, ring, lantern, standing, thin, distant } from "./parts/quad.ts";
 
 // Macky Auditorium, 1909 to 1922. Coursed rose sandstone with pale stone trim and white painted windows and doors, two square towers with an eight-sided turret each.
 // Positions and heights: laser scan, 2020, half a metre between points. The survey outline sits about 0.8 m north-west of it.
@@ -27,9 +27,9 @@ const tudor = { head: "segment" as const };
 
 // Front openings.
 const door = (w: number): Opening => glassDoors({ w, h: 3.85, ...tudor, rise: 1.5, deep: 0.55, surround: { finish: trim, wide: 0.42, out: 0.06, stones: 13 }, doors: { leaves: 4, style: "flush", leaf: 2.45, finish: white } });
-const great = arched({ w: 6.75, h: 7.9, ...tudor, rise: 1.75, deep: 0.4, cols: 6, rows: [2.8, 1.2, 3.9], cross: 0.16, ...bars, surround: { ...quoined, wide: 0.42 }, sill: { finish: trim, high: 0.22, out: 0.1 }, fill: { ...sash, lights: [1, 2] } });
+const great = arched({ w: 6.75, h: 7.9, ...tudor, rise: 1.75, deep: 0.4, cols: 1, rows: [2.8, 1.2, 3.9], cross: 0.16, ...bars, surround: { ...quoined, wide: 0.42 }, sill: { finish: trim, high: 0.22, out: 0.1 }, fill: { ...sash, lights: [1, 2] } });
 const lancet = arched({ w: 1.15, h: 6.2, head: "point", rise: 1.15, deep: 0.4, rows: [2.8, 1.2, 2.2], cross: 0.16, ...bars, surround: { ...quoined, wide: 0.4 }, sill: { finish: trim, high: 0.22, out: 0.1 }, fill: { ...sash, lights: [1, 2] } });
-const towerTall = arched({ w: 3.95, h: 6.2, head: "point", rise: 1.95, deep: 0.4, cols: 4, rows: [2.55, 3.65], cross: 0.12, ...bars, surround: { ...quoined, wide: 0.42 }, sill: { finish: trim, high: 0.22, out: 0.1 }, fill: { ...sash, lights: [1, 2] } });
+const towerTall = arched({ w: 3.95, h: 6.2, head: "point", rise: 1.95, deep: 0.4, cols: 1, rows: [2.55, 3.65], cross: 0.12, ...bars, surround: { ...quoined, wide: 0.42 }, sill: { finish: trim, high: 0.22, out: 0.1 }, fill: { ...sash, lights: [1, 2] } });
 const towerHigh = paired({ w: 3.9, h: 3.85, cols: 4, rows: [2.2, 1.65], cross: 0.12, ...bars, deep: 0.3, surround: { ...quoined, wide: 0.24, head: 0.28 }, sill: { finish: trim, high: 0.18, out: 0.08 }, fill: { ...sash, lights: [1, 1] } });
 const slit = punched({ w: 0.42, h: 1.75, deep: 0.25, surround: { finish: trim, wide: 0.24, head: 0.26, foot: true, out: 0.03 }, sill: null, fill: { ...sash, lights: [1, 2], frame: 0.04 } });
 
@@ -248,24 +248,111 @@ const porch: Mass = {
   faces: [{ on: "s", rows: [row(0, beside([mid - 6.72, towerS], [mid, towerS], [mid + 6.72, towerS]), door(4.0))] }],
 };
 
-/** White tracery in the head of each front door and window. `x` is the middle and `y` the sill. */
+// The projecting weather mould follows the outer edge of the arch and ends on two short stops.
+const hood = (at: Pt, sill: number, o: Opening): Part => own(at, "s", (sink, f) => {
+  const rise = o.rise!, spring = sill + o.h - rise, half = o.w / 2;
+  const line = (offset: number) => {
+    const span = half + offset, height = rise + offset;
+    if (o.head === "point") return pointed(-span, span, spring, height, 8);
+    const radius = (span * span + height * height) / (2 * height);
+    const angle = Math.asin(span / radius) * 180 / Math.PI;
+    return ring(0, spring + height - radius, radius, 16, -angle, angle);
+  };
+  const edge = o.surround!.wide!;
+  ribs(sink, trim, f, [line(edge - 0.08)], 0.18, 0.13, 0.11);
+  ribs(sink, trim, f, [line(edge - 0.025)], 0.075, 0.19, 0.07);
+  for (const side of [-1, 1]) {
+    const x = side * (half + edge - 0.04);
+    block(sink, trim, f, [x - 0.15, x + 0.15], [spring - 0.1, spring + 0.03], [0, 0.23]);
+  }
+}, false);
+
+const entrances = [-16.05, -6.72, 0, 6.72, 16.05];
+const frontStone: Part[] = [
+  ...entrances.map((d) => hood([mid + d, towerS], floor, door(Math.abs(d) > 10 ? 3.95 : 4))),
+  hood([mid, hallS], 9.1, great),
+  ...[-1, 1].flatMap((side) => [
+    hood([mid + side * 8, hallS], 9.1, lancet),
+    hood([mid + side * 16.05, towerS], 9, towerTall),
+    own([mid + side * 3.36, towerS], "s", (sink, f) => {
+      // Shallow sandstone piers separating the three porch arches.
+      block(sink, stone, f, [-0.32, 0.32], [floor - 0.35, 3.05], [0, 0.36]);
+      block(sink, stone, f, [-0.26, 0.26], [3.05, 6.18], [0, 0.27]);
+      block(sink, stone, f, [-0.33, 0.33], [6.18, 6.32], [0, 0.35]);
+    }, false),
+    own([mid - 0.3, hallS], "s", (sink, f) => {
+      for (const distance of [2.1, 4.15, 6.2, 8.25, 10.3]) {
+        const stop = f.shift(side * distance, 22.45 - distance * 0.482);
+        block(sink, trim, stop, [-0.12, 0.12], [-0.2, 0.1], [0, 0.25]);
+        block(sink, trim, stop, [-0.17, 0.17], [0.1, 0.19], [0, 0.29]);
+      }
+    }, false),
+  ]),
+];
+
+// Four semicircular lobes meeting at inward cusps.
+const foil = (x: number, y: number, radius: number) => {
+  const r = radius / 2;
+  return [0, 90, 180, 270].flatMap((angle, i) => {
+    const a = angle * Math.PI / 180;
+    return ring(x + r * Math.sin(a), y + r * Math.cos(a), r, 5, angle - 90, angle + 90).slice(i ? 1 : 0);
+  });
+};
+
+/** White tracery in the head of each front door and window. */
 const tracery: Part[] = [
-  ...[-16.05, -6.72, 0, 6.72, 16.05].map((d): Part => own([mid + d, towerS - 0.36], "s", (sink, f) => {
+  ...entrances.map((d): Part => own([mid + d, towerS - 0.36], "s", (sink, f) => {
     const y = floor;
     sink.quiet = true;
-    block(sink, white, f, [-1.95, 1.95], [y + 2.42, y + 2.56], [-0.1, 0.02]);
-    ribs(sink, white, f, [...quatrefoil(-0.88, y + 3.03, 0.42), ...quatrefoil(0.88, y + 3.03, 0.42), ring(0, y + 3.45, 0.24, 10), [[0, y + 2.5], [0, y + 3.2]], [[-1.6, y + 2.6], [-1.3, y + 3.0]], [[1.6, y + 2.6], [1.3, y + 3.0]]], 0.11, 0, 0.1);
+    block(sink, white, f, [-1.95, 1.95], [y + 2.42, y + 2.56], [-0.15, 0.02]);
+    ribs(sink, white, f, [
+      foil(-0.94, y + 3.02, 0.46), foil(0.94, y + 3.02, 0.46), foil(0, y + 3.47, 0.27),
+      [[0, y + 2.5], [0, y + 3.2]],
+      ...[-1, 1].map((side): Pt[] => [[side * 1.82, y + 2.5], [side * 1.62, y + 2.77], [side * 1.4, y + 2.95]]),
+    ], 0.085, 0, 0.15);
+    // Fine vertical joints in the painted boards, just above the flush leaf surface.
+    sink.tone = [0.62, 0.59, 0.55];
+    const pitch = ((Math.abs(d) > 10 ? 3.95 : 4) - 0.1) / 4;
+    for (let leaf = -2; leaf < 2; leaf++) {
+      for (let i = 1; i < 6; i++) {
+        const x = (leaf + i / 6) * pitch;
+        const seam = f.shift(x, y, -0.166);
+        sink.face(white, [seam.at(-0.006, 0.04), seam.at(0.006, 0.04), seam.at(0.006, 2.4), seam.at(-0.006, 2.4)], f.out);
+      }
+    }
+    sink.tone = [1, 1, 1];
     sink.quiet = false;
   }, false)),
-  // The great window: six pointed lights, circles over them, and a panelled band between its two halves.
+  // Stop the mullions at the spring of the lights so they do not divide the foils above.
+  ...([
+    [mid, hallS, 9.1, great.w, 6, 5.6],
+    [mid - 16.05, towerS, 9, towerTall.w, 4, 4.2],
+    [mid + 16.05, towerS, 9, towerTall.w, 4, 4.2],
+  ] as const).map(([x, z, sill, width, count, spring]) => own([x, z], "s", (sink, f) => {
+    for (let i = 1; i < count; i++) {
+      const u = width * (i / count - 0.5);
+      if (sink.far) {
+        sink.face(white, [f.at(u - 0.06, sill, 0.04), f.at(u + 0.06, sill, 0.04), f.at(u + 0.06, sill + spring, 0.04), f.at(u - 0.06, sill + spring, 0.04)], f.out);
+      } else block(sink, white, f, [u - 0.06, u + 0.06], [sill, sill + spring], [-0.4, -0.19], { bottom: false });
+    }
+  })),
+  // Six pointed lights with a panelled band between the two halves.
   own([mid, hallS - 0.26], "s", (sink, f) => {
     const y = 9.1, step = 6.75 / 6;
     sink.quiet = true;
     block(sink, white, f, [-3.32, 3.32], [y + 2.86, y + 3.96], [-0.12, 0.0]);
-    for (let i = 0; i < 12; i++) block(sink, white, f, [-3.3 + i * 0.6 - 0.03, -3.3 + i * 0.6 + 0.03], [y + 2.9, y + 3.92], [0, 0.04]);
+    for (let i = 0; i < 12; i++) {
+      const u = (i - 6) * step / 2;
+      block(sink, white, f, [u - 0.03, u + 0.03], [y + 2.9, y + 3.92], [0, 0.04]);
+      ribs(sink, white, f, [pointed(u, u + step / 2, y + 3.55, 0.35)], 0.055, 0.05, 0.055);
+    }
     ribs(sink, white, f, [
       ...Array.from({ length: 6 }, (_, i) => pointed(-3.375 + i * step, -3.375 + (i + 1) * step, y + 5.6, 0.8)),
-      ...[-2, -1, 0, 1, 2].map((i) => ring(i * step, y + 6.75 - Math.abs(i) * 0.1, 0.36, 10)),
+      ...[-1, 1].flatMap((i) => [-1, 1].map((s): Pt[] => [
+        [(i + s * 0.5) * step, y + 6.4], [i * step + s * 0.4, y + 6.45],
+      ])),
+      ...[-1, 1].flatMap((i) => [foil(i * step, y + 6.85, 0.42), ring(i * step, y + 6.85, 0.57, 16)]),
+      ...[-2, 0, 2].map((i) => foil(i * step, y + 6.22, 0.34)),
       ...Array.from({ length: 6 }, (_, i) => pointed(-3.375 + i * step, -3.375 + (i + 1) * step, y + 2.3, 0.4, 2)),
     ], 0.1, 0.02, 0.1);
     sink.quiet = false;
@@ -282,7 +369,8 @@ const tracery: Part[] = [
     ribs(sink, white, f, [
       ...Array.from({ length: 4 }, (_, i) => pointed(-1.975 + i * step, -1.975 + (i + 1) * step, y + 4.2, 0.75)),
       ...Array.from({ length: 4 }, (_, i) => pointed(-1.975 + i * step, -1.975 + (i + 1) * step, y + 2.05, 0.45, 2)),
-      ring(0, y + 5.45, 0.4, 10),
+      ...[-1, 1].map((s): Pt[] => [[s * step / 2, y + 4.95], [s * 0.4, y + 4.94]]),
+      foil(0, y + 5.31, 0.4), ring(0, y + 5.31, 0.55, 16),
     ], 0.09, 0.02, 0.1);
     sink.quiet = false;
   }, false)),
@@ -359,8 +447,8 @@ export const macky = hallSite(
         buttress({ at: [[i ? -140.4 : -183.4, -119.1], [i ? -140.4 : -183.4, -128.35]], faces: i ? "e" : "w", wide: 1.3, foot: 11, finish: stone, stages: [[18.9, 0.55]], solid: false }),
       ]),
       buttress({ at: [[-196.4, -113.0], [-127.6, -113.0]], faces: "s", wide: 0.95, finish: stone, stages: [[2.9, 0.9], [7.6, 0.75], [11.3, 0.35]] }),
-      ...tracery,
-      lantern({ at: [[mid, towerS], [mid - 13.2, towerS], [mid + 13.2, towerS]], faces: "s", y: 7.2, high: 0.75, radius: 0.22, out: 0.55 }),
+      ...frontStone, ...tracery,
+      lantern({ at: [[mid, towerS + 0.05], ...turretAt.map(([x, z]): Pt => [x, z + 2.12 * Math.cos(Math.PI / 8)])], faces: "s", y: 7.2, high: 0.75, radius: 0.22, out: 0.55 }),
       ({ sink }) => turnedShaft(sink, "steel", [-161.6, 21, -150.9], [[0, 2.2], [6.5, 2.2], [6.5, 2.35], [6.8, 2.3], [6.8, 0.01]], sink.far ? 8 : 20),
       vents({ at: [[-180, -131.5], [-144.5, -131.5]], y: 11.1, radius: 0.18 }),
       // Up from the street to the terrace. Scan: 2.1 to 1.3 between z -108.4 and -106.6, 5.2 m wide in the middle and 3.8 m

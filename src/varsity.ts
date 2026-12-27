@@ -38,6 +38,7 @@ import {
   vec4,
 } from "three/tsl";
 import { breezeTime, campusBreeze } from "./breeze.ts";
+import { mallards } from "./mallards.ts";
 import { mirrorStrength, mirrorTarget, mirrorView } from "./mirror.ts";
 import { palette } from "./look.ts";
 import { UNLIT, clearSky, sandstone as sandstoneFinish, skyGain, sunDirection, withNodes } from "./surfaces/index.ts";
@@ -264,9 +265,11 @@ function shoreline() {
 export function createVarsity(base: (x: number, z: number) => number) {
   const group = new Group();
   const crossing = bridge();
-  group.add(crossing.group, water(), ...shoreline());
+  const ducks = mallards();
+  group.add(crossing.group, water(), ...shoreline(), ducks.group);
   return {
     group,
+    animate: ducks.animate,
     finish: crossing.finish,
     terrain: lakeTerrain(base),
   };

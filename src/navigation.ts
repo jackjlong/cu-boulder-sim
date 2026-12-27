@@ -1,3 +1,5 @@
+import type { createBasketball } from "./basketball/index.ts";
+import type { createSocial } from "./social/index.ts";
 import { placeName, stops } from "./map.ts";
 import { createGuide } from "./wayfinding/guide.ts";
 import { createBuildingLabel } from "./wayfinding/label.ts";
@@ -15,7 +17,7 @@ import type { Walker } from "./walk.ts";
 
 // Joins the screens to the walk: the first screen, the bar at the top, the menu, the map, photo mode and the tips.
 
-export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot: string | null, world: CampusWorld) {
+export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot: string | null, world: CampusWorld, hoops: ReturnType<typeof createBasketball>, social: ReturnType<typeof createSocial>) {
   const el = (id: string) => document.getElementById(id)!;
   const body = document.body;
   let playing = false;
@@ -23,6 +25,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   let arrival = 0;
   /** Frames still to draw behind an open panel, so that a new setting can be seen. */
   let fresh = 0;
+  let gesture: (kind: "wave" | "cheer") => void;
   let gameday: GameDay | undefined;
 
   // Mouse capture. The browser frees the mouse on Escape and says nothing else, so that opens the menu.
@@ -79,7 +82,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     walker.teleport(stop.x, stop.z, stop.yaw, stop.pitch);
     if (shot === "west") walker.teleport(-44, -1, 1.57, 0.075);
     if (shot === "steps") walker.teleport(-43, -1, -1.57, 0.3);
-    return { panel: el("panel") as HTMLDialogElement, get redraw() { return false; }, connect() {}, update() {}, afterRender() {} };
+    return { opening: false, panel: el("panel") as HTMLDialogElement, get redraw() { return false; }, connect() {}, update() {}, afterRender() {} };
   }
 
   const menu = createMenu(walker, () => {
@@ -94,7 +97,12 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     menu.show("result");
   });
 
+  function stopActivity() {
+    hoops.stop();
+    social.stop();
+  }
   function open(screen: Parameters<typeof menu.show>[0], from?: "menu") {
+    stopActivity();
     photo.set(false);
     free();
     menu.show(screen, from);
@@ -106,6 +114,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     map.open();
   }
   function takePhotos() {
+    stopActivity();
     if (!playing) play();
     menu.close();
     body.classList.remove("arrived");
@@ -115,6 +124,32 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
 
   // Ways in: from the first screen, and again in the menu.
   el("walk").onclick = play;
+  el("startTour").onclick = el("historicTour").onclick = () => guide.startTour("historic");
+  el("southTour").onclick = () => guide.startTour("south");
+  el("designStudent").onclick = () => open("studio");
+  function activity(kind: "hoops" | "social") {
+    if (walker.ride || gameday?.play?.on) return hints.notice("Step off your ride or finish the kick first");
+    if (kind === "hoops") {
+      social.stop();
+      hoops.toggle();
+    } else {
+      if (walker.inside) return hints.notice("Step outside to join the Quad social");
+      hoops.stop();
+      guide.clear();
+      social.toggle();
+    }
+  }
+  el("startHoops").onclick = el("menuHoops").onclick = () => {
+    play();
+    if (!walker.ride && !gameday?.play?.on) {
+      guide.clear();
+      walker.teleport(-88, -1.12, -Math.PI / 2, 0.06);
+    }
+    activity("hoops");
+  };
+  el("startSocial").onclick = el("menuSocial").onclick = () => { play(); activity("social"); };
+  window.addEventListener("keyup", e => { if (e.code === "Space") hoops.release(); });
+  window.addEventListener("blur", stopActivity);
   for (const button of document.querySelectorAll<HTMLElement>("[data-visit]"))
     button.onclick = () => (button.dataset.visit === "game" ? visitGame() : map.visit(button.dataset.visit!));
   function visitGame() {
@@ -169,6 +204,28 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
         event.preventDefault();
         return;
       }
+      if (playing && social.on) {
+        const move = ["Digit1", "Digit2", "Digit3"].indexOf(code);
+        if (move >= 0 || code === "KeyN" || code === "KeyF") {
+          event.preventDefault();
+          if (move >= 0) social.choose(move);
+          else if (code === "KeyN") social.start();
+          else social.bump();
+          return;
+        }
+      }
+      if (playing && code === "Space" && hoops.on) {
+        event.preventDefault();
+        hoops.press();
+        return;
+      }
+      if (playing && (code === "KeyO" || code === "KeyU")) {
+        event.preventDefault();
+        photo.set(false);
+        activity(code === "KeyO" ? "hoops" : "social");
+        return;
+      }
+      if (["KeyB","KeyT","KeyE","KeyX","KeyR","KeyG","Space"].includes(code)) stopActivity();
       if (code === "KeyR") {
         event.preventDefault();
         map.visit("quad");
@@ -176,6 +233,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
         event.preventDefault();
         pause();
       } else if (code === "KeyH" && playing) change("labels", !settings.labels);
+      else if (playing && (code === "KeyQ" || code === "KeyY")) gesture(code === "KeyQ" ? "wave" : "cheer");
       else if (code === "KeyM") openMap();
       else if (code === "KeyP") takePhotos();
       else if (!playing && (/^Key[WASDIVJKL]$|^Arrow/.test(code) || (/^(Space|Enter)$/.test(code) && target === body))) play();
@@ -195,6 +253,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     // H clears the walking view, so it hides this name with the map and place.
     building.update(playing && settings.labels && !body.classList.contains("arrived"), guide.place, now);
     if (!playing) return;
+    hints.put("social", "action", social.on ? social.hint() : undefined);
     if (dt) tips.update(dt);
     const { x, z } = walker.position;
     if (now - lastMap > 65) {
@@ -206,13 +265,21 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     }
   }
   return {
+    get opening() { return !playing; },
     panel: menu.panel,
     /** True while a setting was just changed and the still picture behind the panel is out of date. */
     get redraw() {
       return fresh > 0 && fresh-- > 0;
     },
     /** Rides and game day are made after this, because they add their keys to the walk. */
-    connect(rides: Rides, day?: GameDay) {
+    connect(rides: Rides, day: GameDay | undefined, act: typeof gesture) {
+      el("startSkate").onclick = el("menuSkate").onclick = () => {
+        play();
+        if (day?.play?.on) return;
+        stopActivity();
+        rides.toggleSkateboard();
+      };
+      gesture = act;
       gameday = day;
       tips.connect(rides, day);
       if (!day) return;

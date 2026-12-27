@@ -1,6 +1,7 @@
-import { Group } from "three";
+import { duration, gesture, gestureWeight, type Gesture } from "./people/gesture.ts";
+import { Group, type Scene } from "three";
 import { createCast } from "./people/cast.ts";
-import { player } from "./people/look.ts";
+import { player, type Look } from "./people/look.ts";
 import { blend, bone, type Pose } from "./people/skeleton.ts";
 import { createStride } from "./stride.ts";
 
@@ -19,18 +20,28 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export function createStudent(grade: (x: number, z: number) => number, treads: (x: number, z: number) => number | null = () => null) {
   const group = new Group();
   group.name = "student";
-  const cast = createCast({ capacity: 1, builds: ["you"], details: [0] });
-  cast.dress(0, player);
-  cast.show([[[0]]]);
+  const cast = createCast({ capacity: 1, builds: ["m","f"], details: [-1] });
+  function dress(look: Look) {
+    cast.dress(0, look);
+    cast.show(look.build === "m" ? [[[0]], [[]]] : [[[]], [[0]]]);
+  }
+  dress(player);
   group.add(cast.group);
 
   const stride = createStride(group, grade, treads);
   let held: ((seconds: number) => Pose) | null = null, holding = 0, holdTime = 0, holdRate = 1 / 0.35, lastHeld: Pose | null = null;
 
+  let action: Gesture | undefined, elapsed = 0;
+
   function animate(dt: number, speed: number, jumpHeight = 0) {
     const { pose, facing, gaze, sudden } = stride.animate(dt, speed, jumpHeight);
     cast.mind(0, gaze, 0);
     let shown = pose;
+    if (action) {
+      elapsed += dt;
+      if (sudden || held || elapsed >= duration) action = undefined;
+      else shown = gesture(pose, action, elapsed * 1.8, gestureWeight(elapsed));
+    }
     if (held || holding > 0) {
       holding = clamp(holding + (held ? dt : -dt) * holdRate, 0, 1);
       if (held) { holdTime += dt; lastHeld = held(holdTime); }
@@ -45,6 +56,20 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
   return {
     group,
     animate,
+    dress,
+    preview(scene: Scene, pose: Pose, yaw: number, draw: () => void) {
+      scene.add(cast.group);
+      cast.stand(0, 0, 0, 0, yaw);
+      cast.pose(0, pose, true);
+      cast.touch();
+      try { draw(); } finally { group.add(cast.group); }
+    },
+    gesture(kind: Gesture) {
+      if (held || holding || action) return false;
+      action = kind;
+      elapsed = 0;
+      return true;
+    },
     /**
      * Take a held pose, such as `() => hoverboard({ steer })` from src/people/postures.ts, and keep asking for it each frame.
      * The figure then faces the group's own -z. `null` lets go. The change takes `seconds`.
@@ -54,6 +79,7 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
       held = next;
       holdRate = 1 / Math.max(0.01, seconds);
     },
+    get facing() { return stride.facing; },
     feet: stride.feet,
   };
 }

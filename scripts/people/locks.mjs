@@ -19,8 +19,8 @@ const flows = {
 };
 /** How each style is laid: which way it runs, metres long, metres wide, how many for near and next, and how far the ends lift. */
 const lays = {
-  short: { flow: "short", long: [0.03, 0.05], wide: 0.0135, many: [330, 110], lift: 0.0042, rings: 4 },
-  neat: { flow: "neat", long: [0.045, 0.075], wide: 0.0135, many: [300, 100], lift: 0.0026, rings: 5 },
+  short: { flow: "short", long: [0.03, 0.05], wide: 0.0135, many: [330, 110], lift: 0.0042, rings: 4, bend: 0.0035 },
+  neat: { flow: "neat", long: [0.045, 0.075], wide: 0.0135, many: [300, 100], lift: 0.0026, rings: 5, bend: 0.002 },
   long: { flow: "long", long: [0.34, 0.46], wide: 0.019, many: [260, 84], lift: 0.004, rings: 11 },
   wavy: { flow: "long", long: [0.32, 0.44], wide: 0.021, many: [260, 84], lift: 0.007, rings: 12, wave: 0.0055 },
   bob: { flow: "long", long: [0.2, 0.28], wide: 0.018, many: [260, 84], lift: 0.004, rings: 9 },
@@ -32,12 +32,12 @@ const lays = {
   beard: { flow: "down", long: [0.012, 0.02], wide: 0.009, many: [190, 60], lift: 0.0035, rings: 3 },
 };
 
-function strip(out, points, normals, wide, own, taper) {
+function strip(out, points, normals, wide, own, taper, bend = 0) {
   const first = out.P.length / 3, n = points.length;
   for (let i = 0; i < n; i++) {
     const v = i / (n - 1), d = unit(add(points[Math.min(n - 1, i + 1)], points[Math.max(0, i - 1)], -1)), across = unit(cross(d, normals[i])), w = (wide / 2) * taper(v);
     for (const s of [-1, 1]) {
-      out.P.push(...add(add(points[i], across, s * w), normals[i], -Math.abs(w) * 0.16));
+      out.P.push(...add(add(points[i], across, s * w + bend * v * v), normals[i], -Math.abs(w) * 0.16));
       out.N.push(...unit(add(normals[i], across, s * 0.55)));
       out.L.push([s * 127 + 127, Math.round(clamp(0.03 + v * 0.97) * 255), Math.round(own * 250)]);
       out.V.push(v);
@@ -95,8 +95,12 @@ export function locks(style, f, above, level) {
       p = onto(add(p, d, step), 0);
     }
     if (points.length < 3) continue;
-    const narrow = lay.tie ? (v) => lerp(0.3, 1, smooth(0, 0.12, v)) * lerp(1, 0.55, v) : (v) => lerp(0.15, 1, smooth(0, 0.22, v)) * lerp(1, 0.6, smooth(0.6, 1, v));
-    strip(out, points, normals, lay.wide * fat * (0.8 + roll() * 0.4), own, narrow);
+    // Short cuts fan out at the root, then sweep to a fine tip. Keep the last pair distinct after packing.
+    const bend = lay.bend ? lay.bend * Math.sin(phase) : 0;
+    const start = lay.bend ? 0.38 + 0.12 * Math.cos(phase) : 0.6;
+    const narrow = lay.tie ? (v) => lerp(0.3, 1, smooth(0, 0.12, v)) * lerp(1, 0.55, v) :
+      (v) => lerp(0.15, 1, smooth(0, 0.22, v)) * lerp(1, lay.bend ? 0.1 : 0.6, smooth(start, 1, v));
+    strip(out, points, normals, lay.wide * fat * (0.8 + roll() * 0.4), own, narrow, bend);
     i++;
   }
   // The tail or plait itself.

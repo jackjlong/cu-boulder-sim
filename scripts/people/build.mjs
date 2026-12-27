@@ -82,7 +82,7 @@ export function pieces() {
     add("hood", "top", "hood", body.hood(k), [[-0.19, 1.27, -0.12], [0.19, 1.56, 0.22]], 3.6, [1300, 420, 130, 32]);
     add("collar", "top", "hood", body.collar(k), [[-0.11, 1.42, -0.1], [0.11, 1.52, 0.11]], 2.6, [420, 200, 70, 0]);
     add("jeans", "bottom", "leg", body.jeans(k, k === "m" ? {} : { ease: 0.006, fit: 0.84 }), LEGS, 4, [3400, 1300, 360, 96]);
-    if (k === "f") add("slim", "bottom", "leg", body.jeans(k, { ease: 0.0035, fit: 0.72 }), LEGS, 4, [3000, 1100, 330, 90]);
+    add("slim", "bottom", "leg", body.jeans(k, { ease: 0.0035, fit: 0.72 }), LEGS, 4, [3000, 1100, 330, 90]);
     add("shorts", "bottom", "leg", body.shorts(k), LEGS, 4.4, [1500, 620, 190, 60]);
     add("pack", "bag", "bag", body.pack("bag", k), PACK, 3.6, [2200, 700, 200, 40]);
     add("straps", "strap", "strap", body.pack("strap", k, "hoodie"), PACK, 2.6, [1200, 620, 150, 0]);

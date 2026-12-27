@@ -12,11 +12,11 @@ const failures = {
   ],
   context: [
     "Graphics interrupted",
-    "The browser lost its connection to the graphics processor. Try again to restart at Norlin Quad.",
+    "The browser lost its connection to the graphics processor. Try again to restart the simulator.",
   ],
   scene: [
     "Campus unavailable",
-    "The scene could not be drawn. Try again to restart at Norlin Quad.",
+    "The scene could not be drawn. Try again to restart the simulator.",
   ],
   style: [
     "Layout unavailable",

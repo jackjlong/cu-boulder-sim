@@ -49,33 +49,53 @@ const rings = (s, turn, tight, tilt, seed) => crease(Math.cos(turn) * 0.75 + see
 
 // Head
 
+/** A young adult's head. src/people/face.ts and src/people/paint.ts place eyes, brows, lips and nostrils by height and width, so those stay put. */
 function skull(kind) {
-  const m = kind === "m" ? 1 : 0;
+  const m = kind === "m" ? 1 : 0, nape = thick[kind].neck;
   return mirror((x, y, z) => {
+    // Paired forms use a width with no kink in the middle, or a crease runs down the face.
+    const wide = Math.hypot(x, 0.006);
     let d = oval(x, y - 1.657, z - 0.012, 0.0755, 0.093, 0.098);
-    d = join(d, oval(x, y - 1.605, z + 0.028, 0.0615 + 0.002 * m, 0.078, 0.062), 0.05);
-    d = join(d, oval(x - 0.008, y - 1.556 + 0.002 * m, z + 0.043, 0.041 + 0.006 * m, 0.03 + 0.002 * m, 0.046), 0.04);
-    d = join(d, oval(x, y - 1.5355 + 0.003 * m, z + 0.082, 0.014 + 0.007 * m, 0.0135, 0.0125 + 0.002 * m), 0.026);
-    d = join(d, ball(x - 0.045, y - 1.605, z + 0.062, 0.019), 0.035);
-    d = join(d, oval(x - 0.022, y - 1.6555, z + 0.0775 + 0.0035 * m, 0.03, 0.009, 0.012 + 0.003 * m), 0.024);
+    d = join(d, oval(x, y - 1.605, z + 0.028, 0.0595 + 0.001 * m, 0.074, 0.061), 0.05);
+    // The forehead rises before it rounds back.
+    d = join(d, oval(x, y - 1.688, z + 0.024, 0.052, 0.036, 0.0525), 0.04);
+    // Jaw: down from the ear to its corner, then forward and in to the chin.
+    d = join(d, rod(wide, y, z, [0.0525, 1.606, 0.0], [0.0385 + 0.003 * m, 1.566 - 0.002 * m, -0.014], 0.009, 0.0095 + 0.0005 * m), 0.03);
+    d = join(d, rod(wide, y, z, [0.0385 + 0.003 * m, 1.566 - 0.002 * m, -0.014], [0.012 + 0.003 * m, 1.5425 - 0.002 * m, -0.068], 0.0095 + 0.0005 * m, 0.0125), 0.03);
+    // Teeth and cheeks fill the front between the cheekbones and the chin.
+    d = join(d, oval(wide - 0.007, y - 1.5665, z + 0.043, 0.0345 + 0.0025 * m, 0.034, 0.0445), 0.036);
+    d = join(d, oval(x, y - 1.5375 + 0.002 * m, z + 0.0805, 0.0145 + 0.004 * m, 0.0135, 0.0125 + 0.0015 * m), 0.026);
+    // Cheekbone, highest under the outer corner of the eye and running back toward the ear.
+    d = join(d, rod(x, y, z, [0.0425, 1.606, -0.062], [0.058, 1.616, -0.026], 0.0165, 0.011), 0.036);
+    // The back of the skull runs down into the neck.
+    d = join(d, rod(wide, y, z, [0.02, 1.612, 0.034], [0.012 * nape, 1.546, 0.024], 0.038, 0.0365 * nape), 0.03);
+    // The bone behind the ear, where the neck muscle ends.
+    d = join(d, rod(x, y, z, [0.052, 1.614, 0.017], [0.0465, 1.578, 0.0185], 0.0135, 0.0125), 0.024);
+    d = join(d, oval(wide - 0.023, y - 1.6555, z + 0.0775 + 0.0015 * m, 0.028, 0.0095, 0.0115 + 0.0025 * m), 0.028);
     // Eyes sit in shallow hollows.
     d = cut(d, oval(x - 0.0325, y - 1.6345, z + 0.107, 0.021, 0.0125, 0.0155), 0.022);
     d = join(d, ball(x - 0.0318, y - 1.6345, z + 0.0735, 0.0134), 0.005);
     d = join(d, oval(x - 0.032, y - 1.643, z + 0.0815, 0.0185, 0.0052, 0.0082), 0.006);
     d = join(d, oval(x - 0.032, y - 1.6255, z + 0.081, 0.0165, 0.0038, 0.007), 0.007);
-    // Nose
-    d = join(d, rod(x, y, z, [0, 1.647, -0.0915], [0, 1.605 + 0.001 * (1 - m), -0.1048 - 0.0016 * m], 0.0056 + 0.0006 * m, 0.0086 + 0.0016 * m), 0.017);
-    d = join(d, oval(x - 0.0095, y - 1.6005, z + 0.1025, 0.0068 + 0.0007 * m, 0.0063, 0.0095), 0.009);
-    d = cut(d, oval(x - 0.0062, y - 1.5945, z + 0.1085, 0.0034, 0.0026, 0.0048), 0.003);
+    // Nose: a narrow bridge, a rounded tip, wings set back beside it and the strip between the nostrils.
+    d = join(d, rod(x, y, z, [0, 1.647, -0.0915], [0, 1.612, -0.1045 - 0.001 * m], 0.0054 + 0.0005 * m, 0.0062 + 0.0007 * m), 0.017);
+    d = join(d, oval(x, y - 1.6048 - 0.0008 * (1 - m), z + 0.1075 + 0.0012 * m, 0.0082 + 0.0008 * m, 0.0074, 0.0088), 0.009);
+    d = join(d, oval(x - 0.0112 - 0.0006 * m, y - 1.6012, z + 0.0985, 0.0056 + 0.0004 * m, 0.0064, 0.0098), 0.009);
+    d = join(d, rod(x, y, z, [0, 1.5972, -0.107], [0, 1.593, -0.093], 0.0026, 0.0034), 0.006);
+    d = cut(d, oval(x - 0.0064, y - 1.5945, z + 0.108, 0.0031, 0.0026, 0.0048), 0.003);
     // Lips, with the corners set back.
-    d = join(d, oval(x - 0.006, y - 1.5752, z + 0.0885 - x * x * 14, 0.0175, 0.0042, 0.0088), 0.007);
-    d = join(d, oval(x, y - 1.5665, z + 0.0885 - x * x * 14, 0.0185, 0.0052 + 0.0012 * (1 - m), 0.0092 + 0.0006 * (1 - m)), 0.007);
-    d = cut(d, oval(x, y - 1.5712, z + 0.1015 - x * x * 14, 0.024, 0.0034, 0.0045), 0.008);
-    // Ears
+    d = join(d, oval(wide - 0.008, y - 1.5752, z + 0.0885 - x * x * 14, 0.0165, 0.0042, 0.0088), 0.008);
+    d = join(d, oval(x, y - 1.5665, z + 0.0885 - x * x * 14, 0.0185, 0.0052 + 0.0012 * (1 - m), 0.0092 + 0.0006 * (1 - m)), 0.008);
+    d = cut(d, oval(x, y - 1.5712, z + 0.1015 - x * x * 14, 0.0195, 0.0032, 0.0045), 0.009);
+    // Ears: broad above and narrow at the lobe, with a rolled rim, an inner fold, a bowl and the flap in front of it.
     const ex = x - 0.0755, ey = y - 1.6255, ez = z - 0.0075;
-    const lean = ex * 0.94 - ez * 0.34, back = ez * 0.94 + ex * 0.34;
-    let ear = oval(lean, ey - back * 0.25, back, 0.0085, 0.0315, 0.0185);
-    ear = cut(ear, oval(lean - 0.0085, ey - 0.003, back + 0.002, 0.0055, 0.0205, 0.0108), 0.005);
+    const lean = ex * 0.94 - ez * 0.34, back = ez * 0.94 + ex * 0.34 - ey * 0.2;
+    const broad = lerp(0.0125, 0.0188, smooth(-0.03, 0.008, ey));
+    let ear = oval(lean, ey, back, 0.0078, 0.0315, broad);
+    ear = cut(ear, oval(lean - 0.0085, ey - 0.0045, back + 0.001, 0.0072, 0.0222, broad - 0.0052), 0.003);
+    ear = join(ear, rod(lean, ey, back, [0.0022, 0.012, 0.0035], [0.0026, -0.0115, 0.006], 0.0021, 0.0027), 0.003);
+    ear = cut(ear, oval(lean - 0.006, ey + 0.002, back + 0.003, 0.0082, 0.0088, 0.0062), 0.003);
+    ear = join(ear, oval(lean - 0.002, ey + 0.0035, back + 0.0118, 0.0034, 0.0052, 0.003), 0.004);
     d = join(d, ear, 0.008);
     return d;
   });
@@ -275,10 +295,23 @@ const pocketLine = (d, k = 0.0022) => k * Math.exp(-((d / 0.003) ** 2));
 export function jeans(kind, { hem = 0.085, ease = 0.009, low = 0.0, fit = 1, long = true } = {}) {
   const k = thick[kind].leg;
   const hips = trunk(kind, (y) => 0.007 + 0.004 * smooth(1.0, 0.9, y), 2.2);
-  const legs = leg(
-    thighRows(k, ease),
-    [[-0.03, 0.053 * k + ease, 0.056 * k + ease, 0.05 * k + ease], [0.05, 0.051 * k + ease * 1.15, 0.05 * k + ease, 0.055 * k + ease * 1.2], [0.13, 0.053 * k * fit + ease * 1.1, 0.049 * k * fit + ease, 0.066 * k * fit + ease], [0.24, 0.054 * fit + ease * 0.8, 0.056 * fit + ease * 0.7, 0.06 * fit + ease], [0.34, 0.048 * fit + ease * 0.8, 0.058 * fit + ease * 0.7, 0.056 * fit + ease], [0.4 - low, 0.048 * fit + ease * 0.8, 0.063 * fit + ease * 0.7, 0.057 * fit + ease], [0.44, 0.048 * fit + ease * 0.8, 0.063 * fit + ease * 0.7, 0.057 * fit + ease]],
-  );
+  // Keep the seat fitted and let the denim fall almost straight below the knee.
+  const relaxed = smooth(0.72, 0.91, fit);
+  const knee = 0.058 * k + ease + 0.009 * relaxed;
+  const cuff = 0.042 + ease + 0.019 * relaxed + 0.006 * (fit - 0.84);
+  const thigh = thighRows(k, ease).map(([s, width, front, back]) => {
+    const extra = (0.004 + 0.009 * relaxed) * smooth(0.07, 0.39, s);
+    return [s, width + extra, front + extra, back + extra];
+  });
+  const legs = leg(thigh, [
+    [-0.03, knee, knee + 0.004, knee - 0.004],
+    [0.05, knee - 0.002, knee - 0.002, knee + 0.001],
+    [0.13, knee - 0.003, knee - 0.005, 0.066 * k + ease + 0.004 * relaxed],
+    [0.25, lerp(knee, cuff, 0.7), cuff + 0.005, cuff + 0.01],
+    [0.34, cuff + 0.002, cuff + 0.009, cuff + 0.004],
+    [0.4 - low, cuff, cuff + 0.012, cuff + 0.002],
+    [0.44, cuff, cuff + 0.012, cuff + 0.002],
+  ]);
   return (x, y, z) => {
     const ax = Math.abs(x);
     let d = meet(hips(x, y, z), 0.83 - y, 0.05);
@@ -288,7 +321,12 @@ export function jeans(kind, { hem = 0.085, ease = 0.009, low = 0.0, fit = 1, lon
     const seed = x > 0 ? 3.1 : 11.7;
     // Creases: behind and beside the knee, stacked at the hem, fanned from the crotch, slack under the seat.
     const back = 0.5 - 0.5 * Math.cos(turn);
-    let c = (0.0042 * bump(s, 0.42, 0.075) * (0.5 + 0.8 * back) + (long ? 0.0054 * smooth(0.64, 0.79, s) : 0) + 0.0016 * smooth(0.1, 0.25, s)) * rings(s, turn, 21, 0.55, seed);
+    let c = (0.0042 * bump(s, 0.42, 0.075) * (0.5 + 0.8 * back) + (long ? 0.004 * bump(s, 0.77, 0.062) : 0) + 0.0016 * smooth(0.1, 0.25, s)) * rings(s, turn, 17, 0.55, seed);
+    // A diagonal break over the shoe, fading out behind the ankle.
+    if (long) {
+      const fold = s + 0.024 * Math.sin(turn + seed);
+      c += (1 - back) * (0.003 + 0.003 * relaxed) * (bump(fold, 0.778, 0.021) - 0.7 * bump(fold, 0.748, 0.014));
+    }
     c += 0.0022 * smooth(0.12, 0.3, s) * crease(Math.cos(turn) * 1.3 + seed, Math.sin(turn) * 1.3, s * 6);
     const fan = Math.hypot(ax, y - 0.86);
     c += 0.0042 * smooth(1.0, 0.93, y) * smooth(0.74, 0.86, y) * crease(Math.atan2(y - 0.86, ax + 0.01) * 2.6 + (z > 0 ? 5 : 0), fan * 3, seed) * (z < 0 ? 1 : 0.8);
@@ -304,7 +342,7 @@ export function jeans(kind, { hem = 0.085, ease = 0.009, low = 0.0, fit = 1, lon
     // Waistband
     d -= 0.002 * smooth(0.988, 0.992, y);
     if (!long) return meet(d, hem - y, 0.004);
-    return meet(d, 0.049 + (z > 0 ? 0 : 0.012 * smooth(0, -0.06, z)) + 0.004 * noise(x * 30, 1, z * 30) - y, 0.005);
+    return meet(d, 0.073 + 0.022 * smooth(0, -0.06, z) + 0.004 * noise(x * 30, 1, z * 30) - y, 0.005);
   };
 }
 export const shorts = (kind) => {
@@ -334,13 +372,21 @@ const sleeveLong = (k, e) => [
 /** Upper garment. `kindOf`: hoodie, sweater, jacket or tee. */
 export function top(kind, kindOf) {
   const k = thick[kind].arm;
-  const set = { tee: [0.012, 0.012, 0.925], sweater: [0.016, 0.011, 0.93], hoodie: [0.022, 0.015, 0.92], jacket: [0.03, 0.019, 0.915] }[kindOf];
+  const set = { tee: [0.022, 0.016, 0.925], sweater: [0.026, 0.021, 0.93], hoodie: [0.033, 0.029, 0.92], jacket: [0.036, 0.031, 0.915] }[kindOf];
   const [room, sleeveRoom, hem] = set, skin = neckShape(kind);
   const rib = kindOf !== "tee";
-  const body = trunk(kind, (y) => room * (0.8 + 0.35 * smooth(1.35, 1.0, y)) + (rib ? 0.012 * bump(y, 0.995, 0.035) : 0.006 * smooth(1.08, 0.95, y)) - 0.006 * smooth(1.42, 1.48, y) + (kind === "m" ? 0 : 0.006 * bump(y, 1.09, 0.06)), 2.3);
-  const sleeves = kindOf === "tee"
-    ? arm([[-0.035, 0.028 * k, 0.047 * k, 0.047 * k, -0.016], [0.0, 0.041 * k, 0.058 * k, 0.058 * k, -0.012], [0.045, 0.051 * k, 0.062 * k, 0.062 * k, -0.003], [0.12, 0.053 * k, 0.063 * k], [0.22, 0.055 * k, 0.0655 * k]], [[-0.4, 0.001, 0.001], [-0.39, 0.001, 0.001]])
-    : arm(...sleeveLong(k, sleeveRoom));
+  // Bridge the waist hollow, then gather heavier fabric into a fitted band.
+  const body = trunk(kind, (y) => {
+    const waist = (kind === "m" ? 0.014 : 0.025) * bump(y, 1.094, 0.107);
+    const band = rib ? 0.009 * bump(y, 1.0, 0.041) - 0.009 * smooth(1, 0.95, y) : 0;
+    return room * (1 - 0.58 * smooth(1.34, 1.48, y)) + waist + band;
+  }, 2.4);
+  const [upper, lower] = sleeveLong(k, sleeveRoom);
+  const sleeves = rib ? arm(upper, lower) : loft(S, E, [
+    ...upper.slice(0, 3),
+    [0.12, 0.053 * k + sleeveRoom, 0.06 * k + sleeveRoom],
+    [0.23, 0.056 * k + sleeveRoom, 0.061 * k + sleeveRoom],
+  ], { round: 0.022 });
   // Whatever is worn below, the hem hangs clear of it.
   const under = [jeans(kind, kind === "m" ? {} : { ease: 0.006, fit: 0.84 }), kindOf === "tee" ? shorts(kind) : () => 1];
   const f = (x, y, z) => {
@@ -348,19 +394,21 @@ export function top(kind, kindOf) {
     let b = body(x, y, z);
     if (y < 1.03 && y > 0.86 && ax < 0.26 && b < 0.05) b = join(b, meet(Math.min(under[0](x, y, z), under[1](x, y, z)) - 0.0045, y - 1.0, 0.02), 0.012);
     let a = sleeves(ax, y, z);
-    const s = sleeves.s, turn = sleeves.turn, seed = x > 0 ? 1.7 : 8.3;
+    const s = rib ? sleeves.s : sleeves.along, turn = sleeves.turn, seed = x > 0 ? 1.7 : 8.3;
     f.body = b; f.sleeve = a; f.s = s;
     if (kindOf !== "tee") {
-      const inner = 0.6 - 0.4 * Math.cos(turn);
-      a -= (0.0052 * bump(s, 0.285, 0.07) * inner + 0.0058 * bump(s, 0.47, 0.05) + 0.0022) * rings(s, turn, 24, 0.6, seed) * smooth(0.505, 0.492, s) * smooth(-0.02, 0.06, s);
+      const inner = 0.6 + 0.4 * Math.cos(turn);
+      a -= (0.0052 * bump(s, 0.285, 0.07) * inner + 0.0058 * bump(s, 0.47, 0.05) + 0.0022) * rings(s, turn, 18, 0.6, seed) * smooth(0.505, 0.492, s) * smooth(-0.02, 0.06, s);
+      const fold = s + 0.017 * Math.sin(turn + seed);
+      a -= 0.004 * (bump(fold, 0.464, 0.02) - 0.75 * bump(fold, 0.438, 0.014));
       a += 0.0009 * smooth(0.505, 0.512, s) * (1 + Math.cos(turn * 22));
     } else a -= 0.0024 * crease(Math.cos(turn) * 1.1 + seed, Math.sin(turn) * 1.1, s * 7) * smooth(0.0, 0.06, s);
-    if (kindOf === "tee") a = meet(a, s - 0.197, 0.003);
+    if (kindOf === "tee") a = meet(a, s - 0.208, 0.003);
     let d = join(b, a, kindOf === "tee" ? 0.036 : 0.05);
     // Cloth hangs from the shoulders, gathers over the hem and pulls at the armpit.
     // Drawn on a circle, so the pattern meets itself in the middle of the front.
     const t = Math.atan2(x, z), round = Math.sin(t), ahead = Math.cos(t);
-    const drape = smooth(1.4, 1.2, y) * 0.0036 * crease(round * 2.3 + 7, y * 4.2 + ax * 3, ahead * 2.3 + 4) + (rib ? 0.0034 : 0.0022) * bump(y, rib ? 1.012 : 0.99, 0.04) * crease(round * 3.6 + 5, y * 12 + 0.6 * Math.sin(t * 3), ahead * 3.6 + 9);
+    const drape = smooth(1.4, 1.2, y) * 0.0048 * crease(round * 2.3 + 7, y * 3 + ax * 3, ahead * 2.3 + 4) + (rib ? 0.0034 : 0.0022) * bump(y, rib ? 1.012 : 0.99, 0.04) * crease(round * 3.6 + 5, y * 12 + 0.6 * Math.sin(t * 3), ahead * 3.6 + 9);
     const pit = Math.hypot(ax - 0.172, (y - 1.31) * 0.8);
     const pull = 0.0017 * bump(pit, 0.07, 0.05) * smooth(0.03, 0.07, pit) * crease(Math.atan2(y - 1.31, ax - 0.172) * 2.6 + seed, pit * 9, z * 5);
     d -= (drape + pull) * smooth(0.02, 0.0, b - a) * smooth(hem + 0.048, hem + 0.078, y) + pull * smooth(0, 0.02, b - a);
@@ -372,11 +420,12 @@ export function top(kind, kindOf) {
       if (z < 0) { const e = Math.max(ax - lerp(0.135, 0.095, smooth(0.99, 1.1, y)), Math.max(1.108 - 0.0 - 0.165 - y, y - 1.108)); d -= 0.0042 * smooth(0.003, -0.003, e); }
     }
     if (kindOf === "jacket" && z < 0) { d -= 0.0015 * smooth(0.0145, 0.0125, ax) * smooth(1.44, 1.42, y); d += 0.0025 * smooth(0.003, 0.001, ax); }
-    d = meet(d, hem - 0.011 - y, 0.003);
+    const sag = (rib ? 0.003 : 0.006) * Math.cos(2 * t) + 0.002 * Math.sin(3 * t);
+    d = meet(d, hem - 0.011 - sag - y, 0.003);
     // Neck opening
     const plain = kindOf === "tee" || kindOf === "sweater";
     const open = plain
-      ? Math.hypot(x, (z - 0.001) * (z < 0.001 ? 0.93 : 1)) - (kindOf === "tee" ? 0.081 : 0.078)
+      ? Math.hypot(x, (z - 0.001) * (z < 0.001 ? 0.93 : 1)) - (kindOf === "tee" ? 0.073 : 0.075)
       : Math.hypot(x * 0.95, z - 0.004 + (y - 1.47) * 0.45) - 0.07 * (kind === "m" ? 1 : 0.94);
     // A flat band of ribbing around it.
     if (plain && y > 1.36) { const wide = kindOf === "tee" ? 0.017 : 0.022; d -= (kindOf === "tee" ? 0.0016 : 0.003) * smooth(wide + 0.003, wide - 0.003, open); }
@@ -394,17 +443,19 @@ export function hood(kind, lift = 0) {
     y -= lift;
     const back = smooth(2.6, 0.5, a);
     const cy = lerp(1.436, 1.468, back), r = lerp(0.069, 0.083, back) + 0.012 * back;
-    const thin = lerp(0.014, 0.034, back), tall = lerp(0.022, 0.038, back);
+    const thin = lerp(0.017, 0.039, back), tall = lerp(0.024, 0.041, back);
     const u = Math.hypot(ax, z - 0.002 - 0.01 * back) - r, v = y - cy;
     // The roll leans outward behind, as cloth does over a collar.
     const lean = 0.42 * back, p = u * Math.cos(lean) + v * Math.sin(lean), q = v * Math.cos(lean) - u * Math.sin(lean);
     const k0 = Math.hypot(p / thin, q / tall), k1 = Math.hypot(p / (thin * thin), q / (tall * tall));
     let d = k1 < 1e-6 ? -thin : (k0 * (k0 - 1)) / k1;
-    let bag = oval(ax, y - 1.41 + 1.2 * ax * ax, z - 0.122, 0.122, 0.072, 0.042);
-    bag = join(bag, oval(ax, y - 1.365, z - 0.13, 0.07, 0.05, 0.03), 0.06);
+    let bag = oval(ax, y - 1.41 + 1.2 * ax * ax, z - 0.123, 0.132, 0.08, 0.046);
+    bag = join(bag, oval(ax, y - 1.354, z - 0.134, 0.078, 0.055, 0.035), 0.06);
     d = join(d, bag, 0.045);
     // The mouth is a soft furrow along the top of the roll.
     d += 0.0135 * back * Math.exp(-(((p - 0.004) / 0.0085) ** 2)) * smooth(-0.004, 0.012, q) * smooth(1.75, 1.2, a);
+    const tuck = y - 1.395 - 2.5 * ax * ax + 0.04 * x;
+    d += 0.005 * bump(tuck, 0, 0.014) * smooth(0.12, 0.16, z);
     d -= 0.0042 * back * crease(x * 9 + 3, y * 13 - ax * 12, 3) + 0.0012 * crease(a * 2.2, y * 9, 12);
     d += 0.0018 * Math.exp(-((x / 0.0024) ** 2)) * smooth(0.06, 0.1, z);
     return cut(d, meet(Math.hypot(x * 0.96, z - 0.004) - 0.0585 * w, 1.36 - y, 0.01), 0.008);

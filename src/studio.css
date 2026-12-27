@@ -1,0 +1,216 @@
+body:has(#panel[open][data-screen="studio"]) #hud {
+  visibility: hidden;
+}
+#panel[data-screen="studio"] {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  overflow: hidden;
+  --studio-width: clamp(345px, 37vw, 480px);
+}
+#panel[data-screen="studio"]::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+#panel[data-screen="studio"] .panelHead {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--studio-width);
+  margin: 0;
+  height: 76px;
+  padding: 16px 26px;
+  background: #142327;
+  z-index: 2;
+}
+#studio {
+  display: grid;
+  grid-template-columns: 1fr var(--studio-width);
+  height: 100%;
+}
+#studioStage {
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  background:
+    radial-gradient(ellipse 21% 2% at 50% 86%, #0006, transparent),
+    linear-gradient(0deg, #08131666, transparent 21%, transparent 80%, #08131644);
+}
+#studioStage:active {
+  cursor: grabbing;
+}
+#studioTools {
+  position: absolute;
+  bottom: 5%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+#studioTools button,
+#studioReset {
+  background: #172427ba;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 24px;
+  font-size: 14px;
+}
+#studioTools button:hover,
+#studioReset:hover {
+  background: #445858;
+}
+#studioTools [aria-pressed="true"] {
+  background: #ffedc9;
+  color: #172427;
+}
+#studioOptions {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: #142327;
+  padding-top: 76px;
+}
+#studioFields {
+  overflow: auto;
+  padding: 0 26px;
+  scrollbar-width: thin;
+  flex: 1;
+}
+.styleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 48px;
+  border-top: 1px solid #ffffff18;
+}
+.styleRow label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f5efdf;
+}
+.styleRow select {
+  background: #23363a;
+  border: 1px solid #ffffff26;
+  border-radius: 8px;
+  padding: 6px 10px;
+  font: inherit;
+  min-width: 138px;
+}
+.swatches {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 65%;
+  padding: 7px 0;
+}
+.swatches button {
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  padding: 0;
+  border: 1px solid #ffffff45;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+#studioFooter {
+  display: flex;
+  gap: 10px;
+  padding: 14px 24px 20px;
+  border-top: 1px solid #ffffff24;
+}
+#studioSave {
+  flex: 1;
+  padding: 12px;
+  border-radius: 24px;
+}
+#studioStage small {
+  position: absolute;
+  top: 5%;
+  width: 100%;
+  text-align: center;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+body:has(#basketballScore:not([hidden])) #hint {
+  display: none;
+}
+@media (max-width: 980px) {
+  #basketballScore {
+    top: auto !important;
+    bottom: var(--top);
+  }
+}
+@media (max-height: 620px) {
+  #panel[data-screen="studio"] .panelHead {
+    height: 56px;
+  }
+  #studioOptions {
+    padding-top: 56px;
+  }
+  #studioTools {
+    bottom: 1%;
+    gap: 3px;
+  }
+  #studioTools button {
+    padding: 7px 10px;
+  }
+  .styleRow {
+    min-height: 42px;
+  }
+}
+#studioSections {
+  display: flex;
+  gap: 18px;
+  margin: 0 26px 10px;
+}
+#studioSections button {
+  background: transparent;
+  padding: 10px 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  color: #c3cdce;
+}
+#studioSections button[aria-pressed="true"] {
+  color: var(--gold);
+  border-color: currentColor;
+}
+#studioSections button:hover {
+  color: white;
+}
+#studioFields .styleRow {
+  min-height: clamp(48px, 7.5vh, 72px);
+}
+#studioFields .styleRow:first-child {
+  border-top: none;
+}
+#studioFields select {
+  min-width: 47%;
+  cursor: pointer;
+}
+#studioFields .swatches:has(:nth-child(10)) {
+  display: grid;
+  grid-template-columns: repeat(5, 23px);
+  column-gap: 12px;
+}
+#studioFields .swatches button:hover {
+  outline: 1px solid white;
+  outline-offset: 2px;
+}
+#studioStage small {
+  pointer-events: none;
+}

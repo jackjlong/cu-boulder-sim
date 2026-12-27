@@ -215,22 +215,7 @@ h2 {
   font: normal clamp(50px, 6vw, 96px)/1 var(--serif);
   letter-spacing: -0.045em;
 }
-.kicker {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  color: var(--gold);
-  letter-spacing: 3.2px;
-  font-size: 13px;
-  font-weight: 750;
-  text-transform: uppercase;
-}
-.kicker:before {
-  content: "";
-  width: 36px;
-  height: 2px;
-  background: currentColor;
-}
+
 
 /* First screen */
 #hud {
@@ -304,11 +289,6 @@ button.close {
 }
 #place.extended {
   font-size: clamp(30px, 3.4vw, 54px);
-}
-.lead {
-  margin: 0 0 22px;
-  font-size: 18px;
-  font-weight: 500;
 }
 .actions {
   display: flex;
@@ -1151,7 +1131,7 @@ dialog[data-screen="destinations"]:not([open]) {
     display: none;
   }
 }
-@media (max-height: 600px) {
+@media (min-width: 580px) {
   dialog[data-screen="pause"] {
     width: min(560px, 94vw);
   }
@@ -1162,8 +1142,10 @@ dialog[data-screen="destinations"]:not([open]) {
     grid-column: 1 / -1;
   }
   #pause .places {
-    grid-template-columns: repeat(3, auto);
+    grid-template-columns: 1fr 1fr;
   }
+}
+@media (max-height: 600px) {
   #pause button {
     height: 38px;
     padding: 0 12px;
@@ -1174,10 +1156,6 @@ dialog[data-screen="destinations"]:not([open]) {
   }
   #pause h3 {
     margin-top: 4px;
-  }
-  .lead {
-    margin-bottom: 14px;
-    font-size: 16px;
   }
   .tip {
     display: none;

@@ -6,6 +6,7 @@ import { SPAWN, type CampusWorld } from "./campus.ts";
 import { createRiddenBicycles } from "./people/bicycle.ts";
 import { createCast, createClips } from "./people/cast.ts";
 import { wearing } from "./people/figure.ts";
+import { duration, gesture, gestureWeight, respondent } from "./people/gesture.ts";
 import { gaitPose, strideAt } from "./people/gait.ts";
 import { dice } from "./people/dice.ts";
 import { someone } from "./people/look.ts";
@@ -28,6 +29,7 @@ const loop = (seconds: number, pose: (t: number) => ReturnType<typeof stand>, fr
 const clips = () =>
   createClips({
     ...Object.fromEntries(PACES.map((v, i) => [`walk${i}`, { frames: FRAMES, pose: (part: number) => gaitPose(part, v) }])),
+    ...Object.fromEntries(PACES.map((v, i) => [`hello${i}`, { frames: FRAMES, pose: (part: number) => gesture(gaitPose(part, v), "wave", part * 2) }])),
     phone: { frames: FRAMES, pose: (part) => walkHolding(part, 1.2, "phone") },
     strap: { frames: FRAMES, pose: (part) => walkHolding(part, 1.3, "strap") },
     run: { frames: FRAMES, pose: (part) => gaitPose(part, 2.95) },
@@ -77,6 +79,11 @@ export function createPeople(world: CampusWorld) {
   const people = Array.from({ length: MOST }, blank);
   const ball = new Sphere(new Vector3(), 1.25);
   let time = 0, tick = 0;
+  let reply: { person: Person; trip: number; start: number } | undefined;
+  function greet(you: { x: number; y: number; z: number }, facing: number) {
+    const person = respondent(people, you, facing, paths.blocked);
+    if (person) reply = { person, trip: person.trips, start: time + 0.45 };
+  }
   /** The player, whom the camera follows closely. */
   const eye = { x: 0, z: 0 };
 
@@ -128,6 +135,7 @@ export function createPeople(world: CampusWorld) {
   function update(dt: number, x: number, z: number) {
     time += dt;
     tick++;
+    if (reply && time >= reply.start + duration) reply = undefined;
     Object.assign(eye, { x, z });
     settle(x, z);
     walkers.step(Math.min(dt, 0.1), { x, z }, here);
@@ -143,7 +151,7 @@ export function createPeople(world: CampusWorld) {
         const habit = d();
         p.clip = w.kind === "ride" ? "ride" : w.kind === "run" ? "run" : habit < 0.13 ? "phone" : habit < 0.22 ? "strap" : `walk${w.pace < 1.25 ? 0 : w.pace < 1.48 ? 1 : 2}`;
         p.idle = 0;
-        dress(i, i * 1009 + w.trips * 31 + 17, { bag: w.kind === "walk" || d() < 0.6 });
+        dress(i, i * 1009 + w.trips * 31 + 17, { bag: w.kind === "walk" || d() < 0.6, runner: w.kind === "run" });
       }
       // Feet follow the ground a few people at a time. Heights are asked for every frame.
       if (fresh || (tick + i) % 5 === 0) slopes(p, w.x, w.z, w.yaw);
@@ -165,6 +173,8 @@ export function createPeople(world: CampusWorld) {
       const halt = w.kind === "ride" ? 0 : Math.max(0, Math.min(1, (0.42 - w.speed) / 0.3));
       p.idle += (halt - p.idle) * (1 - Math.exp(-dt * 7));
       if (p.idle > 0.02) cast.cross(i, p.clip, p.phase, i % 2 ? "stand0" : "stand1", time / 16 + i * 0.37, p.idle);
+      else if (reply?.person === p && reply.trip === p.trips && time >= reply.start)
+        cast.cross(i, p.clip, p.phase, `hello${p.clip.at(-1)}`, p.phase, gestureWeight(time - reply.start));
       else cast.play(i, p.clip, p.phase);
     }
     for (const s of here) {
@@ -204,6 +214,7 @@ export function createPeople(world: CampusWorld) {
     Object.assign(window, { campusPeople: () => people.flatMap((p, i) => (p.on ? [{ x: p.x, y: p.y, z: p.z, clip: p.clip, kind: i < first ? walkers.people[i].kind : "still" }] : [])) });
   return {
     update,
+    greet,
     cull,
     /** Where the people now near the player stand, for buses and riders to keep clear of. Fills and returns `into`. */
     places(into: { x: number; z: number }[]) {

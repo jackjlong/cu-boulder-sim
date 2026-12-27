@@ -2,7 +2,7 @@ import type { Builder, Flat, Hole } from "../../interiors/build.ts";
 import type { P3 } from "../../interiors/collider.ts";
 import { beam, chair, flight, glazing, lounger, Piece, plant, rail, roundTable, table } from "../../interiors/parts.ts";
 import type { Skin } from "../../interiors/skins.ts";
-import { exitSign, led, light, plate, shutDoor, skirting } from "./common.ts";
+import { diffuser, exitSign, framed, led, light, pinboard, plate, shutDoor, skirting, sprinklers } from "./common.ts";
 import { TABLES, SPINE } from "./atrium.ts";
 import { wing } from "../openings.ts";
 import { CEILING, L1, L2, lettering, S } from "./plan.ts";
@@ -48,7 +48,17 @@ export function lowerCorridor(b: Builder) {
   shutDoor(b, "x", x1, -1, 340, L1, "127");
   shutDoor(b, "x", x1, -1, 332, L1, "125");
   shutDoor(b, "x", x1, -1, 324, L1, "123");
-  for (let z = z0 + 2; z < z1; z += 3.2) led(b, (x0 + x1) / 2, top, z, 1.5, "z", 0.9);
+  for (let z = z0 + 2; z < z1; z += 3.2) {
+    led(b, (x0 + x1) / 2, top, z, 1.5, "z", 1.5);
+    if (z + 2 < z1) sprinklers(b, [[(x0 + x1) / 2, z + 1.6]], top);
+  }
+  for (const z of [323.4, 333, 342.6]) diffuser(b, x0 + 0.9, top, z);
+  // Prints and boards are a guess.
+  framed(b, "x", x0, 1, 332.2, L1 + 1.6, 1.4, 0.9, 1);
+  pinboard(b, "x", x0, 1, 341, L1 + 1.5, 2.2, 1.1, 2);
+  framed(b, "x", x1, -1, 328, L1 + 1.6, 1.4, 0.9, 0);
+  framed(b, "x", x1, -1, 336, L1 + 1.6, 1.4, 0.9, 3);
+  pinboard(b, "x", x1, -1, 344.6, L1 + 1.5, 2.2, 1.1, 3);
   plate(b, "z", z0, 1, door.x + 1.45, L1 + 1.75, ["William M. White", "Business Library"], 1.2, 0.34, { back: "#2a2320" });
   plate(b, "x", x1, -1, 348.7, L1 + 1.75, ["Library", "Atrium"], 0.8, 0.4, { back: "#2a2320", size: 0.6 });
 }
@@ -67,13 +77,24 @@ export function spine(b: Builder) {
   skirting(b, "x", x0, 1, z0, VOID.z0, L2);
   skirting(b, "x", x0, 1, VOID.z1, z1, L2);
   skirting(b, "x", x1, -1, z0, z1, L2);
-  shutDoor(b, "x", x1, -1, 311, L2, "215", { lite: true });
-  shutDoor(b, "x", x1, -1, 320.5, L2, "217", { lite: true });
-  shutDoor(b, "x", x0, 1, 322.5, L2, "216", { lite: true });
-  shutDoor(b, "x", x1, -1, 330, L2, "225", { lite: true });
-  shutDoor(b, "x", x1, -1, 333, L2, "225", { lite: true });
-  shutDoor(b, "x", x0, 1, 332, L2, "218", { lite: true });
-  for (let z = z0 + 1.8; z < z1; z += 3) led(b, (x0 + x1) / 2, top, z, 1.6, "z", 0.95);
+  shutDoor(b, "x", x1, -1, 311, L2, "215", { lite: "narrow" });
+  shutDoor(b, "x", x1, -1, 320.5, L2, "217", { lite: "narrow" });
+  shutDoor(b, "x", x0, 1, 322.5, L2, "216", { lite: "narrow" });
+  shutDoor(b, "x", x1, -1, 330, L2, "225", { lite: "narrow" });
+  shutDoor(b, "x", x1, -1, 333, L2, "225", { lite: "narrow" });
+  shutDoor(b, "x", x0, 1, 332, L2, "218", { lite: "narrow" });
+  for (let z = z0 + 1.8; z < z1; z += 3) {
+    led(b, (x0 + x1) / 2, top, z, 1.6, "z", 1.5);
+    if (z + 2 < z1) sprinklers(b, [[(x0 + x1) / 2, z + 1.5]], top);
+  }
+  for (const z of [309.4, 321.4, 333.4, 342.4]) diffuser(b, x1 - 0.8, top, z);
+  // Prints and boards are a guess.
+  framed(b, "x", x1, -1, 326.2, L2 + 1.6, 1.4, 0.9, 2);
+  framed(b, "x", x1, -1, 338.5, L2 + 1.6, 1.4, 0.9, 1);
+  pinboard(b, "x", x1, -1, 343, L2 + 1.5, 2.2, 1.1, 1);
+  framed(b, "x", x0, 1, 327.4, L2 + 1.6, 1.4, 0.9, 3);
+  pinboard(b, "x", x0, 1, 336.4, L2 + 1.5, 2.2, 1.1, 4);
+  framed(b, "x", x0, 1, 341.4, L2 + 1.6, 1.4, 0.9, 0);
   exitSign(b, (x0 + x1) / 2, top - 0.14, 345, "z");
   plate(b, "x", x1, -1, 316, L2 + 1.75, ["Library, level 1", "Cafe", "Atrium"], 1.2, 0.6, { back: "#2a2320", align: "left", size: 0.52 });
   for (const z of [326.2, 338.5]) {
@@ -195,8 +216,23 @@ export function library(b: Builder) {
   for (let x = x0 + 2.4; x < x1; x += 3.6)
     for (let z = z0 + 1.6; z < z2; z += 3.1) {
       const covered = [[620.4, 629.4, 296, 305.4], [616, 620.2, 300.4, 307.4], [636.8, 642.2, 297.8, 310.1], [616.2, 620.5, 317.6, 332.4], [622.8, 642.2, 313.4, 322.4], [x2 - 0.4, x1, z1 - 0.3, z2]].some(([p, q, r, s]) => x > p - 0.8 && x < q + 0.8 && z > r - 0.3 && z < s + 0.3);
-      if (!covered) led(b, x, TOP, z, 1.5, "x", 1.05);
+      if (covered) continue;
+      led(b, x, TOP, z, 1.5, "x", 1.65);
+      if (Math.round((x - x0) / 3.6) % 2) diffuser(b, x, TOP, z + 1.2);
+      else sprinklers(b, [[x, z + 1.2]], TOP);
     }
+  // Low shelves along the north wall, with prints above them. Real libraries fill this wall; what this one keeps there is a guess.
+  for (let i = 0; i < 9; i++) {
+    const a = 634.4 + i * 1.5;
+    b.box(shelves[(i * 3) % 4], a + 0.03, a + 1.47, L1 + 0.1, L1 + 1.14, z0 + 0.02, z0 + 0.3, { skip: "udnwe" });
+    for (const y of [0.1, 0.445, 0.79, 1.135]) b.box(S.oak, a, a + 1.5, L1 + y - 0.025, L1 + y, z0, z0 + 0.34, { skip: "n" });
+    b.box(S.oakUp, a - 0.015, a + 0.015, L1, L1 + 1.135, z0, z0 + 0.34, { skip: "nd" });
+  }
+  b.box(S.oakUp, 647.885, 647.915, L1, L1 + 1.135, z0, z0 + 0.34, { skip: "nd" });
+  b.shapes.box("block", 634.4, 647.9, L1, L1 + 1.6, z0, z0 + 0.34);
+  for (const [i, x] of [636.6, 641.1, 645.7].entries()) framed(b, "z", z0, 1, x, L1 + 1.85, 1.5, 0.85, i);
+  pinboard(b, "x", x0, 1, 308, L1 + 1.5, 2.2, 1.1, 6);
+  framed(b, "x", x0, 1, 325, L1 + 1.6, 1.5, 0.9, 3);
   openStair(b);
 }
 
@@ -270,7 +306,8 @@ function openStair(b: Builder) {
   }
   // Nobody walks in under the low end.
   b.shapes.fence("block", [[first + 2.6, L1, mid - wide / 2], [first + 2.6, L1, mid + wide / 2]], 1.6);
-  for (const x of [624.6, 627.2, 629.8, 632]) light(b, x, top, mid, 1);
+  for (const x of [624.6, 627.2, 629.8, 632]) light(b, x, top, mid, 2.2);
+  framed(b, "z", z1, -1, 628, L2 + 1.4, 2.4, 1.3, 2, S.oakUp);
   // The glass meeting room that looks down into the well. Its depth is a guess.
   const [a, c, low, high] = glassRoom;
   glazing(b, { frame: S.frameBlack, glass: S.glass, axis: "z", at: z0 + 0.02, from: a, to: c, low, high, cuts: [627, 629], size: 0.07 });

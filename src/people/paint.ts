@@ -32,11 +32,14 @@ export const rowOf = strandRow.w;
 
 const as = <T>(node: unknown) => node as T;
 const near = (size: number, pixel: F) => as<F>(smoothstep(size, size * 0.3, pixel));
-const spot = (x: F, wide: number) => as<F>(exp(x.mul(1 / wide).pow2().negate()));
+const spot = (x: F, wide: number | F) => as<F>(exp((typeof wide === "number" ? x.mul(1 / wide) : x.div(wide)).pow2().negate()));
 const chance = (n: F) => as<F>(sin(n.mul(127.1)).mul(43758.5453).fract());
 const is = (z: F, ...names: string[]) => names.map((n) => z.equal(zone(n)) as unknown as B).reduce((a, b) => a.or(b) as unknown as B);
 const kind = () => as<F>(about.x.add(0.5).floor());
 const pixelOf = (p: V3) => as<F>(dFdx(p).length().max(dFdy(p).length()).toVar());
+
+/** Open sky at a point. The carved furrow of the mouth ends in a pit past the corners of the lips, which would look like a mole. */
+const skyOf = () => as<F>(about.y.max(select(kind().equal(1), spot(as<F>(vec2(restAt.x.abs().sub(0.0305), restAt.y.sub(1.571)).length()), 0.0046).mul(0.66), 0)));
 
 /** Height above where hair starts to grow, around the head. The same line as in scripts/people/body.mjs. */
 const aboveLine = (p: V3) => {
@@ -69,6 +72,22 @@ const ribbing = (p: V3, item: F) => {
 };
 const ribs = (p: V3) => as<F>(sin(mix(p.x.atan(p.z).mul(95), p.z.sub(p.y.mul(0.3)).mul(1500), onArm(p))));
 
+/** Distance to the edge of a box, below 0 inside. */
+const box = (x: F, y: F, wide: number, high: number) => as<F>(x.abs().sub(wide).max(y.abs().sub(high)));
+/** The same with its corners cut off at 45 degrees. */
+const cutBox = (x: F, y: F, wide: number, high: number, cut: number) => as<F>(box(x, y, wide, high).max(x.abs().add(y.abs()).sub(wide + high - cut).mul(Math.SQRT1_2)));
+/** Block figures "01" on the chest, larger on the back: metres to their edge, below 0 inside. Reads the right way round on both. */
+const jerseyNumber = (p: V3) => {
+  const back = p.z.greaterThan(0.01), size = select(back, 1.18, 1), HIGH = 0.1;
+  const x = as<F>(p.x.mul(select(back, 1, -1)).div(size).sub(0.0045).toVar()), y = as<F>(p.y.sub(select(back, 1.25, 1.235)).div(size).toVar());
+  const o = as<F>(x.add(0.05)), nought = cutBox(o, y, 0.045, HIGH, 0.024).max(cutBox(o, y, 0.019, HIGH - 0.027, 0.011).negate());
+  const i = as<F>(x.sub(0.052)), stem = box(i, y, 0.014, HIGH), foot = box(i, as<F>(y.add(HIGH - 0.012)), 0.034, 0.012);
+  const flag = box(as<F>(i.add(0.01)), as<F>(y.sub(HIGH - 0.021)), 0.024, 0.021).max(y.sub(i).sub(HIGH + 0.012).mul(Math.SQRT1_2));
+  return as<F>(nought.min(stem).min(foot).min(flag).mul(size));
+};
+/** A colour that stands out on cloth or leather of the colour `base`. */
+const against = (base: V3, pale: V3, dark: V3) => as<V3>(select(dot(base, vec3(0.21, 0.72, 0.07)).lessThan(0.2), pale, dark));
+
 type Row = { a: V4; b: V4; c: V4; wear: V4; mind: V4 };
 const facts = (people: DataTexture, column: { wear: number; face: number; mind: number }): Row => {
   const row = int(rowOf.add(0.5)), get = (x: number) => as<V4>(textureLoad(people, ivec2(x, row as never)).toVar());
@@ -80,9 +99,9 @@ const COLUMN = { wear: 12, face: 13, mind: 16 };
 const lines = (p: V3, age: F, smile: F) => {
   const ax = p.x.abs(), ahead = smoothstep(-0.045, -0.06, p.z);
   const brow = spot(as<F>(p.y.sub(1.683).add(ax.mul(ax).mul(1.5))), 0.0011).add(spot(as<F>(p.y.sub(1.675).add(ax.mul(ax).mul(1.8))), 0.0011)).mul(smoothstep(0.046, 0.03, ax)).mul(0.6);
-  const run = p.y.sub(1.594).div(-0.024), cheek = spot(as<F>(ax.sub(mix(0.0195, 0.031, run.clamp(0, 1)))), 0.0016).mul(smoothstep(-0.15, 0.2, run)).mul(smoothstep(1.15, 0.75, run));
+  const run = p.y.sub(1.594).div(-0.024), cheek = spot(as<F>(ax.sub(mix(0.0195, 0.031, run.clamp(0, 1)))), 0.0026).mul(smoothstep(-0.15, 0.2, run)).mul(smoothstep(1.0, 0.45, run));
   const eye = sin(p.y.sub(1.6345).div(ax.sub(0.04).max(0.004)).mul(11)).mul(0.5).add(0.5).pow(3).mul(smoothstep(0.047, 0.051, ax)).mul(smoothstep(0.063, 0.056, ax)).mul(spot(as<F>(p.y.sub(1.634)), 0.011));
-  const bag = spot(as<F>(p.y.sub(1.6225).sub(ax.sub(0.032).pow2().mul(9))), 0.0012).mul(spot(as<F>(ax.sub(0.03)), 0.012));
+  const bag = spot(as<F>(p.y.sub(1.6225).sub(ax.sub(0.032).pow2().mul(9))), 0.002).mul(spot(as<F>(ax.sub(0.03)), 0.012));
   return as<F>(brow.mul(age).add(cheek.mul(age.mul(0.8).add(smile.max(0).mul(0.3)).add(0.02))).add(eye.mul(age.mul(0.8).add(smile.max(0).mul(0.2)))).add(bag.mul(age.mul(0.6).add(0.16))).mul(ahead));
 };
 
@@ -91,11 +110,11 @@ const eyeAt = (p: V3, face: Row, seed: F) => {
   const t = as<F>(time), size = face.b.z.mul(0.11).add(1), ax = p.x.abs();
   // Small glances of their own on top of where they mean to look.
   const step = t.mul(0.55).add(seed.mul(31)).floor(), dart = vec2(chance(as<F>(step.add(seed.mul(7)))), chance(as<F>(step.mul(1.7).add(seed)))).sub(0.5);
-  const look = face.mind.xy.add(dart.mul(vec2(0.34, 0.14))).clamp(-1, 1).mul(vec2(0.0046, 0.0022)).toVar();
-  const shut = blink(t, seed), u = ax.sub(0.032).div(size.mul(0.0149)).toVar(), v = p.y.sub(1.6344).sub(u.mul(0.0007)).toVar();
+  const look = face.mind.xy.add(dart.mul(vec2(0.2, 0.1))).clamp(-1, 1).mul(vec2(0.0046, 0.0022)).toVar();
+  const shut = blink(t, seed), u = ax.sub(0.032).div(size.mul(0.0149)).toVar(), v = p.y.sub(1.6344).sub(u.mul(0.001)).toVar();
   const open = float(1).sub(u.abs().pow(2.3)).max(0).toVar();
   const above = v.sub(open.mul(size).mul(mix(0.0058, -0.0036, shut)).add(face.mind.y.min(0).mul(0.0008))).toVar(), below = v.add(open.mul(size).mul(0.0041).add(face.wear.w.max(0).mul(open).mul(-0.0007))).toVar();
-  const middle = vec2(p.x.sub(p.x.sign().mul(0.0319)).sub(look.x), v.sub(0.0006).sub(look.y)).toVar();
+  const middle = vec2(p.x.sub(p.x.sign().mul(0.0317)).sub(look.x), v.sub(0.0006).sub(look.y)).toVar();
   return { u: as<F>(u), above: as<F>(above), below: as<F>(below), middle, size: as<F>(size) };
 };
 
@@ -105,11 +124,11 @@ const colours = (people: DataTexture) => Fn(() => {
   const out = base.toVar();
   If(z.lessThan(1.5), () => {
     // Skin: warmer where blood runs close, a little yellow on the brow, darker below the jaw.
-    const warm = spot(as<F>(vec2(ax.sub(0.045), p.y.sub(1.6)).length()), 0.019).mul(0.62).add(spot(as<F>(vec2(p.x, p.y.sub(1.605)).length()), 0.012).mul(0.6)).add(smoothstep(0.071, 0.08, ax).mul(smoothstep(1.58, 1.6, p.y)).mul(0.75)).add(smoothstep(0.93, 0.86, p.y).mul(0.4)).toVar();
+    const warm = spot(as<F>(vec2(ax.sub(0.045), p.y.sub(1.6)).length()), 0.025).mul(0.36).add(spot(as<F>(vec2(p.x, p.y.sub(1.605)).length()), 0.013).mul(0.4)).add(smoothstep(0.071, 0.08, ax).mul(smoothstep(1.58, 1.6, p.y)).mul(0.6)).add(smoothstep(0.93, 0.86, p.y).mul(0.4)).toVar();
     const pale = smoothstep(0.08, 0.42, base.g);
     out.assign(mix(base, base.mul(mix(vec3(1.08, 0.83, 0.8), vec3(1.05, 0.79, 0.76), pale)), warm.clamp(0, 1)));
     const blotch = mx_noise_float(p.mul(38)).mul(0.6).add(mx_noise_float(p.mul(95)).mul(0.4));
-    out.mulAssign(vec3(0.05, 0.075, 0.08).mul(blotch).add(1));
+    out.mulAssign(vec3(0.055, 0.1, 0.11).mul(blotch).add(1));
     out.mulAssign(mx_noise_float(p.mul(900)).mul(near(0.0011, pixel)).mul(0.06).add(1));
     If(z.greaterThan(0.5), () => {
       const face = facts(people, COLUMN), age = face.wear.z, smile = face.wear.w;
@@ -117,7 +136,7 @@ const colours = (people: DataTexture) => Fn(() => {
       const brows = pattern, hairy = as<V4>(textureLoad(people, ivec2(6, int(rowOf.add(0.5)) as never)));
       const ahead = smoothstep(-0.05, -0.062, p.z).toVar();
       // The roots of the hair colour the skin, so the hairline is not a hard edge.
-      const up = aboveLine(p), root = smoothstep(-0.004, 0.006, up).mul(mx_noise_float(vec3(p.x.mul(700), p.y.mul(240), p.z.mul(700))).mul(0.5).add(0.62)).mul(smoothstep(0.08, 0.074, ax));
+      const up = aboveLine(p), root = smoothstep(-0.0085, 0.006, up).mul(mx_noise_float(vec3(p.x.mul(700), p.y.mul(240), p.z.mul(700))).mul(0.5).add(0.62)).mul(smoothstep(0.08, 0.074, ax));
       out.assign(mix(out, hairy.rgb.mul(0.8).add(base.mul(0.1)), root.clamp(0, 1).mul(0.85)));
       // Freckles and beard shadow.
       const marks = smoothstep(0.42, 0.62, mx_noise_float(p.mul(330))).mul(face.c.z.fract().mul(1.1)).mul(spot(as<F>(p.y.sub(1.608)), 0.022)).mul(ahead).mul(near(0.004, pixel));
@@ -128,34 +147,53 @@ const colours = (people: DataTexture) => Fn(() => {
       out.assign(mix(out, hairy.rgb.mul(0.45).add(base.mul(0.3)), jaw.mul(lipArea.oneMinus()).mul(bristle).mul(face.c.w).mul(0.72).clamp(0, 0.9)));
       // Lips
       const talk = chatter(as<F>(time), seed).mul(face.mind.z), curve = p.y.sub(1.5712).sub(ax.mul(ax).mul(smile.mul(3.2))).toVar(), lx = p.x.div(0.0236).toVar();
-      const bow = float(1).sub(lx.mul(lx)).max(0).sqrt().toVar(), cupid = spot(as<F>(ax.sub(0.0062)), 0.004).mul(0.0011).sub(spot(ax, 0.0028).mul(0.0006));
-      const full = face.b.y.mul(0.16).add(1), gap = talk.mul(0.0036).mul(bow).toVar();
-      const lip = edge(curve.sub(gap.add(bow.mul(full).mul(0.0053)).add(cupid.mul(bow)))).mul(edge(curve.negate().sub(gap.add(bow.mul(full).mul(0.0074))))).mul(smoothstep(-0.066, -0.076, p.z)).toVar();
-      const red = mix(base.mul(vec3(0.84, 0.55, 0.53)), base.mul(vec3(0.7, 0.44, 0.42)), smoothstep(0.002, -0.001, curve.sub(gap)).mul(smoothstep(-0.004, 0.0, curve)));
-      out.assign(mix(out, red.mul(mx_noise_float(vec3(p.x.mul(900), p.y.mul(90), 1)).mul(near(0.0011, pixel)).mul(0.1).add(1)), lip.mul(0.8)));
-      const parted = edge(curve.abs().sub(gap.add(0.00035))).mul(edge(ax.sub(bow.mul(0.001).add(0.0215)))).mul(ahead);
+      // The corners run out to a point, and the border is a soft one: colour fades into the skin around it.
+      const bow = float(1).sub(lx.mul(lx)).max(0).pow(0.78).toVar(), cupid = spot(as<F>(ax.sub(0.0062)), 0.004).mul(0.0011).sub(spot(ax, 0.0028).mul(0.0007));
+      const full = face.b.y.mul(0.16).add(1), gap = talk.mul(0.0036).mul(bow).toVar(), rim = soft.max(0.0008).toVar(), within = (d: Node) => as<F>(smoothstep(rim, rim.negate(), d as F));
+      const above = curve.sub(gap.add(bow.mul(full).mul(0.0052)).add(cupid.mul(bow))), under = curve.negate().sub(gap.add(bow.mul(full).mul(0.0072))).toVar();
+      const lip = within(above).mul(within(under)).mul(smoothstep(-0.066, -0.076, p.z)).mul(smoothstep(0, 0.12, bow)).toVar();
+      const red = mix(base.mul(vec3(0.86, 0.58, 0.56)), base.mul(vec3(0.72, 0.45, 0.43)), smoothstep(-0.0008, 0.0022, curve).max(smoothstep(-0.0026, -0.0004, curve).mul(0.6)));
+      const creased = sin(p.x.mul(5200).add(sin(p.x.mul(1900)).mul(2))).mul(near(0.0009, pixel)).mul(0.05).add(1);
+      out.assign(mix(out, red.mul(creased), lip.mul(0.74)));
+      // Shade under the lower lip.
+      out.mulAssign(float(1).sub(spot(as<F>(under.sub(0.0028)), 0.0026).mul(bow).mul(ahead).mul(0.13)));
+      const parted = edge(curve.abs().sub(gap.add(bow.mul(0.00035).add(0.00012)))).mul(smoothstep(0.0236, 0.019, ax)).mul(ahead);
       const teeth = smoothstep(0.0, 0.0012, curve).mul(smoothstep(0.35, 0.7, talk)).mul(edge(ax.sub(0.014)));
-      out.assign(mix(out, mix(vec3(0.05, 0.014, 0.012), vec3(0.5, 0.47, 0.42), teeth), parted.mul(0.85)));
-      // Brows: short hairs that lean outward.
-      const run = ax.sub(0.0125).div(0.0375).toVar(), arch = p.y.sub(float(1.6549).add(sin(run.clamp(0, 1).mul(2.2).add(0.25)).mul(0.0035)).add(face.c.y.mul(-0.0012))).toVar();
-      const thick = mix(0.0037, 0.0013, run.clamp(0, 1).pow(1.6)).mul(face.c.y.mul(0.22).add(1));
-      const hairs = mx_noise_float(vec3(ax.mul(950).sub(arch.mul(1100)), arch.mul(260), 3)).mul(near(0.0013, pixel)).mul(0.9);
-      const brow = smoothstep(1.25, 0.45, arch.abs().div(thick).add(hairs.mul(0.55))).mul(smoothstep(-0.06, 0.1, run)).mul(smoothstep(1.04, 0.86, run)).mul(ahead);
-      out.assign(mix(out, mix(hairy.rgb.mul(0.75), base.mul(0.13), brows.mul(0.7)), brow.mul(mix(0.6, 0.88, brows))));
+      out.assign(mix(out, mix(mix(base.mul(vec3(0.2, 0.09, 0.08)), vec3(0.05, 0.014, 0.012), smoothstep(0, 0.2, talk)), vec3(0.5, 0.47, 0.42), teeth), parted.mul(0.85)));
+      // Brows: single hairs that stand up beside the nose and lie down toward the temple, thin at both ends.
+      const run = ax.sub(0.012).div(0.039).toVar(), along = run.clamp(0, 1).toVar(), arch = p.y.sub(float(1.6549).add(sin(along.mul(2.2).add(0.25)).mul(0.0035)).add(face.c.y.mul(-0.0012))).toVar();
+      const thick = mix(0.0041, 0.0015, along.pow(1.5)).mul(face.c.y.mul(0.2).add(1));
+      const hairs = mx_noise_float(vec3(ax.sub(arch.mul(mix(0.35, 2.1, along))).mul(1250), arch.mul(210), 3)).toVar();
+      const dense = smoothstep(1.45, 0.25, arch.abs().div(thick)).mul(smoothstep(-0.12, 0.34, run)).mul(smoothstep(1.06, 0.72, run)).toVar();
+      const brow = mix(dense.mul(0.72), smoothstep(0.42, 0.95, dense.add(hairs.mul(0.62))).mul(0.8).add(dense.mul(0.2)), near(0.0013, pixel)).mul(ahead);
+      out.assign(mix(out, mix(hairy.rgb.mul(0.7), base.mul(0.11), brows.mul(0.6)), brow.mul(mix(0.62, 0.9, brows))));
       // Eyes
       const eye = eyeAt(p, face, seed), inside = edge(eye.above).mul(edge(eye.below.negate())).mul(smoothstep(1.03, 0.97, eye.u.abs())).mul(ahead).toVar();
       const far = eye.middle.length().toVar();
-      const white = vec3(0.6, 0.565, 0.53).mul(smoothstep(0.0001, -0.0042, eye.above).mul(0.5).add(0.5)).toVar();
-      white.assign(mix(white, vec3(0.42, 0.2, 0.17), smoothstep(-0.7, -1.0, eye.u).mul(0.75)));
-      const pick = face.c.z.floor(), tone = irises.map((hex) => { const c = new Color(hex); return vec3(c.r, c.g, c.b).mul(1.35); }), iris = as<V3>(tone.slice(0, -1).reduceRight((rest, c, i) => select(pick.equal(i), c, rest) as never, tone.at(-1)! as never)).toVar();
-      iris.mulAssign(sin(eye.middle.x.atan(eye.middle.y).mul(26)).mul(0.16).add(1).mul(smoothstep(0.0024, 0.0055, far).mul(0.35).add(0.8)));
-      const ball = mix(white, mix(iris, vec3(0.012), smoothstep(0.0049, 0.0061, far).mul(0.75)), edge(far.sub(0.006))).toVar();
-      ball.assign(mix(ball, vec3(0.005), edge(far.sub(0.0025))));
-      ball.assign(mix(ball, vec3(1), edge(eye.middle.sub(vec2(-0.0017, 0.0021)).length().sub(0.0009)).mul(0.9).mul(near(0.0016, pixel))));
-      const lash = spot(as<F>(eye.above.sub(0.0002)), 0.00115).mul(smoothstep(1.16, 0.95, eye.u.abs())).mul(0.85).add(spot(eye.below, 0.0007).mul(smoothstep(1.0, 0.7, eye.u.abs())).mul(0.3)).mul(ahead);
-      out.assign(mix(mix(out, ball, inside), base.mul(0.09), lash));
+      // The ball is round: it darkens toward both corners and lies in the shade of the lid and its lashes.
+      const lidShade = smoothstep(0.0002, -0.0036, eye.above).mul(0.62).add(0.38).toVar();
+      const white = vec3(0.53, 0.495, 0.46).mul(float(1).sub(eye.u.mul(eye.u).mul(0.36))).toVar();
+      white.assign(mix(white, vec3(0.4, 0.19, 0.16), smoothstep(-0.74, -0.98, eye.u).mul(0.8).add(smoothstep(0.75, 1, eye.u).mul(0.25))));
+      const pick = face.c.z.floor(), tone = irises.map((hex) => { const c = new Color(hex), grey = c.r * 0.21 + c.g * 0.72 + c.b * 0.07, dull = (v: number) => (v * 0.72 + grey * 0.28) * 1.3; return vec3(dull(c.r), dull(c.g), dull(c.b)); }), iris = as<V3>(tone.slice(0, -1).reduceRight((rest, c, i) => select(pick.equal(i), c, rest) as never, tone.at(-1)! as never)).toVar();
+      // Uneven fibres, a warmer ring round the pupil and a dark soft rim.
+      const round = eye.middle.x.atan(eye.middle.y).toVar(), fibre = sin(round.mul(23).add(sin(round.mul(7).add(seed.mul(20))).mul(2.4))).mul(0.6).add(sin(round.mul(41).add(far.mul(1500))).mul(0.4));
+      iris.mulAssign(fibre.mul(0.2).mul(near(0.0012, pixel)).add(1).mul(smoothstep(0.0058, 0.0026, eye.middle.y.add(0.0036)).mul(0.4).add(0.85)));
+      iris.assign(mix(iris, iris.mul(vec3(1.35, 1.02, 0.7)), smoothstep(0.0042, 0.0026, far).mul(0.6)));
+      const wide = soft.max(0.00045), ball = mix(white, mix(iris, iris.mul(0.16), smoothstep(0.0043, 0.0059, far)), smoothstep(wide, wide.negate(), far.sub(0.0059))).toVar();
+      ball.assign(mix(ball, vec3(0.004), smoothstep(soft, soft.negate(), far.sub(0.0022))));
+      ball.mulAssign(lidShade);
+      // The sky in the wet eye, up and to one side, and its faint answer low on the other.
+      ball.addAssign(smoothstep(0.0011, 0.0004, eye.middle.sub(vec2(-0.0017, 0.0019)).length()).mul(0.72).add(smoothstep(0.0016, 0.0002, eye.middle.sub(vec2(0.0019, -0.0021)).length()).mul(0.05)).mul(near(0.0018, pixel)));
+      // The rims of the lids have some thickness: a wet pink line along the lower one.
+      const across = eye.u.abs(), rimmed = spot(as<F>(eye.below.add(0.0003)), 0.0006).mul(smoothstep(1, 0.8, across)).mul(ahead);
+      out.assign(mix(mix(out, ball, inside), base.mul(vec3(0.86, 0.62, 0.57)), rimmed.mul(0.62)));
+      // Lashes: a dark root line, thicker toward the outer corner, with single hairs fanning out of it.
+      const outer = smoothstep(-0.9, 0.9, eye.u).toVar(), reach = mix(0.0008, 0.0026, outer), comb = sin(eye.u.sub(eye.above.mul(outer.sub(0.35).mul(130))).mul(74).add(sin(eye.u.mul(19)).mul(1.3))).mul(0.5).add(0.5);
+      const fan = smoothstep(reach, 0, eye.above).mul(smoothstep(-0.0004, 0.0001, eye.above)).mul(mix(0.45, smoothstep(0.35, 0.8, comb), near(0.0007, pixel))).mul(0.62);
+      const lash = spot(as<F>(eye.above), as<F>(mix(0.0006, 0.00095, outer))).mul(0.92).max(fan).mul(smoothstep(1.1, 0.96, across)).add(spot(as<F>(eye.below.add(0.0009)), 0.0005).mul(smoothstep(1.0, 0.7, across)).mul(comb).mul(outer).mul(0.28)).clamp(0, 1).mul(ahead);
+      out.assign(mix(out, base.mul(0.06), lash));
       // The fold of the upper lid, and shade in the hollow beside the nose.
-      out.mulAssign(float(1).sub(spot(as<F>(eye.above.sub(eye.size.mul(0.0036))), 0.0009).mul(smoothstep(1.02, 0.7, eye.u.abs())).mul(ahead).mul(0.36)));
+      out.mulAssign(float(1).sub(spot(as<F>(eye.above.sub(eye.size.mul(0.0034))), 0.0007).mul(smoothstep(1.06, 0.7, across)).mul(ahead).mul(0.4)));
       out.mulAssign(float(1).sub(spot(as<F>(vec2(ax.sub(0.0155), p.y.sub(1.638)).length()), 0.0065).mul(ahead).mul(0.2)));
       out.mulAssign(float(1).sub(lines(p, age, smile).mul(0.34)));
       // Nostrils
@@ -167,11 +205,13 @@ const colours = (people: DataTexture) => Fn(() => {
     .ElseIf(is(z, "hair"), () => {
       const u = hairOf.x.mul(0.5).add(0.5), v = hairOf.y, own = hairOf.z, lock = v.greaterThan(0.01), grey = textureLoad(people, ivec2(COLUMN.wear, int(rowOf.add(0.5)) as never)).z;
       const strand = u.mul(11).add(own.mul(83)).floor(), r = chance(as<F>(strand)), fine = chance(as<F>(u.mul(29).add(own.mul(47)).floor()));
-      const locked = own.mul(0.26).add(0.76).mul(r.mul(0.38).add(0.81)).mul(mix(1, fine.mul(0.5).add(0.75), near(0.0014, pixel))).mul(smoothstep(-0.1, 0.3, v).mul(0.25).add(0.78)).mul(v.mul(0.22).add(0.95));
+      const locked = own.mul(0.16).add(0.84).mul(r.mul(0.3).add(0.85)).mul(mix(1, fine.mul(0.44).add(0.78), near(0.0014, pixel))).mul(smoothstep(-0.1, 0.3, v).mul(0.25).add(0.78)).mul(v.mul(0.22).add(0.95));
       const grain = mx_noise_float(vec3(p.x.mul(430), p.y.mul(40), p.z.mul(310))).mul(near(0.0024, pixel)).mul(0.4).add(mx_noise_float(vec3(p.x.mul(70), p.y.mul(18), p.z.mul(60))).mul(0.3)).add(0.68);
       const plait = own.greaterThan(0.99);
       const wound = sin(v.mul(150).add(sin(u.mul(12.566)).mul(1.7))).mul(0.3).add(0.72);
-      out.assign(base.mul(select(lock, select(plait, wound, locked), grain).max(0.25)));
+      // Sun-worn toward the ends, and no two strands quite the same colour.
+      const tint = mix(vec3(0.97, 1, 1.04), vec3(1.1, 1.02, 0.92), v.mul(0.7).add(r.mul(0.3)).clamp(0, 1));
+      out.assign(base.mul(select(lock, tint, vec3(1))).mul(select(lock, select(plait, wound, locked), grain).max(0.25)));
       const silver = smoothstep(0.55, 0.95, grey).mul(0.8);
       out.assign(mix(out, vec3(0.34, 0.33, 0.32).mul(select(lock, locked, grain)), silver.mul(select(lock, smoothstep(0.2, 0.7, r.add(silver.mul(0.5))), silver))));
     })
@@ -203,7 +243,16 @@ const colours = (people: DataTexture) => Fn(() => {
         const cuff = line(as<F>(side.sub(0.516)), 0.0045).add(line(as<F>(side.sub(0.534)), 0.0045)).mul(arm), hem = line(as<F>(p.y.sub(0.951)), 0.0042).add(line(as<F>(p.y.sub(0.934)), 0.0042)).mul(arm.oneMinus());
         mark.assign(cuff.add(hem).clamp(0, 1));
       });
-      out.assign(mix(base, select(mine, vec3(0.62, 0.42, 0.12), base.mul(0.35).add(0.32)), mark));
+      const ink = as<V3>(select(mine, vec3(0.62, 0.42, 0.12), base.mul(0.35).add(0.32)).toVar());
+      // A varsity jersey: a block number with a thin line round it, and two bands on each sleeve.
+      If(pattern.greaterThan(4.5).and(pattern.lessThan(5.5)).and(item.equal(worn("tee")).or(item.equal(worn("sweater")))), () => {
+        const d = jerseyNumber(p).toVar(), soft = pixel.mul(0.6).max(0.0002), within = (reach: number) => smoothstep(soft, soft.negate(), d.sub(reach));
+        const number = within(0).add(within(0.0072)).sub(within(0.0042));
+        const bands = line(as<F>(side.sub(select(item.equal(worn("tee")), 0.136, 0.25)).abs().sub(0.0115)), 0.0065).mul(smoothstep(0.4, 0.6, arm));
+        mark.assign(number.max(bands).clamp(0, 1));
+        ink.assign(against(base, vec3(0.78, 0.75, 0.67), vec3(0.018, 0.018, 0.021)));
+      });
+      out.assign(mix(base, ink, mark));
       const knit = mx_noise_float(p.mul(vec3(420, 300, 420))).mul(near(0.0024, pixel)).mul(0.1).add(mx_noise_float(p.mul(11)).mul(0.05));
       out.mulAssign(knit.add(1));
       const rib = ribbing(p, item);
@@ -231,12 +280,28 @@ const colours = (people: DataTexture) => Fn(() => {
       out.assign(base.mul(weave.add(0.66)));
     })
     .ElseIf(is(z, "shoe"), () => {
-      out.assign(mix(base, base.mul(0.72), smoothstep(0.085, 0.095, p.y)));
-      // Laces over the tongue and the seam of a toe cap.
-      const across = ax.sub(0.107).abs(), top = smoothstep(0.045, 0.055, p.y);
-      const bars = smoothstep(0.15, 0.35, sin(p.z.mul(420))).mul(smoothstep(0.021, 0.018, across)).mul(smoothstep(-0.115, -0.11, p.z)).mul(smoothstep(-0.02, -0.03, p.z)).mul(top).mul(near(0.006, pixel));
+      // A low trainer: knit over the toes, smooth panels round the foot, a slanted flash on each side and a heel piece.
+      const across = as<F>(ax.sub(0.107).abs().toVar()), inside = (d: F) => as<F>(smoothstep(pixel, pixel.negate(), d));
+      const second = against(base, as<V3>(base.mul(0.5).add(0.3)), as<V3>(base.mul(0.16))).toVar();
+      // Metres outside each panel.
+      const guard = as<F>(p.y.sub(0.049).sub(smoothstep(-0.13, -0.18, p.z).mul(0.008)).toVar());
+      const heel = as<F>(float(0.036).sub(p.z).add(p.y.sub(0.07).mul(0.55)).toVar());
+      const stay = as<F>(across.sub(0.0255).abs().sub(0.0055).max(p.z.add(0.066).abs().sub(0.052)).max(float(0.05).sub(p.y)).toVar());
+      const flash = as<F>(p.z.add(0.022).add(p.y.sub(0.07).mul(0.8)).abs().sub(0.0095).max(p.y.sub(0.088)).max(float(0.0235).sub(across)).toVar());
+      const holes = sin(p.x.mul(1250)).mul(sin(p.z.mul(1250))).mul(near(0.0024, pixel)).mul(0.13).add(0.9);
+      out.assign(base.mul(holes));
+      out.assign(mix(out, base.mul(0.78), inside(guard)));
+      out.assign(mix(out, base, inside(stay)));
+      out.assign(mix(out, second, inside(flash).max(inside(heel))));
+      // The soft lining round the ankle.
+      out.mulAssign(float(1).sub(smoothstep(0.108, 0.114, p.y).mul(0.3)));
+      // Laces over the tongue, and the stitched edge of every panel.
+      const top = smoothstep(0.045, 0.055, p.y);
+      const tongue = smoothstep(0.021, 0.018, across).mul(smoothstep(-0.115, -0.11, p.z)).mul(smoothstep(-0.02, -0.03, p.z)).mul(top).toVar();
+      const bars = smoothstep(0.15, 0.35, sin(p.z.mul(420))).mul(tongue).mul(near(0.006, pixel));
+      out.mulAssign(float(1).sub(tongue.mul(0.45)));
       out.assign(mix(out, vec3(0.74, 0.73, 0.7), bars.mul(0.85)));
-      out.mulAssign(float(1).sub(spot(as<F>(p.z.add(0.142)), 0.0022).mul(near(0.006, pixel)).mul(0.4)));
+      out.mulAssign(float(1).sub(spot(as<F>(guard.abs().min(heel.abs()).min(stay.abs()).min(flash.abs())), 0.0011).mul(near(0.005, pixel)).mul(0.38)));
     })
     .ElseIf(is(z, "trim"), () => {
       // Caps and beanies: six panels and a stitched bill, or knitted ribs.
@@ -244,25 +309,25 @@ const colours = (people: DataTexture) => Fn(() => {
       const panel = spot(as<F>(turn.mul(0.95493).add(0.5).fract().sub(0.5)), 0.012).mul(smoothstep(1.7, 1.705, p.y)), bill = sin(vec2(p.x, p.z.add(0.075)).length().mul(1250)).mul(smoothstep(-0.112, -0.118, p.z)).mul(near(0.004, pixel)).mul(0.1);
       out.assign(base.mul(select(knit, sin(turn.mul(66)).mul(near(0.004, pixel)).mul(0.2).add(0.9), float(1).sub(panel.mul(0.35)).add(bill)).add(mx_noise_float(p.mul(260)).mul(near(0.0024, pixel)).mul(0.1))));
     })
-    .ElseIf(is(z, "sole"), () => { out.assign(select(p.y.greaterThan(0.045), vec3(0.72), mix(vec3(0.3, 0.29, 0.27), vec3(0.78, 0.76, 0.71), smoothstep(0.004, 0.012, p.y)))); })
+    .ElseIf(is(z, "sole"), () => { out.assign(select(p.y.greaterThan(0.045), vec3(0.72), mix(vec3(0.3, 0.29, 0.27), vec3(0.78, 0.76, 0.71), smoothstep(0.004, 0.012, p.y)).mul(float(1).sub(spot(as<F>(p.y.sub(0.025)), 0.0013).mul(near(0.005, pixel)).mul(0.35))))); })
     .ElseIf(is(z, "metal"), () => { out.assign(vec3(0.62, 0.42, 0.12)); })
     .ElseIf(is(z, "lace"), () => { out.assign(vec3(0.8, 0.79, 0.76)); })
     .ElseIf(is(z, "frame"), () => { out.assign(select(seed.lessThan(0.6), vec3(0.014, 0.012, 0.012), vec3(0.1, 0.05, 0.026))); })
     .ElseIf(is(z, "bottle"), () => { out.assign(select(p.y.greaterThan(1.178), vec3(0.03), vec3(0.42, 0.45, 0.46))); });
   // Creases and overlaps keep a little of their shade even in full sun.
-  return vec4(out.mul(about.y.mul(0.45).add(0.55)), 1);
+  return vec4(out.mul(skyOf().mul(0.45).add(0.55)), 1);
 })();
 
 const gloss = (people: DataTexture) => Fn(() => {
   const z = kind(), p = as<V3>(restAt), out = float(0.92).toVar();
   If(z.lessThan(1.5), () => {
-    out.assign(mx_noise_float(p.mul(240)).mul(0.07).add(0.6));
+    out.assign(mx_noise_float(p.mul(520)).mul(near(0.0018, pixelOf(p))).mul(0.09).add(0.63));
     If(z.greaterThan(0.5).and(p.z.lessThan(-0.05)), () => {
       const face = facts(people, COLUMN), eye = eyeAt(p, face, as<F>(about.z)), ax = p.x.abs();
       // Brow, nose and lips shine a little, and eyes are wet.
-      const oily = spot(as<F>(ax), 0.018).mul(smoothstep(1.592, 1.6, p.y)).mul(0.1).add(spot(as<F>(vec2(p.x.mul(0.42), p.y.sub(1.569)).length()), 0.006).mul(0.2));
+      const oily = spot(as<F>(ax), 0.018).mul(smoothstep(1.592, 1.6, p.y)).mul(0.13).add(spot(as<F>(vec2(p.x.mul(0.42), p.y.sub(1.569)).length()), 0.006).mul(0.2));
       out.subAssign(oily);
-      out.assign(mix(out, 0.24, smoothstep(0.0004, -0.0004, eye.above).mul(smoothstep(-0.0004, 0.0004, eye.below)).mul(smoothstep(1.03, 0.97, eye.u.abs()))));
+      out.assign(mix(out, 0.2, smoothstep(0.0004, -0.0004, eye.above).mul(smoothstep(-0.0004, 0.0004, eye.below)).mul(smoothstep(1.03, 0.97, eye.u.abs()))));
     });
   })
     .ElseIf(is(z, "hair"), () => { out.assign(0.86); })
@@ -275,7 +340,9 @@ const gloss = (people: DataTexture) => Fn(() => {
 const grain = (people: DataTexture) => Fn(() => {
   const p = as<V3>(restAt), z = kind(), item = as<F>(about.w.add(0.5).floor()), pixel = pixelOf(p), height = float(0).toVar();
   If(z.lessThan(1.5), () => {
-    height.assign(mx_noise_float(p.mul(1100)).mul(near(0.0009, pixel)).mul(0.00006).add(mx_noise_float(p.mul(210)).mul(near(0.004, pixel)).mul(0.00011)));
+    // Pores are finer than the soft unevenness under them, and there are none on the wet of the eye.
+    const eye = select(z.greaterThan(0.5).and(p.z.lessThan(-0.05)), smoothstep(0.8, 1.15, vec2(p.x.abs().sub(0.032).div(0.0155), p.y.sub(1.6348).div(0.0062)).length()), 1);
+    height.assign(mx_noise_float(p.mul(1500)).mul(near(0.0008, pixel)).mul(0.00005).add(mx_noise_float(p.mul(330)).mul(near(0.003, pixel)).mul(0.00005)).mul(eye));
     If(z.greaterThan(0.5).and(p.z.lessThan(-0.045)), () => { const wear = textureLoad(people, ivec2(COLUMN.wear, int(rowOf.add(0.5)) as never)); height.subAssign(lines(p, as<F>(wear.z), as<F>(wear.w)).mul(near(0.004, pixel)).mul(0.0006)); });
   })
     .ElseIf(is(z, "hair"), () => { height.assign(mx_noise_float(p.mul(vec3(330, 26, 260))).mul(near(0.0026, pixel)).mul(select(hairOf.y.greaterThan(0.01), 0, 0.0004))); })
@@ -286,6 +353,8 @@ const grain = (people: DataTexture) => Fn(() => {
     })
     .ElseIf(is(z, "bag", "strap", "trim", "shoe"), () => { height.assign(mx_noise_float(p.mul(vec3(260, 200, 260))).mul(near(0.0026, pixel)).mul(0.00018)); });
   const n = normalViewGeometry.normalize().toVar();
+  // Locks are flat strips. Turned a little to the eye they shade as one head of hair and not as chips.
+  n.assign(select(is(z, "hair").and(hairOf.y.greaterThan(0.01)), n.add(positionViewDirection.mul(0.4)).normalize(), n));
   const dx = dFdx(positionView), dy = dFdy(positionView);
   const r1 = cross(dy, n), r2 = cross(n, dx), det = dot(dx, r1);
   const tilt = r1.mul(dFdx(height)).add(r2.mul(dFdy(height))).mul(det.sign());
@@ -298,13 +367,13 @@ const kept = () => Fn(() => {
   If(is(z, "hair"), () => {
     const u = hairOf.x.mul(0.5).add(0.5), v = hairOf.y, own = hairOf.z, pixel = pixelOf(p);
     If(v.greaterThan(0.01).and(own.lessThan(0.99)), () => {
-      const many = 11, at = u.mul(many).add(own.mul(83)), r = chance(as<F>(at.floor())), end = r.mul(0.42).add(0.6);
+      const many = 11, at = u.mul(many).add(own.mul(83)), r = chance(as<F>(at.floor())), end = r.mul(0.52).add(0.45);
       const thin = smoothstep(0.25, 1, v.div(end)), across = at.fract().sub(0.5).abs();
       // Far off, the strands are finer than a pixel and only the lock's own taper is left.
-      const close = near(0.0011, pixel), taper = hairOf.x.abs().lessThan(float(1).sub(v.pow(2.2).mul(0.85)));
+      const close = near(0.0011, pixel), taper = hairOf.x.abs().lessThan(float(1).sub(v.pow(1.6).mul(0.92)).min(mix(1, v.mul(2.2).add(0.1), close)));
       keep.assign(v.lessThan(mix(0.97, end, close.mul(0.8).add(0.2))).and(across.lessThan(mix(0.6, mix(0.52, 0.16, thin), close))).and(taper));
     }).ElseIf(v.lessThanEqual(0.01), () => {
-      keep.assign(mx_noise_float(vec3(p.x.mul(520), p.y.mul(90), p.z.mul(420))).mul(0.5).add(0.55).greaterThan(own.mul(1.05)));
+      keep.assign(mx_noise_float(vec3(p.x.mul(820), p.y.mul(95), p.z.mul(700))).mul(0.5).add(0.55).greaterThan(own.mul(1.05)));
     });
   }).ElseIf(is(z, "top").and(about.w.greaterThan(0.5)), () => {
     const item = as<F>(about.w.add(0.5).floor()), tee = item.equal(worn("tee")), plain = tee.or(item.equal(worn("sweater")));
@@ -321,7 +390,7 @@ class PersonLight extends PhysicalLightingModel {
   direct(input: Direct, builder: NodeBuilder) {
     const { lightDirection: l, lightColor, reflectedLight } = input, z = kind(), n = normalView, facing = dot(n, l).toVar();
     const skin = select(z.lessThan(1.5), 1, 0), hair = select(is(z, "hair"), 1, 0);
-    const deep = vec3(0.24, 0.09, 0.055), round = facing.add(deep).div(deep.add(1)).clamp(0, 1).sub(facing.clamp(0, 1)).max(0);
+    const deep = vec3(0.2, 0.09, 0.062), round = facing.add(deep).div(deep.add(1)).clamp(0, 1).sub(facing.clamp(0, 1)).max(0);
     const p = restAt, thin = smoothstep(0.077, 0.083, p.x.abs()).mul(smoothstep(1.585, 1.6, p.y)).mul(select(is(z, "face"), 1, 0)).add(smoothstep(0.1, 0.112, p.z.negate()).mul(0.12).mul(select(is(z, "face"), 1, 0)));
     const glow = facing.negate().clamp(0, 1).mul(thin).mul(vec3(0.62, 0.17, 0.09));
     reflectedLight.directDiffuse.addAssign(lightColor.mul(diffuseColor.rgb).mul(round.mul(skin).add(glow)).div(Math.PI));
@@ -332,7 +401,7 @@ class PersonLight extends PhysicalLightingModel {
     const h = l.add(positionViewDirection).normalize(), wobble = chance(as<F>(u.mul(0.5).add(0.5).mul(11).add(hairOf.z.mul(83)).floor())).sub(0.5).mul(0.16);
     const band = (shift: number, power: number) => { const a = dot(t.add(n.mul(wobble.add(shift))).normalize(), h); return a.mul(a).oneMinus().max(0).sqrt().pow(power); };
     const lit = facing.mul(0.75).add(0.25).clamp(0, 1), tint = diffuseColor.rgb;
-    reflectedLight.directSpecular.addAssign(lightColor.mul(lit).mul(hair).mul(vec3(0.02).add(tint.mul(0.12)).mul(band(-0.1, 90)).add(tint.mul(0.2).mul(band(0.12, 16)))));
+    reflectedLight.directSpecular.addAssign(lightColor.mul(lit).mul(hair).mul(vec3(0.014).add(tint.mul(0.14)).mul(band(-0.1, 90)).add(tint.mul(0.2).mul(band(0.12, 16)))));
     super.direct(input as never, builder);
   }
 }
@@ -341,7 +410,7 @@ class PersonLight extends PhysicalLightingModel {
 export function drawing(people: DataTexture, mask: Node | null, shadowMask: Node | null) {
   const there = kept();
   return {
-    colorNode: colours(people), normalNode: grain(people), roughnessNode: gloss(people), aoNode: about.y,
+    colorNode: colours(people), normalNode: grain(people), roughnessNode: gloss(people), aoNode: skyOf(),
     maskNode: mask ? (mask as B).and(there) : there, maskShadowNode: shadowMask ?? bool(true),
     setupLightingModel: () => new PersonLight(),
   };

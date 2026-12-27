@@ -59,11 +59,11 @@ export function campusNodes(): Nodes {
   // says how much of each.
   const blend = smoothstep(0.35, 1.8, pixel).toVar() as F;
   const cover = (d: F) => mix(clamp(d.div(pixel.mul(1.3).max(0.012)).add(0.5), 0, 1), clamp(d.add(1.28).div(1.95), 0, 1), blend) as F;
-  // Turf creeps a finger's width over the concrete.
-  const creep = sin(p.x.mul(9.1).add(sin(p.y.mul(7.3)).mul(1.7))).add(sin(p.y.mul(11.7).add(sin(p.x.mul(6.1)).mul(1.9)))).mul(0.006);
+  // Keep the irregular turf margin on planting beds. Concrete follows the surveyed edge.
+  const creep = sin(p.x.mul(9.1).add(sin(p.y.mul(7.3)).mul(1.7))).add(sin(p.y.mul(11.7).add(sin(p.x.mul(6.1)).mul(1.9)))).mul(0.03);
   const street = cover(edge.x as F).toVar() as F,
-    path = cover((edge.y as F).add(creep) as F).toVar() as F,
-    bed = cover((edge.z as F).add(creep.mul(5)) as F).toVar() as F;
+    path = cover(edge.y as F).toVar() as F,
+    bed = cover((edge.z as F).add(creep) as F).toVar() as F;
   const pale = smoothstep(0.29, 0.49, tone).toVar() as F;
   const wet = float(1).sub(smoothstep(0.02, 0.07, coarse.x)).mul(path).mul(float(1).sub(plain));
 

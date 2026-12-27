@@ -111,12 +111,40 @@ export const lantern = (o: { at: readonly Pt[]; faces: number | string; y: numbe
   }
 };
 
-/** A clay pot with a rim. */
+/** The west entrance photo shows two evergreen clumps. Vary the shoots by pot. */
+function shrub(sink: Sink, x: number, y: number, z: number, r: number) {
+  for (let i = 0; i < 42; i++) {
+    const angle = i * 2.4 + z, c = Math.cos(angle), s = Math.sin(angle);
+    const spread = Math.sqrt(i / 42), reach = r * spread * 0.76;
+    const rise = r * (1.2 - 0.68 * spread ** 2 + 0.16 * Math.sin(7 * i + z));
+    const point = (t: number, side = 0, lift = 0): Vec =>
+      [x + c * reach * t - s * side, y + rise * t + lift, z + s * reach * t + c * side];
+    // Overlapping sprays with a folded centre and brighter growing tips.
+    for (let j = 0; j < 4; j++) {
+      const t = j * 0.2, width = r * (0.17 - j * 0.018);
+      const light = (0.6 + j * 0.21) * (1 + 0.24 * Math.cos(i * 4));
+      sink.tone = [0.064 * light, 0.127 * light, 0.038 * light];
+      for (const side of [-1, 1]) {
+        const leaf = [point(t), point(t + 0.32, side * width, -0.03), point(t + 0.44)];
+        sink.face("whitePaint", leaf);
+        sink.face("whitePaint", leaf.reverse());
+      }
+    }
+  }
+  sink.tone = [1, 1, 1];
+}
+
+/** A tapered clay pot with a rolled lip. */
 export const pot = (o: { at: readonly Pt[]; y: number; radius?: number; high?: number }): Part => ({ sink, low }) => {
   const r = o.radius ?? 0.45, h = o.high ?? 0.8;
   if (!sink.far) for (const [x, z] of o.at) {
-    turnedShaft(sink, "clay", [x, o.y, z], [[0, r * 0.7], [h * 0.82, r * 0.96], [h * 0.82, r * 1.06], [h, r * 1.06], [h, r * 0.9], [h * 0.9, r * 0.88]], 16);
-    turnedShaft(sink, "dark", [x, o.y, z], [[h * 0.88, r * 0.9], [h * 0.9, 0.01]], 12);
+    turnedShaft(sink, "clay", [x, o.y, z], [
+      [0, r * 0.65], [h * 0.05, r * 0.69], [h * 0.79, r * 0.94],
+      [h * 0.82, r * 1.01], [h * 0.96, r * 1.04], [h * 0.99, r * 1.02],
+      [h, r * 0.98], [h, r * 0.92], [h * 0.97, r * 0.89], [h * 0.88, r * 0.87],
+    ], 32);
+    turnedShaft(sink, "dark", [x, o.y, z], [[h * 0.88, r * 0.88], [h * 0.9, 0.01]], 32);
+    shrub(sink, x, o.y + h * 0.89, z, r);
   }
   for (const [x, z] of o.at) low([[x - r, z - r], [x + r, z - r], [x + r, z + r], [x - r, z + r]]);
 };

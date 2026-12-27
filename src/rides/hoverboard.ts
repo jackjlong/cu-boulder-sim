@@ -5,8 +5,10 @@ import type { Point } from "./route.ts";
 // How the hoverboard moves. Pure maths, so the tests can ride it.
 
 export const board = {
-  /** Metres a second. Running is 5.4. */
-  cruise: 9.5,
+  /** Metres a second. */
+  cruise: 11,
+  /** Keep the shorter glide distance for positioning over roofs. */
+  flightCruise: 9.5,
   boost: 14.5,
   reverse: 2,
   /** Height of the deck's underside over the ground. */
@@ -136,7 +138,7 @@ export function createHoverboard(world: RideWorld) {
       state.speed += ((vx * sin + vz * cos) * limit - state.speed) * ease;
       state.slide += ((vx * -cos + vz * sin) * limit - state.slide) * ease;
     }
-    const top = input.fast ? board.boost : board.cruise;
+    const top = input.fast ? board.boost : state.flying ? board.flightCruise : board.cruise;
     if (!landing) {
       const wish = go > 0 ? top * go : go < 0 ? -board.reverse : 0;
       const braking = go && Math.sign(wish) !== Math.sign(state.speed) && Math.abs(state.speed) > 0.3;

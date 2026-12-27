@@ -12,7 +12,9 @@ Explore the University of Colorado Boulder in a third-person simulator by Jack L
 
 **From source**, follow the [build steps](#develop-locally). On macOS, **Play CU Boulder Sim.command** also builds the site and prints a local URL to paste into Safari. It leaves browser choice to you.
 
-Choose **Explore campus**, **Leeds School of Business** or **Game day at Folsom** to begin. Short tips show the first keys, one at a time. The campus is made for computers, with a keyboard and a mouse or trackpad. A phone or tablet shows a short note instead.
+Choose **Create your student** to change facial features, hair and clothing. Under **Outfit**, choose one of five campus looks and adjust individual pieces. Drag to rotate the model, zoom in on the face, or preview a walk or sprint. **Save student** keeps the look in this browser when storage is available. Use **Esc → Edit your student** to change it later.
+
+Choose **Explore campus**, **Skateboard**, **Basketball**, **Leeds School of Business** or **Game day at Folsom** to begin. Short tips show the first keys, one at a time. The campus is made for computers, with a keyboard and a mouse or trackpad. A phone or tablet shows a short note instead.
 
 ### If the campus does not open
 
@@ -27,10 +29,16 @@ During a slow start you can wait for the remaining images. After 15 seconds the 
 | Action | Keys and mouse |
 | --- | --- |
 | Move | WASD or arrows |
-| Run | Hold Shift while moving |
+| Run | Hold Shift while moving to sprint at up to 6.6 m/s |
 | Look around | Drag or use I J K L |
 | Camera distance | Wheel or V |
 | Jump | Space |
+| Wave | Q on foot. A nearby student walking toward you may wave back. |
+| Cheer | Y on foot |
+| Skateboard | X to ride or step off, W to push, S to brake, A/D to carve, Shift for speed, Space to kickflip |
+| Basketball | O on open level ground, hold Space and release in green. Walk away or press O to exit. The menu opens a practice spot on Norlin Quad. |
+| Quad social | U outdoors to join the dance on Norlin Quad. Lead with 1, 2 or 3, or press F to dap up another student. Press U again or walk away to stop. |
+| Dance off | Press N at the Quad social. Match six calls with 1 (Bounce), 2 (Heel step) or 3 (Hands up). Only the first move in each round counts. Press N again for a rematch. |
 | Hoverboard | B on or off. Space hops, holding it climbs, C comes down |
 | Scooter | T brings one. E rides a parked one, or steps off |
 | Campus bus | E gets on at a stop, or off at the next one. F sits or stands, V looks from outside |
@@ -43,6 +51,10 @@ During a slow start you can wait for the remaining images. After 15 seconds the 
 ## Walk to a place
 
 Press **M** or click the minimap. Search for a name or select an outline. Choose **Walk here** to keep your position and start the guide. From the search box, you can also press **Enter** to walk to the highlighted result.
+
+Choose **Campus walk** on the welcome screen to follow four stops from Norlin Library to Varsity Lake. The guide advances at each stop. The pause menu also offers a three-stop **South campus walk** from the UMC to Wolf Law.
+
+Search for **The Lodge** on the map to walk or jump to the pool courtyard. The apartments and clubhouse are exterior models.
 
 Try **Norlin Library** from the opening view. Walk straight across the quad and watch the distance count down from 74 m. The gold arrow turns with your view. The minimap stays north up, with a white arrow for your heading and a gold marker for your destination. The guide clears after you arrive within four metres.
 

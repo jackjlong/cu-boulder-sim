@@ -1,7 +1,7 @@
 import { Box3, Vector3 } from "three";
 import {
   arc, beside, block, blocks, box, chimney, even, flat, glassDoors, hallSite, louvred, middle, open, plant, portal, punched, railing, row,
-  scanned, shed, steps, storefront, vent, vents, wall, type Band, type FaceSpec, type Mass, type Part, type Pt, type Row, type Vec,
+  scanned, shed, steps, storefront, vent, vents, wall, type Band, type FaceSpec, type Frame, type Mass, type Part, type Pt, type Row, type Sink, type Vec,
 } from "../kit/index.ts";
 import { carved, lantern, own, pot, standing } from "./parts/quad.ts";
 
@@ -19,8 +19,8 @@ const mid = -1.95;
 const stone = "limestone";
 /** Sawn slabs of many reds behind the piers, each about 1.35 by 0.62 m in the photograph. */
 const slabs = blocks({
-  high: 0.62, long: 1.35, gap: 0.012, rough: 0.12, vary: 0.35, joint: [0.42, 0.24, 0.15],
-  mix: [{ color: [0.47, 0.2, 0.1], share: 4 }, { color: [0.52, 0.27, 0.14], share: 4 }, { color: [0.55, 0.32, 0.18], share: 2 }, { color: [0.36, 0.17, 0.12], share: 2 }, { color: [0.29, 0.15, 0.12], share: 1 }],
+  high: 0.62, long: 1.35, gap: 0.012, rough: 0.12, vary: 0.24, joint: [0.5, 0.33, 0.22],
+  mix: [{ color: [0.52, 0.24, 0.13], share: 4 }, { color: [0.56, 0.3, 0.16], share: 5 }, { color: [0.58, 0.35, 0.21], share: 3 }, { color: [0.5, 0.25, 0.17], share: 2 }, { color: [0.38, 0.21, 0.16], share: 1 }],
 });
 
 // Windows. Steel sashes in flat limestone frames.
@@ -35,7 +35,7 @@ const slot = vent({ w: 0.42, h: 1.25 });
 
 // Porch: seven tall windows, a door in the middle with a small window on each side, and a stair door at each end.
 const [porchN, porchS] = [mid - 14.02, mid + 14.02];
-const high = punched({ w: 1.38, h: 4.85, deep: 0.35, surround: null, sill: { high: 0.14, finish: stone }, fill: { kind: "sash", lights: [4, 10], frame: 0.06, bar: 0.045 } });
+const high = punched({ w: 1.38, h: 4.85, deep: 0.35, surround: { ...framed, head: 0.12, wide: 0.13 }, sill: { high: 0.14, finish: stone }, fill: { kind: "sash", lights: [4, 10], frame: 0.06, bar: 0.035 } });
 const lower = punched({ w: 1.3, h: 1.95, deep: 0.3, surround: { ...framed, head: 0.26, wide: 0.1 }, sill: { high: 0.1 }, fill: { kind: "sash", lights: [2, 4], frame: 0.06 } });
 const stairDoor = glassDoors({ w: 1.35, h: 2.85, deep: 0.3, surround: { ...framed, head: 0.25, wide: 0.12 }, doors: { leaves: 2, leaf: 2.2, finish: "metal" } });
 const mainDoor = glassDoors({ w: 1.62, h: 3.55, deep: 0.45, surround: null, doors: { leaves: 2, leaf: 2.3, finish: "metal" } });
@@ -231,53 +231,160 @@ const east: Mass[] = [
 
 // Terrace and porch. Scan: walk 0.65 at x -35.2, terrace 1.6 at x -31.7, planters 2.3.
 const west = -26.97;
-const slabTones: Vec[] = [[1.06, 1, 0.96], [0.9, 0.84, 0.9], [1.12, 1.08, 1.02], [1.02, 0.9, 0.85], [0.98, 0.94, 0.94], [1.08, 1.04, 1.0]];
+const slabTones: Vec[] = [[1.06, 1, 0.96], [0.98, 0.9, 1.08], [1.12, 1.12, 1.06], [1.04, 0.86, 0.86], [1.0, 0.98, 1.14], [1.1, 1.0, 0.94], [0.92, 0.84, 0.98]];
 const oneSlab = blocks({ high: 40, long: 40, gap: 0, rough: 0.1, vary: 0, joint: [0.4, 0.24, 0.15], mix: [{ color: [0.5, 0.25, 0.135], share: 1 }] });
 const piers = [-12.45, -7.47, -2.49, 2.49, 7.47, 12.45];
-/** Square piers of single slabs, six to a side, between a plain foot and a moulded cap. */
-const portico: Part = ({ sink, wall: solid }) => {
-  own([west, mid], "w", (_, f) => {
-    // The frame faces west, so its right is south.
-    const post = (u: number, half: number, k: number) => {
-      const [w0, w1] = [-1.3, 0.02];
-      if (sink.far) block(sink, oneSlab, f, [u - half, u + half], [1.3, 11.25], [w0, w1], { back: true, top: false, bottom: false });
-      else {
-        const cuts = [1.3, 3.2, 4.95, 6.6, 8.35, 9.95, 11.25];
-        for (let i = 1; i < cuts.length; i++) {
-          sink.tone = slabTones[(i * 5 + k * 7 + ((i * k) % 3)) % slabTones.length];
-          block(sink, oneSlab, f, [u - half, u + half], [cuts[i - 1] + (i > 1 ? 0.012 : 0), cuts[i]], [w0, w1], { back: true, top: false, bottom: false });
-        }
-        sink.tone = [0.8, 0.7, 0.62];
-        block(sink, oneSlab, f, [u - half + 0.01, u + half - 0.01], [3, 11.2], [w0 + 0.01, w1 - 0.01], { back: true, top: false, bottom: false });
-        sink.tone = [1, 1, 1];
+/** The limestone of the porch has weathered warmer than the window frames. */
+const cream: Vec = [1.07, 1.01, 0.9];
+const plain: Vec = [1, 1, 1];
+const shade = ([r, g, b]: Vec, k: number): Vec => [r * k, g * k, b * k];
+/** Changes from stone to stone, the same on every visit. */
+const chance = (n: number) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+
+type Span = readonly [number, number];
+/**
+ * A moulding with mitred corners around a block. `rows` are [height, how far out]. `cuts` are the joints between the
+ * stones of its front, each stone a little different.
+ */
+function moulding(sink: Sink, f: Frame, [u0, u1]: Span, [w0, w1]: Span, rows: readonly Span[], o: { back?: boolean; cuts?: readonly number[]; tone?: Vec } = {}) {
+  const tone = o.tone ?? cream, ends = [u0, ...(o.cuts ?? []), u1];
+  for (let i = 1; i < rows.length; i++) {
+    const [[v0, a], [v1, b]] = [rows[i - 1], rows[i]];
+    const back0 = w0 - (o.back ? a : 0), back1 = w0 - (o.back ? b : 0);
+    for (let k = 1; k < ends.length; k++) {
+      const first = k === 1, last = k === ends.length - 1, l = ends[k - 1] + (first ? 0 : 0.007), r = ends[k] - (last ? 0 : 0.007);
+      sink.tone = o.cuts ? shade(tone, 0.93 + 0.11 * chance(k + ends.length)) : tone;
+      sink.face(stone, [f.at(l - (first ? a : 0), v0, w1 + a), f.at(r + (last ? a : 0), v0, w1 + a), f.at(r + (last ? b : 0), v1, w1 + b), f.at(l - (first ? b : 0), v1, w1 + b)]);
+      if (last) continue;
+      sink.tone = shade(tone, 0.62);
+      sink.face(stone, [f.at(r, v0, w1 + a), f.at(r + 0.014, v0, w1 + a), f.at(r + 0.014, v1, w1 + b), f.at(r, v1, w1 + b)]);
+    }
+    sink.tone = tone;
+    sink.face(stone, [f.at(u0 - a, v0, back0), f.at(u0 - a, v0, w1 + a), f.at(u0 - b, v1, w1 + b), f.at(u0 - b, v1, back1)]);
+    sink.face(stone, [f.at(u1 + a, v0, w1 + a), f.at(u1 + a, v0, back0), f.at(u1 + b, v1, back1), f.at(u1 + b, v1, w1 + b)]);
+    if (o.back) sink.face(stone, [f.at(u1 + a, v0, back0), f.at(u0 - a, v0, back0), f.at(u0 - b, v1, back1), f.at(u1 + b, v1, back1)]);
+  }
+  sink.tone = plain;
+}
+
+/** One square pier. Every second course is a framed slab: a wide middle stone between two narrow ones. */
+function pier(sink: Sink, f: Frame, u: number, half: number, k: number) {
+  const [w0, w1] = [-1.3, 0.02];
+  if (sink.far) {
+    block(sink, oneSlab, f, [u - half, u + half], [1.3, 11.25], [w0, w1], { back: true, top: false, bottom: false });
+    sink.tone = cream;
+    block(sink, stone, f, [u - half - 0.08, u + half + 0.08], [11.23, 11.6], [w0 - 0.08, w1 + 0.08], { back: true, top: false });
+    sink.tone = plain;
+    return;
+  }
+  // Slab joints from the photographs.
+  const cuts = [1.3, 3.2, 4.95, 6.6, 8.35, 9.95, 11.25], gap = 0.014, stile = 0.15;
+  for (let i = 1; i < cuts.length; i++) {
+    const v0 = cuts[i - 1] + (i > 1 ? gap : 0), v1 = cuts[i];
+    const tone = slabTones[(i * 5 + k * 3 + ((i * k) % 4)) % slabTones.length];
+    if (i % 2 || half < 0.4) {
+      sink.tone = tone;
+      block(sink, oneSlab, f, [u - half, u + half], [v0, v1], [w0, w1], { back: true, top: false, bottom: false });
+      continue;
+    }
+    const a = u - half + stile, b = u + half - stile;
+    sink.tone = slabTones[(i + k * 2 + 4) % slabTones.length];
+    block(sink, oneSlab, f, [u - half, a - gap], [v0, v1], [w0, w1], { back: true, right: false, top: false, bottom: false });
+    block(sink, oneSlab, f, [b + gap, u + half], [v0, v1], [w0, w1], { back: true, left: false, top: false, bottom: false });
+    sink.tone = tone;
+    block(sink, oneSlab, f, [a, b], [v0, v1], [w0, w1], { back: true, left: false, right: false, top: false, bottom: false });
+  }
+  // Pale mortar shows between the slabs.
+  sink.quiet = true;
+  sink.tone = shade(cream, 0.74);
+  block(sink, stone, f, [u - half + 0.008, u + half - 0.008], [3.1, 11.2], [w0 + 0.008, w1 - 0.008], { back: true, top: false, bottom: false });
+  sink.quiet = false;
+  // Cap: a flat neck, a hollow, a round and a square slab.
+  moulding(sink, f, [u - half, u + half], [w0, w1], [[11.2, 0], [11.2, 0.015], [11.27, 0.015], [11.31, 0.03], [11.35, 0.065], [11.38, 0.11], [11.42, 0.135], [11.47, 0.14], [11.5, 0.125], [11.5, 0.15], [11.6, 0.15]], { back: true });
+}
+
+/** Cornice stones are about 1.65 m long. The beam has its joints near the piers. */
+const corniceCuts = Array.from({ length: 16 }, (_, i) => -13.6 + i * 1.7 + 0.85 + (chance(i) - 0.5) * 0.3);
+const beamCuts = piers.flatMap((d) => [d - 0.55, d + 0.55]).slice(1, -1);
+
+/** The limestone door frame, the slab of dark veined marble over the doors, and the rails of the doors. */
+function doorway(sink: Sink, f: Frame) {
+  const back = -3.95;
+  sink.tone = cream;
+  for (const s of [-1, 1] as const) block(sink, stone, f, s < 0 ? [-1.42, -0.81] : [0.81, 1.42], [1.6, 5.16], [back, back + 0.24], { top: false, bottom: false });
+  block(sink, stone, f, [-1.42, 1.42], [5.16, 6.2], [back, back + 0.24], { top: false });
+  moulding(sink, f, [-1.42, 1.42], [back, back + 0.24], [[6.17, 0], [6.17, 0.015], [6.21, 0.02], [6.25, 0.045], [6.28, 0.07], [6.3, 0.07], [6.3, 0.085], [6.37, 0.085], [6.37, 0]]);
+  // A shallow tablet high on each jamb. The photographs show the north one. The south one, behind a pier, mirrors it.
+  sink.quiet = true;
+  for (const s of [-1, 1]) {
+    const m = s * 1.16, w: Span = [back + 0.24, back + 0.252];
+    sink.tone = shade(cream, 0.72);
+    for (const [u0, u1, v0, v1] of [[m - 0.13, m + 0.13, 5.3, 5.33], [m - 0.13, m + 0.13, 6.05, 6.08], [m - 0.13, m - 0.105, 5.33, 6.05], [m + 0.105, m + 0.13, 5.33, 6.05]]) block(sink, stone, f, [u0, u1], [v0, v1], w);
+  }
+  // Dark green marble with pale upright veins. The frame around it is bronze.
+  const slabFace = back - 0.05;
+  sink.tone = [0.17, 0.18, 0.135];
+  block(sink, stone, f, [-0.81, 0.81], [4.02, 5.16], [back - 0.3, slabFace], { top: false });
+  for (let i = 0; i < 60; i++) {
+    const u = -0.76 + 1.52 * chance(i * 3 + 1), v = 4.06 + 0.8 * chance(i * 3 + 2), high = Math.min(5.13 - v, 0.12 + 0.4 * chance(i * 3 + 3));
+    const lean = (chance(i + 200) - 0.5) * 0.09, wide = 0.003 + 0.008 * chance(i + 300), pale = 0.24 + 0.3 * chance(i + 400);
+    sink.tone = [pale, pale * 0.94, pale * 0.72];
+    sink.face(stone, [f.at(u, v, slabFace + 0.004), f.at(u + lean * 0.4 + wide, v + high * 0.45, slabFace + 0.004), f.at(u + lean, v + high, slabFace + 0.004), f.at(u + lean * 0.4 - wide, v + high * 0.55, slabFace + 0.004)], f.out);
+  }
+  sink.tone = plain;
+  block(sink, "metal", f, [-0.81, 0.81], [3.9, 4.02], [back - 0.3, back - 0.02]);
+  // Rails across the glass of both leaves, in front of the panes.
+  for (const u of [-0.39, 0.39]) for (const v of [2.62, 3.36]) block(sink, "metal", f, [u - 0.29, u + 0.29], [v, v + 0.055], [-4.42, -4.375], { left: false, right: false });
+  sink.quiet = false;
+}
+
+/** Iron rosettes where the bars of the tall windows cross. */
+function rosettes(sink: Sink, f: Frame) {
+  const w = -3.97 - 0.35 + 0.056, [cols, rows] = [4, 10], frame = 0.06, r = 0.055;
+  sink.quiet = true;
+  for (const d of [-13.1, -7.9, -2.66, 0, 2.66, 7.9, 13.1])
+    for (let i = 1; i < cols; i++)
+      for (let j = 1; j < rows; j++) {
+        const u = d - 0.69 + frame + (i * (1.38 - 2 * frame)) / cols, v = 6.4 + frame + (j * (4.85 - 2 * frame)) / rows;
+        sink.face("metal", Array.from({ length: 8 }, (_, n) => f.at(u + r * Math.cos(((n + 0.5) * Math.PI) / 4), v + r * Math.sin(((n + 0.5) * Math.PI) / 4), w)), f.out);
       }
-      block(sink, stone, f, [u - half - 0.05, u + half + 0.05], [11.23, 11.36], [w0 - 0.05, w1 + 0.05], { back: true });
-      if (!sink.far) block(sink, stone, f, [u - half - 0.13, u + half + 0.13], [11.36, 11.6], [w0 - 0.13, w1 + 0.1], { back: true, top: false });
-    };
-    piers.forEach((d, k) => post(d, 0.66, k));
+  sink.quiet = false;
+}
+
+/** The square piers, the beam with the inscription and its cornice, and the doorway behind them. */
+const portico: Part = ({ sink, wall: solid }) => {
+  // The frame faces west, so its right is south.
+  own([west, mid], "w", (_, f) => {
+    piers.forEach((d, k) => pier(sink, f, d, 0.66, k));
     // Half piers against the ends of the porch.
-    post(-13.86, 0.16, 7);
-    post(13.86, 0.16, 8);
-    // Beam with the inscription, then the cornice. Scan: 13.4 at its top, 0.35 m out from the wall.
-    block(sink, stone, f, [-14.12, 14.12], [11.58, 12.76], [-1.3, 0.06], { back: true });
-    block(sink, stone, f, [-14.2, 14.2], [12.7, 12.86], [0, 0.12]);
-    if (!sink.far) for (let u = -14.05; u < 14.1; u += 0.36) block(sink, stone, f, [u, u + 0.2], [12.86, 12.95], [0, 0.2], { top: false });
-    block(sink, stone, f, [-14.42, 14.42], [12.95, 13.2], [0, 0.42]);
-    block(sink, stone, f, [-14.5, 14.5], [13.2, 13.36], [0, 0.5]);
-    block(sink, "metal", f, [-14.52, 14.52], [13.36, 13.41], [0, 0.52]);
-    if (sink.far) return;
+    pier(sink, f, -13.86, 0.16, 7);
+    pier(sink, f, 13.86, 0.16, 8);
+    // Scan: 13.4 at the top of the cornice, 0.35 m out from the wall.
+    if (sink.far) {
+      sink.tone = cream;
+      block(sink, stone, f, [-14.12, 14.12], [11.58, 12.9], [-1.3, 0.06], { back: true });
+      block(sink, stone, f, [-14.45, 14.45], [12.95, 13.36], [0, 0.45]);
+      sink.tone = plain;
+      block(sink, "metal", f, [-14.52, 14.52], [13.36, 13.41], [0, 0.52]);
+      return;
+    }
+    sink.tone = cream;
+    block(sink, stone, f, [-14.12, 14.12], [11.58, 12.8], [-1.3, 0.04], { back: true, front: false, top: false });
+    // A low band runs along the foot of the beam.
+    moulding(sink, f, [-14.12, 14.12], [0, 0.04], [[11.58, 0], [11.58, 0.035], [11.73, 0.035], [11.745, 0.02], [12.72, 0.02], [12.74, 0.05], [12.8, 0.07], [12.84, 0.08], [12.84, 0]], { cuts: beamCuts });
+    // Long flat blocks with narrow gaps under the cornice, 0.48 m apart in the photograph.
+    sink.tone = shade(cream, 0.6);
+    block(sink, stone, f, [-14.12, 14.12], [12.84, 12.95], [0, 0.05], { top: false, bottom: false });
+    sink.tone = cream;
+    for (let i = 0; i < 59; i++) block(sink, stone, f, [-14.1 + i * 0.48, -13.74 + i * 0.48], [12.86, 12.95], [0.05, 0.22], { top: false });
+    moulding(sink, f, [-14.12, 14.12], [0, 0.06], [[12.95, 0], [12.95, 0.33], [13.16, 0.33], [13.19, 0.35], [13.23, 0.39], [13.28, 0.43], [13.31, 0.44], [13.36, 0.44]], { cuts: corniceCuts });
+    block(sink, "metal", f, [-14.58, 14.58], [13.36, 13.4], [0, 0.52]);
     // Inner cornice under the porch ceiling.
-    block(sink, stone, f, [-13.95, 13.95], [11.25, 11.58], [-3.95, -3.72], { top: false });
-    // Limestone frame around the main door, with its bronze grille.
-    const back = -3.95;
-    for (const s of [-1, 1] as const) block(sink, stone, f, s < 0 ? [-1.3, -0.81] : [0.81, 1.3], [1.6, 6.2], [back, back + 0.24]);
-    block(sink, stone, f, [-0.81, 0.81], [5.16, 6.2], [back, back + 0.24]);
-    block(sink, stone, f, [-1.42, 1.42], [6.2, 6.34], [back, back + 0.34]);
-    block(sink, "metal", f, [-0.8, 0.8], [3.95, 5.16], [back - 0.3, back - 0.05]);
-    sink.quiet = true;
-    for (let i = 0; i < 9; i++) block(sink, "metal", f, [-0.74 + i * 0.18, -0.7 + i * 0.18], [4.02, 5.1], [back - 0.05, back - 0.015], { top: false, bottom: false });
-    for (let i = 0; i < 6; i++) block(sink, "metal", f, [-0.76, 0.76], [4.05 + i * 0.2, 4.08 + i * 0.2], [back - 0.05, back - 0.02], { left: false, right: false });
-    sink.quiet = false;
+    sink.tone = shade(cream, 0.95);
+    for (const [v0, v1, w] of [[11.25, 11.36, -3.86], [11.36, 11.46, -3.8], [11.46, 11.58, -3.7]]) block(sink, stone, f, [-13.95, 13.95], [v0, v1], [-3.97, w], { top: false });
+    sink.tone = plain;
+    doorway(sink, f);
+    rosettes(sink, f);
   })({ sink } as never);
   for (const d of [...piers.map((p) => [p, 0.66]), [-13.86, 0.16], [13.86, 0.16]]) solid(box(west, west + 1.3, mid + d[0] - d[1], mid + d[0] + d[1]));
 };
@@ -320,8 +427,8 @@ export const norlin = hallSite(
     masses,
     parts: [
       portico,
-      carved({ text: "WHO KNOWS ONLY HIS OWN GENERATION REMAINS ALWAYS A CHILD", at: [west - 0.06, -2.05], y: 12.02, high: 0.42, wide: 15.9, faces: "w" }),
-      ...["ENTER HERE THE", "TIMELESS FELLOWSHIP", "OF THE HUMAN SPIRIT"].map((text, i) => carved({ text, at: [west + 3.95 - 0.24, mid], y: 5.86 - i * 0.22, high: 0.15, wide: [1.25, 1.75, 1.65][i], faces: "w" })),
+      carved({ text: "WHO KNOWS ONLY HIS OWN GENERATION REMAINS ALWAYS A CHILD", at: [west - 0.06, -2.05], y: 12.06, high: 0.3, wide: 15.9, stroke: 0.075, faces: "w" }),
+      ...["ENTER HERE THE", "TIMELESS FELLOWSHIP", "OF THE HUMAN SPIRIT"].map((text, i) => carved({ text, at: [west + 3.95 - 0.24, mid], y: 5.84 - i * 0.155, high: 0.1, stroke: 0.08, wide: [1.38, 1.78, 1.78][i], faces: "w" })),
       lantern({ at: [-10.75, -5.35, 5.35, 10.75].map((d): Pt => [west + 3.95, mid + d]), faces: "w", y: 3.85, high: 0.95, radius: 0.27 }),
       pot({ at: [[-28.4, mid - 3.2], [-28.4, mid + 2.6]], y: 1.62, radius: 0.55, high: 0.95 }),
       // Broad steps the whole width of the porch. Scan: 0.65 to 1.6 in 3.5 m.
