@@ -5,7 +5,7 @@ A browser game of the CU Boulder main campus, built with Vite, TypeScript and th
 ## Before you start
 
 - "Where campus changes belong" in `docs/DEVELOPMENT.md` says which file to open. Read `docs/STYLE.md` before changing how anything looks.
-- Make sure the file you open is the one being drawn. `src/sites.ts` and `src/halls.ts` list everything on campus, and an old builder can sit beside the live one.
+- Make sure the file you open is the one being drawn. `src/sites.ts` and `src/halls.ts` list everything on campus. A hall is in `src/halls/`. A file with the same name in `src/`, such as `src/umc.ts`, holds only the grounds beside it.
 - One building, one owner. `git worktree list` and `git branch -a --sort=-committerdate` show who is already on it.
 - Extra checkouts link `node_modules` to another checkout. Never run `npm ci` or `npm install` through that link. If a package is missing or old, delete the link, then run `npm ci`.
 

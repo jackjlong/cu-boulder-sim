@@ -1,18 +1,18 @@
 # CU Boulder Sim
 
-**[Play in your browser](https://jackjlong.github.io/cu-boulder-sim/)** · [Offline ZIP](https://raw.githubusercontent.com/jackjlong/cu-boulder-sim/gh-pages/CU-Boulder-Sim.zip) · [Alternate host](https://cu-boulder-sim-playtest.vercel.app/) · [Next playtest proposals](docs/PLAYTEST.md)
+**[Play in your browser](https://jackjlong.github.io/cu-boulder-sim/)** · [Offline ZIP](https://raw.githubusercontent.com/jackjlong/cu-boulder-sim/gh-pages/CU-Boulder-Sim.zip) · [Next playtest proposals](docs/PLAYTEST.md)
 
 Explore the University of Colorado Boulder in a third-person simulator by Jack Long. Start on Norlin Quad, cross the bridge at Varsity Lake, follow the creek to East Campus or save a postcard from your favorite spot.
 
-![Opening view across Norlin Quad toward Norlin Library](docs/norlin-quad.jpg)
+![Opening view across Norlin Quad toward Norlin Library](docs/pictures/norlin-quad.jpg)
 
 [Campus walks](#walks-to-try) · [Build locally](#develop-locally) · [Code and verification](docs/DEVELOPMENT.md) · [Workflow and releases](docs/WORKFLOW.md) · [Project history](CHANGELOG.md) · [Credits](THIRD_PARTY.md)
 
-The [December 27 integration baseline](docs/BASELINE_2026-12-27.md) covers the seven playable buildings, movement measurements and known gaps. The hosted versions above predate these changes.
+The [December 27 integration baseline](docs/BASELINE_2026-12-27.md) covers the seven playable buildings, movement measurements and known gaps. The online version and the ZIP are published by hand, so they can be older than what this page describes.
 
 ## Try the aerial tour in the local build
 
-Choose **Fly over campus** from the welcome screen or the Esc menu. Pick Leeds, the UMC, Norlin Quad or Folsom Field. **Esc** skips the descent. Reduced motion gives you the same overview with instant arrivals. The hosted snapshots above may predate this tour.
+Choose **Fly over campus** from the welcome screen or the Esc menu. Pick Leeds, the UMC, Norlin Quad or Folsom Field. **Esc** skips the descent. Reduced motion gives you the same overview with instant arrivals.
 
 - **Leeds** starts on the south approach. Follow the five stops through the atrium, café and Rustandy hall to Rustandy’s west exit. For a shorter route into Koelbel, enter under the arches on its west side and follow the lobby corridor to the atrium. Use the × on the guide to explore on your own.
 - **UMC** starts facing the north porch. Walk straight in or use **Go inside** on the map. The doors open into the atrium, with the grand stair ahead. Climb it to the second-floor balcony, or turn left into the dining corridor. The grill is through the sandstone arches on the right. Approach a counter and press **F** to order, then carry it across the corridor to the empty booth in North Dining and press **F** again. The stage is at the east end. The [CU floor plan](https://www.colorado.edu/umc/maps/umc-first-floor-map) informed the order of the rooms and their approximate distances. The upper floors, openings, furniture, counter placement and menu are estimates.
@@ -30,7 +30,7 @@ This is a single-player desktop playtest. The students you meet are simulated. T
 
 ## Open the campus
 
-**Online**, try the alternate host if the first address is unreachable. The first load can take around 30 seconds. Both sites are published snapshots. Updates to the main branch do not automatically replace them.
+**Online**, the first load can take around 30 seconds.
 
 **On Windows**, download the ZIP, choose **Extract All**, then open the HTML file in Chrome or Edge. The extracted file also works without a network connection.
 
@@ -48,7 +48,7 @@ During a slow start you can wait for the remaining images. After 15 seconds the 
 
 - **3D graphics unavailable** means the browser could not start WebGPU or WebGL 2. Close other graphics-heavy tabs or try a current version of Chrome, Edge or Safari.
 - **Missing campus image** means a terrain or texture file did not load. Check the connection for the hosted version. For offline play, reopen an intact standalone file.
-- **[Graphics interrupted](docs/recovery.jpg)** can appear during a walk. Press **Enter** or choose **Try again** to restart.
+- **Graphics interrupted** can appear during a walk. Press **Enter** or choose **Try again** to restart.
 
 ### Controls
 
@@ -124,7 +124,7 @@ Most buildings are exterior models. Walking uses a third-person camera.
 
 ## Develop locally
 
-Use Node 22.18+ or 24 with npm. From the repository root, install the locked dependencies once and start the development server.
+Use Node 22.18 or newer with npm. From the repository root, install the locked dependencies once and start the development server.
 
 ```sh
 npm ci

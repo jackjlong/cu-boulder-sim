@@ -305,5 +305,4 @@ No new package is needed for stage 0. The scan tools are already approved for us
 - Curb ramps, crosswalk timing and wheelchair access were not measured. Do not describe any route as accessible.
 - Current closures on the creek path and 13th Street were not found.
 - Routes were found by a script on OSM ways. Walk them on a current map before building.
-- `HANDOFF.md` is missing from this worktree because git ignores it. I read the copy in the main checkout.
 - Requests I sent from scripts used `photo-measure/1.0`. Web searches ran through the search tool, which does not let me set that.

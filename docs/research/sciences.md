@@ -250,4 +250,4 @@ No visitor-area interior cues were found for any of these. Each is **unavailable
 
 ## Method
 
-Direct page requests used the User-Agent `photo-measure/1.0`, with no project or personal details. Web searches used a separate search tool whose User-Agent cannot be set. `HANDOFF.md` is git-ignored and absent from this worktree, so it was read from the main checkout.
+Direct page requests used the User-Agent `photo-measure/1.0`, with no project or personal details. Web searches used a separate search tool whose User-Agent cannot be set.

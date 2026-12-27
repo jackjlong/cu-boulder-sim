@@ -62,7 +62,7 @@ Press **F** just inside the main entrance to reach the east side of the roof. Pr
 
 ## Sources
 
-- `docs/research/student-life.md` and `HANDOFF.md` in the main checkout
+- [Student life research](research/student-life.md)
 - Davis Partnership Architects, project page and photographs: davispartnership.com
 - CU Recreation Services: colorado.edu/recreation, its pages on the main center, climbing gym and activity spaces
 - CU Boulder Today, 9 January 2014, on the opening: colorado.edu/today

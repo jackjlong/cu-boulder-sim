@@ -6,7 +6,7 @@ Sources are Wikimedia Commons and official CU pages. Campus materials follow the
 
 Priority order: Koelbel/Leeds, UMC, Folsom, Engineering, Dal Ward, Champions, Kittredge, Fiske, Wolf Law, Events Center, then other Main Campus halls.
 
-This brief was rechecked on December 24, 2026 against `feat/m1-preview`. Every dedicated builder is now live. `src/campus.ts` calls `leeds/`, `umc.ts`, `folsom.ts`, `engineering.ts`, `dalWard.ts` (Dal Ward and Champions), `kittredge.ts`, `fiske.ts`, `wolfLaw.ts`, `eventsCenter.ts`, `arts.ts`, `north.ts` and `south.ts`. `src/worlds/boulder/main-campus/core/buildings.ts` calls `southern.ts` and `halls.ts`. Live does not mean matched: the [status table](#builder-status) says which buildings were measured from photographs.
+Each hall is drawn by one file in `src/halls/`, listed in `src/halls.ts`. Leeds is in `src/leeds/` and the stadium halls are in `src/stadium/`. A file such as `src/umc.ts` or `src/south.ts` holds only grounds: steps, rails, lamps and planting. Every hall file starts with what was measured and what is a guess. Built does not mean matched: the [status table](#builder-status) says which buildings were measured from photographs.
 
 ---
 
@@ -59,7 +59,7 @@ This brief was rechecked on December 24, 2026 against `feat/m1-preview`. Every d
 - West entries sit under a deep concrete canopy.
 - Rustandy is a separate, lighter, more glazed connector. Do not clone Koelbel’s dome or tile hip onto it.
 
-**Measured.** `src/leeds/` replaces `src/koelbel.ts`. Roofs, eaves, terraces and ground follow the 2020 laser scan. Windows, bands and doors come from photographs whose cameras were solved against roof points in the scan. In every part of the roof the middle error against the scan is under 0.1 m. Heights below are scene heights in metres.
+**Measured.** The model is in `src/leeds/`. Roofs, eaves, terraces and ground follow the 2020 laser scan. Windows, bands and doors come from photographs whose cameras were solved against roof points in the scan. In every part of the roof the middle error against the scan is under 0.1 m. Heights below are scene heights in metres.
 
 | Part | Measured |
 | --- | --- |
@@ -186,9 +186,9 @@ The inspection build can render from any solved camera with `campusCamera({ x, y
 - Roofs are monopitch tile, high toward the towers.
 - Keep the ITLL connector above the Regent path.
 
-**Live model.** `src/engineering.ts` was rebuilt from camera solves of five photographs: the CU aerial, the lawn, the Events Center, the west side and the west plaza. The surveyed office tower corners land within about 0.3 m in all five. `src/engineeringCourt.ts` digs out the sunken west court and adds its stairs, walls, railings and seat wall. The court can be walked, and its rings stop the walker at the walls.
+**Live model.** `src/halls/engineeringTower.ts`, `engineeringWest.ts`, `engineeringNorth.ts`, `engineeringSouth.ts`, `itll.ts` and `dlc.ts` follow the survey outlines and the 2020 laser scan. Fronts come from photographs whose cameras were solved, to about 0.2 m at the tower and the west side. `engineeringWest.ts` digs out the sunken west court with its walls, two flights of stairs and paving, and the court can be walked.
 
-**Remaining differences.** The 1965 group stands one metre high so its lower windows clear the smoothed ground. The east court really sits 1.5 to 5 m lower than the survey grid allows. The west plaza also sits higher than the real one. A tree partly covers the west view.
+**Remaining differences.** Trees hide the bottom of the west court from the scan, so its depth is taken from the court under the tower. Walls toward the inner courts, the street front of Computer Science and the hidden sides of the ITLL and DLC are guesses that repeat the same windows.
 
 **Missing elevations.** Commons coverage is strongest on the towers and west wings. ITLL, Gallogly DLC, and the enclosed connector still lack a clear street set. Official CU pages describe the DLC observatory dome without a Commons facade.
 
@@ -263,9 +263,9 @@ The inspection build can render from any solved camera with `campusCamera({ x, y
 - Kittredge Central: taller sandstone hall, skybridge, terrace stairs.
 - Buckingham's roof is clay tile, not metal. Andrews, Smith, and Arnett still need their own elevations.
 
-**Live model.** `src/kittredge.ts` was rebuilt for all six halls. Central's terrace, stair, skybridge and tower are measured. West has open passages under its two glazed links. Heights for the residence halls come from Buckingham, 6.05 m to the gutter and 10.4 m to the upper gutter.
+**Live model.** Each of the six halls has its own file in `src/halls/`: `kittredgeCentral.ts`, `kittredgeWest.ts`, `buckingham.ts`, `andrews.ts`, `arnett.ts` and `smith.ts`. Roofs, terraces and chimneys follow the 2020 laser scan. Central's west side, West's windows and glazed links, Buckingham's east side and Arnett's south front come from photographs with solved cameras.
 
-**Remaining differences.** The West view is fitted by eye. Trees and a hall partly block the Buckingham comparison. Faces with no photograph repeat the same rhythm.
+**Remaining differences.** Andrews and Smith are read from stitched panoramas, so the order of their windows is right and the spacing is even. Sides that no photograph shows repeat the same bays.
 
 **Missing elevations.** Commons has one Kittredge West file, one Central file, and one Buckingham file. Andrews, Smith, Arnett, and the remaining West courtyards still lack dedicated Commons elevations.
 
@@ -289,9 +289,9 @@ The inspection build can render from any solved camera with `campusCamera({ x, y
 - Faceted silver dome sized to the 65-foot interior dome.
 - Stone is a veneer at the entry cheeks and base, with glass doors under a concrete canopy.
 
-**Live model.** `src/fiske.ts` was rebuilt from the 2022 and dusk entrance photographs, fitted to the outline: drum, shallow silver dome, battered stone cheek, poster wall and the low wing with its ribbon window.
+**Live model.** `src/halls/fiske.ts` follows the survey outline and the 2020 laser scan. The west front comes from a 2022 photograph with its camera solved to about 0.3 m: the low drum, the silver dome of folded panels, the leaning stone walls beside the doors and the low wing with its ribbon window.
 
-**Remaining differences.** The uphill sides are plain guesses. The drawn door sits about 0.6 m from the mapped entrance.
+**Remaining differences.** Trees stand before the north-west walls in every photograph. Their lean is from the scan and their stone is a guess. The south and east sides are guesses too.
 
 **Missing elevations.** Commons covers the west entrance well. Rear, east, and observatory-side elevations are missing. A 1974 construction photo is historical only.
 
@@ -315,9 +315,9 @@ The inspection build can render from any solved camera with `campusCamera({ x, y
 - Courtyard plan with stepped wings, tile roofs, dovecote chimneys, and tall narrow windows.
 - Entry is a limestone-framed door in sandstone, not a flat glass storefront.
 
-**Live model.** `src/wolfLaw.ts` was rebuilt from five photographs fitted together with the outline: the library tiers, gabled towers, loggias and stepped offices around the south-west court, and the low garden wall, which stops the walker. The lettering is on the north-east tower.
+**Live model.** `src/halls/wolfLaw.ts` takes its roofs, court walls and seats from the 2020 laser scan and its windows from four photographs with cameras solved to about 0.2 m. The name stands over the east door.
 
-**Remaining differences.** The curved seat walls and steps in the court are not built. A large spruce stands in the court view. The north front, the curved west end and the length of the garden wall's south arm are guesses.
+**Remaining differences.** No photograph shows the north side, the round west bay or the low east halls, so they repeat the same parts.
 
 **Missing elevations.** Courtyard coverage is usable. The east service side and the exact chimney count around the full ring still need a clearer photo.
 
@@ -346,16 +346,16 @@ Commons coverage is interior. The four 2023 Colohisto files are volleyball inter
 - Large arena mass north of Kittredge, with a public entry on the plaza / Regent side.
 - Exterior details still need a clear street photo. The tile skirt is real and visible in Aerial6.
 
-**Live model.** `src/eventsCenter.ts` is a low concrete arena, about 11 m tall, with a skirt of red tile and rows of solar panels. The massing comes from Aerial6, which shows the east side from about two kilometres away, good to about half a metre.
+**Live model.** `src/halls/eventsCenter.ts` is an eight-sided concrete arena over a ring of tile roof, with a low block on every corner. Roofs follow the 2020 laser scan. Walls, doors and solar panels come from the university's 2018 aerial, taken from the south-east and solved to 0.2 m.
 
-**Remaining differences.** The north, west and south sides repeat the east one as a guess. No street photograph confirms them.
+**Remaining differences.** The north and west sides repeat what the aerial shows. No street photograph confirms them.
 
 **Missing elevations.** Every street view. Only the east side is known, from Aerial6.
 ---
 
 ## 11. Other Main Campus halls
 
-Use these after the priority landmarks. Historic west halls already have dedicated builders; the photos below are the check set. Live `src/arts.ts` covers the Visual Arts Complex, CU Art Museum, ATLAS, and the Center for Academic Success and Engagement. Live `src/north.ts` covers the Recreation Center and Balch Fieldhouse. Live `southern.ts` covers Baker, Imig Music, and Farrand Hall.
+Use these after the priority landmarks. Every hall below has its own file in `src/halls/`. The photos are the check set.
 
 ### Norlin Library and the quad
 
@@ -408,7 +408,7 @@ Use these after the priority landmarks. Historic west halls already have dedicat
 - Also on Commons: Brackett, Cockerell, Hallett, Libby, Cheyenne Arapaho, Crosman. [Main Campus category](https://commons.wikimedia.org/wiki/Category:University_of_Colorado_Boulder_-_Main_Campus)
 - CU: [Farrand Field scenic](https://www.colorado.edu/news/formedia/scenic-photo-opportunities), [Farrand renovation](https://www.colorado.edu/fm/farrand-renovation)
 - Farrand Field is [way 203796978](https://api.openstreetmap.org/api/0.6/way/203796978/full), version 13 of April 25, 2022, retrieved December 16, 2026. The same 1 m USGS samples as the [UMC](#2-university-memorial-center) put its edge between 3.3 m below and 0.4 m above the Norlin lawn. Its bicycle racks are nodes 2138298834, 2138298835 and 2138298836. The 1 m heights at each vertex are in commit `9ee93a5`.
-- Live `southern.ts` already carries Baker’s south porch, Imig’s concert wing, and Farrand’s courtyard chimneys. Remaining gaps are smaller trim counts.
+- `src/halls/baker.ts`, `imig.ts` and `farrand.ts` draw these halls. Remaining gaps are smaller trim counts.
 
 ### Center for Community
 
@@ -485,19 +485,19 @@ Use these after the priority landmarks. Historic west halls already have dedicat
 | Building | File | Measured from photographs | Next gap |
 | --- | --- | --- | --- |
 | Leeds / Rustandy | `src/leeds/` | Yes, scan and thirteen photographs | Depth of the lower east wall, west court layout |
-| UMC | `src/umc.ts` | Yes, four photographs | South terrace stairs and beds |
-| Engineering | `src/engineering.ts`, `src/engineeringCourt.ts` | Yes, five photographs | East court depth |
+| UMC | `src/halls/umc.ts` | Yes, scan and photographs | South terrace stairs and beds |
+| Engineering | `src/halls/engineering*.ts`, `itll.ts`, `dlc.ts` | Yes, scan and photographs | Inner courts, depth of the west court |
 | Folsom Field | `src/folsom.ts` | Yes | Blank boards, east walkway height |
-| Wolf Law | `src/wolfLaw.ts` | Yes, five photographs | Court seat walls, north front |
-| Champions Center | `src/dalWard.ts` | Field side and street side | Stone color, balcony spacing, street paving |
-| Dal Ward | `src/dalWard.ts` | Field side and street side | Height against the field |
-| Kittredge | `src/kittredge.ts` | Central and Buckingham. West by eye | Andrews, Smith, Arnett elevations |
-| Fiske | `src/fiske.ts` | Entrance side, two photographs | Uphill sides |
+| Wolf Law | `src/halls/wolfLaw.ts` | Yes, scan and four photographs | North side, round west bay |
+| Champions Center | `src/stadium/champions.ts` | Field side and street side | Stone color, balcony spacing, street paving |
+| Dal Ward | `src/stadium/dalHall.ts` | Field side and street side | Long west and east walls |
+| Kittredge | `src/halls/kittredge*.ts` and one file for each residence hall | Central, West, Buckingham and Arnett | Andrews and Smith elevations |
+| Fiske | `src/halls/fiske.ts` | Scan and one photograph of the west front | South and east sides |
 | JILA | `src/halls/jila.ts` | Tower from the east, X-Wing from the west and south | South and west sides of the tower |
-| Eaton, Clare Small | `core/halls.ts` | Entrance sides | Other faces |
-| Regent | `core/halls.ts` | One photograph, fitted by eye | Other three faces |
-| Events Center | `src/eventsCenter.ts` | One distant aerial | Any street photograph |
-| Other halls | `core/halls.ts` | No | Photo checks |
+| Eaton, Clare Small | `src/halls/humanities.ts`, `clareSmall.ts` | Scan and one or two photographs each | Sides no photograph shows |
+| Regent | `src/halls/regent.ts` | Scan and one photograph of the north front | Other three sides |
+| Events Center | `src/halls/eventsCenter.ts` | Scan and one aerial | Any street photograph |
+| Other halls | `src/halls/` | See the top of each file | Photo checks |
 
 ---
 

@@ -53,9 +53,9 @@ The walking limits span 3,225 by 2,840 metres including city blocks. The origina
 | Williams Village | Darley’s enclosed links leave the ground open. Stearns, Onizuka, Weber, Village Center and neighboring blocks are connected. | [Onizuka Hall](https://www.colorado.edu/today/2025/09/18/williams-village-easts-new-namesake-has-long-legacy-cu-boulder) and December plan p. 3. The Stearns West to C4C trial covers 1,277 m. CU describes [a walk of slightly under a mile](https://www.colorado.edu/living/2020/01/14/buff-bus) with unspecified endpoints. This is only a rough comparison. |
 | CU South | Outside this build. No proposed housing or open southern trails. | [Flood mitigation and closure](https://bouldercolorado.gov/projects/south-boulder-creek-flood-mitigation) and [CU access update](https://www.colorado.edu/cubouldersouth/frequently-asked-questions). |
 
-| [Macky from the walk](macky-approach.jpg) | [Engineering passage](engineering-passage.jpg) | [Aerospace south entrance](aerospace.jpg) |
+| Macky from the walk | Engineering from the plaza | Aerospace, south entrance |
 | --- | --- | --- |
-| ![Macky](macky-approach.jpg) | ![Engineering](engineering-passage.jpg) | ![Aerospace](aerospace.jpg) |
+| ![Macky](pictures/macky.jpg) | ![Engineering](pictures/engineering.jpg) | ![Aerospace](pictures/aerospace.jpg) |
 
 ### Building code search
 

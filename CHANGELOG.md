@@ -42,7 +42,7 @@ The [district walk](docs/DISTRICTS.md) extends the ground beyond the old Main Ca
 
 ## December 22, 2026 · Afternoon light on Norlin Quad
 
-The [opening view](docs/norlin-quad.jpg) and [portrait walk](docs/walking-guide.jpg) show the first stage of the visual rebuild. The daylight walking view in [Stanford Simulator](https://stanfordsimulator.com/) inspired the warm paths, cooler shade and clear sky. The new [lighting](https://github.com/jackjlong/anywhere_arcade/commit/ddfdcbe) uses CU's existing panorama, buildings and vegetation. The sun direction stays fixed. The atmospheric changes fade out beyond the quad.
+The [opening view](https://github.com/jackjlong/cu-boulder-sim/blob/143dcb7aa456d5b190e585419783d112c03a22d7/docs/norlin-quad.jpg) and [portrait walk](https://github.com/jackjlong/cu-boulder-sim/blob/143dcb7aa456d5b190e585419783d112c03a22d7/docs/walking-guide.jpg) show the first stage of the visual rebuild. The daylight walking view in [Stanford Simulator](https://stanfordsimulator.com/) inspired the warm paths, cooler shade and clear sky. The new [lighting](https://github.com/jackjlong/anywhere_arcade/commit/ddfdcbe) uses CU's existing panorama, buildings and vegetation. The sun direction stays fixed. The atmospheric changes fade out beyond the quad.
 
 The renderer shades the sky behind opaque surfaces and grades colors in the existing materials. The eight matched stills retained the same camera poses, triangles and draw counts. The [WebKit checks](https://github.com/jackjlong/anywhere_arcade/commit/d5ca3da) now cross the western boundary in both directions. At the lake bridge the largest pixel difference was one RGB level per channel in either viewport.
 
@@ -57,7 +57,7 @@ The portrait p95 rose by 1 ms in each round. The longer pauses varied. In the fi
 
 ## December 21, 2026 · Norlin foliage, lawn and stone
 
-CU’s [west lawn](https://www.colorado.edu/today/sites/default/files/article-thumbnail/norlin_quad353_0.jpg) and [entrance](https://www.colorado.edu/bfa/sites/default/files/styles/large_image_style/public/article-image/norlin_whoknows.jpeg?itok=MiAx3S0y) photos guided this pass. The [opening view](docs/norlin-quad.jpg) keeps the center of the quad open and the west door visible.
+CU’s [west lawn](https://www.colorado.edu/today/sites/default/files/article-thumbnail/norlin_quad353_0.jpg) and [entrance](https://www.colorado.edu/bfa/sites/default/files/styles/large_image_style/public/article-image/norlin_whoknows.jpeg?itok=MiAx3S0y) photos guided this pass. The [opening view](https://github.com/jackjlong/cu-boulder-sim/blob/143dcb7aa456d5b190e585419783d112c03a22d7/docs/norlin-quad.jpg) keeps the center of the quad open and the west door visible.
 
 - [Trees](https://github.com/jackjlong/anywhere_arcade/commit/a19121e) use smaller leaf clusters along branching twigs. Gaps between the clusters break up the shade beneath the canopy. The opening check measured 88.1% coverage in its fixed sample, down from 90.6%.
 - [Grass](https://github.com/jackjlong/anywhere_arcade/commit/2948547) follows broad mowing passes across the lawn. The blades catch more light in shade. The portrait scene retains 9,000 tufts with three blades each.
@@ -98,7 +98,7 @@ A missing script previously left the loading screen up indefinitely. A missing t
 
 The first frame also revealed missing foreground trees that returned on the next draw. The simulator now draws the scene a second time after the library reflection pass before revealing it. A frozen Norlin Quad view reproduces the problem without the fix and shows the canopy with it.
 
-See the [recovery screen](docs/recovery.jpg) and [verification procedure](docs/DEVELOPMENT.md#checking-startup-failures).
+See the [recovery screen](https://github.com/jackjlong/cu-boulder-sim/blob/143dcb7aa456d5b190e585419783d112c03a22d7/docs/recovery.jpg) and [verification procedure](docs/DEVELOPMENT.md#checking-startup-failures).
 
 ## December 16, 2026 · Walking guide
 

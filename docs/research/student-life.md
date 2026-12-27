@@ -200,12 +200,6 @@ All from CU's [bus page](https://www.colorado.edu/pts/transportation-options/bus
 - The Kittredge Loop change to one-way traffic is on hold ([December 2026 construction list](https://www.colorado.edu/fm/media/2305), p. 5). Keep the current road.
 - The sim uses one ground surface at crossings, so walkers meet underpasses at street level. This hides the clearest wayfinding features between districts.
 
-## Corrections for the existing docs
-
-1. [MAIN_CAMPUS_REFERENCES.md](../MAIN_CAMPUS_REFERENCES.md) names `src/eventsCenter.ts` as the live Events Center. Nothing in `src` imports that file now. The live builder is `src/halls/eventsCenter.ts`.
-2. The same document says the stadium interior is closed to the walker. It is open on a game day.
-3. `HANDOFF.md` says only Leeds and Folsom have registered interiors. `src/interiors/list.ts` also registers the UMC dining wing.
-
 ## Suggested work order
 
 1. Add the Farrand stage and sitting wall, and the arch once a photograph settles its corner.

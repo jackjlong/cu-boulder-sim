@@ -391,4 +391,4 @@ A flatter neighborhood between the creek and Arapahoe Avenue. Main Campus rises 
 
 ## Method
 
-Pages, PDFs and images were requested with the User-Agent `photo-measure/1.0`. Images were viewed in a temporary folder outside the repository. `HANDOFF.md` is absent from this branch, so the copy in the main checkout was read.
+Pages, PDFs and images were requested with the User-Agent `photo-measure/1.0`. Images were viewed in a temporary folder outside the repository.

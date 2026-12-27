@@ -18,7 +18,6 @@ Research date: December 27, 2026. Compared with source at `d7bc74a`. This is a r
 - No facade photographs were studied in this pass. Visual notes marked "model" repeat what the builders already record from photographs and the 2020 scan. They are not a second check.
 - Only public entrances, lobbies, galleries, cafes, libraries and performance spaces are covered. Offices, labs, service areas and building security are left out on purpose.
 - Direct page requests used `photo-measure/1.0`. Search queries went through the search tool, whose user agent cannot be set. No photographs were added to the repository.
-- `HANDOFF.md` is not tracked in git, so it is missing from this worktree. The copy in the main checkout was read instead.
 
 | Building | Interior in game | Main correction | Confidence | Priority |
 | --- | --- | --- | --- | --- |
@@ -112,7 +111,7 @@ The complex dates from the mid-1960s, by William Muchow with Pietro Belluschi an
 | South entrance | Plan and OpenStreetMap agree on one near (630.4, 237.0). Rustandy now covers that spot, and the magazine says a former exit there became an enclosed space. [R2] | Do not reopen the old door. Find the current one |
 | Indoor loop | The outside models include the arm to Civil, the ITLL to DLC bridge, and the DLC west arm toward Electrical. | Keep all three. They match the plan |
 | North Wing | The model has large glazed doors on the east side at (696.1, 84.35), drawn from CU's 2022 drawing. | Keep. Consistent with the new east entry |
-| Two builders | The live halls are `src/halls/engineering*.ts`, `itll.ts` and `dlc.ts`. No game file imports `src/engineering.ts`; a scan script does. The reference brief still calls it the live model. | Update that brief later. Do not edit the old builder by mistake |
+| Two builders | The live halls are `src/halls/engineering*.ts`, `itll.ts` and `dlc.ts`. | The older builder was removed on December 27, 2026 |
 
 **Confidence:** high on the west entrance and lobby. Medium on the loop, because the plan is over ten years old. Low on the current south entrance.
 
