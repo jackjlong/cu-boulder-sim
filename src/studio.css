@@ -153,6 +153,9 @@ body:has(#panel[open][data-screen="studio"]) #hud {
   pointer-events: none;
   text-shadow: 0 1px 6px #000a;
 }
+.photo #basketballScore {
+  display: none;
+}
 #basketballScore .points {
   display: inline-flex;
   align-items: baseline;
