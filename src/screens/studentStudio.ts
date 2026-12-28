@@ -106,6 +106,15 @@ function outfit(s: Style): Look {
   };
 }
 
+const order = Object.keys(choices) as Key[];
+const worn = new Set<() => void>();
+/** The saved student as the place of each choice in its list, in the order above. Other players are sent this. */
+export const wornStyle = () => { const style = readStyle(); return order.map((key) => style[key]); };
+/** What somebody who sent such a list looks like. A choice that this page does not know is left at the first one. */
+export const lookOf = (list: number[]) => outfit(Object.fromEntries(order.map((key, i) => [key, list[i] in choices[key] ? list[i] : 0])) as Style);
+/** Hear when the player saves other clothes. */
+export const onStyle = (tell: () => void) => void worn.add(tell);
+
 export function createStudio(student: ReturnType<typeof createStudent>, renderer: WebGPURenderer) {
   const studio = document.getElementById("studio")!;
   const panel = document.querySelector<HTMLDialogElement>("#panel")!;
@@ -228,6 +237,7 @@ export function createStudio(student: ReturnType<typeof createStudent>, renderer
   el("studioSave").onclick = () => {
     saved = { ...draft };
     store.set("student", saved);
+    for (const tell of worn) tell();
     panel.close();
   };
   el("studioReset").onclick = () => {

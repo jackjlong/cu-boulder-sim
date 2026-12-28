@@ -127,6 +127,16 @@ People type to one another in an open chat. `words.ts` decides what may be sent.
 
 What people play together goes through `Shared` in `src/together/shared.ts`: a clock that everyone shares, who is here, `tell` and `hear`. The server passes the news on and knows nothing about the games, so a new game needs only a name at the end of `games` in `wire.ts`. Send what starts something and when, and let every computer work out the rest. `alone()` gives the same thing with nobody else in it, and `testRoom()` in `testShared.ts` puts several players into one test.
 
+The player's side is the rest of `src/together/`. `index.ts` joins it to the walker and the scene. With no server it is never made: in the offline file, on GitHub Pages, and on this computer unless the address names one, as in `http://localhost:5173/?together=ws://127.0.0.1:8787`.
+
+- `line.ts` is the connection. It starts with the first step, comes back by itself after 1, 2, 5, 10 and then every 30 seconds, and says at most one short thing about it.
+- `post.ts` decides when to send a place: ten times a second while something changes, and every five seconds otherwise or when alone.
+- `track.ts` works out where somebody is between two places. It draws them about 150 ms in the past, waits longer on a slow network, carries on for a moment when nothing arrives and then lets them stand.
+- `crowd.ts` draws them with the figures the campus already has. Indoors the height they send picks the floor.
+- `mounts.ts` has one row for each ride another player can be on. A new ride needs a shared model and a row there. Until then its rider is drawn on foot.
+
+`track.test.ts` and `line.test.ts` run without a page. For the rest, open two windows with the address above.
+
 ### Walking destinations
 
 `src/wayfinding/destination.ts` picks an exterior point in local metres. Check modeled collision boundaries before adding an approach. The bearing is clockwise from north on the map. Adding camera yaw gives the on-screen direction. The map preview uses that bearing. On first confirmation, `src/wayfinding/routes.ts` rasterizes walls, trunks and mapped paths into a one-metre grid. Weighted A* favors paved paths and limits work to 175,000 discovered cells. Line-of-sight checks reduce turns. A detour triggers replanning. A failed plan exposes a direct bearing. The four-metre arrival radius lets the walker stop before a closed facade. The guide can cross lawns and streets.
