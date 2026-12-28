@@ -12,6 +12,11 @@ export const houseWalks: readonly HouseWalk[] = [
   { house: "Pi Kappa Alpha", path: [[-515.55, 304.5], [-515.55, 337.4]], half: 2.85 },
   { house: "Pi Kappa Alpha", path: [[-544.9, 344.5], [-542.9, 344.3]], half: 1.5 },
   { house: "Pi Kappa Alpha", path: [[-516.5, 339.7], [-514.4, 342.6]], half: 1.5 },
+  // A paved court inside the wall, the steps up from it, and flagstones along the terrace to the door.
+  { house: "Delta Delta Delta", path: [[-258.5, 273.45], [-261.93, 273.45]], half: 1.1 },
+  { house: "Delta Delta Delta", path: [[-260.45, 274.5], [-260.45, 276.6]], half: 1.45 },
+  { house: "Delta Delta Delta", path: [[-260.5, 276.4], [-261.3, 280.5], [-261.3, 286.1]], half: 0.75 },
+  { house: "Delta Delta Delta", path: [[-262, 285.38], [-263.75, 285.38]], half: 1.8 },
 ];
 
 const strips = houseWalks.map(({ path, half }) => {
