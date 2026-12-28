@@ -1,6 +1,6 @@
-import { Fn, interleavedGradientNoise, float, floor, fract, materialRoughness, max, mix, screenCoordinate, select, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
+import { Fn, dot, interleavedGradientNoise, float, floor, fract, materialRoughness, max, mix, screenCoordinate, select, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
 import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type MeshStandardMaterial, type Node } from "three/webgpu";
-import { SHARP, cellHash, near, slope, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
+import { SHARP, cellHash, near, slope, sunDirection, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
 import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, sandstone, stonePanels, tile } from "../surfaces/index.ts";
 import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look, type Nodes } from "../surfaces/material.ts";
 import { frameTick } from "../surfaces/softShadow.ts";
@@ -26,7 +26,12 @@ function numbers(o: Blocks): Numbers {
   if (o.mix.length > MOST) throw new Error(`A finish takes at most ${MOST} colours, not ${o.mix.length}`);
   const total = o.mix.reduce((sum, { share }) => sum + share, 0);
   const average = new Vector3();
-  const out: Numbers = { high: o.high, long: o.long, gap: o.gap, rough: o.rough, vary: o.vary, joint: new Vector3(...o.joint), average };
+  const brick = isBrick(o);
+  const out: Numbers = {
+    high: o.high, long: o.long, gap: o.gap, rough: o.rough, vary: o.vary, joint: new Vector3(...o.joint), average,
+    // Mortar stands this far behind the face, in metres, and this is how coarse the face itself is.
+    recess: brick ? 0.0045 : 0, face: brick ? 0.4 + Math.min(o.rough, 0.6) * 0.5 : 0.3,
+  };
   let sum = 0;
   for (let i = 0; i < MOST; i++) {
     const m = o.mix[i];
@@ -40,11 +45,23 @@ function numbers(o: Blocks): Numbers {
   return out;
 }
 
+/** Blocks the size of a brick in even courses. Whatever `rough` says, a brick has a flat face, sharp edges and mortar a little behind it. */
+const isBrick = (o: Blocks) => !o.broken && o.gap > 0 && o.high >= 0.05 && o.high <= 0.09 && o.long <= 0.32;
+
 /** Coursed blocks: ashlar, brick, slates and shingles. There are four shaders for all of them: even or broken courses, sawn or split. */
 function laid(o: Blocks): SurfaceMaterial {
-  const broken = !!o.broken, split = o.rough > 0.05;
+  const broken = !!o.broken, split = o.rough > 0.05 && !isBrick(o);
   return carry(new SurfaceMaterial("sandstone", { name: "blocks" }, laidNodes(broken, split)), "blocks", numbers(o));
 }
+
+/**
+ * Share of a pixel `wide` that a stripe of width `band` covers, where the stripe starts at 0 and returns every `every`
+ * metres. It is exact at any distance, so a wall keeps its brightness as its joints shrink below a pixel.
+ */
+const stripe = (at: F, every: F, band: F, wide: F) => {
+  const upTo = (x: F) => floor(x.div(every)).mul(band).add(fract(x.div(every)).mul(every).min(band));
+  return upTo(at.add(wide.mul(0.5)) as F).sub(upTo(at.sub(wide.mul(0.5)) as F)).div(wide) as F;
+};
 
 const laidNodes = (broken: boolean, rough: boolean) =>
   shared("blocks", [broken, rough], () => {
@@ -92,7 +109,13 @@ const laidNodes = (broken: boolean, rough: boolean) =>
       const width = max(pixel, o.gap.mul(0.5));
       return smoothstep(width.mul(1.35), width.mul(0.55), d).mul(o.gap.mul(0.5).div(width));
     };
-    const joint = line(du as F, along).max(line(dv as F, upward));
+    // Even courses repeat, so their joints can be summed over the pixel. The edge of a brick is worn by about a millimetre.
+    const sawn = !broken && !rough;
+    const wideX = along.max(0.0015).toVar() as F, wideY = upward.max(0.0015).toVar() as F;
+    const either = (a: F, b: F) => float(1).sub(float(1).sub(a).mul(float(1).sub(b))) as F;
+    const joint = (sawn
+      ? either(stripe(u.add(o.gap.mul(0.5)) as F, o.long, o.gap, wideX), stripe(v.add(o.gap.mul(0.5)) as F, o.high, o.gap, wideY))
+      : line(du as F, along).max(line(dv as F, upward))).toVar() as F;
 
     const colourOf = (cell: V2) => {
       const pick = cellHash(cell, 21), value = cellHash(cell, 22).sub(0.5).mul(o.vary.mul(2)).add(1);
@@ -112,6 +135,8 @@ const laidNodes = (broken: boolean, rough: boolean) =>
     const drift = texture(grain, f.uv.div(vec2(23, 17))).b.sub(0.5).mul(0.3).add(texture(grain, f.uv.div(vec2(2.7, 1.9))).b.sub(0.5).mul(0.35));
     let slopes: V2;
     let shade: F = float(1) as F;
+    let sunk: { aoNode: F; bumpShadeNode: F } | undefined;
+    const nearLeft = u.lessThan(wide.sub(u)).select(float(-1), float(1)), nearFoot = v.lessThan(tall.sub(v)).select(float(-1), float(1));
     if (rough) {
       // A split face: broad hollows that differ from stone to stone, one lean per stone, and rounded edges.
       const by = vec2(cellHash(id, 31), cellHash(id, 32)).mul(8);
@@ -120,19 +145,38 @@ const laidNodes = (broken: boolean, rough: boolean) =>
       const lumps = read(vec2(1.9, 1.5) as V2), chips = read(vec2(1.15, 0.27) as V2);
       const tip = vec2(cellHash(id, 33).sub(0.5), cellHash(id, 34).sub(0.5)).mul(o.rough.mul(0.34)).mul(near(f, 0.06));
       const roll = (d: Node, side: Node) => smoothstep(0.055, 0.0, d as F).mul(side as F);
-      const lean = vec2(roll(du, u.lessThan(wide.sub(u)).select(float(-1), float(1))), roll(dv, v.lessThan(tall.sub(v)).select(float(-1), float(1))));
+      const lean = vec2(roll(du, nearLeft), roll(dv, nearFoot));
       slopes = slope(lumps, near(f, 0.05).mul(o.rough.mul(1.5))).add(slope(chips, near(f, 0.025).mul(o.rough.mul(0.9)))).add(tip).add(lean.mul(o.rough.mul(0.75)).mul(near(f, 0.05))).add(slope(fine, close.mul(0.7))) as V2;
       shade = mix(float(1), lumps.b.sub(0.5).mul(1.1).add(chips.b.sub(0.5).mul(0.6)).add(1), near(f, 0.08).mul(o.rough.mul(0.8))) as F;
       // The lower edge of a rough stone shades the joint under it.
       // Stones stand out by different amounts, so some throw a deep line and some hardly any.
       const proud = coarse ? mix(float(0.35), cellHash(id, 35).mul(0.55).add(0.25), rubble) : float(0.35);
       shade = shade.mul(smoothstep(0.05, 0, tall.sub(v)).mul(o.rough.min(1.2).mul(proud)).mul(near(f, 0.06)).oneMinus()) as F;
-    } else slopes = slope(fine, close.mul(0.3)) as V2;
+    } else slopes = slope(fine, close.mul(own1("face"))) as V2;
+    if (sawn) {
+      const recess = own1("recess"), brick = recess.greaterThan(0).select(float(1), float(0));
+      // The face falls back to the mortar over the last three millimetres, and no brick is laid quite true.
+      const edge = (d: F, side: F) => smoothstep(0.0032, 0.0008, d.sub(o.gap.mul(0.5)).abs() as F).mul(side) as F;
+      const askew = vec2(cellHash(id, 33).sub(0.5), cellHash(id, 34).sub(0.5)).mul(0.05).mul(near(f, 0.03)).mul(joint.oneMinus());
+      slopes = slopes.add(vec2(edge(du as F, nearLeft as F), edge(dv as F, nearFoot as F)).mul(near(f, 0.007).mul(0.55)).add(askew).mul(brick)) as V2;
+      // Kilns leave clouds of darker and paler clay, and one end of a brick is often burnt more than the other.
+      const clouds = texture(grain, f.uv.add(vec2(cellHash(id, 31), cellHash(id, 32)).mul(8)).div(vec2(1.1, 0.7))).b.sub(0.5);
+      const burnt = u.div(wide).sub(0.5).mul(cellHash(id, 36).sub(0.5));
+      shade = mix(float(1), clouds.mul(1.3).add(burnt.mul(0.35)).add(1), near(f, 0.03).mul(brick)) as F;
+      // The sun reaches past the edge of a brick only so far into the joint. These strips of shade shrink with distance like the joints.
+      const rise = dot(sunDirection, f.n).max(0.08), aside = dot(sunDirection, f.t).toVar();
+      const deep = (way: F) => recess.mul(way.abs()).div(rise).min(o.gap).max(1e-5).toVar() as F;
+      const down = deep(dot(sunDirection, f.b) as F), across = deep(aside as F);
+      const under = stripe(v.sub(o.gap.mul(0.5)).add(down) as F, o.high, down, wideY);
+      const beside = stripe(aside.greaterThan(0).select(u.sub(o.gap.mul(0.5)).add(across), u.add(o.gap.mul(0.5))) as F, o.long, across, wideX);
+      sunk = { bumpShadeNode: either(under, beside).mul(brick).mul(0.9).oneMinus() as F, aoNode: joint.mul(brick).mul(0.3).oneMinus() as F };
+    }
     const base = mix(own.mul(shade), o.joint, joint);
     return {
       colorNode: base.mul(drift.add(1)).mul(mix(float(1), fine.b.mul(2), close.mul(0.5))).mul(tint()),
       roughnessNode: float(0.9),
       normalNode: tilted(f, slopes),
+      ...sunk,
     };
   });
 
