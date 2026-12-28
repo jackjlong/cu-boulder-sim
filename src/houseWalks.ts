@@ -5,6 +5,7 @@ type Point = readonly [x: number, z: number];
 export type HouseWalk = { house: string; path: readonly Point[]; half: number };
 
 export const houseWalks: readonly HouseWalk[] = [
+  { house: "Alpha Chi Omega", path: [[-550.2, 23.08], [-543.5, 23.08]], half: 1.1 },
 ];
 
 const strips = houseWalks.map(({ path, half }) => {
