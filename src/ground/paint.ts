@@ -3,6 +3,7 @@ import turfs from "./turf.json" with { type: "json" };
 import type { Node } from "three/webgpu";
 import { abs, clamp, floor, float, Fn, fract, fwidth, hash, If, length, max, min, mix, mx_noise_float, positionView, positionWorld, sin, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
 import { extent, width, depth } from "../districts.ts";
+import { onLodgeWalk } from "../chiPsiWalk.ts";
 import { leedsPatch } from "../leedsGround.ts";
 import { turfSun, type Nodes } from "../surfaces/index.ts";
 import { asphaltNodes, lawnNodes, mulchNodes, walkNodes } from "../surfaces/ground.ts";
@@ -223,6 +224,7 @@ export function turfMap() {
     if (onBridgePaving(x, z)) return 0;
     for (const { x: x0, z: z0, step, w, h, cells, rim } of sheets) {
       if (x < x0 + rim || z < z0 + rim || x >= x0 + w * step - rim || z >= z0 + h * step - rim) continue;
+      if (onLodgeWalk(x, z)) return 0;
       return blades[cells[Math.floor((z - z0) / step) * w + Math.floor((x - x0) / step)]];
     }
     return 1;
