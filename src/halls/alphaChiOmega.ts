@@ -1,6 +1,6 @@
 import { houseWalks } from "../houseWalks.ts";
 import {
-  beside, block, blocks, box, facing, gable, hallSite, middle, open, punched, row, serviceDoor,
+  asphaltShingles, beside, block, blocks, box, facing, gable, hallSite, middle, open, paintedWood, punched, row, serviceDoor, stucco,
   type Finish, type Mass, type Part, type Pt,
 } from "../kit/index.ts";
 import type { Specimen } from "../site.ts";
@@ -13,23 +13,20 @@ import { frontWalk } from "./parts/frontWalk.ts";
 // The front follows a winter view from the northwest. Dark shutters and mouldings follow the 2019 photographs.
 const west = -543.46, east = -520.12, north = 9.96, south = 36.2, top = 20.97;
 const floor = 12.94, front = facing(west, floor, 23.08, 270);
-const white: Finish = "whitePaint";
+const white: Finish = "paintedWood";
 const red = blocks({
   high: 0.068, long: 0.203, gap: 0.01, rough: 0.03, vary: 0.09, joint: [0.35, 0.285, 0.23],
   mix: [{ color: [0.178, 0.059, 0.038], share: 6 }, { color: [0.115, 0.044, 0.032], share: 4 }, { color: [0.255, 0.088, 0.052], share: 1 }],
 });
 const solid = (color: readonly [number, number, number]) => blocks({ high: 30, long: 30, gap: 0, rough: 0.02, vary: 0, joint: color, mix: [{ color, share: 1 }] });
-const lintel = { brick: solid([0.145, 0.05, 0.034]), mortar: solid([0.35, 0.285, 0.23]) };
-const navy = solid([0.032, 0.045, 0.07]);
-const shingles = blocks({
-  high: 0.14, long: 0.32, gap: 0.006, rough: 0.4, vary: 0.25, joint: [0.018, 0.017, 0.017],
-  mix: [{ color: [0.05, 0.047, 0.046], share: 3 }, { color: [0.034, 0.032, 0.033], share: 2 }],
-});
+const lintel = { brick: solid([0.145, 0.05, 0.034]), mortar: stucco([0.35, 0.285, 0.23], { coarse: 0.3 }) };
+const navy = paintedWood([0.032, 0.045, 0.07]);
+const shingles = asphaltShingles([0.045, 0.043, 0.042]);
 
 // Sliding windows in white frames. The lowest row is shorter, as in the winter view.
 const slider = (h: number) => punched({
   w: 1.62, h, cols: 2, deep: 0.09, stone: 0.05, stoneFinish: white, surround: { finish: white, wide: 0.09, out: 0.03 },
-  sill: { finish: white, high: 0.09, out: 0.05, horn: 0.09 }, sash: { finish: white, frame: 0.045, lights: [1, 1] },
+  sill: { finish: white, high: 0.09, out: 0.05, horn: 0.09 }, sash: { finish: white, frame: 0.045, lights: [1, 1], glass: "glassHome" },
 });
 const tallOne = slider(1.1), low = slider(0.86);
 const rows = (at: ReturnType<typeof beside>) => [row([5.08, 2.23], at, tallOne), row(0, at, low)];
@@ -43,7 +40,7 @@ const main: Mass = {
       row(0, middle(), { w: ENTRY.wide, h: ENTRY.high, deep: 0.2, surround: null, sill: null, fill: { kind: "void" } }),
       row(2.8, middle(), punched({
         w: 1.94, h: 2, cols: 2, deep: 0.12, stone: 0.06, stoneFinish: white, sill: null,
-        surround: { finish: white, wide: 0.12, out: 0.035, moulded: true }, sash: { finish: white, frame: 0.07, lights: [1, 1] },
+        surround: { finish: white, wide: 0.12, out: 0.035, moulded: true }, sash: { finish: white, frame: 0.07, lights: [1, 1], glass: "glassHome" },
       })),
     ] },
     // The scan shows the sills here. Nobody photographed these walls, so the windows repeat the front without shutters.

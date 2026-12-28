@@ -3,7 +3,7 @@ import { block, type Finish, type Frame, type Pt, type Sink, type Vec } from "..
 // The two-storey portico of Alpha Chi Omega. Its roof and depth come from the 2020 laser scan. Mouldings, flutes and the
 // letter panel follow the chapter's 2019 magazine photographs, scaled from the 0.4 m columns.
 
-const white: Finish = "whitePaint";
+const white: Finish = "paintedWood";
 /** Half the frieze, from the wall to its face, and the foot of the beam above the porch floor. */
 export const HALF = 4.08, DEEP = 1.58, BEAM = 5.88;
 /** Half a column. */
@@ -116,8 +116,10 @@ function entablature(sink: Sink, f: Frame) {
 
   // Gable: a deep raking cornice over a flat white field.
   const rake = (v: number) => (x: number) => roofAt(x) - v;
-  const strip = (a: (x: number) => number, w0: number, b: (x: number) => number, w1: number, facing?: Vec, finish: Finish = white, half = side) => {
-    for (const s of [-1, 1]) sink.face(finish, [f.at(s * half, a(s * half), w0), f.at(0, a(0), w0), f.at(0, b(0), w1), f.at(s * half, b(s * half), w1)], facing);
+  // Where the mouldings step out in front they grow as much to the sides, so that they meet those of the eaves at the corner.
+  const strip = (a: (x: number) => number, w0: number, b: (x: number) => number, w1: number, facing?: Vec, short = 0) => {
+    const [p, q] = [w0, w1].map((w) => side - short + Math.max(0, w - front));
+    for (const s of [-1, 1]) sink.face(white, [f.at(s * p, a(p), w0), f.at(0, a(0), w0), f.at(0, b(0), w1), f.at(s * q, b(q), w1)], facing);
   };
   const foot = rake(0.29), crown = rake(0.125), lip = rake(EDGE - 0.005);
   strip(foot, front, crown, front, f.out);
@@ -131,8 +133,8 @@ function entablature(sink: Sink, f: Frame) {
   strip(foot, front, foot, DEEP, down);
   sink.face(white, [f.at(-side, shelf, DEEP), f.at(side, shelf, DEEP), f.at(side, foot(side), DEEP), f.at(0, foot(0), DEEP), f.at(-side, foot(side), DEEP)], f.out);
   if (!sink.far) {
-    strip(rake(0.35), DEEP + 0.025, foot, DEEP + 0.025, f.out, white, side - 0.6);
-    strip(rake(0.35), DEEP + 0.025, rake(0.35), DEEP, down, white, side - 0.6);
+    strip(rake(0.35), DEEP + 0.025, foot, DEEP + 0.025, f.out, 0.6);
+    strip(rake(0.35), DEEP + 0.025, rake(0.35), DEEP, down, 0.6);
   }
 
   // Eaves back to the brick, then the shingles.
@@ -142,11 +144,12 @@ function entablature(sink: Sink, f: Frame) {
     const run = (u0: number, v0: number, u1: number, v1: number) => sink.face(white, [f.at(s * u0, v0, 0), f.at(s * u0, v0, front + u0 - side), f.at(s * u1, v1, front + u1 - side), f.at(s * u1, v1, 0)], out);
     if (sink.far) run(side, SOFFIT, side, eaveTop);
     else {
-      run(side, SOFFIT, side, eaveTop - 0.11);
-      run(side, eaveTop - 0.11, side + 0.02, eaveTop - 0.1);
-      run(side + 0.02, eaveTop - 0.1, side + 0.02, eaveTop - 0.08);
-      run(side + 0.02, eaveTop - 0.08, side + 0.05, eaveTop - 0.03);
-      run(side + 0.05, eaveTop - 0.03, side + 0.05, eaveTop);
+      const [a, b] = [side + 0.02, side + 0.05];
+      run(side, SOFFIT, side, crown(side));
+      run(side, crown(side), a, rake(0.115)(a));
+      run(a, rake(0.115)(a), a, rake(0.095)(a));
+      run(a, rake(0.095)(a), b, rake(0.05)(b));
+      run(b, rake(0.05)(b), b, lip(b));
     }
   }
 }

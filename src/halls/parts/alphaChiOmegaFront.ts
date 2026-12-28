@@ -4,7 +4,7 @@ import { columnMiddle, columnOffsets, DEEP, HALF, SHAFT } from "./alphaChiOmegaP
 // What hangs on the brick front of Alpha Chi Omega, and its porch floor. The 2019 photographs give the shutters, brick
 // lintels and buff keystone. The entry sits in deep shade in the only view of it, so its door leaves are estimated.
 
-const white: Finish = "whitePaint";
+const white: Finish = "paintedWood";
 
 /** A louvred shutter in a flat frame. The frame stands in the middle of its foot. */
 export function shutter(sink: Sink, f: Frame, wide: number, high: number, paint: Finish) {

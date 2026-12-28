@@ -32,7 +32,7 @@ export const flatRoof = (o: { outer: Rect; court: Rect; top: number; deck: (x: n
     const n = Math.round(long / 2.6);
     for (let i = 0; i < n; i++) for (const v of [floor + 2.2, floor + 5]) {
       const u = -h + (long * (i + 0.5)) / n;
-      block(sink, "whitePaint", g, [u - 0.72, u + 0.72], [v - 0.09, v + 1.29], [0, 0.03]);
+      block(sink, "paintedWood", g, [u - 0.72, u + 0.72], [v - 0.09, v + 1.29], [0, 0.03]);
       if (!sink.far) for (const s of [-1, 1]) sink.face("glass", [g.at(u + s * 0.33 - 0.29, v, 0.034), g.at(u + s * 0.33 + 0.29, v, 0.034), g.at(u + s * 0.33 + 0.29, v + 1.2, 0.034), g.at(u + s * 0.33 - 0.29, v + 1.2, 0.034)]);
     }
   }
