@@ -33,6 +33,7 @@ const named: Record<string, Rgb> = {
   clayDark: [66, 45, 39], slate: [105, 106, 108], shingle: [143, 132, 124], gravel: [162, 157, 149],
   metal: [36, 33, 31], black: [23, 24, 26], steel: [155, 156, 154], copper: [107, 67, 52],
   verdigris: [111, 148, 132], wood: [133, 74, 47], boarding: [149, 99, 72], whitePaint: [221, 219, 214],
+  clapboard: [221, 219, 215], wallShingles: [221, 219, 215], stucco: [207, 204, 196], paintedWood: [229, 228, 225],
   glass: [67, 86, 108], glassOffice: [67, 86, 108], dark: [29, 27, 25],
 };
 

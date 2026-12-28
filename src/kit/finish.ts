@@ -17,6 +17,25 @@ export type Blocks = {
   vary: number;
   /** Courses of unequal height, as in old ashlar. */
   broken?: boolean;
+  /**
+   * What is not laid in courses of blocks: "lapped" boards or shingles, whose lower edge stands out over the course below, or a
+   * "coat" of paint or plaster. The makers below fill in the rest, so a hall file need not.
+   */
+  lay?: "lapped" | "coat";
+  /** Thickness of the lower edge of a lapped piece, and how unevenly the edges are cut, in metres. */
+  butt?: number;
+  ragged?: number;
+  /** Gloss, from 0 for a mirror to 1 for chalk. */
+  sheen?: number;
+  /** Grain in the tone and in the relief, and the size of its picture in metres. */
+  grain?: number;
+  relief?: number;
+  grainWide?: number;
+  grainHigh?: number;
+  /** How far the tone wanders over a few metres, how much paler the worn edges are, and how unevenly the pieces lie. */
+  drift?: number;
+  worn?: number;
+  warp?: number;
 };
 
 export const namedFinishes = [
@@ -47,6 +66,10 @@ export const namedFinishes = [
   "wood", // varnished doors
   "boarding", // red-brown stained boards: soffits and porch ceilings
   "whitePaint", // painted wood, off-white
+  "clapboard", // painted lap siding, white. clapboard(colour) for another
+  "wallShingles", // painted cedar shingles, white. wallShingles(colour) for another
+  "stucco", // plaster, off-white. stucco(colour) for another
+  "paintedWood", // trim in satin paint, bright white. paintedWood(colour) for another
   "glass",
   "glassOffice",
   "dark", // the inside of a vent
@@ -62,3 +85,42 @@ export function keyOf(finish: Finish) {
 }
 
 export const blocks = (options: Omit<Blocks, "kind">): Blocks => ({ kind: "blocks", ...options });
+
+/** A colour as a paint chart shows it on a screen, 0xrrggbb, or red, green and blue in linear reflectance. */
+export type Paint = number | readonly [number, number, number];
+const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+/** Paint reflects about a sixth less than its chart. The palette in src/palette.ts is read the same way. */
+export const paintOf = (paint: Paint): readonly [number, number, number] =>
+  typeof paint === "number" ? ([16, 8, 0].map((shift) => +(linear(((paint >> shift) & 255) / 255) * 0.85).toFixed(4)) as [number, number, number]) : paint;
+const darker = (paint: Paint, by: number) => paintOf(paint).map((v) => +(v * by).toFixed(4)) as [number, number, number];
+
+const WHITE: Paint = [0.72, 0.71, 0.68];
+type Wear = { /** 0 for fresh paint, 1 for the usual, 2 for paint long overdue. */ worn?: number };
+
+/** Painted clapboard. `exposure` is the height of a board that shows: 0.10 to 0.15 m on old houses. */
+export const clapboard = (paint: Paint = WHITE, { exposure = 0.115, worn = 1 }: Wear & { exposure?: number } = {}) =>
+  blocks({
+    lay: "lapped", high: exposure, long: 3.4, gap: 0.0016, rough: 0, vary: 0.018, joint: darker(paint, 0.45), mix: [{ color: paintOf(paint), share: 1 }],
+    butt: 0.011, sheen: 0.62, grain: 0.05, relief: 0.1, grainWide: 2.4, grainHigh: 0.17, drift: 0.1 * worn, worn: 0.03 * worn, warp: 0.006,
+  });
+
+/** Cedar shingles on a wall, painted or stained. Unpainted cedar: `wallShingles(0x8a6d50, { stain: true })`. */
+export const wallShingles = (paint: Paint = WHITE, { exposure = 0.13, stain = false, worn = 1 }: Wear & { exposure?: number; stain?: boolean } = {}) =>
+  blocks({
+    lay: "lapped", high: exposure, long: 0.145, gap: 0.004, rough: 0, vary: stain ? 0.13 : 0.035, joint: darker(paint, stain ? 0.22 : 0.3), mix: [{ color: paintOf(paint), share: 1 }],
+    butt: 0.012, ragged: 0.005, sheen: stain ? 0.86 : 0.74, grain: stain ? 0.45 : 0.14, relief: 0.3, grainWide: 0.13, grainHigh: 1.9, drift: 0.14 * worn, worn: 0.06 * worn, warp: 0.05,
+  });
+
+/** Sand-finished plaster. `coarse` is 1 for the usual, 2 for pebbledash and 0.3 for smooth plaster. */
+export const stucco = (paint: Paint = [0.62, 0.6, 0.55], { coarse = 1, worn = 1 }: Wear & { coarse?: number } = {}) =>
+  blocks({
+    lay: "coat", high: 30, long: 30, gap: 0, rough: 0.02, vary: 0, joint: darker(paint, 1), mix: [{ color: paintOf(paint), share: 1 }],
+    sheen: 0.93, grain: 0.3 * coarse, relief: 0.4 * coarse, grainWide: 0.28, drift: 0.24 * worn,
+  });
+
+/** Wood trim in satin paint: casings, cornices, columns, porch posts. */
+export const paintedWood = (paint: Paint = [0.78, 0.775, 0.75], { worn = 1 }: Wear = {}) =>
+  blocks({
+    lay: "coat", high: 30, long: 30, gap: 0, rough: 0.02, vary: 0, joint: darker(paint, 1), mix: [{ color: paintOf(paint), share: 1 }],
+    sheen: 0.56, grain: 0.12, relief: 0.08, grainWide: 0.4, drift: 0.09 * worn,
+  });

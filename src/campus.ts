@@ -18,14 +18,14 @@ import { mergeStatic } from "./landmarkMesh.ts";
 import { applyLook, massingReach } from "./look.ts";
 import { breezeTime } from "./breeze.ts";
 import { finishSamples, installFinishes } from "./kit/finishes.ts";
-import { createForest, createGrass, createLight, loadSurfaces, sunDirection } from "./surfaces/index.ts";
+import { createForest, createGrass, createLight, createLitter, loadSurfaces, sunDirection } from "./surfaces/index.ts";
 import { plantCampus } from "./planting.ts";
 import { clearOfBuses } from "./rides/route.ts";
 import type { Model } from "./site.ts";
 import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
 import { underRoof } from "./interiors/list.ts";
 import { layLand, measured } from "./ground/land.ts";
-import { turfMap } from "./ground/paint.ts";
+import { turfEdge, turfMap } from "./ground/paint.ts";
 import { campusLamps } from "./ground/lamps.ts";
 import { createStreets } from "./ground/street.ts";
 import { campusSurface, leedsSurface } from "./terrain.ts";
@@ -98,15 +98,17 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const props = outdoors.flatMap((built) => built.props ?? []);
   const collision = collisionRings(outdoors);
   const trees = plantCampus(campusSites, collision.planting).trees.filter(clearOfBuses);
-  const forest = createForest(trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z))), { mask: clearView as never, until: 3400 });
+  const plantings = trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z)));
+  const forest = createForest(plantings, { mask: clearView as never, until: 3400 });
   scene.add(forest.group);
   const field = campusSurface(land);
   const leeds = leedsSurface(elevationAt);
   const streets = createStreets(elevationAt);
   const turf = turfMap();
   // No blades inside buildings that can be entered.
-  const grass = createGrass({ height: elevationAt, cover: (x, z) => (underRoof(x, z) ? 0 : turf(x, z)) });
-  scene.add(field, leeds, streets.group, grass.group);
+  const grass = createGrass({ height: elevationAt, cover: (x, z) => (underRoof(x, z) ? 0 : turf(x, z)), edge: turfEdge });
+  const litter = createLitter({ trees: plantings, height: elevationAt, cover: turf, roofed: underRoof });
+  scene.add(field, leeds, streets.group, grass.group, litter.mesh);
 
   const buildings = createCoreBuildings(elevationAt);
   for (const model of props) model.finish?.(buildings);
@@ -172,6 +174,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     if (sunlight.dot(sunDirection.value) > -0.99999) settled = false;
     sunlight.copy(sunDirection.value).negate();
     grass.update(camera);
+    litter.update(camera);
     if (view.update(camera, sunlight)) settled = false;
     forest.update(camera, breezeTime.value, view);
     if (settled) return view;
