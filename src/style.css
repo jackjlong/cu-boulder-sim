@@ -466,15 +466,24 @@ footer a:hover {
   text-decoration: underline;
 }
 /* Something to do right here stands out from the rest. */
+#hint[data-rank="choice"],
 #hint[data-rank="action"] {
   border: 1px solid #ffd36b8c;
   font-size: 15px;
 }
+#hint[data-rank="choice"] kbd,
 #hint[data-rank="action"] kbd {
   padding: 5px 9px;
   background: var(--gold);
   color: var(--ink);
   font-size: 13px;
+}
+/* All that can be said, in two even rows. */
+#hint[data-rank="choice"] {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-items: start;
+  padding: 12px 18px;
 }
 #gameStatus {
   gap: 4px 14px;
@@ -489,6 +498,43 @@ footer a:hover {
   background: #fff4;
 }
 
+/* The names and words of other players, over their heads */
+#names,
+#names > * {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+#names > * {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  transform-origin: 50% 100%;
+  white-space: nowrap;
+  will-change: transform;
+}
+#names span {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.2;
+  /* Readable on sky and on pale stone. */
+  text-shadow: 0 0 2px #0b1519, 0 0 4px #0b1519d9, 0 1px 7px #0b1519b3;
+}
+#names b {
+  padding: 7px 13px;
+  border-radius: 16px;
+  background: #fffdf6f2;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.2;
+  box-shadow: 0 2px 12px #0b151959;
+}
+#names b[hidden],
+#names[hidden],
+body:not(.playing) #names {
+  display: none;
+}
 /* Guide to a place, and the name of the building ahead */
 #destinationGuide,
 #buildingName,

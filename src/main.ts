@@ -83,10 +83,13 @@ async function start() {
   const gameday = shot ? undefined : createGameDay({ canvas, world, walker, student, camera, prepare: () => picture.main.compileAsync(renderer), riding: () => rides.on });
   navigation.connect(rides, gameday, (kind) => {
     if (rides.on || walker.airborne || gameday?.play?.on) return;
-    if (student.gesture(kind) && kind === "wave" && !walker.inside) people.greet(walker.position, student.facing);
+    if (!student.gesture(kind)) return;
+    together?.act(kind);
+    if (kind === "wave" && !walker.inside) people.greet(walker.position, student.facing);
   });
   // Other players. Nothing at all where there is no server.
-  const together = shot ? undefined : createTogether({ world, walker, student, rides, prepare: () => picture.main.compileAsync(renderer) });
+  const together = shot ? undefined : createTogether({ world, walker, student, rides, social, prepare: () => picture.main.compileAsync(renderer) });
+  navigation.meet(together?.key);
   const lake = world.scene.getObjectByName("varsity-lake")!;
 
   function resize() {
@@ -226,7 +229,7 @@ async function start() {
     }
     const inView = world.cull(camera, pinned?.clear);
     people.cull(inView);
-    together?.cull(inView);
+    together?.cull(inView, camera);
     light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
     picture.render();
     drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };

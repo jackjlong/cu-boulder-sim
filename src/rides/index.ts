@@ -624,6 +624,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     toggleSkateboard,
     route: fleet.route,
     topAt,
+    /** The highest solid thing over a point, without anything that moves. */
+    roofAt: roofs.topAt,
 
     /** Before the walker moves. */
     update(dt: number) {

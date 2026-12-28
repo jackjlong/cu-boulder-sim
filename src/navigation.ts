@@ -30,6 +30,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   let fresh = 0;
   let gesture: (kind: "wave" | "cheer") => void;
   let gameday: GameDay | undefined;
+  let others: ((code: string) => boolean) | undefined;
 
   // Mouse capture. The browser frees the mouse on Escape and says nothing else, so that opens the menu.
   let freeing = false;
@@ -86,7 +87,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     walker.teleport(stop.x, stop.z, stop.yaw, stop.pitch);
     if (shot === "west") walker.teleport(-44, -1, 1.57, 0.075);
     if (shot === "steps") walker.teleport(-43, -1, -1.57, 0.3);
-    return { aerial: undefined, opening: false, panel: el("panel") as HTMLDialogElement, get redraw() { return false; }, connect() {}, update() {}, afterRender() {} };
+    return { aerial: undefined, opening: false, panel: el("panel") as HTMLDialogElement, get redraw() { return false; }, connect() {}, meet() {}, update() {}, afterRender() {} };
   }
 
   const menu = createMenu(walker, () => {
@@ -245,6 +246,11 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
         event.preventDefault();
         return;
       }
+      if (playing && (target === canvas || target === body) && others?.(code)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
       if (playing && code === "KeyF" && walker.inside) {
         const action = roomAction(currentRooms());
         if (action) {
@@ -339,6 +345,10 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       if (!day) return;
       loudness();
       day.hud.root.querySelector<HTMLInputElement>(".sound input")?.addEventListener("input", (event) => change("volume", Number((event.target as HTMLInputElement).value) / 100));
+    },
+    /** The keys that are for other players. They answer whether they took one. */
+    meet(keys: typeof others) {
+      others = keys;
     },
     update,
     afterRender() {

@@ -51,7 +51,14 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
   const stride = createStride(group, grade, treads);
   let held: ((seconds: number) => Pose) | null = null, holding = 0, holdTime = 0, holdRate = 1 / 0.35, lastHeld: Pose | null = null;
 
-  let action: Gesture | undefined, elapsed = 0;
+  let action: ((base: Pose, seconds: number, facing: number) => Pose) | undefined, elapsed = 0, lasts = duration;
+  function greet(change: NonNullable<typeof action>, seconds: number) {
+    if (held || holding || action) return false;
+    action = change;
+    elapsed = 0;
+    lasts = seconds;
+    return true;
+  }
 
   function animate(dt: number, speed: number, jumpHeight = 0, indoors = false) {
     shadow.visible = indoors && jumpHeight < 0.65 && treads(group.position.x, group.position.z) == null;
@@ -65,8 +72,8 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
     let shown = pose;
     if (action) {
       elapsed += dt;
-      if (sudden || held || elapsed >= duration) action = undefined;
-      else shown = gesture(pose, action, elapsed * 1.8, gestureWeight(elapsed));
+      if (sudden || held || elapsed >= lasts) action = undefined;
+      else shown = action(pose, elapsed, facing);
     }
     if (held || holding > 0) {
       holding = clamp(holding + (held ? dt : -dt) * holdRate, 0, 1);
@@ -90,12 +97,13 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
       cast.touch();
       try { draw(); } finally { group.add(cast.group); }
     },
-    gesture(kind: Gesture) {
-      if (held || holding || action) return false;
-      action = kind;
-      elapsed = 0;
-      return true;
-    },
+    gesture: (kind: Gesture) => greet((pose, seconds) => gesture(pose, kind, seconds * 1.8, gestureWeight(seconds)), duration),
+    /** Change the walking pose for some seconds. `facing` is the way the figure faces in the world. False while it is busy. */
+    greet,
+    /** True while nothing holds the figure and it makes no gesture. */
+    get free() { return !held && !holding && !action; },
+    /** Whether this is the pose that holds the figure now. */
+    holds: (pose: unknown) => !!held && held === pose,
     /**
      * Take a held pose, such as `() => hoverboard({ steer })` from src/people/postures.ts, and keep asking for it each frame.
      * The figure then faces the group's own -z. `null` lets go. The change takes `seconds`.
