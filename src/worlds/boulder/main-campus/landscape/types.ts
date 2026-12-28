@@ -65,6 +65,10 @@ export interface TreeInstance {
   red?: boolean
   /** 0 summer green to 1 fully turned. Chosen by place when left out. */
   turned?: number
+  /** Metres from the ground to the lowest leaves, where they were measured. */
+  base?: number
+  /** A side where they begin higher, and the way it faces, in meters east and south. */
+  open?: { base: number; x: number; z: number }
   mapped: boolean
 }
 

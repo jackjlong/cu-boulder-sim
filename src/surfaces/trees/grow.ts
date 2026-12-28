@@ -64,6 +64,20 @@ const broadleaf: Record<Broad, Broadleaf> = {
   lilac: { height: 3.6, radius: 1.75, base: 0.04, trunk: 0.05, points: 420, cards: 3300, size: 0.42, cells: [12, 13], belly: 0.95, lumps: 0.28, stems: 6, droop: 0.05 },
 };
 
+/** How a grown model stands: its height and crown radius in metres, and the share of the height below which a twentieth of its
+ * leaves hang, which is called the foot of the crown. */
+export const stance: Record<Species, { height: number; radius: number; foot: number }> = {
+  ash: { height: broadleaf.ash.height, radius: broadleaf.ash.radius, foot: 0.33 },
+  maple: { height: broadleaf.maple.height, radius: broadleaf.maple.radius, foot: 0.24 },
+  locust: { height: broadleaf.locust.height, radius: broadleaf.locust.radius, foot: 0.37 },
+  elm: { height: broadleaf.elm.height, radius: broadleaf.elm.radius, foot: 0.345 },
+  oak: { height: broadleaf.oak.height, radius: broadleaf.oak.radius, foot: 0.25 },
+  linden: { height: broadleaf.linden.height, radius: broadleaf.linden.radius, foot: 0.245 },
+  lilac: { height: broadleaf.lilac.height, radius: broadleaf.lilac.radius, foot: 0.165 },
+  pine: { height: 9.6, radius: 3.7, foot: 0.15 },
+  spruce: { height: 9, radius: 2.45, foot: 0.04 },
+};
+
 const up = new Vector3(0, 1, 0);
 const spread = (random: Random, amount: number) =>
   new Vector3(random() - 0.5, random() - 0.5, random() - 0.5).multiplyScalar(2 * amount);
@@ -258,8 +272,7 @@ function trunkOf(nodes: Node[], height: number, r: number, random: Random, bend:
 
 /** Ponderosa pine as planted on campus: a broad cone of long-needled tufts on upswept branches, widest near the ground. */
 function growPine(random: Random) {
-  const height = 9.6;
-  const radius = 3.7;
+  const { height, radius } = stance.pine;
   const nodes: Node[] = [];
   const cards: Card[] = [];
   const trunk = trunkOf(nodes, height, 0.19, random, 0.09);
@@ -312,13 +325,12 @@ function growPine(random: Random) {
     }
   }
   for (let s = 0; s < 7; s++) tuft(nodes[26 - (s % 3)].p.clone().add(spread(random, 0.13)), up.clone(), 0.46, 1);
-  return { nodes, cards, height, radius };
+  return { nodes, cards };
 }
 
 /** Colorado blue spruce: stiff level layers to the ground, tips turned up. */
 function growSpruce(random: Random) {
-  const height = 9;
-  const radius = 2.45;
+  const { height, radius } = stance.spruce;
   const nodes: Node[] = [];
   const cards: Card[] = [];
   const trunk = trunkOf(nodes, height, 0.15, random, 0.03);
@@ -363,7 +375,7 @@ function growSpruce(random: Random) {
   }
   for (let q = 0; q < 3; q++)
     cards.push({ at: nodes[24].p, along: up.clone(), face: spread(random, 1).setY(0).normalize(), size: 0.75, cell: 10, open: 1, out: up.clone() });
-  return { nodes, cards, height, radius };
+  return { nodes, cards };
 }
 
 /** Tubes along every branch thicker than `thinnest`. */
@@ -523,8 +535,9 @@ export function growTree(species: Species, seed: number): TreeModel {
       ? growPine(random)
       : species === "spruce"
         ? growSpruce(random)
-        : { ...growBroadleaf(broadleaf[species], random), height: broadleaf[species].height, radius: broadleaf[species].radius };
-  const { nodes, height, radius } = grown;
+        : growBroadleaf(broadleaf[species], random);
+  const { height, radius } = stance[species];
+  const { nodes } = grown;
   const lit = lightCrown(grown.cards, random);
   const cards = grown.cards.map((card, i): LitCard => ({ ...card, ...lit[i] }));
   const trunk = nodes[0].r;

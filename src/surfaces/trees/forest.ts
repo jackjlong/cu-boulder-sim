@@ -17,16 +17,15 @@ import { sunDirection } from "../frame.ts";
 import type { SurfaceMaterial } from "../material.ts";
 import { barkMaterial, foliageMaterial } from "./foliage.ts";
 import { growTree, randomFrom, type Species, type TreeModel } from "./grow.ts";
+import { liftOf, withLift, type Crown } from "./lift.ts";
 import { createPortraits, treeEye, type Portrait } from "./portraits.ts";
 import { windBefore, windNow } from "./wind.ts";
 
-export type Planting = {
-  species: Species;
+export type Planting = Crown & {
   x: number;
   /** Ground height at the trunk. */
   y: number;
   z: number;
-  height: number;
   /** Crown radius in metres. Left out, the species' own shape is kept. */
   radius?: number;
   /** 0 summer green to 1 fully turned. */
@@ -91,14 +90,15 @@ export function createForest(
     turn.setFromAxisAngle(axis, yaw);
     const root = new Vector3(plant.x, plant.y, plant.z);
     const season: Placed["season"] = [plant.turned ?? 0, (random() - 0.5) * 0.3 + (plant.red ? 1 : 0), 0.88 + random() * 0.24];
+    const lift = liftOf(plant);
     kind.placed.push({
       matrix: new Matrix4().compose(root, turn, new Vector3(wide, tall, wide)),
-      season,
+      season: withLift(season, lift, yaw),
       root,
       centre: root.clone().setY(plant.y + plant.height / 2),
       reach: Math.hypot(plant.height / 2, kind.model.radius * wide * 1.15),
     });
-    portraits.push({ x: plant.x, y: plant.y, z: plant.z, yaw, wide, tall, season, species: plant.species, model: kind.model });
+    portraits.push({ x: plant.x, y: plant.y, z: plant.z, yaw, wide, tall, season, lift, species: plant.species, model: kind.model });
   }
   const [close, middle] = steps;
   const bands = [3, 5];

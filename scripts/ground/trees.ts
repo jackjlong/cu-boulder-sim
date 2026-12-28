@@ -16,6 +16,9 @@ const gone: Box[] = [];
 /** Kinds from the City of Boulder's inventory (public domain, CC0) for trees within 3 m of a scanned one. */
 const named = JSON.parse(readFileSync(new URL("city-trees.json", import.meta.url), "utf8")) as [x: number, z: number, kind: Species][];
 
+/** Trees that the scan has and neither list does, seen one by one: place, height and crown. This one is a street tree before Sigma Nu. */
+const missed: [x: number, z: number, height: number, crown: number][] = [[-727.5, -92.4, 7.5, 2.2]];
+
 export function chooseTrees({ street, walk, hall, halls, pitches, main, extent }: {
   street: At; walk: At; hall: At; halls: Line[]; pitches: Line[]; main: Box; extent: { left: number; top: number; right: number; bottom: number };
 }) {
@@ -72,6 +75,8 @@ export function chooseTrees({ street, walk, hall, halls, pitches, main, extent }
       placed.push({ x, z, height: tall, crown: tall * (pine ? 0.23 : 0.31), kind: pine ? "conifer" : "broadleaf", scanned: false });
       count.invented++;
     }
+  // Last, so that every other tree keeps its number.
+  for (const [x, z, height, crown] of missed) placed.push({ x, z, height, crown, kind: "broadleaf", scanned: false });
   // Decimetres: x, z, height, crown, and the kind with 8 added where the scan has the tree.
   const packed = placed.flatMap((t) => [Math.round(t.x * 10), Math.round(t.z * 10), Math.round(t.height * 10), Math.round(t.crown * 10), kinds.indexOf(t.kind) + (t.scanned ? 8 : 0)]);
   return { placed, packed, report: count };

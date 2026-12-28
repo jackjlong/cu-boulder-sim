@@ -1,11 +1,12 @@
-import { attribute, bool, cameraPosition, cameraViewMatrix, cross, dot, float, fract, interleavedGradientNoise, modelWorldMatrix, reference, screenCoordinate, mix, normalize, normalWorldGeometry, positionWorld, smoothstep, tangentGeometry, tangentLocal, texture, uv, varying, vec3, vec4 } from "three/tsl";
+import { attribute, bool, cameraPosition, cameraViewMatrix, cross, dot, float, fract, interleavedGradientNoise, modelWorldMatrix, reference, screenCoordinate, mix, normalize, normalWorldGeometry, positionGeometry, positionWorld, smoothstep, tangentGeometry, tangentLocal, texture, uv, varying, vec3, vec4 } from "three/tsl";
 import { DoubleSide, Vector3 } from "three/webgpu";
 import { sunDirection, type F, type V3 } from "../frame.ts";
 import { SurfaceMaterial, shared } from "../material.ts";
 import { frameTick } from "../softShadow.ts";
 import { groundGlow, sunColour, zenith } from "../sky.ts";
 import { cutoutMap, surfaceMap } from "../textures.ts";
-import type { Species } from "./grow.ts";
+import { stance, type Species } from "./grow.ts";
+import { lifted } from "./lift.ts";
 import { windy } from "./wind.ts";
 
 const ashBarkUrl = new URL("../tex/bark-ash.jpg", import.meta.url).href;
@@ -40,10 +41,10 @@ const barks: Record<"pine" | "spruce" | "other", Tone> = { pine: [0.215, 0.135, 
  * They hang on the species and not on the material, because the shadow pass draws with another material. */
 function numbers(species: Species) {
   const { summer, autumn, through, gloss } = leaves[species];
-  const from = { summer: new Vector3(...summer), autumn: new Vector3(...autumn), through, gloss, bark: new Vector3(...barks[species === "pine" || species === "spruce" ? species : "other"]) };
-  const one = (name: "through" | "gloss") => reference(name, "float", from) as unknown as F;
+  const from = { ...stance[species], summer: new Vector3(...summer), autumn: new Vector3(...autumn), through, gloss, bark: new Vector3(...barks[species === "pine" || species === "spruce" ? species : "other"]) };
+  const one = (name: "through" | "gloss" | "height" | "radius" | "foot") => reference(name, "float", from) as unknown as F;
   const three = (name: "summer" | "autumn" | "bark") => reference(name, "vec3", from) as unknown as V3;
-  return { summer: three("summer"), autumn: three("autumn"), through: one("through"), gloss: one("gloss"), bark: three("bark") };
+  return { summer: three("summer"), autumn: three("autumn"), through: one("through"), gloss: one("gloss"), bark: three("bark"), height: one("height"), radius: one("radius"), foot: one("foot") };
 }
 const known = new Map<Species, ReturnType<typeof numbers>>();
 export function treeLook(species: Species) {
@@ -136,7 +137,9 @@ export const foliageMaterial = (species: Species) =>
 function foliageNodes(species: Species) {
   const map = cutoutMap(leavesUrl, 4);
   const leaf = attribute<"vec4">("leaf", "vec4");
-  const season = varying(attribute<"vec4">("season", "vec4"));
+  // How high the card hangs is told by how much it sways. The whole card moves by that, so no leaf is stretched.
+  const crown = lifted(treeLook(species), leaf.z.sub(0.3).div(0.7) as F);
+  const season = varying(crown.season);
   const texel = texture(map, uv()).bias(float(-0.9)).toVar();
   const open = leaf.x;
   const colour = leafTone(species, leaf.y as F, open as F, season.xyz as V3).mul(leafLight(texel.r as F, leaf.y as F)).toVar();
@@ -154,7 +157,7 @@ function foliageNodes(species: Species) {
   const normalNode = inView(n.add(across.mul(texel.g.sub(0.5).mul(1.5))).add(upward.mul(texel.b.sub(0.5).mul(1.5))) as V3);
   const aoNode = leafOpen(open as F);
   const emissiveNode = leafShade(species, colour as V3, open as F);
-  const positionNode = windy(leaf.z as F, leaf.w.mul(leaf.z) as F);
+  const positionNode = windy(leaf.z as F, leaf.w.mul(leaf.z) as F, crown.lift);
   // A crown is not a wall. Light finds its way between the leaves and is used up over a metre or so. Each frame looks for
   // shade a different way toward the sun, and the smoothing pass adds them up to that slow fall.
   const deep = ticking(53).mul(0.93).oneMinus().log().negate().mul(THIN);
@@ -177,7 +180,8 @@ function barkNodes(species: Species) {
   const normalNode = inView(n.add(t.mul(tilt.x)).add(b.mul(tilt.y)) as V3);
   const sway = attribute<"float">("sway", "float");
   const aoNode = mix(1, 0.45, sway);
-  const positionNode = windy(sway as F, float(0) as unknown as F);
-  const share = varying(attribute<"vec4">("season", "vec4").w);
+  const crown = lifted(treeLook(species), positionGeometry.y.div(treeLook(species).height) as F);
+  const positionNode = windy(sway as F, float(0) as unknown as F, crown.lift);
+  const share = varying(crown.season.w);
   return { colorNode, roughnessNode, normalNode, aoNode, positionNode, maskNode: swapped(share as F), maskShadowNode: bool(true) };
 }

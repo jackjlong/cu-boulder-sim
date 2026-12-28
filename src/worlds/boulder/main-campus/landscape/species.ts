@@ -44,5 +44,5 @@ export function asPlanting(tree: TreeInstance, y: number): Planting {
   // A maple of a red sort turns before the others.
   const share = tree.red ? 0.6 : early[species] ?? 0
   const turned = tree.turned ?? (tree.form === "conifer" ? 0 : first < share ? 0.36 + chance(x, z, 17) * 0.3 : chance(x, z, 17) * 0.17)
-  return { species, x, y: y - 0.03, z, height, radius: crown, turned, ...(tree.red && { red: true }) }
+  return { species, x, y: y - 0.03, z, height, radius: crown, turned, ...(tree.red && { red: true }), base: tree.base, open: tree.open }
 }

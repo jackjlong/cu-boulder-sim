@@ -5,7 +5,8 @@ import { PerspectiveCamera, Vector3 } from "three/webgpu";
 import { lightCrown, type Spray } from "./crown.ts";
 import { LEAF_PIXELS } from "./foliage.ts";
 import { createForest } from "./forest.ts";
-import { growTree, randomFrom, type Species } from "./grow.ts";
+import { growTree, randomFrom, stance, type Species } from "./grow.ts";
+import { liftOf, withLift } from "./lift.ts";
 import { windBefore, windNow } from "./wind.ts";
 
 const all: Species[] = ["ash", "maple", "locust", "elm", "oak", "linden", "pine", "spruce", "lilac"];
@@ -104,4 +105,36 @@ test("the leaf picture's right and up can be told from the normal and the tangen
         assert(n.cross(t).multiplyScalar(tangent.getW(i)).dot(up) >= 0, species + " up");
       }
     }
+});
+
+test("the lowest leaves of a grown tree hang where its stance says", () => {
+  for (const species of all)
+    for (const seed of [1, 2]) {
+      const { height, levels } = growTree(species, seed);
+      const position = levels[0].leaves.getAttribute("position");
+      const middles = Array.from({ length: position.count / 4 }, (_, i) => (position.getY(i * 4) + position.getY(i * 4 + 2)) / 2 / height).sort((a, b) => a - b);
+      const foot = middles[Math.floor(middles.length * 0.05)];
+      assert(Math.abs(foot - stance[species].foot) < 0.04, `${species} ${foot}`);
+      assert.equal(height, stance[species].height);
+    }
+});
+
+test("a crown is raised to its measured height, more on its open side, and never off the tree", () => {
+  const foot = stance.maple.foot * 14;
+  const lift = liftOf({ species: "maple", height: 14, base: 4, open: { base: 6, x: 1, z: 1 } });
+  assert(Math.abs(foot + lift.all - 4) < 1e-9 && Math.abs(foot + lift.all + lift.more - 6) < 1e-9);
+  assert.equal(lift.toward, Math.PI / 4);
+  assert.deepEqual(liftOf({ species: "ash", height: 12 }), { all: 0, more: 0, toward: 0 });
+  assert(stance.maple.foot * 5 + liftOf({ species: "maple", height: 5, base: 9 }).all < 5 * 0.63);
+  // Turning, warmth and brightness come out of the packed numbers as they went in.
+  for (const [all, yaw] of [[-1.35, 0.4], [0, 6], [4.8, 3]]) {
+    const [turned, warmth, light] = withLift([0.93, 1.12, 1.1], { ...lift, all }, yaw);
+    const steps = Math.floor(turned / 2);
+    const side = Math.floor(light / 2);
+    assert(Math.abs(steps * 0.05 - all) < 0.026 && Math.abs(turned - steps * 2 - 0.93) < 1e-9);
+    assert(Math.abs(Math.floor(side / 64) * 0.25 - lift.more) < 0.13 && Math.abs(light - side * 2 - 1.1) < 1e-9);
+    assert(Math.cos(((side % 64) / 64) * 2 * Math.PI - (lift.toward - yaw)) > 0.99);
+    assert.equal(warmth, 1.12);
+  }
+  assert.deepEqual(withLift([0.2, 0, 1], { all: 0, more: 0, toward: 0 }, 2), [0.2, 0, 1]);
 });

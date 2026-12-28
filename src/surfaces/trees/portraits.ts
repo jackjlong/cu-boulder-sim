@@ -53,7 +53,8 @@ import { SurfaceMaterial } from "../material.ts";
 import { drawOnce } from "../once.ts";
 import { cutoutMap, surfaceMap } from "../textures.ts";
 import { barkTone, leafGlow, leafLight, leafOpen, leafShade, leafTone, leafTurn, ticking, treeLook } from "./foliage.ts";
-import type { Species, TreeModel } from "./grow.ts";
+import { stance, type Species, type TreeModel } from "./grow.ts";
+import { opened, type Lift } from "./lift.ts";
 
 const leavesUrl = new URL("../tex/leaves.webp", import.meta.url).href;
 const pineBarkUrl = new URL("../tex/bark-pine.jpg", import.meta.url).href;
@@ -69,7 +70,7 @@ const SINK = 0.3;
 /** Where the walker's camera is. Shadow cameras draw the cards too, so `cameraPosition` will not do. */
 export const treeEye = uniform(new Vector3()).setGroup(renderGroup);
 
-export type Portrait = { x: number; y: number; z: number; yaw: number; wide: number; tall: number; season: [number, number, number]; species: Species; model: TreeModel };
+export type Portrait = { x: number; y: number; z: number; yaw: number; wide: number; tall: number; season: [number, number, number]; lift: Lift; species: Species; model: TreeModel };
 
 const reachOf = (model: TreeModel) => {
   let wide = 0;
@@ -100,9 +101,12 @@ export function createPortraits(trees: Portrait[], { from, band, lead, until, sh
   const atlas = new RenderTarget(SIDES * CELL, rows * CELL, { count: 2, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4 });
 
   const card = new BufferGeometry();
-  card.setAttribute("position", new Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
-  card.setAttribute("normal", new Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-  card.setIndex([0, 1, 2, 0, 2, 3]);
+  // The middle row lies at the foot of the crown, which a tree can raise. Its height is a half here and the tree's own in the shader.
+  const rowsUp = [0, 0.5, 1];
+  const steps = [-1, 0, 1];
+  card.setAttribute("position", new Float32BufferAttribute(rowsUp.flatMap((y) => steps.flatMap((x) => [x, y, 0])), 3));
+  card.setAttribute("normal", new Float32BufferAttribute(rowsUp.flatMap(() => steps.flatMap(() => [0, 0, 1])), 3));
+  card.setIndex([0, 1, 3, 4].flatMap((i) => [i, i + 1, i + 4, i, i + 4, i + 3]));
 
   for (const species of new Set(trees.map((tree) => tree.species))) {
     const own = trees.filter((tree) => tree.species === species);
@@ -112,15 +116,19 @@ export function createPortraits(trees: Portrait[], { from, band, lead, until, sh
     const root = new Float32Array(own.length * 4);
     const shape = new Float32Array(own.length * 4);
     const season = new Float32Array(own.length * 3);
+    const lift = new Float32Array(own.length * 4);
     own.forEach((tree, i) => {
       const { row, half, high, base } = sizes.get(tree.model)!;
       root.set([tree.x, tree.y - SINK * tree.tall, tree.z, tree.yaw], i * 4);
       shape.set([half * tree.wide, high * tree.tall, row, base], i * 4);
       season.set(tree.season, i * 3);
+      const { height, foot } = stance[tree.species];
+      lift.set([tree.lift.all, tree.lift.more, tree.lift.toward, (foot * height + SINK) / high], i * 4);
     });
     geometry.setAttribute("root", new InstancedBufferAttribute(root, 4));
     geometry.setAttribute("shape", new InstancedBufferAttribute(shape, 4));
     geometry.setAttribute("season", new InstancedBufferAttribute(season, 3));
+    geometry.setAttribute("lift", new InstancedBufferAttribute(lift, 4));
     geometry.instanceCount = own.length;
     for (const shade of [false, true]) {
       const mesh = new Mesh(geometry, cardMaterial(species, atlas, rows, shade, from, band, lead, shade ? shadowRange : until));
@@ -207,11 +215,17 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   const shown = (shade
     ? away.greaterThan(from).and(away.lessThan(until)).select(float(1), float(0))
     : smoothstep(from - band - lead, from - lead, away).mul(smoothstep(until, until * 0.93, away))) as F;
+  const lift = attribute<"vec4">("lift", "vec4");
+  const atFoot = positionGeometry.y.sub(0.5).abs().lessThan(0.25);
+  const up = atFoot.select(lift.w, positionGeometry.y).toVar() as F;
   const positionNode = Fn(() => {
     const size = shown.greaterThan(0).select(float(1), float(0));
     // The side of a crown that faces the eye is nearer than its middle, so it looks larger than a flat picture there.
     const nearer = shade ? float(1) : away.div(away.mul(away).sub(shape.x.mul(shape.x)).max(1).sqrt()).clamp(1, 1.1);
-    const at = root.xyz.add(right.mul(positionGeometry.x.mul(shape.x).mul(size).mul(nearer))).add(vec3(0, positionGeometry.y.mul(shape.y).mul(size).mul(nearer), 0));
+    // Seen from its open side a crown still shows the low leaves behind, so only what lies to the left or right goes up.
+    const beside = positionGeometry.x.mul(dot(right, vec3(lift.z.sin(), 0, lift.z.cos()))) as F;
+    const foot = atFoot.select(lift.x.add(lift.y.mul(opened(beside))), float(0));
+    const at = root.xyz.add(right.mul(positionGeometry.x.mul(shape.x).mul(size).mul(nearer))).add(vec3(0, up.mul(shape.y).add(foot).mul(size).mul(nearer), 0));
     positionPrevious.assign(at);
     return at;
   })();
@@ -219,7 +233,7 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   // pixels, the edge that only one of them has would show as a pale ghost against the sky. Each side stands alone for half
   // of the way. The sun does not walk round, so a shadow keeps to its nearest side.
   const turn = fract(atan(toward.x, toward.z).sub(root.w).div(Math.PI * 2)).mul(SIDES);
-  const spot = varying(vec4(turn, shape.z, positionGeometry.x.mul(0.5).add(0.5), positionGeometry.y));
+  const spot = varying(vec4(turn, shape.z, positionGeometry.x.mul(0.5).add(0.5), up));
   const side = floor(spot.x);
   const base = vec2(spot.z.div(SIDES), spot.w.div(rows).negate()) as V2;
   const read = (map: typeof atlas.texture, column: F) => {
