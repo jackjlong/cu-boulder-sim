@@ -18,6 +18,9 @@ const LIFT = 100;
 const DIRECTIONS = 4;
 const RINGS = [0.9, 2.6, 7.5];
 
+/** Height of the highest roof or ground over a point. */
+export const topOver = (at: Node<"vec2">) => texture(target.texture, at.sub(corner.xy).div(corner.z)).level(float(0)).r.sub(LIFT) as F;
+
 /** 1 in the open, falling to about 0.15 deep under cover. */
 export const skyOpen = Fn((_none: unknown, builder: NodeBuilder) => {
   // Leaves carry the shade of their own crown, and they cover a pixel many times over.

@@ -32,7 +32,7 @@ export function planting(summer: boolean, extra: number): Planting[] {
     at("maple", 557, 370, 11, 3.8, 0.3),
   ];
   const random = randomFrom(17);
-  const kinds: Species[] = ["ash", "ash", "ash", "maple", "locust", "pine", "spruce", "spruce", "lilac"];
+  const kinds: Species[] = ["ash", "maple", "locust", "elm", "oak", "linden", "pine", "spruce", "spruce", "lilac"];
   for (let i = 0; list.length < 20 + extra && i < extra * 6; i++) {
     const x = 490 + random() * 290;
     const z = 262 + random() * 125;
@@ -40,7 +40,7 @@ export function planting(summer: boolean, extra: number): Planting[] {
     if (z > kerb(x) - 5) continue;
     if (list.some((t) => Math.hypot(t.x - x, t.z - z) < 5.5)) continue;
     const species = kinds[Math.floor(random() * kinds.length)];
-    const tall = { ash: 12, maple: 10, locust: 10, pine: 12, spruce: 12, lilac: 3 }[species] * (0.7 + random() * 0.6);
+    const tall = { ash: 12, maple: 10, locust: 10, elm: 13, oak: 12, linden: 10, pine: 12, spruce: 12, lilac: 3 }[species] * (0.7 + random() * 0.6);
     list.push(at(species, x, z, tall, undefined, random() ** 1.6));
   }
   return list;

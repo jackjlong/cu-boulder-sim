@@ -1066,6 +1066,31 @@ async function verify(browser, url, output) {
       await goToStop(page, i);
       await save(page, "portable-" + stops[i][0]);
     }
+    // Drive out from Norlin, reset on Colorado Avenue and park the same car.
+    await page.keyboard.press("r");
+    await page.waitForFunction(() => Math.abs(window.campusSnapshot().x + 100.75) < 1);
+    await page.keyboard.press("z");
+    await page.keyboard.press("6");
+    await page.waitForFunction(() => window.campusRides.state.mode === "car");
+    const car = () => page.evaluate(() => window.campusRides.state.car);
+    const first = await car();
+    assert(first.asphalt && Math.hypot(first.x + 102, first.z + 84) < 20);
+    for (const key of ["2", "3", "4"]) await page.keyboard.press(key);
+    assert.deepEqual(await car(), first);
+    await page.keyboard.press("1");
+    await page.waitForFunction(() => window.campusRides.state.car.x > 220);
+    const avenue = await car();
+    assert(avenue.asphalt && Math.hypot(avenue.x - 255, avenue.z - 50) < 25);
+    await page.keyboard.down("w");
+    await page.waitForFunction(() => window.campusRides.state.car.speed > 3);
+    await page.keyboard.up("w");
+    await page.keyboard.press("e");
+    await page.waitForSelector("#driveMeter", { state: "hidden" });
+    const parked = await car();
+    await page.keyboard.press("e");
+    await page.waitForSelector("#driveMeter");
+    const back = await car();
+    assert(Math.hypot(back.x - parked.x, back.z - parked.z) < 0.05);
     await page.close();
     console.log("Offline controls and movement passed.");
   }
