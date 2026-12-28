@@ -2,6 +2,7 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const imagesFirst = require("./images-first.cjs");
 
 const missing = {
   script: /\/assets\/[^/]+\.js$/,
@@ -46,6 +47,26 @@ async function playable(page) {
   assert(pose.avatar && pose.triangles > 50000, JSON.stringify(pose));
   assert(pose.headNdc < 1 && pose.feetNdc > -1 && pose.headNdc > pose.feetNdc, JSON.stringify(pose));
   assert(Math.hypot(pose.x + 100.75, pose.z + 1.12) < 0.02, JSON.stringify(pose));
+}
+
+// The images can finish before the rides. The first frame and controls still need both.
+async function slowCar(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.setDefaultTimeout(60000);
+  try {
+    await imagesFirst(page, url + "?inspect");
+    await playable(page);
+    await page.click("#walk");
+    await page.keyboard.press("z");
+    await page.keyboard.press("6");
+    await page.waitForFunction(() => window.campusRides.state.mode === "car");
+    await page.keyboard.down("w");
+    await page.waitForFunction(() => window.campusRides.state.car.speed > 3);
+    await page.keyboard.up("w");
+    console.log("Drove after the images finished before the car.");
+  } finally {
+    await page.close();
+  }
 }
 
 // A slow image must not cause a forced reload or leave a retry button over play.
@@ -199,6 +220,7 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
   // The slow download waits 15 seconds, so start it first.
   await together([
     () => slowLoad(browser, url, output),
+    () => slowCar(browser, url),
     () => openingFrame(browser, url, output),
     () => touchOnly(browser, url, output),
     () => touchOnly(browser, pathToFileURL(path.resolve(snapshot)).href, output),
