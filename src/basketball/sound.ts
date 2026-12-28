@@ -10,8 +10,8 @@ export function createCourtSound({ tone, puff }: Clatter) {
       const k = Math.min(1, speed / 7) ** 1.3;
       if (k < 0.02) return;
       if (floor === "grass") {
-        puff(210, 0.7, 0.09, 1.1 * k);
-        tone(105, 62, 0.08, 0.4 * k);
+        puff(210, 0.7, 0.09, 1.8 * k);
+        tone(105, 62, 0.08, 0.7 * k);
         return;
       }
       const wood = floor === "wood";
@@ -41,7 +41,7 @@ export function createCourtSound({ tone, puff }: Clatter) {
       for (const [pitch, loud, long] of [[196, 0.4, 0.45], [287, 0.34, 0.6], [511, 0.22, 0.5], [903, 0.1, 0.32]]) tone(pitch, pitch * 0.99, long, loud);
       puff(700, 0.6, 0.13, 1);
     },
-    catch() { puff(640, 0.9, 0.035, 0.5); },
+    catch() { puff(640, 0.9, 0.05, 1.3); },
     feet(floor: Floor, hard: number) {
       tone(floor === "wood" ? 96 : 80, 48, 0.12, 0.6 * hard);
       puff(floor === "grass" ? 260 : 520, 0.7, 0.05, 0.6 * hard);

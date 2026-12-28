@@ -41,7 +41,7 @@ export function createClatter() {
   let to: AudioNode | undefined;
   function at({ gain, pan }: Place) {
     if (!context || context.state !== "running" || gain < 0.01 || !settings.volume) return (to = undefined);
-    out.gain.value = settings.volume ** 2 * 2.4;
+    out.gain.value = settings.volume ** 2 * 11;
     const g = context.createGain(), p = context.createStereoPanner();
     g.gain.value = gain;
     p.pan.value = pan;

@@ -136,7 +136,7 @@ export function createBasketball(world: CampusWorld, walker: Walker, student: Re
       post.z = hoop.z - 1.43 * c;
     }
     clatter.wake();
-    clatter.echo = courts === gymCourts ? 0.5 : 0;
+    clatter.echo = courts === gymCourts ? 2.2 : 0;
     points = streak = baskets = idle = 0;
     clock = undefined;
     ball ??= createBall();

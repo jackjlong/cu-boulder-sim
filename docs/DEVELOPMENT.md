@@ -118,6 +118,12 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 - The flying board and the jetpack keep above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and neither can climb until it is done.
 - `pose.ts` fits the poses in `src/people/postures.ts` to the rides. `people.places` lists the people near the player. Buses stop for them, and `courtesy.ts` steers boards and scooters around them.
 
+### Basketball
+
+`play.ts` is one player with one ball and knows no scene, so `ball.test.ts` can play it. `ball.ts` flies the ball in the frame of the hoop in steps of 1/480 s, so the same start gives the same flight on every computer and at every frame rate. A shot first finds the throw that would go in, then bends it by the error of the release. `moves.ts` holds the bodies: the path of the ball comes first and the hands are fitted to it. `court.ts` lists where one can play, `kit.ts` draws the ball, the rings and the nets, and `index.ts` joins all of it to the walker, the sounds and the score.
+
+Two hooks let a game use the player's body. `walker.drive` moves the feet and lifts them, and walls still stop them. `student.over` changes the pose of the walk each frame. `src/sound.ts` makes short sounds of things that hit each other, for any game.
+
 ### Playing together
 
 `src/together/wire.ts` is everything players tell one another: where they are, what they ride, what they wear, a wave or a phrase. The game and the server both read it. It touches no page and no scene, and it rebuilds every message from the parts that are allowed. Add new rides, dances and phrases at the end of their list, because only the place in the list is sent.
@@ -227,6 +233,7 @@ Rules:
 | Rooms and doors | `src/interiors/` and `src/leeds/interior/`. See [Walking inside a building](#walking-inside-a-building). |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
 | Environment | `src/surfaces/`, `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
+| Basketball | `src/basketball/`. See [Basketball](#basketball). |
 | Playing together | `src/together/` and `server/`. See [Playing together](#playing-together). |
 | Browser and offline builds | `vite.config.ts`, `scripts/offline.mjs`, `public/` and `THIRD_PARTY.md` |
 
