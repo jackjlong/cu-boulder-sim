@@ -2,14 +2,13 @@ import { Vector3, type PerspectiveCamera } from "three";
 import type { Walker } from "../walk.ts";
 import type { Other } from "./crowd.ts";
 import { clearLine, type Spot } from "./sight.ts";
-import { phrases } from "./wire.ts";
 
 // Names and words over people's heads. They belong to the page and not to the picture, so they stay sharp and are not in photos.
 
 /** Metres at which a name begins to fade, and at which it is gone. Friends keep theirs. */
 const FADE = 60,
   GONE = 80;
-/** Seconds that words stay. */
+/** Seconds that a few words stay. */
 const WORDS = 4;
 /** Lines of sight looked along in one frame. */
 const LOOKS = 2;
@@ -72,11 +71,12 @@ export function createNames(walker: Walker, roofAt: (x: number, z: number) => nu
   }
 
   return {
-    say(id: number | undefined, phrase: number) {
+    /** Words over somebody's head, or over the player's own. Long ones stay longer, and none take them away. */
+    say(id: number | undefined, words: string) {
       const tag = tagOf(id ?? ME);
-      tag.words.textContent = phrases[phrase] ?? "";
-      tag.words.hidden = !tag.words.textContent;
-      tag.ends = time + WORDS;
+      tag.words.textContent = words;
+      tag.words.hidden = !words;
+      tag.ends = time + Math.min(9, WORDS + words.length / 25);
     },
     /** After the camera has its place. `friends` came by an invitation. `names` is false when the player hides them. */
     draw(people: ReadonlyMap<number, Other>, camera: PerspectiveCamera, dt: number, friends: boolean, names: boolean, own: boolean) {

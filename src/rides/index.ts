@@ -337,15 +337,18 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   }
 
   /** The jets blow dust and clippings about and press the grass down. */
+  function blow(dt: number, { x, y, z, yaw }: { x: number; y: number; z: number; yaw: number }, floor: number, thrust: number) {
+    const near = Math.max(0, 1 - (y - floor) / 6),
+      force = reduced.matches ? 0 : thrust * near * near;
+    const grows = force > 0 && floor < height(x, z) + 0.3 && pavedAt(x, z) < 0;
+    x += Math.sin(yaw) * 0.3;
+    z += Math.cos(yaw) * 0.3;
+    downwash.blow(dt, x, floor, z, force, grows);
+    return { x, z, force };
+  }
   function blowAbout(dt: number) {
-    const s = jetpack.state;
-    const near = Math.max(0, 1 - (s.y - s.floor) / 6);
-    const force = mode === "jetpack" && wearing.carry ? s.thrust * near * near : 0;
-    const grows = force > 0 && s.floor < height(s.x, s.z) + 0.3 && pavedAt(s.x, s.z) < 0;
-    const x = s.x + Math.sin(s.yaw) * 0.3,
-      z = s.z + Math.cos(s.yaw) * 0.3;
-    if (!reduced.matches) downwash.blow(dt, x, s.floor, z, force, grows);
-    grassWash.value.set(x, z, reduced.matches ? 0 : force, 0);
+    const { x, z, force } = blow(dt, jetpack.state, jetpack.state.floor, mode === "jetpack" && wearing.carry ? jetpack.state.thrust : 0);
+    grassWash.value.set(x, z, force, 0);
   }
 
   function rideScooter(item: Stand) {
@@ -834,6 +837,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     topAt,
     /** The highest solid thing over a point, without anything that moves. */
     roofAt: roofs.topAt,
+    /** Dust and leaves on the ground below another player's jetpack. */
+    blow: (dt: number, at: { x: number; y: number; z: number; yaw: number }, thrust: number) => void blow(dt, at, height(at.x, at.z), thrust),
 
     /** Before the walker moves. */
     update(dt: number) {

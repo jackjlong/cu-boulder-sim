@@ -1,10 +1,12 @@
-import { InstancedMesh, Group, Mesh, type Object3D } from "three";
+import { InstancedMesh, Group, Matrix4, Mesh, type Object3D } from "three";
 import { bone, mul, spin, turn, type Pose } from "../people/skeleton.ts";
-import { stand } from "../people/postures.ts";
+import { createLegs, rock } from "../rides/bike.ts";
+import { createBikeModel } from "../rides/bikeModel.ts";
 import { createBoardModel, deckHeight } from "../rides/boardModel.ts";
 import { board as hover } from "../rides/hoverboard.ts";
 import type { Rides } from "../rides/index.ts";
-import { footing, onBoard, onScooter, onSkateboard } from "../rides/pose.ts";
+import { createJetpackModel } from "../rides/jetpackModel.ts";
+import { footing, onBike, onBoard, onJetpack, onScooter, onSkateboard, PIVOT } from "../rides/pose.ts";
 import { scooter as pedal } from "../rides/scooter.ts";
 import { createScooterModel, footrest } from "../rides/scooterModel.ts";
 import { createSkateboard, skate, tricks, type Trick } from "../rides/skateboard.ts";
@@ -15,25 +17,32 @@ import type { Mode, Moment } from "./wire.ts";
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 const isTrick = (doing: string): doing is Trick => doing in tricks;
+/** Less thrust than this is an engine that is off. */
+const OFF = 0.02;
 
 /** The player's own ride, as the others are told. Every ride uses the same names for the same things. */
 export function ownRide(state: Rides["state"]): (Partial<Moment> & { mode: Mode }) | undefined {
   const { mode, trick } = state;
   if (!mode) return;
-  if (mode === "bus") return { mode };
+  // Somebody with a jetpack walks, runs and jumps like anybody else until the engines carry them.
+  if (mode === "bus" || (mode === "jetpack" && state.jetpack.thrust <= OFF)) return { mode };
   const { x, y, z, yaw, speed, pitch, lean } = state[mode];
   const s = { mode, x, y, z, yaw, speed, pitch, lean };
   if (mode === "board") return { ...s, steer: clamp(-state.board.turn / 2, -1, 1) };
-  if (mode === "scooter") return { ...s, steer: state.scooter.steer, power: state.scooter.braking ? -1 : 0 };
+  if (mode === "scooter" || mode === "bike") return { ...s, steer: state[mode].steer, power: state[mode].braking ? -1 : 0 };
+  if (mode === "jetpack") return { ...s, steer: state.jetpack.steer, power: state.jetpack.thrust };
   const { steer, push, braking, balancing } = state.skateboard;
   return { ...s, steer, power: braking ? -1 : push > 0 ? 1 : 0, doing: trick ?? (balancing ? "manual" : "nothing") };
 }
 
-/** Where a rider's soles are over the ride, how the body tilts with it, and how it is held. */
-export type Seat = { pose(): Pose; up: number; back: number; pitch: number; lean: number };
-/** `m` is one rider now, and `seconds` a clock of their own. The model is put where that ride is. */
-type Rider = (m: Moment, dt: number, seconds: number) => Seat;
-type Mount = { model: Object3D; rider(): Rider };
+/** Where a rider's soles are over the ride, how the body tilts with it, and how it is held. The tilt is about the soles, or
+ * about a point `pivot` metres over them. */
+export type Seat = { pose(): Pose; up: number; back: number; pitch: number; lean: number; pivot?: number };
+/** `m` is one rider now, `seconds` a clock of their own and `high` how far they are over the ground. The model is put where
+ * that ride is. No answer means that they are on their feet. */
+type Rider = (m: Moment, dt: number, seconds: number, high: number) => Seat | undefined;
+/** What is `worn` goes on the body, so it is drawn once the body has its pose. */
+type Mount = { model: Object3D; rider(): Rider; worn?: true };
 
 /** Stand the model where the ride is. */
 function settle(model: Object3D, m: Moment) {
@@ -42,7 +51,7 @@ function settle(model: Object3D, m: Moment) {
   model.rotation.set(m.pitch, m.yaw, m.lean);
 }
 
-const mounts: Partial<Record<Mode, () => Mount>> = {
+const mounts: Record<Exclude<Mode, "foot" | "bus">, () => Mount> = {
   board() {
     const { group, setPower } = createBoardModel();
     setPower(0.6);
@@ -52,6 +61,39 @@ const mounts: Partial<Record<Mode, () => Mount>> = {
         settle(group, m);
         const fast = Math.min(1, Math.abs(m.speed) / hover.boost);
         return { pose: () => onBoard({ t, steer: m.steer, crouch: 0.25 + 0.4 * fast + Math.min(0.3, Math.abs(m.lean) * 0.6) }), up: deckHeight, back: 0, pitch: m.pitch, lean: m.lean * 0.85 };
+      },
+    };
+  },
+  bike() {
+    const { group, set } = createBikeModel().create();
+    return {
+      model: group,
+      rider() {
+        const { legs, update } = createLegs();
+        return (m, dt) => {
+          update(dt, m.speed);
+          const lean = m.lean + rock(legs);
+          settle(group, { ...m, lean });
+          set({ ...legs, steer: m.steer });
+          return { pose: () => onBike({ ...legs, steer: m.steer, speed: m.speed }), up: 0, back: 0, pitch: m.pitch, lean };
+        };
+      },
+    };
+  },
+  jetpack() {
+    const { group, set } = createJetpackModel().create();
+    group.matrixAutoUpdate = false;
+    // One paint burns for everybody, so the length of a flame alone shows the thrust.
+    group.traverse((part) => void ("power" in part.userData && (part.userData.power = 0.8)));
+    return {
+      model: group,
+      worn: true,
+      rider: () => (m, _dt, t, high) => {
+        set({ thrust: m.power, t, back: clamp(m.pitch * 0.25, -0.2, 0.2), right: clamp(m.lean * 0.3, -0.2, 0.2) });
+        if (m.power <= OFF) return;
+        const { x, y, z, yaw, pitch, lean, steer } = m;
+        const flight = { x, y, z, yaw, pitch, lean, steer, thrust: m.power, low: clamp(1 - high / 3, 0, 1) };
+        return { pose: () => onJetpack(t, flight), up: 0, back: 0, pitch, lean, pivot: PIVOT };
       },
     };
   },
@@ -91,6 +133,8 @@ const mounts: Partial<Record<Mode, () => Mount>> = {
   },
 };
 
+/** A part that is not shown. */
+const gone = new Matrix4().makeScale(0, 0, 0);
 /** Draws one posed model many times. Parts of the same shape, such as four wheels, share a draw. */
 function createFlock(model: Object3D, most: number) {
   const group = new Group(),
@@ -103,8 +147,8 @@ function createFlock(model: Object3D, most: number) {
     kinds.set(key, { parts: [part], mesh: part as never });
   });
   for (const kind of kinds.values()) {
-    const [{ geometry, material, castShadow, receiveShadow }] = kind.parts;
-    kind.mesh = Object.assign(new InstancedMesh(geometry, material, most * kind.parts.length), { castShadow, receiveShadow, frustumCulled: false, count: 0 });
+    const [{ geometry, material, castShadow, receiveShadow, renderOrder, userData }] = kind.parts;
+    kind.mesh = Object.assign(new InstancedMesh(geometry, material, most * kind.parts.length), { castShadow, receiveShadow, renderOrder, userData: { ...userData }, frustumCulled: false, count: 0 });
     group.add(kind.mesh);
   }
   let used = 0;
@@ -114,7 +158,7 @@ function createFlock(model: Object3D, most: number) {
     /** One more, the way the model stands now. */
     add() {
       model.updateMatrixWorld(true);
-      for (const { parts, mesh } of kinds.values()) parts.forEach((part, i) => mesh.setMatrixAt(used * parts.length + i, part.matrixWorld));
+      for (const { parts, mesh } of kinds.values()) parts.forEach((part, i) => mesh.setMatrixAt(used * parts.length + i, part.visible ? part.matrixWorld : gone));
       used++;
     },
     finish() {
@@ -141,35 +185,32 @@ export function createMounts(most: number) {
     group,
     start: () => all.forEach(({ flock }) => flock.start()),
     finish: () => all.forEach(({ flock }) => flock.finish()),
-    /** Somebody new on this ride, or nothing when it has no model here. Each frame, the answer poses them and draws the ride. */
+    /** Somebody new on this ride. Each frame, the answer poses them and draws the ride, unless the ride is worn. */
     rider(mode: Mode): Rider | undefined {
       const kind = all.get(mode);
       if (!kind) return;
       const ride = kind.mount.rider();
-      return (m, dt, seconds) => {
-        const seat = ride(m, dt, seconds);
-        kind.flock.add();
+      return (m, dt, seconds, high) => {
+        const seat = ride(m, dt, seconds, high);
+        if (!kind.mount.worn) kind.flock.add();
         return seat;
       };
+    },
+    /** Draw what the last rider wears, at its place on the body. */
+    wear(mode: Mode, place: Matrix4) {
+      const { mount, flock } = all.get(mode)!;
+      mount.model.matrix.copy(place);
+      flock.add();
     },
   };
 }
 
-/** Tilt a whole pose about the soles, nose up and to the side. */
-export function tip(pose: Pose, pitch: number, roll: number) {
-  const q = mul(turn(1, 0, 0, pitch), turn(0, 0, 1, roll));
-  pose.pelvis = spin(q, pose.pelvis);
+/** Tilt a whole pose with its ride, nose up and to the side. */
+export function tip(pose: Pose, { pitch, lean, pivot = 0 }: Pick<Seat, "pitch" | "lean" | "pivot">) {
+  const q = mul(turn(1, 0, 0, pitch), turn(0, 0, 1, lean)),
+    [x, y, z] = pose.pelvis;
+  pose.pelvis = spin(q, [x, y - pivot, z]);
+  pose.pelvis[1] += pivot;
   pose.turns[bone.pelvis] = mul(q, pose.turns[bone.pelvis]);
-  return pose;
-}
-
-/** Upright in the air with loose legs, for a ride that has no model here yet. */
-export function floating(seconds: number) {
-  const pose = stand(seconds);
-  for (const [thigh, bend] of [[bone.thighL, 0.32], [bone.thighR, 0.2]]) {
-    pose.turns[thigh] = mul(turn(1, 0, 0, bend * 0.6), pose.turns[thigh]);
-    pose.turns[thigh + 1] = mul(turn(1, 0, 0, -bend), pose.turns[thigh + 1]);
-    pose.turns[thigh + 2] = mul(turn(1, 0, 0, -0.5), pose.turns[thigh + 2]);
-  }
   return pose;
 }
