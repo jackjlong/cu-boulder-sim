@@ -11,6 +11,7 @@ import { historicSite } from "./historic.ts";
 import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
 import { sewallSite } from "./sewall.ts";
+import { sigmaNuGrounds } from "./sigmaNu.ts";
 import type { Elevation, Outlines, Props, Ring, Site, Treads } from "./site.ts";
 import { southSite } from "./south.ts";
 import { norlinPlazaSite } from "./terrace.ts";
@@ -54,6 +55,7 @@ export const campusSites: readonly Site[] = [
   wallSite,
   ...halls,
   lodgeSite,
+  sigmaNuGrounds,
 ];
 
 /** The site that draws each claimed footprint, by core name, core id or district number. */

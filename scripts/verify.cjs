@@ -185,7 +185,7 @@ async function verify(browser, url, output) {
     ["fiske-stop", "Fiske Planetarium", 588, 567],
     ["lodge", "The Lodge", 1408.4, 598.85],
     ["hill", "University Hill", -824, 154],
-    ["sigma-nu", "Sigma Nu", -695.15, -94.1],
+    ["sigma-nu", "Sigma Nu", -691.54, -94.6],
   ];
   const farther = new Set(["creek", "east", "seec", "village", "cinc", "hill", "sigma-nu"]);
   // The map lists the stops of the other campuses on a tab of their own.
