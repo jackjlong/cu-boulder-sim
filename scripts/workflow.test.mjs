@@ -1,7 +1,7 @@
 // The hooks, the retire tool and the release script, tried on a small repository with a pretend GitHub beside it.
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -73,6 +73,20 @@ test("private files, stray pictures and photographs are held back, also when a l
     save("Remove it");
     assert.match(send("area/feature"), says);
   }
+});
+
+test("the front door holds its own four files and no other picture or film", (t) => {
+  const { git, write, node } = sandbox(t);
+  for (const name of ["loop.mp4", "poster.jpg", "share.jpg", "trailer.mp4"]) write("public/" + name, "drawn by the game");
+  git("add", "--all");
+  assert.equal(node("scripts/private.mjs"), undefined);
+  const others = ["public/lobby.jpg", "public/party.mp4", "public/loop.webm", "public/film/loop.mp4", "loop.mp4"];
+  for (const path of others) write(path, "picture");
+  write("public/share.jpg", "\xff\xd8\xff\xe1\0\x20Exif\0\0MM Apple");
+  git("add", "--all");
+  const said = node("scripts/private.mjs");
+  for (const path of others) assert.ok(said.includes(`${path} is a picture outside`), path);
+  assert.match(said, /public\/share\.jpg has camera data/);
 });
 
 test("a personal address, a snapshot, a tag and archived work are held back", (t) => {
@@ -164,10 +178,28 @@ test("retiring never overwrites, never touches main and tidies what is merged", 
   assert.equal(git("branch", "--list", "*merged"), "");
 });
 
-test("only an approved, untouched build of main is published, and it can be taken back", (t) => {
-  const { game, git, write, save, send, refused } = sandbox(t);
-  const release = (...args) => refused("python3", ["scripts/release.py", ...args]);
-  const pack = () => refused("python3", ["-c", "import sys; sys.path.insert(0, 'scripts'); import release; release.package()"]);
+test("only an approved, untouched build of main is published, and it can be taken back", async (t) => {
+  const { home, game, git, write, save, send, refused } = sandbox(t);
+  // A pretend Cloudflare: a folder that is served, and a stand-in for its tool that swaps what is in it.
+  const live = join(home, "live");
+  mkdirSync(live);
+  write("bin/npx", `#!/bin/sh
+echo "$@" >> "$LIVE.log"
+case "$*" in
+  *--dry-run*) ;;
+  "wrangler deploy "*) rm -rf "$LIVE.before"; mv "$LIVE" "$LIVE.before"; cp -R site "$LIVE"; echo '{"type":"deploy","targets":["'$ADDRESS'"]}' > "$WRANGLER_OUTPUT_FILE_PATH" ;;
+  "wrangler rollback "*) rm -rf "$LIVE"; mv "$LIVE.before" "$LIVE" ;;
+esac
+`, home);
+  chmodSync(join(home, "bin/npx"), 0o755);
+  const web = spawn("python3", ["-u", "-m", "http.server", "0", "--bind", "127.0.0.1", "--directory", live], { stdio: ["ignore", "pipe", "ignore"] });
+  t.after(() => web.kill());
+  // Its first line names the port. The end of that line can arrive by itself.
+  const port = await new Promise((done) => web.stdout.on("data", (text) => /port \d+/.test(text) && done(String(text).match(/port (\d+)/)[1])));
+  const address = `http://127.0.0.1:${port}`;
+  const python = (...args) => refused("env", [`PATH=${home}/bin:${env.PATH}`, `LIVE=${live}`, `ADDRESS=${address}`, "python3", ...args]);
+  const release = (...args) => python("scripts/release.py", ...args);
+  const pack = () => python("-c", "import sys; sys.path.insert(0, 'scripts'); import release; release.package()");
   const build = (text) => {
     const page = `<meta name="version" content="${git("rev-parse", "HEAD")}">${text}`;
     rmSync(join(game, "dist"), { recursive: true, force: true });
@@ -175,35 +207,46 @@ test("only an approved, untouched build of main is published, and it can be take
     write("dist/assets/wall-abcdefgh.jpg", text);
     return pack();
   };
-  const live = () => git("ls-remote", "origin", "refs/heads/gh-pages").slice(0, 40);
-  const first = git("commit-tree", "HEAD^{tree}", "-m", "First version");
-  git("push", "--quiet", "--no-verify", "origin", first + ":refs/heads/gh-pages");
+  const served = () => (existsSync(join(live, "index.html")) ? readFileSync(join(live, "index.html"), "utf8").split(">")[1] : "nothing");
 
   git("switch", "--quiet", "main");
-  assert.equal(build("second"), undefined);
+  write("package.json", JSON.stringify({ homepage: address + "/" }));
+  write(".gitignore", readFileSync(join(game, ".gitignore"), "utf8") + "server/node_modules/\n");
+  mkdirSync(join(game, "server/node_modules"), { recursive: true });
+  git("add", "--all");
+  git("commit", "--quiet", "--no-verify", "--message", "Name the address");
+  git("push", "--quiet", "--no-verify", "origin", "main");
+  assert.equal(build("first"), undefined);
   assert.equal(release("--publish"), undefined);
-  assert.equal(live(), first, "asking what would change publishes nothing");
+  assert.equal(served(), "nothing", "asking what would change publishes nothing");
   assert.equal(release("--publish", "--approved"), undefined);
-  const second = live();
-  assert.equal(git("rev-parse", second + "~1"), first);
-  assert.deepEqual(git("ls-tree", "-r", "--name-only", second).split("\n"), [".nojekyll", "CU-Boulder-Sim.zip", "assets/wall-abcdefgh.jpg", "index.html", "version.json"]);
+  assert.equal(served(), "first");
+  assert.deepEqual(readdirSync(live).sort(), ["CU-Boulder-Sim.zip", "_headers", "assets", "index.html", "version.json"], "everything but the page that is too large");
+  assert.equal(release("--live", "--all"), undefined);
   assert.match(release("--publish", "--approved"), /live already/);
-  assert.match(send(`${git("commit-tree", "HEAD^{tree}", "-p", second, "-m", "By hand")}:refs/heads/gh-pages`), /only through scripts\/release\.py/);
+  write("assets/wall-abcdefgh.jpg", "tampered", live);
+  assert.match(release("--live", "--all"), /These files differ: assets\/wall/);
 
-  build("third");
+  build("second");
   write("dist/CU Boulder Sim.html", "without its version");
   assert.match(pack(), /does not carry the version/);
-  build("third");
+  build("second");
   write("dist/index.html", "changed later");
   assert.match(release("--publish", "--approved"), /mismatch/);
+  assert.equal(served(), "first");
+  build("second");
+  assert.equal(release("--publish", "--approved"), undefined);
+  assert.equal(release("--rollback"), undefined);
+  assert.equal(served(), "second", "asking about going back changes nothing");
+  assert.equal(release("--rollback", "--approved"), undefined);
+  assert.equal(served(), "first");
+
   git("switch", "--quiet", "area/feature");
+  git("merge", "--quiet", "main");
   write("src/a.ts", lines(1));
   save();
   build("from a branch");
   assert.match(release("--publish", "--approved"), /not from main/);
-  assert.equal(live(), second);
-
-  assert.equal(release("--rollback", "--approved"), undefined);
-  assert.equal(git("rev-parse", live() + "^{tree}"), git("rev-parse", first + "^{tree}"));
-  assert.equal(git("rev-parse", live() + "~1"), second);
+  assert.equal(served(), "first");
+  assert.match(send(`${git("commit-tree", "HEAD^{tree}", "-m", "By hand")}:refs/heads/gh-pages`), /only after approval/);
 });

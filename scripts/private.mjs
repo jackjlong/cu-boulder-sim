@@ -9,9 +9,12 @@ const rows = (...args) => git(...args).toString().split("\n").filter(Boolean);
 /** Notes, keys and builds that stay in the checkout. */
 const secret =
   /^(checks\.local|refs\.local|release)\/|^(HANDOFF|EVIDENCE)\.md$|^docs\/buildings\/.*\.md$|(^|\/)\.env($|\.(?!example$))|\.(pem|key|bundle)$/;
-const picture = /\.(jpe?g|png|webp|gif|heic|avif|tiff?|pdf|mov|mp4)$/i;
+const picture = /\.(jpe?g|png|webp|gif|heic|avif|bmp|tiff?|pdf|mov|mp4|m4v|webm|mkv)$/i;
 /** Pictures have two homes: the textures our scripts make, and renders of the game for the guide. */
 const home = /^(src\/.+\/tex|docs\/pictures)\//;
+/** And the front door, which is these files alone: the film on the title screen with its first picture, the picture of a
+ * shared link, and the whole film for a phone. All are drawn by the game. */
+const front = new Set(["public/loop.mp4", "public/poster.jpg", "public/share.jpg", "public/trailer.mp4"]);
 /** The first commit of the December 27 checkpoint that carries private building notes. */
 const checkpoint = "71ac5dab851ffc7883dfe05914925ca4bdd06880";
 
@@ -26,7 +29,7 @@ function files(list, place = home) {
   return list.flatMap(([id, path]) => {
     if (secret.test(path)) return [`${path} is private`];
     if (!picture.test(path)) return [];
-    if (!place.test(path)) return [`${path} is a picture outside src/**/tex and docs/pictures`];
+    if (!place.test(path) && !front.has(path)) return [`${path} is a picture outside src/**/tex and docs/pictures`];
     return fromCamera(git("cat-file", "blob", id)) ? [`${path} has camera data in it, so it may be a photograph`] : [];
   });
 }
@@ -44,9 +47,9 @@ function push(lines) {
       return [`${name} stays on this Mac. Only ordinary branches are sent`];
     if (commits.some((commit) => commit === checkpoint || archived.has(commit)))
       return [`${name} contains archived or private work. Start a new branch from main and bring over what you need`];
-    // The published game. scripts/release.py names the one commit it made after approval.
+    // The old public copy. After approval, name the one commit that may replace it: PUBLISH=<commit> git push ...
     const site = name === "refs/heads/gh-pages";
-    if (site && process.env.PUBLISH !== tip) return ["The published game changes only through scripts/release.py, after approval"];
+    if (site && process.env.PUBLISH !== tip) return ["The copy on GitHub Pages is public. It changes only after approval"];
     const emails = new Set(rows("log", "--format=%ae%n%ce", ...unsent));
     return [
       ...[...emails].filter((email) => !/@users\.noreply\.github\.com$|^noreply@github\.com$/.test(email)).map((email) => `${email} would become public`),

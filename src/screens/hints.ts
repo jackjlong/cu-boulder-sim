@@ -4,9 +4,9 @@
 export type Key = { key: string; does: string; run?: () => void };
 export type Line = { words?: string; keys?: Key[] };
 
-/** Most important first. A short notice, then what can be done right here, then the keys of a ride, then news such as
+/** Most important first. A choice that was asked for, a short notice, then what can be done right here, then the keys of a ride, then news such as
  * the next bus, then a tip for new players. */
-export const RANKS = ["notice", "action", "ride", "news", "tip"] as const;
+export const RANKS = ["choice", "notice", "action", "ride", "news", "tip"] as const;
 export type Rank = (typeof RANKS)[number];
 export type Entry = Line & { rank: Rank };
 
@@ -38,7 +38,7 @@ export type Scene = {
   ran: number;
   looked: number;
   mapped: boolean;
-  /** "board", "scooter" or "bus". */
+  /** A ride by its name in `rides.state.mode`. */
   ride?: string;
   rode: boolean;
   bused: boolean;
@@ -75,7 +75,7 @@ export const lessons: readonly Lesson[] = [
     id: "ride",
     done: (s) => s.rode,
     fits: onFoot,
-    line: () => ({ keys: [{ key: "B", does: "Hoverboard" }, { key: "T", does: "Scooter" }] }),
+    line: () => ({ keys: [{ key: "Z", does: "Pick a ride: jetpack, hoverboard and more" }] }),
   },
   { id: "map", done: (s) => s.mapped, line: () => ({ keys: [{ key: "M", does: "Open the map" }] }) },
   {

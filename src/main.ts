@@ -9,7 +9,7 @@ import { drawMirror } from "./mirror.ts";
 import { linkPrograms, showAll } from "./programs.ts";
 import { quadView } from "./reflections.ts";
 import { LoadingManager, PerspectiveCamera } from "three";
-import { campusTime, createPipeline, exposure, hazeRange } from "./surfaces/index.ts";
+import { campusTime, createPipeline, exposure, hazeRange, sunDirection } from "./surfaces/index.ts";
 import { WebGPURenderer } from "three/webgpu";
 import { createCampus } from "./campus.ts";
 import { RUN, WALK } from "./motion.ts";
@@ -20,11 +20,11 @@ import { createRides } from "./rides/index.ts";
 import { startupScreen } from "./startup.ts";
 import { setupNavigation } from "./navigation.ts";
 import { hints } from "./screens/hintArea.ts";
-import { onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
+import { hourNow, onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
 import { createGameDay } from "./gameday/index.ts";
-
-/** The most pixels drawn for one frame. A dense display shows them scaled up, which the smoothing pass hides well. */
-const MAX_PIXELS = 2.4e6;
+import { createTogether } from "./together/index.ts";
+import { createFit, DOTS, SMOOTHEST } from "./fit.ts";
+import { store } from "./screens/store.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
 const startup = startupScreen(canvas);
@@ -82,15 +82,29 @@ async function start() {
   const gameday = shot ? undefined : createGameDay({ canvas, world, walker, student, camera, prepare: () => picture.main.compileAsync(renderer), riding: () => rides.on });
   navigation.connect(rides, gameday, (kind) => {
     if (rides.on || walker.airborne || gameday?.play?.on) return;
-    if (student.gesture(kind) && kind === "wave" && !walker.inside) people.greet(walker.position, student.facing);
+    if (!student.gesture(kind)) return;
+    together?.act(kind);
+    if (kind === "wave" && !walker.inside) people.greet(walker.position, student.facing);
   });
+  // Other players. Nothing at all where there is no server.
+  const together = shot ? undefined : createTogether({ world, walker, student, rides, social, prepare: () => picture.main.compileAsync(renderer) });
+  navigation.meet(together?.key);
   const lake = world.scene.getObjectByName("varsity-lake")!;
+
+  // Stills and measurements always get the sharpest picture. `?inspect&fit` measures the fitting itself.
+  const fitting = !shot && (!query.has("inspect") || query.has("fit"));
+  const fit = createFit(store.get("dots"), (level) => {
+    store.set("dots", level);
+    resize();
+  });
+  const dots = () => DOTS[!fitting || settings.picture === "sharp" ? 0 : settings.picture === "smooth" ? SMOOTHEST : fit.level];
+  onSetting((key) => key === "picture" && resize());
 
   function resize() {
     if (startup.failed) return;
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(MAX_PIXELS / (innerWidth * innerHeight))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(dots() / (innerWidth * innerHeight))));
     renderer.setSize(innerWidth, innerHeight);
   }
   window.addEventListener("resize", resize);
@@ -98,7 +112,7 @@ async function start() {
 
   let lastFrame: number | undefined;
   /** Totals of the last frame, shadows included. The renderer clears its own before the next one. */
-  let drawn = { triangles: 0, draws: 0 };
+  let drawn = { triangles: 0, draws: 0 }, seenAt = 0;
   const flight = addSwifts(world.scene);
   let strideZoom = 0;
   // Leave the left side clear for the title. Bring the student to centre on play.
@@ -108,8 +122,11 @@ async function start() {
     treeZ = Infinity;
   const { light, scene } = world;
   /** The other times of day in Settings, on the date of the campus standard. */
-  const hours = { midday: "2025-09-26T19:00:00Z", evening: "2025-09-26T23:20:00Z", golden: "2025-09-27T00:00:00Z" };
-  const keepTime = () => light.setTime(settings.hour === "afternoon" ? campusTime : new Date(hours[settings.hour]));
+  const hours = { midday: "2025-09-26T19:00:00Z", evening: "2025-09-26T23:20:00Z", golden: "2025-09-26T23:40:00Z", night: "2025-09-27T03:30:00Z" };
+  const keepTime = () => {
+    const now = hourNow();
+    light.setTime(now === "afternoon" ? campusTime : new Date(hours[now]));
+  };
   if (settings.hour !== "afternoon" && !shot) keepTime();
   onSetting((key) => key === "hour" && keepTime());
 
@@ -129,6 +146,7 @@ async function start() {
       campusRides: rides,
       campusGameDay: gameday,
       campusHints: hints,
+      campusTogether: together,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
       /** The sun and camera exposure of a reference photo, or the campus standard. */
       campusLight: (when?: string, gain = 1.35) => {
@@ -186,7 +204,7 @@ async function start() {
       }
     }
     people.update(dt, feet.x, feet.z);
-    rides.meet();
+    rides.meet(dt);
     const moved = (feet.x - treeX) ** 2 + (feet.z - treeZ) ** 2 > 36;
     if (moved) {
       treeX = feet.x;
@@ -206,20 +224,24 @@ async function start() {
     student.group.rotation.set(0, walker.yaw, 0);
     hoops.update(dt);
     social.update(dt);
-    student.animate(dt, rides.on ? 0 : walker.speed, walker.jumpHeight, !!walker.inside);
-    turn(student.group, dt, walker.speed, !rides.on && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
+    student.animate(dt, rides.afoot ? walker.speed : 0, walker.jumpHeight, !!walker.inside);
+    turn(student.group, dt, walker.speed, rides.afoot && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
     rides.pose(dt);
     rides.hint();
+    together?.update(dt, !navigation.opening);
     gameday?.update(dt, !!pinned);
     navigation.aerial?.draw(camera);
     hazeRange.value = pinned?.clear ? 1e7 : clearAir * (1 + 2.5 * (navigation.aerial?.clarity ?? 0));
     light.update();
-    if (!startup.ready) {
-      // Uploads the trees and people that the library windows look at.
+    if (!startup.ready || seenAt !== sunDirection.value.y) {
+      // Uploads the trees and people that the library windows look at. They see another quad at another hour.
+      seenAt = sunDirection.value.y;
       people.cull(world.cull(view.probe));
       light.hold(view.capture);
     }
-    people.cull(world.cull(camera, pinned?.clear));
+    const inView = world.cull(camera, pinned?.clear);
+    people.cull(inView);
+    together?.cull(inView, camera);
     light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
     picture.render();
     drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
@@ -232,8 +254,10 @@ async function start() {
     if (startup.failed) return;
     try {
       const now = performance.now();
-      const dt = Math.min((now - (lastFrame ?? now)) / 1000, 0.1);
+      const gap = now - (lastFrame ?? now),
+        dt = Math.min(gap / 1000, 0.1);
       lastFrame = now;
+      if (fitting && settings.picture === "fit") fit.frame(gap, !navigation.opening && !navigation.panel.open && !navigation.aerial?.active);
       if (!studio(dt)) {
         if (!navigation.panel.open) render(dt);
         else if (navigation.redraw) render(0);

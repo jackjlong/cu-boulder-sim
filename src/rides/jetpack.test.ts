@@ -1,0 +1,242 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { RUN } from "../motion.ts";
+import { createRoofs, type Crown } from "./ground.ts";
+import { createJetpack, jet, type JetInput, type JetWorld } from "./jetpack.ts";
+
+const still: JetInput = { go: 0, steer: 0, fast: false, lift: 0, heading: 0 };
+/** A 20 m block, 12 m tall, with its near wall 30 m north of the start. */
+const hall = [{ x: -10, z: -50 }, { x: 10, z: -50 }, { x: 10, z: -30 }, { x: -10, z: -30 }];
+const inHall = (p: { x: number; z: number }) => p.x > -10 && p.x < 10 && p.z > -50 && p.z < -30;
+function hallWorld(high = 12): JetWorld {
+  const roofs = createRoofs({ left: -200, top: -200, right: 200, bottom: 200 });
+  const at = (p: { x: number; z: number }) => ({ ...p, y: high });
+  roofs.add(at(hall[0]), at(hall[1]), at(hall[2]));
+  roofs.add(at(hall[0]), at(hall[2]), at(hall[3]));
+  roofs.keepAbove(() => 0, 0.9);
+  return flat({ rings: [hall], roofs, standAt: roofs.standAt });
+}
+const flat = (extra: Partial<JetWorld> = {}): JetWorld => ({ rings: [], nearTrunks: [], elevationAt: () => 0, ...extra });
+type Pack = ReturnType<typeof createJetpack>;
+function hold(pack: Pack, input: Partial<JetInput>, seconds: number, each?: () => void, hz = 60) {
+  for (let i = 0; i < Math.round(seconds * hz); i++) {
+    pack.update(1 / hz, { ...still, ...input });
+    each?.();
+  }
+}
+/** In the air after a climb. The engines take their time to lift, so that comes on top. */
+function up(world: JetWorld, seconds: number) {
+  const pack = createJetpack(world);
+  pack.place(0, 0, 0);
+  pack.lift();
+  hold(pack, { lift: 1 }, seconds + 0.6);
+  return pack;
+}
+
+test("the jetpack flies the same at 30, 60 and 144 frames a second", () => {
+  const ends = [30, 60, 144].map((hz) => {
+    const pack = createJetpack(flat());
+    pack.place(0, 0, 0);
+    pack.lift();
+    hold(pack, { lift: 1 }, 2, undefined, hz);
+    hold(pack, { go: 1, fast: true, heading: 0.4 }, 3, undefined, hz);
+    hold(pack, { go: 1, steer: 1, heading: 0.4 }, 1, undefined, hz);
+    return { ...pack.state };
+  });
+  for (const s of ends) assert(Math.hypot(s.x - ends[1].x, s.y - ends[1].y, s.z - ends[1].z) < 0.8, "frame rate changes the flight");
+});
+
+test("it climbs with Space, hovers when that is let go, and stops at the ceiling", () => {
+  const pack = up(flat(), 1);
+  assert(pack.state.y > 4 && pack.state.on === "air");
+  hold(pack, {}, 1.5);
+  const height = pack.state.y;
+  hold(pack, {}, 4);
+  assert(Math.abs(pack.state.y - height) < 0.1 && Math.abs(pack.state.rise) < 0.05, "it holds its height");
+  assert(pack.state.thrust > 0.3 && pack.state.thrust < 0.6);
+  hold(pack, { lift: 1, fast: true }, 14);
+  assert(pack.state.y > jet.ceiling - 2 && pack.state.y <= jet.ceiling + 0.1);
+});
+
+test("Shift is a burst of speed, the body tilts into it, and it glides to a stop", () => {
+  const pack = up(flat(), 2);
+  hold(pack, { go: 1 }, 3);
+  assert(Math.abs(pack.state.speed - jet.cruise) < 0.5);
+  const easy = pack.state.pitch;
+  hold(pack, { go: 1, fast: true }, 0.8);
+  assert(pack.state.speed > 24, "a burst: " + pack.state.speed);
+  hold(pack, { go: 1, fast: true }, 2.5);
+  assert(pack.state.speed > jet.boost - 0.7 && pack.state.speed <= jet.boost + 0.01);
+  assert(pack.state.pitch < easy - 0.25 && pack.state.pitch > -1.06, "head first at speed");
+  const from = pack.state.z;
+  hold(pack, {}, 5);
+  assert(pack.state.speed < 0.2 && from - pack.state.z < 30, "glides " + (from - pack.state.z));
+  assert(Math.abs(pack.state.pitch) < 0.05);
+});
+
+test("the keys push along the view, and the body leans the way it goes", () => {
+  const pack = up(flat(), 1);
+  // Looking east, forward is +x and right is +z.
+  hold(pack, { go: 1, heading: -Math.PI / 2 }, 2);
+  assert(pack.state.x > 10 && Math.abs(pack.state.z) < 0.1);
+  const { x } = pack.state;
+  hold(pack, { steer: 1, heading: -Math.PI / 2 }, 2);
+  assert(pack.state.z > 6 && pack.state.lean < -0.15 && pack.state.x < x + 12);
+  // Ahead with a side key also brings the view round, for a player without a mouse. Right is clockwise.
+  hold(pack, { go: 1, steer: 1, heading: -Math.PI / 2 }, 1);
+  assert(pack.state.turn < -0.6);
+});
+
+test("C brings it down to a soft landing on the feet", () => {
+  const pack = up(flat(), 5);
+  assert(pack.state.y > 40);
+  let last = 0,
+    seconds = 0;
+  hold(pack, { lift: -1 }, 9, () => {
+    if (pack.state.on !== "air") return;
+    last = -pack.state.rise;
+    seconds += 1 / 60;
+  });
+  assert.equal(pack.state.on, "ground");
+  assert(last > 0.5 && last < 2, "touched down at " + last);
+  assert(seconds < 7, "took " + seconds);
+  assert(pack.state.y === 0 && pack.state.thrust < 0.01);
+  // At full speed over the ground it flares and touches down at a run.
+  const fast = up(flat(), 1);
+  hold(fast, { go: 1, fast: true }, 2);
+  let pace = 0;
+  hold(fast, { go: 1, lift: -1 }, 5, () => fast.state.on === "air" && (pace = fast.state.speed));
+  assert(fast.state.on === "ground" && pace < RUN, "ran out at " + pace);
+});
+
+test("it lands and stands on a roof, takes off again, and stepping off there brings the wearer to open ground", () => {
+  const pack = up(hallWorld(), 2.2);
+  hold(pack, { go: 1 }, 3.3);
+  hold(pack, {}, 1);
+  assert(inHall(pack.state), "over the hall at " + pack.state.z);
+  hold(pack, { lift: -1 }, 4);
+  assert.equal(pack.state.on, "roof");
+  assert(Math.abs(pack.state.y - 12) < 0.03);
+  const { x, z } = pack.state;
+  hold(pack, {}, 3);
+  assert(pack.state.x === x && pack.state.z === z && Math.abs(pack.state.y - 12) < 0.03);
+  hold(pack, { lift: 1 }, 1.6);
+  assert(pack.state.y > 14, "it takes off from the roof");
+  hold(pack, { lift: -1 }, 4);
+  assert(Math.abs(pack.state.y - 12) < 0.03, "and lands there again");
+  pack.land();
+  hold(pack, {}, 14, () => assert(!inHall(pack.state) || pack.state.y > 11.9, "sank into the hall"));
+  assert(!inHall(pack.state) && pack.state.y === 0 && pack.state.thrust < 0.01);
+});
+
+test("at full speed it slides along a wall and never enters one, whatever the frame rate", () => {
+  for (const hz of [12, 30, 144])
+    for (const heading of [0, 0.35, -0.8]) {
+      const pack = up(hallWorld(40), 1.2);
+      let furthest = 0;
+      hold(pack, { go: 1, fast: true, heading }, 6, () => {
+        assert(!inHall(pack.state) || pack.state.y > 39.9, `in the wall at ${hz} Hz`);
+        furthest = Math.max(furthest, Math.hypot(pack.state.x, pack.state.z));
+      }, hz);
+      if (heading) assert(furthest > 45, `stuck at ${furthest} heading ${heading}, ${hz} Hz`);
+      // Turning round always gets away.
+      hold(pack, { go: 1, heading: Math.PI }, 3, undefined, hz);
+      assert(pack.state.z > -20 || Math.abs(pack.state.x) > 12, `held by the wall at ${hz} Hz`);
+    }
+});
+
+test("flying level it rises over a roof that is only a little higher", () => {
+  const pack = up(hallWorld(), 0.8);
+  assert(pack.state.y < 9);
+  hold(pack, { go: 1, fast: true }, 3, () => assert(!inHall(pack.state) || pack.state.y > 11.9));
+  assert(pack.state.z < -55, "stopped at " + pack.state.z);
+});
+
+test("under a roof it eases into the open before it climbs, and never goes up through it", () => {
+  const pack = createJetpack(hallWorld());
+  // An outline kept a metre back leaves a porch to stand in.
+  const world = { ...hallWorld(), rings: [] };
+  const porch = createJetpack(world);
+  porch.place(0, -31.5, 0);
+  porch.lift();
+  hold(porch, { lift: 1 }, 4, () => assert(!inHall(porch.state) || porch.state.y < 11 || porch.state.y > 11.9));
+  assert(porch.state.y > 13 && porch.state.z > -30);
+  pack.place(0, -29.4, 0);
+  pack.lift();
+  hold(pack, { lift: 1 }, 3);
+  assert(pack.state.y > 13, "a wall close by does not hold it down");
+});
+
+test("it goes round treetops and trunks", () => {
+  const crown: Crown = { x: 0, z: -25, y: 7, wide: 4, tall: 4.5 };
+  const pack = up(flat({ crowns: [crown] }), 0.8);
+  pack.state.x = 0.3;
+  hold(pack, { go: 1, fast: true }, 4, () => {
+    const { x, y, z } = pack.state;
+    assert(Math.hypot((x - crown.x) / crown.wide, (y + 1 - crown.y) / crown.tall, (z - crown.z) / crown.wide) > 0.95, "in the leaves");
+  });
+  assert(pack.state.z < -35, "held at " + pack.state.z);
+});
+
+test("the roof map gives feet the slope itself and not the top of each square", () => {
+  const roofs = createRoofs({ left: -20, top: -20, right: 20, bottom: 20 });
+  const at = (x: number, z: number) => ({ x, y: 10 + 0.5 * x - 0.25 * z, z });
+  roofs.add(at(-8, -8), at(8, -8), at(8, 8));
+  roofs.add(at(-8, -8), at(8, 8), at(-8, 8));
+  for (const [x, z] of [[0, 0], [2.3, -3.1], [-4.7, 4.2]]) assert(Math.abs(roofs.standAt(x, z) - at(x, z).y) < 0.06, `${roofs.standAt(x, z)} for ${at(x, z).y}`);
+  assert.equal(roofs.standAt(15, 0), -Infinity);
+});
+
+test("it lands on an open field inside a stadium, and comes down there to be taken off", () => {
+  // The whole block is a building on the map, with nothing over it.
+  const field = (x: number, z: number) => inHall({ x, z });
+  const world = flat({ rings: [hall], yard: field });
+  const pack = createJetpack(world);
+  pack.perch(0, -40, 0);
+  hold(pack, { lift: 1 }, 2);
+  assert(pack.state.y > 5);
+  hold(pack, { lift: -1 }, 4);
+  assert(pack.state.on === "roof" && Math.hypot(pack.state.x, pack.state.z + 40) < 0.1, "it stands where it came down");
+  hold(pack, { lift: 1 }, 2);
+  pack.land();
+  hold(pack, {}, 5);
+  assert(!pack.state.landing && field(pack.state.x, pack.state.z), "let off on the field");
+});
+
+test("flying low, it rises over the people in its way", () => {
+  const heads = (x: number, z: number) => (Math.hypot(x, z + 40) < 1.2 ? 1.9 : -Infinity);
+  for (const fast of [false, true]) {
+    const pack = up(flat({ headsAt: heads }), 0.2);
+    let least = Infinity;
+    hold(pack, { go: 1, fast }, 5, () => {
+      if (heads(pack.state.x, pack.state.z) > 0) least = Math.min(least, pack.state.y);
+    });
+    assert(least > 1.9 && least < 9, `feet ${least} m over the ground above a head`);
+  }
+});
+
+test("a takeoff builds: the thrust comes first, then the feet leave slowly, and a run shortens the wait", () => {
+  const wait = (vx: number) => {
+    const pack = createJetpack(flat());
+    pack.place(0, 0, 0);
+    pack.lift(vx, 0);
+    let seconds = 0,
+      thrust = 0,
+      load = 0;
+    while (pack.state.y < 0.02 && seconds < 2) {
+      hold(pack, { lift: 1 }, 1 / 60);
+      seconds += 1 / 60;
+      thrust = pack.state.thrust;
+      load = Math.max(load, pack.state.load);
+    }
+    assert(thrust > 0.6, `leaves the ground at ${thrust}`);
+    return { pack, seconds, load };
+  };
+  const { pack, seconds, load } = wait(0);
+  assert(seconds > 0.35 && seconds < 0.65 && load > 0.9, `${seconds} s with the knees bent ${load}`);
+  hold(pack, { lift: 1 }, 0.3);
+  assert(pack.state.y < 0.9, "it is heavy at first");
+  hold(pack, { lift: 1 }, 1);
+  assert(pack.state.y > 5 && pack.state.load < 0.05, "then it goes");
+  assert(wait(7).seconds < seconds - 0.15);
+});

@@ -1,5 +1,8 @@
-import { grip, handTurn, holdRail, shape, sit, type Board, type Hand } from "../people/postures.ts";
-import { LEG, bone, flip, mix, mul, place, reach, spin, turn, type Quat } from "../people/skeleton.ts";
+import type { Object3D } from "three";
+import { bicycleSize, grip, handTurn, holdRail, shape, sit, stand, type Board, type Foot, type Hand } from "../people/postures.ts";
+import { LEG, blend, bone, flip, mix, mul, place, reach, spin, turn, type Pose, type Quat } from "../people/skeleton.ts";
+import { rock, type Legs } from "./bike.ts";
+import { bars, column, soleTilt } from "./bikeModel.ts";
 import { skate, type SkateState } from "./skateboard.ts";
 import { footrest, grips } from "./scooterModel.ts";
 
@@ -130,6 +133,45 @@ export function onScooter(t: number, angle: number, crouch: number) {
   });
 }
 
+/**
+ * On the bike, in the frame of the bike itself: origin on the ground under the pedals. `steer` is the turn of the bar in
+ * radians, positive to the left. The rider sits, stands up to sprint, and puts a foot down at rest.
+ */
+export function onBike(s: Legs & { steer: number; speed: number; airborne?: boolean }) {
+  const { crank, axle, pedals, saddle } = bicycleSize;
+  const a = s.phase * Math.PI * 2,
+    foot = tall(s.foot, 0, 1),
+    up = Math.max(s.standing * (1 - foot), s.airborne ? 0.8 : 0),
+    tuck = Math.min(1, Math.max(0, s.speed) / 12);
+  const turned = turn(0, Math.cos(column.rake), Math.sin(column.rake), s.steer);
+  const hand = (side: "left" | "right"): Hand => {
+    const k = side === "left" ? -1 : 1;
+    const [x, y, z] = spin(turned, [k * (bars.half + 0.01), bars.y + 0.045 - column.y, bars.z + 0.082 - column.z]);
+    return { at: [x, column.y + y, column.z + z], elbow: [k * (0.75 + 0.2 * tuck), -1, 0.3], turn: mul(turned, handTurn(side, [-k * 0.12, -0.18, -1], [0, -1, -0.22])), curl: 1.25 };
+  };
+  const pedal = (k: number): Foot => {
+    const w = a + (k > 0 ? Math.PI : 0);
+    const pitch = soleTilt(w);
+    // The ball of the foot is on the pedal, behind the tip of the shoe.
+    const on = { x: k * 0.11, z: pedals + 0.055 - Math.sin(w) * crank, y: axle + Math.cos(w) * crank + 0.008 + 0.1 * Math.sin(pitch), pitch, out: 0.05 };
+    // The left foot goes down beside the bike.
+    if (k > 0 || !foot) return on;
+    return { x: on.x - 0.12 * foot, z: on.z + (-0.02 - on.z) * foot, y: on.y + (0.016 - on.y) * foot, pitch: on.pitch * (1 - foot), out: 0.05 + 0.15 * foot };
+  };
+  const mixed = (sit: number, high: number, still: number) => (sit + (high - sit) * up) * (1 - foot) + still * foot;
+  // Up on the pedals the bike rocks and the body stays over the wheels.
+  const sway = rock({ ...s, foot: 0 }) * (1 - foot);
+  return shape({
+    hips: [mixed(0.008 * Math.sin(a), 1.05 * sway + 0.012 * Math.sin(a), -0.035), mixed(saddle.y + 0.088, 1.035 + 0.012 * Math.cos(2 * a), 0.925), mixed(saddle.z - 0.01, 0.0, -0.05)],
+    pelvis: [mixed(0.28 + 0.12 * tuck, 0.5, 0.12), 0.1 * s.steer * (1 - foot), mixed(0.03 * Math.sin(a), sway, 0.04)],
+    trunk: [mixed(0.24 + 0.14 * tuck, 0.3, 0.14), 0.3 * s.steer, mixed(-0.02 * Math.sin(a), -0.3 * sway, -0.08)],
+    head: [mixed(-0.36 - 0.2 * tuck, -0.58, -0.14), 0.25 * s.steer, 0],
+    feet: [pedal(-1), pedal(1)],
+    knees: [[-0.06, 0.3, -1], [0.06, 0.3, -1]],
+    hands: [hand("left"), hand("right")],
+  });
+}
+
 /** Passengers rest, look at a phone or read. */
 export const onSeat =
   (who = 0) =>
@@ -145,4 +187,69 @@ export function atWheel(t: number) {
   for (const [side, k] of [["left", -1], ["right", 1]] as const)
     grip(pose, side, [k * 0.235, 0.79, -0.44], [k * 0.8, -1, 0.1], handTurn(side, [-k * 0.3, 0.25, -1], [-k * 0.35, -1, -0.3]), 1.1);
   return pose;
+}
+
+export type Flight = { x: number; y: number; z: number; yaw: number; pitch: number; lean: number; steer: number; thrust: number; /** 0 high up to 1 just over the ground. */ low?: number; /** A landing just made, 1 fading to 0. */ impact?: number; /** Knees bent for a takeoff, 0 to 1. */ load?: number };
+/** The body swings about a point this far over the feet. */
+const PIVOT = 1.05;
+const tall = (v: number, a: number, b: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** Put a figure where its jetpack is. `y` is the height of the feet when the body hangs upright. Turn order is YXZ. */
+export function hang(figure: Object3D, s: Flight) {
+  figure.rotation.order = "YXZ";
+  figure.rotation.set(s.pitch, s.yaw, s.lean);
+  figure.updateMatrix();
+  const { elements: m } = figure.matrix;
+  figure.position.set(s.x - m[4] * PIVOT, s.y + PIVOT - m[5] * PIVOT, s.z - m[6] * PIVOT);
+}
+
+/** Hanging in the straps of a jetpack. `t` in seconds moves the limbs a little. Without thrust the wearer stands. */
+export function onJetpack(t: number, s: Flight) {
+  const { low = 0, impact = 0, load = 0 } = s;
+  const flying = tall(s.thrust, 0.03, 0.2) * (1 - tall(load, 0, 0.75));
+  const upright = stand(t);
+  const bent = Math.max(impact, load);
+  const settled = bent > 0.01 ? landed(upright, bent) : upright;
+  if (flying === 0) return settled;
+  // Head first at speed: legs together and straight, arms swept back. In a hover the legs hang and the arms balance.
+  const dive = tall(-s.pitch, 0.18, 0.95),
+    reared = tall(s.pitch, 0.08, 0.4);
+  const reaching = low * (1 - dive);
+  const sway = Math.sin(t * 1.7) * (1 - dive),
+    kick = Math.sin(t * 1.1 + 1) * (1 - dive);
+  const shake = 0.004 * Math.sin(t * 37) * s.thrust;
+  const hands = [-1, 1].map((k): Hand => ({
+    swing: 0.14 - 0.5 * dive + 0.2 * reared + 0.06 * reaching + 0.05 * sway * k,
+    // The arm on the inside of a turn drops and the other one rises.
+    out: 0.6 - 0.3 * dive + 0.2 * reaching + 0.3 * k * s.lean - 0.12 * k * s.steer * (1 - dive) + 0.03 * kick,
+    bend: 0.52 - 0.3 * dive + 0.1 * reaching,
+    across: 0.1,
+    curl: 0.55 + 0.5 * dive,
+  })) as [Hand, Hand];
+  const fly = shape({
+    hips: [0.012 * sway, 0.955 + shake, 0.01 + 0.02 * dive],
+    pelvis: [-0.02 - 0.05 * dive + 0.1 * reared, -0.05 * s.steer, 0.03 * sway],
+    trunk: [0.06 - 0.17 * dive + 0.12 * reared, -0.1 * s.steer, 0.16 * s.lean],
+    // Eyes stay on what lies ahead.
+    head: [0.04 - 0.62 * dive - 0.1 * reared, -0.24 * s.steer, -0.4 * s.lean],
+    feet: [
+      { x: -0.1 + 0.025 * dive, y: 0.07 - 0.16 * dive + 0.02 * reaching + 0.012 * kick, z: 0.1 - 0.02 * dive - 0.13 * reaching - 0.08 * reared, pitch: -0.75 - 0.35 * dive + 0.7 * reaching, out: 0.1 },
+      { x: 0.1 - 0.025 * dive, y: 0.14 - 0.22 * dive - 0.08 * reaching - 0.012 * kick, z: 0.02 + 0.09 * dive - 0.06 * reaching - 0.14 * reared, pitch: -0.55 - 0.5 * dive + 0.5 * reaching, out: 0.12 },
+    ],
+    hands,
+  });
+  return flying < 1 ? blend(settled, fly, flying) : fly;
+}
+/** The knees take up a landing. */
+function landed(upright: Pose, impact: number) {
+  const crouch = shape({
+    hips: [0, 0.93, 0.05],
+    straight: 0.86,
+    pelvis: [0.3, 0, 0],
+    trunk: [0.32, 0, 0],
+    head: [-0.3, 0, 0],
+    feet: [{ x: -0.13, z: -0.09, out: 0.16 }, { x: 0.13, z: 0.06, out: 0.2 }],
+    hands: [{ swing: 0.35, out: 0.55, bend: 0.6 }, { swing: 0.2, out: 0.6, bend: 0.55 }],
+  });
+  return blend(upright, crouch, Math.min(1, impact));
 }

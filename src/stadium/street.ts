@@ -1,6 +1,7 @@
 import { gateTunnel } from "./folsomTunnel.ts";
 import { arches, GATE, HALF, pavilions, PROUD, STEP } from "./gates.ts";
 import type { Hole, Kit } from "./kit.ts";
+import { lit } from "../kit/lit.ts";
 import { centre, chords, clear, concourse, metresPer, outward, shoulder, spotAt, upper, upperR, upperWest, upperY, type Along, type P2, type P3 } from "./plan.ts";
 import { beam, WALL, wallY } from "./rim.ts";
 import type { Signs } from "./screens.ts";
@@ -185,6 +186,8 @@ function ringBeam(kit: Kit) {
         kit.bar("black", at(79.1, 5.6), at(79.75, 5.72), 0.34, 0.14);
         kit.bar("black", at(78.4, 5.45), at(77.3, 5.6), 0.09);
         kit.bar("lamp", at(77.35, 5.55), at(76.9, 5.45), 0.5, 0.36);
+        const [x, y, z] = at(77.1, 5.3);
+        if (!kit.far) lit.lamps.push({ x, y, z, style: "gooseneck" });
       }
     }
   }

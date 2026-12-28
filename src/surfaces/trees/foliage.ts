@@ -94,6 +94,15 @@ export const swapped = (share: F) => {
   return share.greaterThan(0).select(noise.lessThan(share), noise.greaterThanEqual(share.negate()));
 };
 
+/** The same change leaf by leaf, for crowns that stand against the sky. Swapped by pixels, the part of a crown that only one
+ * model covers shows as a pale ghost of a tree. `tone` is the same for a leaf in every model, and is spread here so that
+ * neighbors go at different times. */
+export const leafTurn = (tone: F) => fract(tone.mul(7.31)) as F;
+const leafSwapped = (share: F, tone: F) => {
+  const turn = leafTurn(tone);
+  return share.greaterThan(0).select(turn.lessThan(share), turn.greaterThanEqual(share.negate()));
+};
+
 const inView = (world: V3) => normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz);
 
 /** Leaves. Reads the per-tree attribute `season`: how far turned, warmth, brightness. */
@@ -124,7 +133,7 @@ function foliageNodes(species: Species) {
   // shade a different way toward the sun, and the smoothing pass adds them up to that slow fall.
   const deep = ticking(53).mul(0.93).oneMinus().log().negate().mul(THIN);
   const receivedShadowPositionNode = positionWorld.add(sunDirection.mul(deep));
-  return { colorNode, alphaTestNode, roughnessNode, throughNode, glareNode: float(0.3) as F, receivedShadowPositionNode, normalNode, aoNode, positionNode, maskNode: swapped(season.w as F), maskShadowNode: bool(true) };
+  return { colorNode, alphaTestNode, roughnessNode, throughNode, glareNode: float(0.3) as F, receivedShadowPositionNode, normalNode, aoNode, positionNode, maskNode: leafSwapped(season.w as F, leaf.y as F), maskShadowNode: bool(true) };
 }
 
 export const barkMaterial = (species: Species) => new SurfaceMaterial("bark", { name: "bark-" + species }, shared("bark", species, () => barkNodes(species)));

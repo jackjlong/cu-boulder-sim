@@ -2,7 +2,7 @@ import { float, floor, fract, mix, mx_noise_float, sin, smoothstep, texture, vec
 import { cellHash, groundFrame, near, slope, tilted, type F, type Frame, type V2 } from "./frame.ts";
 import { turfSun } from "./sky.ts";
 import { SurfaceMaterial, carried1, carry, shared, tint, type Look } from "./material.ts";
-import { surfaceMap } from "./textures.ts";
+import { pairedMap, surfaceMap } from "./textures.ts";
 
 const asphaltUrl = new URL("./tex/asphalt.jpg", import.meta.url).href;
 const cracksUrl = new URL("./tex/cracks.jpg", import.meta.url).href;
@@ -12,18 +12,22 @@ const lawnColourUrl = new URL("./tex/lawn-c.jpg", import.meta.url).href;
 const lawnReliefUrl = new URL("./tex/lawn-n.jpg", import.meta.url).href;
 const walkUrl = new URL("./tex/walk.jpg", import.meta.url).href;
 
+/** Cracks in red and green, grain in blue. The ground reads as many pictures as a graphics chip must allow, sixteen, so these
+ * two share one. */
+const grainAndCracks = () => pairedMap(cracksUrl, grainUrl, { anisotropy: 12 });
+
 const turned = (uv: V2, angle: number) => {
   const c = Math.cos(angle);
   const s = Math.sin(angle);
   return vec2(uv.x.mul(c).sub(uv.y.mul(s)), uv.x.mul(s).add(uv.y.mul(c))) as V2;
 };
 const drift = (f: Frame) => {
-  const grain = surfaceMap(grainUrl);
+  const grain = grainAndCracks();
   return texture(grain, turned(f.uv, 0.5).div(37)).b.sub(0.5).add(texture(grain, turned(f.uv, 1.3).div(11)).b.sub(0.5).mul(0.6)) as F;
 };
 /** Jagged cracks and tar seals of old paving, drawn by scripts/surfaces/cracks.py. */
 const cracks = (f: Frame, size: number, angle: number) => {
-  const map = surfaceMap(cracksUrl, { anisotropy: 12 });
+  const map = grainAndCracks();
   const seen = texture(map, turned(f.uv, angle).div(size));
   // Thin lines blur into nothing from afar. Lift what is left of them.
   return { open: smoothstep(0.08, 0.5, seen.r) as F, seal: smoothstep(0.1, 0.6, seen.g) as F };
@@ -52,8 +56,8 @@ export function walkNodes(joints: F, angle: number) {
   const slab = cellHash(id, 2).sub(0.5).mul(0.2).mul(near(f, joints.mul(2.4)));
   const shade = a.b.mul(2).sub(1).mul(border.mul(0.5).oneMinus()).mul(0.62).add(1).add(slab).add(drift(f).mul(0.45)).add(border.mul(0.03));
   // Years of rain, boots and spilled coffee: broad stains, and trodden gum in dark spots the size of a coin.
-  const grime = texture(surfaceMap(grainUrl), turned(p, 0.7).div(4.3)).b.toVar();
-  const stain = smoothstep(0.49, 0.40, grime).mul(0.28).add(smoothstep(0.49, 0.56, texture(surfaceMap(grainUrl), turned(p, 2.2).div(9.1)).b).mul(0.2));
+  const grime = texture(grainAndCracks(), turned(p, 0.7).div(4.3)).b.toVar();
+  const stain = smoothstep(0.49, 0.40, grime).mul(0.28).add(smoothstep(0.49, 0.56, texture(grainAndCracks(), turned(p, 2.2).div(9.1)).b).mul(0.2));
   const spot = floor(p.div(0.42)) as V2;
   const away = fract(p.div(0.42)).sub(vec2(cellHash(spot, 7), cellHash(spot, 8)).mul(0.8).add(0.1)).length().mul(0.42);
   const gum = smoothstep(0.016, 0.011, away).mul(smoothstep(0.80, 0.81, cellHash(spot, 9))).mul(near(f, 0.03)).mul(0.42);
@@ -91,7 +95,7 @@ export function asphaltNodes() {
 
 /** Colour of the lawn from above, shared by the ground and the blades that stand on it. */
 export function lawnTint(p: V2) {
-  const grain = surfaceMap(grainUrl);
+  const grain = grainAndCracks();
   const wide = texture(grain, turned(p, 0.4).div(47)).b.sub(0.5);
   const mid = texture(grain, turned(p, 1.1).div(13)).b.sub(0.5);
   const small = texture(grain, turned(p, 2.0).div(3.7)).b.sub(0.5);

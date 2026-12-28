@@ -1,0 +1,81 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { Vector3 } from "three";
+import { lampPosts, lines } from "./ground/lamps.ts";
+import { holdHour, hourNow, onSetting, settings, tidy } from "./screens/settings.ts";
+import { addLight, campusTime, night, sunAt } from "./surfaces/index.ts";
+import { lightMap, SIDE, SLOTS, SQUARE } from "./surfaces/lamps.ts";
+import { moonAt, setHour } from "./surfaces/light.ts";
+import { sunLight } from "./surfaces/sky.ts";
+
+const roads = JSON.parse(readFileSync("data/processed/boulder/main-campus/grounds/roads.geojson", "utf8"));
+
+test("night has a moon that is weaker than the sun, and the day comes back as it was", () => {
+  const at = (when: string | Date) => (setHour(sunAt(new Date(when), new Vector3())), { night: night.value, sun: sunLight.value.g });
+  const day = at(campusTime), dark = at("2025-09-27T03:30:00Z");
+  assert(day.night === 0 && dark.night === 1);
+  assert(dark.sun > 0.05 && dark.sun < day.sun / 4, "moonlight " + dark.sun);
+  assert(moonAt.y > 0.4, "the moon stands too low to light a walk");
+  assert.deepEqual(at(campusTime), day);
+});
+
+test("a place holds the night while somebody is there, and then the player's own hour comes back", () => {
+  const told: string[] = [];
+  onSetting((key) => told.push(key));
+  assert.equal(tidy({ hour: "night" }).hour, "night");
+  const party = holdHour("night"), field = holdHour("evening");
+  assert.equal(hourNow(), "evening");
+  field();
+  field();
+  assert.equal(hourNow(), "night");
+  party();
+  assert.equal(hourNow(), settings.hour);
+  assert.equal(told.filter((key) => key === "hour").length, 4);
+});
+
+test("each square of ground lists the lights that reach it, strongest first, and no more than fit", () => {
+  const map = lightMap(), of = (x: number, z: number) => [...map.ids.slice((Math.floor(z / SQUARE) * SIDE + Math.floor(x / SQUARE)) * SLOTS)].slice(0, SLOTS);
+  map.add(1, 100, 100, 20, 5);
+  map.add(2, 104, 100, 20, 50);
+  assert.deepEqual(of(101, 101).slice(0, 3), [2, 1, 0]);
+  // No part of a square that a light reaches may miss it, or its edge would show.
+  for (let a = 0; a < 6.28; a += 0.1) assert(of(100 + 19.9 * Math.cos(a), 100 + 19.9 * Math.sin(a)).includes(1));
+  assert(!of(140, 100).includes(1));
+  for (let id = 3; id < 40; id++) map.add(id, 101, 101, 20, id);
+  assert.equal(new Set(of(101, 101)).size, SLOTS);
+  assert(of(101, 101).includes(39) && !of(101, 101).includes(3));
+  // Off the map.
+  map.add(50, -5, -5, 10, 1);
+  map.add(51, -500, 9000, 10, 1);
+});
+
+test("a light can be moved, changed and taken away, and its place is used again", () => {
+  for (let i = 0; i < 5000; i++) {
+    const light = addLight({ at: [0, 1, 0], strength: 2, reach: 5 });
+    light.move(3, 1, 3);
+    light.set(0xff0000, 4);
+    light.remove();
+    light.remove();
+  }
+});
+
+test("lamp posts stand beside the walks, off the paving, clear of walls and trunks", () => {
+  const wall = [{ x: -90, z: 20 }, { x: -60, z: 20 }, { x: -60, z: 50 }, { x: -90, z: 50 }];
+  const trees = [{ x: -110, z: -20 }, { x: -101, z: -1, clear: 11 }];
+  const ways = lines(roads), posts = lampPosts(ways, [wall], trees);
+  const quad = posts.filter(({ x, z }) => Math.hypot(x + 100, z) < 120);
+  assert(posts.length > 1000 && posts.length < 2400, posts.length + " posts");
+  assert(quad.length > 20, quad.length + " on the Quad");
+  for (const { x, z } of posts) {
+    assert(!(x > -90 && x < -60 && z > 20 && z < 50), "a post in a hall");
+    for (const tree of trees) assert(Math.hypot(tree.x - x, tree.z - z) >= (tree.clear ?? 1.9));
+  }
+  for (const { x, z } of quad)
+    for (const { line, width } of ways)
+      for (let i = 1; i < line.length; i++) {
+        const [[a, b], [c, d]] = [line[i - 1], line[i]], [dx, dz] = [c - a, d - b];
+        const t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)));
+        assert(Math.hypot(x - a - dx * t, z - b - dz * t) > width / 2, `a post on the paving at ${x}, ${z}`);
+      }
+});
