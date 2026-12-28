@@ -1,12 +1,17 @@
-import { block, type Finish, type Frame, type Pt, type Sink } from "../../kit/index.ts";
+import { block, turnedShaft, type Finish, type Frame, type Pt, type Sink } from "../../kit/index.ts";
+import { sweep, type Outline } from "./chiPsiTrim.ts";
 
-// The white doorway of the Chi Psi lodge, 1080 14th Street. Proportions are read from the chapter's straight-on front,
-// its night view and the 2004 press photograph of the lettering, then fitted to a surround 4 m wide and 4.68 m high.
-// Depths are estimates, since no photograph shows the doorway from the side.
+// The white door porch of the Chi Psi lodge, 1080 14th Street. Widths and heights are read from the chapter's straight-on
+// front, its night view and the 2004 press photograph of the lettering. Depths come from crossing the sight lines of the
+// two oblique photographs, and are good to about 0.2 m.
 
 const white = "whitePaint";
 /** The door wall stands this far behind the brick. From afar the kit closes a void with a dark pane, so there it stands just in front. */
-const BACK = -0.26, FAR_BACK = 0.02;
+const BACK = -0.08, FAR_BACK = 0.02;
+/** The porch in plan: a narrow part in front of a wider one, as half widths and distances from the brick. */
+const FRONT = { half: 1.4, out: 1.5 }, REAR = { half: 2.03, out: 1.02 };
+/** Middles of the round columns, right side: one under the front part and one under the wider part. */
+export const porchColumns = { at: [[1.24, 1.34], [1.86, 0.86]] as readonly Pt[], radius: 0.15 };
 /** Foot of the lintel and top of the cornice, which carries the pediment. */
 const LINTEL = 2.98, SHELF = 3.64;
 
@@ -105,14 +110,15 @@ function light(sink: Sink, f: Frame, { u, r, door }: Bay) {
 }
 
 // The right half of the broken pediment, above the cornice: the middle of the swan-neck moulding, then its volute.
-const neck: Path = [[1.92, 0.07], [1.72, 0.1], [1.52, 0.18], [1.33, 0.31], [1.17, 0.46], [1.03, 0.62], [0.9, 0.77]];
+const neck: Path = [[1.66, 0.05], [1.56, 0.09], [1.45, 0.18], [1.32, 0.31], [1.17, 0.46], [1.03, 0.62], [0.9, 0.77]];
 const eye: Pt = [0.56, 0.72];
 
 function pediment(sink: Sink, f: Frame) {
   for (const s of [-1, 1]) {
     const path = flip([...neck, ...arc(eye[0], eye[1], 0.235, 45, sink.far ? 270 : 420, sink.far ? 5 : 18, sink.far ? 0.17 : 0.085)], s);
     const taper = (i: number) => (i < neck.length ? 0.13 : 0.13 - (0.075 * (i - neck.length + 1)) / (path.length - neck.length));
-    line(sink, white, f, path, taper, [0, 0.27]);
+    // The moulding runs back to the block behind it.
+    line(sink, white, f, path, taper, [REAR.out - FRONT.out, 0.27]);
     // The carved field below, which dips between the volute and the pedestal.
     const top = flip([...neck, [0.74, 0.86], [0.56, 0.9], [0.4, 0.84], [0.36, 0.6], [0.3, 0.45], [0.2, 0.5], [0, 0.5]], s), foot = top.map(([u]): Pt => [u, 0]);
     strip(sink, white, f, s > 0 ? foot : top, s > 0 ? top : foot, [0, 0.13]);
@@ -141,21 +147,58 @@ function pediment(sink: Sink, f: Frame) {
   block(sink, white, f, [-0.16, 0.16], [0.6, 0.67], [0, 0.35]);
 }
 
-function entablature(sink: Sink, f: Frame) {
-  const course = (half: number, v0: number, v1: number, front: number) => block(sink, white, f, [-half, half], [v0, v1], [0, front]);
-  if (sink.far) { course(1.86, LINTEL, 3.5, 0.18); course(2, 3.5, SHELF, 0.34); return; }
-  course(1.86, LINTEL, 3.06, 0.16);
-  course(1.87, 3.06, 3.14, 0.18);
-  course(1.89, 3.14, 3.17, 0.215);
-  course(1.86, 3.17, 3.42, 0.17);
-  course(1.88, 3.42, 3.51, 0.19);
-  course(1.93, 3.51, 3.545, 0.26);
-  course(1.97, 3.545, 3.605, 0.32);
-  course(2, 3.605, SHELF, 0.35);
+const mouldings: Outline = [
+  [0, LINTEL], [0, 3.06], [0.015, 3.065], [0.015, 3.13], [0.05, 3.14], [0.05, 3.17], [0, 3.18], [0, 3.42], [0.03, 3.43], [0.03, 3.505],
+  [0.08, 3.51], [0.12, 3.535], [0.2, 3.545], [0.2, 3.6], [0.235, 3.61], [0.27, 3.632], [0.27, SHELF], [-0.3, SHELF + 0.01],
+];
+const farMouldings: Outline = [[0, LINTEL], [0, 3.5], [0.27, 3.6], [0.27, SHELF], [-0.3, SHELF]];
+
+/** The beam round the porch, its ceiling, and the solid block above that carries the pediment. */
+function canopy(sink: Sink, f: Frame) {
+  const { half: a, out: near } = FRONT, { half: b, out: far } = REAR;
+  sweep(sink, white, f, [[-b, 0], [-b, far], [-a, far], [-a, near], [a, near], [a, far], [b, far], [b, 0]], sink.far ? farMouldings : mouldings);
+  for (const [half, w0, w1] of [[b, -0.1, far], [a, far, near]])
+    sink.face(white, [f.at(-half, LINTEL, w0), f.at(half, LINTEL, w0), f.at(half, LINTEL, w1), f.at(-half, LINTEL, w1)], [0, -1, 0]);
+  // The sides of the block swing out to the cornice in a hollow curve that runs back to the brick.
+  const g = f.shift(0, SHELF), high = 0.98, middle = 1.4;
+  const curve: Path = [[middle, high], [1.41, 0.76], [1.45, 0.53], [1.55, 0.31], [1.71, 0.16], [1.95, 0.06], [2.24, 0.02]];
+  const own = sink.far ? [curve[0], curve[3], curve[6]] : curve, foot = own.map(([u]): Pt => [u, 0]);
+  strip(sink, white, g, own, foot, [0, far - 0.05]);
+  strip(sink, white, g, flip([...own].reverse(), -1), flip([...foot].reverse(), -1), [0, far - 0.05]);
+  block(sink, white, g, [-middle, middle], [0, high], [0, far + 0.03]);
+  if (sink.far) return;
+  block(sink, white, g, [-middle - 0.03, middle + 0.03], [high - 0.045, high + 0.01], [0, far + 0.065]);
+  // A flat lamp in the ceiling.
+  sink.tone = [1.25, 1.22, 1.1];
+  block(sink, white, f, [-0.13, 0.13], [LINTEL - 0.03, LINTEL], [0.6, 0.72], { top: false });
+  sink.tone = [1, 1, 1];
+}
+
+/** A plain round column with a square foot and head. */
+function post(sink: Sink, f: Frame) {
+  const r = porchColumns.radius, [x, y, z] = f.origin;
+  if (sink.far) { turnedShaft(sink, white, [x, y, z], [[0, r], [LINTEL, r * 0.86]], 6); return; }
+  block(sink, white, f, [-r * 1.38, r * 1.38], [0, 0.09], [-r * 1.38, r * 1.38], { back: true, bottom: false });
+  const rows = [[0.09, 1.3], [0.12, 1.34], [0.16, 1.28], [0.18, 1.1], [0.21, 1.08], [0.24, 1], [1.1, 0.985], [2, 0.92], [2.72, 0.85], [2.74, 0.94], [2.77, 0.94], [2.78, 0.86], [2.86, 0.86], [2.9, 1.1], [2.92, 1.14]];
+  smoothShaft(sink, f, rows.map(([v, k]) => [v, k * r]));
+  block(sink, white, f, [-r * 1.22, r * 1.22], [2.92, LINTEL], [-r * 1.22, r * 1.22], { back: true, top: false });
+}
+/** White paint counts as a boarded finish in the kit, which lays it in flat facets. Paint on a turned post is smooth. */
+function smoothShaft(sink: Sink, f: Frame, rows: readonly (readonly number[])[]) {
+  const sides = 18, around = Array.from({ length: sides + 1 }, (_, i) => (i / sides) * 2 * Math.PI);
+  sink.skin(white, rows.map(([v, r]) => around.map((a) => f.at(Math.sin(a) * r, v, Math.cos(a) * r))), rows.map((_, i) => {
+    const [v0, r0] = rows[Math.max(0, i - 1)], [v1, r1] = rows[Math.min(rows.length - 1, i + 1)], l = Math.hypot(v1 - v0, r1 - r0) || 1;
+    const flat = (v1 - v0) / l, up = (r0 - r1) / l;
+    return around.map((a) => { const u = Math.sin(a) * flat, w = Math.cos(a) * flat; return [f.right[0] * u + f.out[0] * w, up, f.right[2] * u + f.out[2] * w] as const; });
+  }));
+}
+
+/** The dentils, carving and letters on the front of the beam. The frame stands 0.17 m behind its face. */
+function frieze(sink: Sink, f: Frame) {
   sink.quiet = true;
-  for (let i = 0; i < 38; i++) {
-    const u = 0.27 + (i >> 1) * 0.085, s = i % 2 ? 1 : -1;
-    block(sink, white, f, [s * u - 0.025, s * u + 0.025], [3.435, 3.51], [0.19, 0.235], { top: false });
+  for (let i = 0; i < 26; i++) {
+    const u = 0.27 + (i >> 1) * 0.078, s = i % 2 ? 1 : -1;
+    block(sink, white, f, [s * u - 0.025, s * u + 0.025], [3.435, 3.505], [0.195, 0.24], { top: false });
   }
   sink.quiet = false;
   // The keystone, with a leaf up each side of a plain rib, and the piece of cornice that breaks forward over it.
@@ -167,35 +210,40 @@ function entablature(sink: Sink, f: Frame) {
     const v = 3.03 + i * 0.075;
     line(sink, white, f, flip([[0.035, v], [0.08, v + 0.025], [0.115 + i * 0.008, v + 0.075]], s), (k) => 0.04 - k * 0.014, [0.27, 0.288]);
   }
-  lettering(sink, f, "CHI", -0.56, 3.207, 0.175, 0.17);
-  lettering(sink, f, "PSI", 0.56, 3.207, 0.175, 0.17);
+  lettering(sink, f, "CHI", -0.46, 3.212, 0.178, 0.17);
+  lettering(sink, f, "PSI", 0.44, 3.212, 0.178, 0.17);
+  // A small square flower at each end.
+  sink.quiet = true;
+  for (const s of [-1, 1]) {
+    block(sink, white, f, [s * 1.27 - 0.075, s * 1.27 + 0.075], [3.225, 3.375], [0.17, 0.182]);
+    for (let i = 0; i < 4; i++) line(sink, white, f, [[s * 1.27, 3.3], [s * 1.27 + Math.cos(i * Math.PI / 2 + 0.78) * 0.06, 3.3 + Math.sin(i * Math.PI / 2 + 0.78) * 0.06]], 0.035, [0.18, 0.196 + i * 0.001]);
+  }
+  sink.quiet = false;
 }
 
 /**
- * Fills a void 3.05 m wide and 3.25 m high whose foot is the origin of `f`, and dresses the wall around it.
- * The photographs show one door leaf in the middle arch.
+ * Fills a void 3.05 m wide and 3.25 m high whose foot is the origin of `f`, and sets the porch in front of it.
+ * The photographs show one door leaf in the middle arch. The wall beside the arches is mostly hidden, so its trim is a guess.
  */
 export function lodgeEntry(sink: Sink, f: Frame) {
   const jamb = 1.49, hole = 1.53, back = sink.far ? FAR_BACK : BACK;
   block(sink, white, f, [-hole, hole], [0, 3.25], [back - 0.02, back], { left: false, right: false, top: false, bottom: false });
-  sink.face(white, [f.at(-hole, LINTEL, back), f.at(hole, LINTEL, back), f.at(hole, LINTEL, 0), f.at(-hole, LINTEL, 0)], [0, -1, 0]);
   block(sink, "concrete", f, [-hole, hole], [0, 0.02], [back, 0.03], { bottom: false });
   for (const s of [-1, 1]) {
     const across = (a: number, b: number): [number, number] => (s > 0 ? [a, b] : [-b, -a]);
-    block(sink, white, f, across(jamb, hole), [0, LINTEL], [back, 0.021], { top: false, bottom: false });
-    block(sink, white, f, across(jamb, 1.86), [0, LINTEL], [0, 0.12], { top: false, bottom: false });
+    block(sink, white, f, across(jamb, 1.7), [0, LINTEL], [back, 0.04], { top: false, bottom: false });
+    block(sink, white, f, across(1.68, 2.02), [0, LINTEL], [0, 0.17], { top: false, bottom: false });
+    for (const [u, w] of porchColumns.at) post(sink, f.shift(s * u, 0, w));
     if (sink.far) continue;
-    // Plinth, base mouldings, neck ring and capital.
-    for (const [v0, v1, w] of [[0, 0.2, 0.18], [0.2, 0.25, 0.16], [0.25, 0.28, 0.14], [2.72, 2.75, 0.14], [2.86, 2.91, 0.145], [2.91, LINTEL, 0.17]]) {
-      const more = (w - 0.12) * 0.6;
-      block(sink, white, f, across(jamb - more, 1.86 + more), [v0, v1], [0, w], { bottom: v0 > 0 });
-    }
+    // Plinth, neck ring and head of the flat pillar on the brick.
+    for (const [v0, v1, w] of [[0, 0.2, 0.2], [2.74, 2.77, 0.185], [2.88, LINTEL, 0.2]])
+      block(sink, white, f, across(1.68 - (w - 0.17), 2.02 + (w - 0.17)), [v0, v1], [0, w], { bottom: v0 > 0, top: v1 < LINTEL });
   }
   for (const bay of [{ u: -1.04, r: 0.31, door: false }, { u: 0, r: 0.4, door: true }, { u: 1.04, r: 0.31, door: false }]) light(sink, f, bay);
-  if (!sink.far) {
-    for (const [a, b] of [[-1.42, -0.5], [-0.42, 0.42], [0.5, 1.42]]) line(sink, white, f, box(a, b, 2.65, 2.93), 0.026, [BACK, BACK + 0.022]);
-    lettering(sink, f, "1080", 0, 2.71, 0.16, BACK);
-  }
-  entablature(sink, f);
-  pediment(sink, f.shift(0, SHELF));
+  canopy(sink, f);
+  pediment(sink, f.shift(0, SHELF, FRONT.out));
+  if (sink.far) return;
+  for (const [a, b] of [[-1.42, -0.5], [-0.42, 0.42], [0.5, 1.42]]) line(sink, white, f, box(a, b, 2.65, 2.93), 0.026, [BACK, BACK + 0.022]);
+  lettering(sink, f, "1080", 0, 2.71, 0.16, BACK);
+  frieze(sink, f.shift(0, 0, FRONT.out - 0.17));
 }
