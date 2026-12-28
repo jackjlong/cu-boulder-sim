@@ -1,6 +1,8 @@
 import type { Object3D } from "three";
-import { grip, handTurn, holdRail, shape, sit, stand, type Board, type Hand } from "../people/postures.ts";
+import { bicycleSize, grip, handTurn, holdRail, shape, sit, stand, type Board, type Foot, type Hand } from "../people/postures.ts";
 import { LEG, blend, bone, flip, mix, mul, place, reach, spin, turn, type Pose, type Quat } from "../people/skeleton.ts";
+import { rock, type Legs } from "./bike.ts";
+import { bars, column, soleTilt } from "./bikeModel.ts";
 import { skate, type SkateState } from "./skateboard.ts";
 import { footrest, grips } from "./scooterModel.ts";
 
@@ -127,6 +129,45 @@ export function onScooter(t: number, angle: number, crouch: number) {
     head: [-0.16 - 0.32 * c, 0.12 * angle, 0.05 * angle],
     feet: [{ x: -0.012, z: -0.145, out: 0.06 }, { x: 0.01, z: 0.145, out: 0.32 }],
     knees: [[-0.15, 0, -1], [0.45, 0, -1]],
+    hands: [hand("left"), hand("right")],
+  });
+}
+
+/**
+ * On the bike, in the frame of the bike itself: origin on the ground under the pedals. `steer` is the turn of the bar in
+ * radians, positive to the left. The rider sits, stands up to sprint, and puts a foot down at rest.
+ */
+export function onBike(s: Legs & { steer: number; speed: number; airborne?: boolean }) {
+  const { crank, axle, pedals, saddle } = bicycleSize;
+  const a = s.phase * Math.PI * 2,
+    foot = tall(s.foot, 0, 1),
+    up = Math.max(s.standing * (1 - foot), s.airborne ? 0.8 : 0),
+    tuck = Math.min(1, Math.max(0, s.speed) / 12);
+  const turned = turn(0, Math.cos(column.rake), Math.sin(column.rake), s.steer);
+  const hand = (side: "left" | "right"): Hand => {
+    const k = side === "left" ? -1 : 1;
+    const [x, y, z] = spin(turned, [k * (bars.half + 0.01), bars.y + 0.045 - column.y, bars.z + 0.082 - column.z]);
+    return { at: [x, column.y + y, column.z + z], elbow: [k * (0.75 + 0.2 * tuck), -1, 0.3], turn: mul(turned, handTurn(side, [-k * 0.12, -0.18, -1], [0, -1, -0.22])), curl: 1.25 };
+  };
+  const pedal = (k: number): Foot => {
+    const w = a + (k > 0 ? Math.PI : 0);
+    const pitch = soleTilt(w);
+    // The ball of the foot is on the pedal, behind the tip of the shoe.
+    const on = { x: k * 0.11, z: pedals + 0.055 - Math.sin(w) * crank, y: axle + Math.cos(w) * crank + 0.008 + 0.1 * Math.sin(pitch), pitch, out: 0.05 };
+    // The left foot goes down beside the bike.
+    if (k > 0 || !foot) return on;
+    return { x: on.x - 0.12 * foot, z: on.z + (-0.02 - on.z) * foot, y: on.y + (0.016 - on.y) * foot, pitch: on.pitch * (1 - foot), out: 0.05 + 0.15 * foot };
+  };
+  const mixed = (sit: number, high: number, still: number) => (sit + (high - sit) * up) * (1 - foot) + still * foot;
+  // Up on the pedals the bike rocks and the body stays over the wheels.
+  const sway = rock({ ...s, foot: 0 }) * (1 - foot);
+  return shape({
+    hips: [mixed(0.008 * Math.sin(a), 1.05 * sway + 0.012 * Math.sin(a), -0.035), mixed(saddle.y + 0.088, 1.035 + 0.012 * Math.cos(2 * a), 0.925), mixed(saddle.z - 0.01, 0.0, -0.05)],
+    pelvis: [mixed(0.28 + 0.12 * tuck, 0.5, 0.12), 0.1 * s.steer * (1 - foot), mixed(0.03 * Math.sin(a), sway, 0.04)],
+    trunk: [mixed(0.24 + 0.14 * tuck, 0.3, 0.14), 0.3 * s.steer, mixed(-0.02 * Math.sin(a), -0.3 * sway, -0.08)],
+    head: [mixed(-0.36 - 0.2 * tuck, -0.58, -0.14), 0.25 * s.steer, 0],
+    feet: [pedal(-1), pedal(1)],
+    knees: [[-0.06, 0.3, -1], [0.06, 0.3, -1]],
     hands: [hand("left"), hand("right")],
   });
 }
