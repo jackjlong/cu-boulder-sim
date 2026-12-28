@@ -1,3 +1,4 @@
+import { boulderRoads } from "../ground/boulderRoads.ts";
 import { drawIndoorRoutes, indoorFrame } from "./indoorMap.ts";
 import { codeOf, placeName, sites, stops } from "../map.ts";
 import { extent, width, depth } from "../districts.ts";
@@ -16,7 +17,7 @@ const GOLD = "#ffd36b";
 const FONT = "system-ui, sans-serif";
 /** The middle and size of Main Campus with Leeds and Kittredge, in metres. */
 const MAIN = { x: 292, z: 262, wide: 1290, high: 1130 };
-const ALL = { x: 1090, z: 230, wide: 3240, high: 2600 };
+const ALL = { x: (extent.left + extent.right) / 2, z: 230, wide: width, high: 2600 };
 const CLOSEST = 7;
 /** Names on the map, most important first. The others show their code, and their name from close by. */
 const LABELS: [string, number, number][] = [
@@ -36,6 +37,7 @@ const LABELS: [string, number, number][] = [
   ["Farrand Field", 285, 307],
   ["Williams Village", 1706, 1090],
   ["Aerospace", 2314, -120],
+  ["University Hill", -821, 153],
   ["CINC", 2045, -960],
   ["Code Talker Hall", 112, -455],
 ];
@@ -257,6 +259,14 @@ export function createMap(options: {
     for (const [label, x, z] of LABELS) {
       if (room?.paths && room.plan.some(([w, e, n, s]) => x >= w && x <= e && z >= n && z <= s)) continue;
       if (!named || !selected!.title.startsWith(label)) write(label, x, z, `650 12.5px ${FONT}`, "#fff8e6");
+    }
+    if (scale > 0.55) {
+      for (const { name, line, class: kind } of boulderRoads) {
+        if (!name || kind === "Alley" || said.has(name)) continue;
+        const [[x, z]] = line, [u, v] = line.at(-1)!;
+        const label = name.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+        if (write(label, (x + u) / 2, (z + v) / 2, `600 11px ${FONT}`, "#c4ded4")) said.add(name);
+      }
     }
     if (scale > 0.8)
       for (const l of landmarks) {

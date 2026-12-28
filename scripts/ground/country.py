@@ -54,4 +54,5 @@ jobs += [("east", -800, -9300, 1000, 930, 20), ("south", -9000, 9000, int(12000 
 jobs += [(f"far_{r}_{c}", -45000 + c * 20000, -30000 + r * 20000, int(20000 * K / 40) + 2, 500, 40) for r in range(3) for c in range(2)]
 with ThreadPoolExecutor(3) as pool:
     list(pool.map(heights, jobs))
-    list(pool.map(aerial, [(r, c) for r in range(4) for c in range(2)]))
+    if "--heights-only" not in sys.argv:
+        list(pool.map(aerial, [(r, c) for r in range(4) for c in range(2)]))

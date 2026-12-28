@@ -3,7 +3,7 @@ import perimeter from "../../data/processed/boulder/main-campus/core/perimeter.j
 import plazasRaw from "../../data/processed/boulder/main-campus/grounds/plazas.geojson?raw";
 import { type CampusWorld, roads } from "../campus.ts";
 import { surfaces } from "../districts.ts";
-import { CHASE, landingPoint, travelTarget } from "../motion.ts";
+import { CHASE, landingPoint, travelTarget, WALK_LIMITS } from "../motion.ts";
 import type { createPeople } from "../people.ts";
 import type { createStudent } from "../student.ts";
 import { hints } from "../screens/hintArea.ts";
@@ -69,7 +69,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   );
   const pavedAt = (x: number, z: number) => Math.max(streets(x, z), walks(x, z));
   const height = (x: number, z: number) => world.elevationAt(x, z);
-  const roofs = createRoofs({ left: -505, top: -1100, right: 2720, bottom: 1740 });
+  const roofs = createRoofs(WALK_LIMITS);
   const survey = roofSurvey(world.solids)(roofs, walker.outdoorHeight);
   let surveyed = false;
 

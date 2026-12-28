@@ -1,3 +1,5 @@
+import { onYardSurface } from "../sigmaNuPlot.ts";
+import { chapterPaving } from "../sigmaNuWalks.ts";
 import { onBridgePaving } from "../varsitySite.ts";
 import turfs from "./turf.json" with { type: "json" };
 import type { Node } from "three/webgpu";
@@ -89,7 +91,11 @@ export function campusNodes(): Nodes {
   const nearEdges = metres(read(p.sub(vec2(main.x0, main.z0)).mul(2).add(vec2(0, sheet.fine)) as Point), 100);
   const edge = mix(mix(nearEdges, vec3(farEdges.xy, -1.2), out), vec3(-1.2), past).toVar() as Colour;
   const tone = mix(coarse.x, float(0.21), plain) as F;
-  const shade = mix(coarse.z, 1, past) as F;
+  // West of 12th, the same pixel holds shade and the gutter flag.
+  const west = smoothstep(-543, -545, p.x);
+  const curb = smoothstep(0.57, 0.43, coarse.z).toVar();
+  const lightness = clamp(coarse.z.sub(curb.oneMinus().mul(0.6)).mul(2.5), 0.25, 1);
+  const shade = mix(mix(coarse.z, lightness, west), 1, past) as F;
 
   // Near, the edge is a line one pixel soft. Far off, a pixel holds paving and lawn together, and the mean distance
   // says how much of each.
@@ -105,7 +111,7 @@ export function campusNodes(): Nodes {
 
   // A gutter of concrete along the kerbs of city streets, and the kerb itself where its stones are too far to draw.
   const near = float(1).sub(smoothstep(0.25, 0.7, pixel));
-  const kerbed = smoothstep(0.4, 0.6, coarse.y).mul(float(1).sub(plain)) as F;
+  const kerbed = mix(smoothstep(0.4, 0.6, coarse.y).mul(float(1).sub(plain)), curb, west) as F;
   const gutter = smoothstep(0.44, 0.42, edge.x).mul(kerbed).mul(near).toVar() as F;
   const seam = smoothstep(0.02, 0.006, abs((edge.x as F).sub(0.43))).mul(kerbed).mul(smoothstep(0.03, 0.01, pixel)) as F;
   const stone = smoothstep(-0.18, -0.15, edge.x).mul(kerbed).mul(near).mul(float(1).sub(street)) as F;
@@ -216,7 +222,7 @@ export function turfMap() {
   const sheets = [turfs.leeds, turfs.near, turfs.far].map((sheet, i) => ({ ...sheet, cells: unpack(sheet), rim: i === 1 ? 6 : 0 }));
   const blades = [0, 1, 0.43];
   return (x: number, z: number) => {
-    if (onBridgePaving(x, z)) return 0;
+    if (onBridgePaving(x, z) || chapterPaving(x, z) || onYardSurface(x, z)) return 0;
     for (const { x: x0, z: z0, step, w, h, cells, rim } of sheets) {
       if (x < x0 + rim || z < z0 + rim || x >= x0 + w * step - rim || z >= z0 + h * step - rim) continue;
       return blades[cells[Math.floor((z - z0) / step) * w + Math.floor((x - x0) / step)]];

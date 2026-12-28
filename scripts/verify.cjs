@@ -184,8 +184,10 @@ async function verify(browser, url, output) {
     ["leeds", "Leeds School of Business", 632, 408],
     ["fiske-stop", "Fiske Planetarium", 588, 567],
     ["lodge", "The Lodge", 1408.4, 598.85],
+    ["hill", "University Hill", -824, 154],
+    ["sigma-nu", "Sigma Nu", -692.75, -96.28],
   ];
-  const farther = new Set(["creek", "east", "seec", "village", "cinc"]);
+  const farther = new Set(["creek", "east", "seec", "village", "cinc", "hill", "sigma-nu"]);
   // The map lists the stops of the other campuses on a tab of their own.
   async function countStops(page) {
     assert.match(await page.locator('#panel [data-visit="game"]').textContent(), /game day/i);
@@ -259,6 +261,23 @@ async function verify(browser, url, output) {
       const pose = await goToStop(page, i);
       console.log(id, pose.x, pose.z, pose.y, pose.triangles);
       await save(page, id);
+      if (id === "sigma-nu") {
+        await page.keyboard.press("q");
+        await page.waitForFunction(() => window.campusParts.world.scene.getObjectByName("Ceremonial sword")?.position.y > 1.4);
+        await save(page, "salute");
+        await page.click("#map");
+        await page.click('#groups [data-group="far"]');
+        await page.click('#stops [data-id="sigma-nu"]');
+        await page.click("#goInside");
+        await drawn(page);
+        standing(await state(page), -695.2, -115.09);
+        await page.keyboard.down("w");
+        await page.waitForFunction(() => window.campusSnapshot().x > -694);
+        await page.keyboard.up("w");
+        await page.keyboard.press("f");
+        await page.waitForFunction(() => document.querySelector("#hint").innerText.includes("crowd goes wild"));
+        await save(page, "chapter-room");
+      }
     }
     for (const [name, x, z, yaw, pitch] of [
       ["engineering-passage", 796, 156, 1.57, 0.17],

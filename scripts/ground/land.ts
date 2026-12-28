@@ -1,4 +1,5 @@
 // Shared by the ground scripts: the measured grids, the mapped lines and simple shapes on a grid of whole metres.
+import { districtParts } from "../../src/ground/boulderRoads.ts";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 
@@ -88,7 +89,7 @@ export function ways(): Way[] {
     if (have.has(id) || second.has(id)) continue;
     list.push({ id, line, width, kind: kind === "road" ? "street" : kind, surface: "", bridge: false, tunnel: false, name: "" });
   }
-  return list;
+  return list.flatMap(districtParts);
 }
 
 export function toSegment(x: number, z: number, a: number[], b: number[]) {
