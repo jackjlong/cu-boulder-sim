@@ -88,3 +88,20 @@ test("trees stand still while the clock does, as it does for reduced motion", ()
   assert.equal(windNow.value, 0);
   assert.equal(windBefore.value, 0);
 });
+
+test("the leaf picture's right and up can be told from the normal and the tangent", () => {
+  for (const species of all)
+    for (const { leaves } of growTree(species, 1).levels) {
+      const [position, normal, tangent, uv] = ["position", "normal", "tangent", "uv"].map((name) => leaves.getAttribute(name));
+      const at = (list: typeof position, i: number) => new Vector3().fromBufferAttribute(list as never, i);
+      for (let i = 0; i < position.count; i += 4) {
+        // Corners run left to right along the foot of a card and then along its top. Half of the cards are mirrored.
+        const flip = uv.getX(i + 1) < uv.getX(i) ? -1 : 1;
+        const right = at(position, i + 1).sub(at(position, i)).multiplyScalar(flip);
+        const up = at(position, i + 2).sub(at(position, i));
+        const n = at(normal, i), t = at(tangent, i);
+        assert(t.dot(right) > 0.999 * right.length(), species + " right");
+        assert(n.cross(t).multiplyScalar(tangent.getW(i)).dot(up) >= 0, species + " up");
+      }
+    }
+});

@@ -1,4 +1,4 @@
-import { attribute, bool, cameraPosition, cameraViewMatrix, cross, dot, float, fract, interleavedGradientNoise, reference, screenCoordinate, mix, normalize, normalWorldGeometry, positionWorld, smoothstep, texture, uv, varying, vec3, vec4 } from "three/tsl";
+import { attribute, bool, cameraPosition, cameraViewMatrix, cross, dot, float, fract, interleavedGradientNoise, modelWorldMatrix, reference, screenCoordinate, mix, normalize, normalWorldGeometry, positionWorld, smoothstep, tangentGeometry, tangentLocal, texture, uv, varying, vec3, vec4 } from "three/tsl";
 import { DoubleSide, Vector3 } from "three/webgpu";
 import { sunDirection, type F, type V3 } from "../frame.ts";
 import { SurfaceMaterial, shared } from "../material.ts";
@@ -123,8 +123,10 @@ function foliageNodes(species: Species) {
   const roughnessNode = treeLook(species).gloss;
   const throughNode = leafGlow(species, colour as V3, open as F);
   const n = normalWorldGeometry;
-  const across = varying(attribute<"vec3">("across", "vec3"));
-  const upward = cross(n, across);
+  // Right and up in the leaf picture, turned with the tree as the normal is.
+  const right = varying(vec4(modelWorldMatrix.mul(vec4(tangentLocal, 0)).xyz, tangentGeometry.w)).toVar();
+  const across = normalize(right.xyz.sub(n.mul(dot(n, right.xyz)))).toVar();
+  const upward = cross(n, across).mul(right.w);
   const normalNode = inView(n.add(across.mul(texel.g.sub(0.5).mul(1.5))).add(upward.mul(texel.b.sub(0.5).mul(1.5))) as V3);
   // The inside of a crown sees little sky.
   const aoNode = mix(0.35, 1, open.mul(open));

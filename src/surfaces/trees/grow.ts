@@ -417,7 +417,7 @@ function woodOf(nodes: Node[], thinnest: number, fine: boolean, trunkR: number) 
 function leavesOf(cards: LitCard[], random: Random, fold: boolean, height: number) {
   const position: number[] = [];
   const normal: number[] = [];
-  const across: number[] = [];
+  const tangent: number[] = [];
   const uv: number[] = [];
   const leaf: number[] = [];
   const index: number[] = [];
@@ -436,6 +436,9 @@ function leavesOf(cards: LitCard[], random: Random, fold: boolean, height: numbe
     const mirror = random() < 0.5 ? -1 : 1;
     const sway = Math.min(1, 0.3 + 0.7 * (card.at.y / height));
     const columns = fold ? [-1, 0, 1] : [-1, 1];
+    // The way the picture's right runs on the card. The last number says on which side of it, seen along the normal, up lies.
+    n.copy(f).multiplyScalar(0.62).addScaledVector(card.toward, 0.75);
+    const hand = n.cross(s).dot(card.along) * mirror < 0 ? -1 : 1;
     for (const v of [0, 1])
       for (const c of columns) {
         const sink = fold ? (c ? -0.10 : 0.03) * card.size - v * v * 0.08 * card.size : 0;
@@ -448,7 +451,7 @@ function leavesOf(cards: LitCard[], random: Random, fold: boolean, height: numbe
         );
         n.copy(f).addScaledVector(s, fold ? c * 0.35 : 0).normalize().multiplyScalar(0.62).addScaledVector(card.toward, 0.75).normalize();
         normal.push(n.x, n.y, n.z);
-        across.push(s.x * mirror, s.y * mirror, s.z * mirror);
+        tangent.push(s.x * mirror, s.y * mirror, s.z * mirror, hand);
         uv.push(u0 + (0.5 + c * 0.5 * mirror) / 4, v0 + v / 4);
         leaf.push(card.light, card.tone, sway, v);
       }
@@ -458,7 +461,7 @@ function leavesOf(cards: LitCard[], random: Random, fold: boolean, height: numbe
   const geometry = new BufferGeometry();
   geometry.setAttribute("position", new Float32BufferAttribute(position, 3));
   geometry.setAttribute("normal", new Float32BufferAttribute(normal, 3));
-  geometry.setAttribute("across", new Float32BufferAttribute(across, 3));
+  geometry.setAttribute("tangent", new Float32BufferAttribute(tangent, 4));
   geometry.setAttribute("uv", new Float32BufferAttribute(uv, 2));
   geometry.setAttribute("leaf", new Float32BufferAttribute(leaf, 4));
   geometry.setIndex(index);
