@@ -9,7 +9,7 @@ export const plaster = blocks({
   high: 30, long: 30, rough: 0.02, gap: 0, vary: 0,
   joint: [0.262, 0.293, 0.303], mix: [{ color: [0.262, 0.293, 0.303], share: 1 }],
 });
-/** Purple-red asphalt shingles with pale patches, on the four gables only. Use the kit's asphalt finish when it has one. */
+/** Purple-red asphalt shingles with pale patches, on the four gables only. The kit's own come later: asphaltShingles([0.235, 0.135, 0.13]). */
 export const shingles = blocks({
   high: 0.14, long: 0.32, gap: 0.008, rough: 0.02, vary: 0.12, joint: [0.09, 0.035, 0.04],
   mix: [{ color: [0.205, 0.072, 0.078], share: 5 }, { color: [0.27, 0.12, 0.12], share: 2 }, { color: [0.38, 0.25, 0.235], share: 1 }, { color: [0.15, 0.052, 0.06], share: 2 }],

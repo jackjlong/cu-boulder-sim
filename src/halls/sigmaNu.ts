@@ -77,6 +77,7 @@ const courses: Band[] = [
 ];
 const main: Mass = {
   name: "main house", outline: mainBlock, walls: plaster, bases: [...base, { to: brickTop, finish: brick }], bands: courses,
+  // All four tiled roofs here become "tileQuiet" once the kit's duller Hill tile is on main.
   roof: gable({ ...edges, eave: floor + eave, ridge: floor + ridge, along: "e", over: 0.02, overRake: 0.5, cover: "tile", caps: "tiles" }),
   faces: [
     { on: "s", walls: brick, bases: [], bands: courses.slice(1), rows: [
