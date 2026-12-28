@@ -166,7 +166,9 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     play();
     if (!walker.ride && !gameday?.play?.on) {
       guide.clear();
-      walker.teleport(-88, -1.12, -Math.PI / 2, 0.06);
+      // The free throw line of the middle court in the Rec.
+      walker.teleport(154.6, -208.2, 0, 0.12);
+      arrive("Rec Center · Upper gym");
     }
     activity("hoops");
   };
@@ -266,6 +268,11 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       if (playing && code === "Space" && hoops.on) {
         event.preventDefault();
         hoops.press();
+        return;
+      }
+      if (playing && code === "Digit1" && hoops.on) {
+        event.preventDefault();
+        hoops.shootout();
         return;
       }
       if (playing && (code === "KeyO" || code === "KeyU")) {

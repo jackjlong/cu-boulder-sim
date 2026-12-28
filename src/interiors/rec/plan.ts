@@ -43,6 +43,8 @@ export const GYM = { w: 124.1, e: 186.1, n: -215.9, s: -186.5, top: 5.9, outer: 
 /** Three courts of 84 by 50 ft side by side, each on the middle of a window bay. The hall's size leaves no other fit for that number.
  * Three wood courts: the 2014 opening report. That all three are here is a guess, but the photo shows goals one behind the other. */
 export const COURT = { x: [135, 154.6, 174.2], between: [144.8, 164.4], z: -201.2, half: 7.62, long: 12.8, brace: 2.45 } as const;
+/** Face of the backboard, inside the end line. */
+export const BOARD_IN = 1.22;
 /** The glass bays keep the middles of the outside model's windows, 4.9 m apart. `cut` clears the old openings and their stone heads. */
 export const GLASS = { x: Array.from({ length: 12 }, (_, i) => 184 - 4.9 * i), half: 2.05, high: F + 6.3, cut: 2.68 } as const;
 /** Between the lounge and the gym, in the surveyed link. Its own size is a guess. */

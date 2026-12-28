@@ -41,9 +41,11 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
   group.name = "student";
   const cast = createCast({ capacity: 1, builds: ["m","f"], details: [-1] });
   function dress(look: Look) {
+    tall = look.tall;
     cast.dress(0, look);
     cast.show(look.build === "m" ? [[[0]], [[]]] : [[[]], [[0]]]);
   }
+  let tall = 1;
   dress(player);
   const shadow = footShadow();
   group.add(cast.group, shadow);
@@ -51,6 +53,7 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
   const stride = createStride(group, grade, treads);
   let held: ((seconds: number) => Pose) | null = null, holding = 0, holdTime = 0, holdRate = 1 / 0.35, lastHeld: Pose | null = null;
 
+  let over: ((base: Pose, facing: number, dt: number) => Pose) | null = null;
   let action: Gesture | undefined, elapsed = 0;
 
   function animate(dt: number, speed: number, jumpHeight = 0, indoors = false) {
@@ -62,11 +65,11 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
     }
     const { pose, facing, gaze, sudden } = stride.animate(dt, speed, jumpHeight);
     cast.mind(0, gaze, 0);
-    let shown = pose;
+    let shown = over ? over(pose, facing, dt) : pose;
     if (action) {
       elapsed += dt;
       if (sudden || held || elapsed >= duration) action = undefined;
-      else shown = gesture(pose, action, elapsed * 1.8, gestureWeight(elapsed));
+      else shown = gesture(shown, action, elapsed * 1.8, gestureWeight(elapsed));
     }
     if (held || holding > 0) {
       holding = clamp(holding + (held ? dt : -dt) * holdRate, 0, 1);
@@ -74,7 +77,7 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
       if (lastHeld && holding > 0) shown = blend(pose, lastHeld, ease(holding));
       shown.turns[bone.bag] = pose.turns[bone.bag];
     }
-    cast.stand(0, 0, 0, 0, held ? 0 : wrap(facing - group.rotation.y) * (1 - ease(holding)));
+    cast.stand(0, 0, 0, 0, held ? 0 : wrap(stride.facing - group.rotation.y) * (1 - ease(holding)));
     cast.pose(0, shown, sudden);
     cast.touch();
   }
@@ -105,7 +108,12 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
       held = next;
       holdRate = 1 / Math.max(0.01, seconds);
     },
+    /** Change the walk for as long as this is set, such as the arms of somebody with a ball. */
+    set over(change: typeof over) { over = change; },
     get facing() { return stride.facing; },
+    set facing(yaw: number) { stride.facing = yaw; },
+    /** Height against the skeleton's 1.75 m. */
+    get tall() { return tall; },
     feet: stride.feet,
   };
 }

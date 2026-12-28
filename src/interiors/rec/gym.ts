@@ -8,7 +8,7 @@ import { Matrix4 } from "three";
 import { beside, elliptical, shelf, spinner, treadmill } from "./fittings.ts";
 import { stepMill } from "./crossing.ts";
 import { spot } from "./lobby.ts";
-import { ANTE, COURT, F, GATE, GLASS, GYM, LOUNGE, R, WAY } from "./plan.ts";
+import { ANTE, BOARD_IN, COURT, F, GATE, GLASS, GYM, LOUNGE, R, WAY } from "./plan.ts";
 
 // The upper gym and the room between it and the lounge. The outer walls, the eaves and the roof are those of the "north gymnasium"
 // in src/halls/recCenter.ts (survey and scan). Two of the architect's photographs show the inside: one looks west along the glass, one
@@ -64,10 +64,11 @@ function markings(b: Builder, x: number) {
   outline(b, R.lineBlue, x, z, 4.5, 9, F + 0.004);
 }
 
-/** A goal hung from the roof (photo): a white mast with two braces, a glass board in a white frame, gold pads and a red ring.
- * The ring is 3.05 m up and the board 1.22 m inside the end line, as the rules ask. `d` points out of the court. */
+/** A goal hung from the roof (photo): a white mast with two braces, a glass board in a white frame, and gold pads.
+ * The board is 1.22 m inside the end line, as the rules ask. `d` points out of the court. src/basketball/ draws the red ring and the
+ * net, because they move. */
 function goal(b: Builder, x: number, base: number, d: 1 | -1) {
-  const front = base - d * 1.22, back = front + d * 0.5, y = F;
+  const front = base - d * BOARD_IN, back = front + d * 0.5, y = F;
   const box = (skin: Skin, x0: number, x1: number, y0: number, y1: number, v0: number, v1: number) =>
     b.box(skin, x + x0, x + x1, y + y0, y + y1, Math.min(front + d * v0, front + d * v1), Math.max(front + d * v0, front + d * v1));
   // The board, 1.83 by 1.07 m.
@@ -79,16 +80,6 @@ function goal(b: Builder, x: number, base: number, d: 1 | -1) {
   }
   for (const [half, low] of [[0.915, 3.93], [0.305, 3.05], [0.305, 3.457]] as const) box(S.frameWhite, -half, half, low, low + 0.045, 0, half > 0.5 ? 0.04 : 0.012);
   box(R.gold, -0.95, 0.95, 2.84, 2.91, -0.02, 0.07);
-  // Ring, its bracket and the net.
-  const ring = front - d * 0.381, r = 0.236, n = 20;
-  const round = (radius: number, high: number, turn: number): P3 => [x + radius * Math.cos(turn), y + high, ring + radius * Math.sin(turn)];
-  tube(b, R.goalRed, Array.from({ length: n + 1 }, (_, i) => round(r, 3.048, (i / n) * Math.PI * 2)), 0.009, 6);
-  box(R.goalRed, -0.09, 0.09, 2.97, 3.05, -0.15, 0);
-  for (let i = 0; i < 10; i++)
-    for (const way of [-1, 1]) {
-      const a = (i / 10) * Math.PI * 2, step = (way * Math.PI) / 10;
-      tube(b, S.frameWhite, [round(r, 3.04, a), round(0.175, 2.84, a + step), round(0.15, 2.62, a + step * 2)], 0.004, 3);
-    }
   // Mast, braces to the trusses on either side, and the arms that hold the board.
   tube(b, S.frameWhite, [[x, CHORD + 0.05, back], [x, y + 3.1, back]], 0.075, 10);
   box(S.frameWhite, -0.1, 0.1, 3.05, 3.8, 0.38, 0.62);

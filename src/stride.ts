@@ -428,6 +428,8 @@ export function createStride(group: Group, grade: (x: number, z: number) => numb
   return {
     animate,
     get facing() { return facing; },
+    /** Turn the body. The feet step round after it. */
+    set facing(yaw: number) { facing = yaw; },
     /** For checks: where each foot is and whether it carries weight. */
     feet: () => feet.map(({ x, y, z, mode }) => ({ x, y, z, down: mode === "down" })),
   };

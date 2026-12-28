@@ -1,5 +1,5 @@
 import type { Pose, Vec } from "../people/skeleton.ts";
-import { blend } from "../people/skeleton.ts";
+import { blend, bone, copyPose } from "../people/skeleton.ts";
 import { fly, foresee, inward, lay, outward, RIM, shoot, start, THREE, type Arena, type Flight, type Hit, type V } from "./ball.ts";
 import { createDribble, DUNK, ease, JUMP, LAY, leap, moves, spun } from "./moves.ts";
 
@@ -17,7 +17,9 @@ export type News =
 
 /** Half of the time in which a release counts as perfect. */
 export const GREEN = 0.055;
-const TAP = 0.17, LATEST = 0.8;
+/** The ball goes by itself this long after the key went down. */
+export const LATEST = 0.8;
+const TAP = 0.17;
 const G = 9.81;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -33,7 +35,7 @@ type Act = {
   hung: number; dropped?: number; top: number;
 };
 
-export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck = Math.random } = {}) {
+export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck = Math.random }: { tall?: () => number; luck?: () => number } = {}) {
   const dribble = createDribble();
   let has = true, act: Act | undefined, holding = false;
   let flight: Flight | undefined, flown: Extract<News, { type: "loose" }> | undefined;
@@ -75,7 +77,7 @@ export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck 
       // Run on to the place from which the leap ends at the ring. Too close for that, the leap goes higher and less far.
       const air = Math.min(kind === "dunk" ? 4.4 : 2.7, Math.max(0.3, (far - near) / (flies + 0.18))), run = Math.max(0, far - near - air * flies);
       const steps = Math.max(-from, run / closing), pace = run / steps;
-      const rise = kind === "dunk" ? (RIM.y + 0.19 - 2.05 * tall() + (body.y > hoop.floor ? hoop.floor - body.y : 0) + (G / 2) * flies ** 2) / flies : LAY.rise;
+      const rise = kind === "dunk" ? (RIM.y + 0.19 - 2.05 * tall() + hoop.floor - body.y + (G / 2) * flies ** 2) / flies : LAY.rise;
       act = { ...common, kind, points: 2, t: -steps, run: [ux * pace, uz * pace], air: [ux * air, uz * air], rise, green: 1 };
     }
   }
@@ -153,10 +155,11 @@ export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck 
   }
 
   /** Pose the body over its walk and put the ball in its place. The ball flies on here too. */
-  function animate(base: Pose, body: Body, dt: number): Pose {
+  function animate(walk: Pose, body: Body, dt: number): Pose {
+    const base = copyPose(walk);
     const now = act ? act.yaw : body.yaw, speed = Math.hypot(body.vx, body.vz), old: V = [...ball];
     turning += ((dt ? wrap(now - facing) / dt : 0) - turning) * (1 - Math.exp(-dt * 10));
-    facing = act ? facing + wrap(now - facing) * (1 - Math.exp(-dt * 16)) : now;
+    facing = act ? facing + wrap(now - facing) * (1 - Math.exp(-dt * 13)) : now;
     let pose = base, held: Vec | undefined;
     if (has) {
       held = dribble.step(base, dt, speed, act ? 0 : turning);
@@ -211,6 +214,7 @@ export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck 
       ball = to.map((v, i) => pass!.from[i] + (v - pass!.from[i]) * s + (i === 1 ? 4 * high * s * (1 - s) : 0)) as V;
       if (s === 1) caught();
     }
+    pose.turns[bone.bag] = walk.turns[bone.bag];
     spinning = Math.hypot(ball[0] - old[0], ball[2] - old[2]);
     return pose;
   }

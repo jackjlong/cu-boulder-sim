@@ -76,6 +76,8 @@ export interface CampusWorld {
   /** Moves flags and the like. Call it before each frame. */
   animate: () => void;
   nearTrunks: NearTrunk[];
+  /** 1 on lawn, 0 on paving. */
+  turf: (x: number, z: number) => number;
   trunks: NearTrunk[];
   /** Tree sizes, for flying round the leaves. */
   trees: { x: number; z: number; height: number; crown: number }[];
@@ -202,6 +204,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     paintTrees: forest.prepare,
     cull,
     nearTrunks,
+    turf,
     trees,
     trunks: trees
       .map(({ x, z, trunk }) => ({ x, z, r: Math.max(0.18, trunk) })),
