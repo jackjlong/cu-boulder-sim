@@ -2,7 +2,9 @@
 
 ## December 27, 2026 · University Hill
 
-- Search the map for **Sigma Nu** to face the house from Pleasant Street. Climb either stair, cross the porch or walk under the west pergola. The doors stay closed.
+- Search the map for **Sigma Nu** to face the house from Pleasant Street. Wave with **Q** for a sword salute from the lawn. The students on the balcony wave back.
+- Take the west door under the pergola or choose **Go inside** to visit the chapter room. Press **F** by the stage to cheer. The pancake show and the party mess inside and out are fictional.
+- Explore 935 more neighborhood buildings, with rooflines and backyard trees drawn from the 2020 survey where available.
 - Walk west from the buffalo and three flags to the pergola, basketball court, sand court and putting green. Four neighboring chapter houses have their own porches and rooflines.
 - Search for University Hill on the map to start on College Avenue. The streets between Arapahoe and Baseline now run west to 9th. [Survey and route checks](docs/BOULDER_STREETS.md) cover the new streets, alleys and their connections to campus.
 

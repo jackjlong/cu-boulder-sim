@@ -4,7 +4,8 @@ import { Group, InstancedMesh, Mesh } from "three";
 import { turfMap } from "./ground/paint.ts";
 import { sigmaNuApproaches } from "./halls/sigmaNu.ts";
 import { mergeStatic } from "./landmarkMesh.ts";
-import { advance, landingPoint, WALK } from "./motion.ts";
+import { walkView } from "./walkView.ts";
+import { advance, cameraReach, CHASE, landingPoint, WALK } from "./motion.ts";
 import { testGround } from "./rides/testRoads.ts";
 import { ringSet } from "./rings.ts";
 import { sigmaNuGrounds } from "./sigmaNu.ts";
@@ -48,4 +49,15 @@ test("the memorial, flag cloths and fence stay finite and batched", () => {
     draws++;
   });
   assert(draws > 0 && draws <= 22 && triangles < 55000, draws + " draws, " + triangles + " triangles");
+});
+
+test("turning or jumping under the front balcony never puts the lens on the deck", () => {
+  const p = { x: -694.8, z: -107.1 }, floor = testGround(p.x, p.z);
+  for (let yaw = -Math.PI; yaw < Math.PI; yaw += Math.PI / 16) {
+    const reach = cameraReach(p, yaw, campusWorld, CHASE);
+    for (const tilt of [-0.4, 0, 0.35]) for (const jump of [0, 0.6]) {
+      const eye = walkView(p, floor, jump, yaw, CHASE, tilt, reach, 55, testGround);
+      assert(eye.up + floor <= 12.83);
+    }
+  }
 });

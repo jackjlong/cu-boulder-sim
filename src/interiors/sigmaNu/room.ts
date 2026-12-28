@@ -1,3 +1,5 @@
+import { empties } from "../../empties.ts";
+import { mess } from "./mess.ts";
 import { exitSign, plate, shutDoor } from "../../leeds/interior/common.ts";
 import { lettering, S } from "../../leeds/interior/plan.ts";
 import type { Builder, Hole } from "../build.ts";
@@ -243,6 +245,7 @@ export function* collect(b: Builder) {
   podium(b);
   furniture(b);
   walls(b);
+  mess(b, empties((skin, points) => b.face(skin, points), 1043));
   yield;
   b.enter("west steps", [WELL.w, WELL.e, F, WELL.top, WELL.n, WELL.s]);
   entry(b);

@@ -448,5 +448,9 @@ export const sigmaNu = hallSite({
   ],
 }, {
   footprints: [sigmaNuId, -2000942380], ownWalls: true,
+  covers: [
+    [center - 7.63, center + 7.63, south, porch + 0.18, floor + 2.78],
+    [-704.72, -701.14, -110.75, -104.15, 11.59],
+  ],
   rings: [mainBlock, sunroom, backWing].map((ring) => ring.map(([x, z]) => ({ x, z }))),
 });

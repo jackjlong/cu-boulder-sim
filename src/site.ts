@@ -71,6 +71,8 @@ export interface Site extends Outlines {
   /** Draws each of the core `footprints` into the shared wall, roof and trim
    * batches. Without it, the site's own `build` or `props` must draw them. */
   facade?: (f: Facade) => void;
+  /** Undersides of low outdoor roofs that the walking camera can hit. */
+  covers?: readonly (readonly [west: number, east: number, north: number, south: number, underside: number])[];
   /** Digs or levels the ground. The drawn ground and the walker both follow it. */
   grade?: (base: Elevation) => Elevation;
   /** Lifts the walker over stairs, ramps and decks. The drawn ground stays. */

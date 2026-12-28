@@ -86,7 +86,7 @@ function yard(ground: Elevation) {
     }
   }
   // Bench beside the grill below the sunroom windows.
-  for (const [x, z] of [[-679.94, -118.68], [-703.07, -112.76]]) {
+  for (const [x, z] of [[-679.94, -118.68], [-703.07, -112.08]]) {
     const y = ground(x, z);
     box(x, y + 0.44, z, 0.62, 0.91, 1.22, ink);
     box(x, y + 0.95, z, 0.72, 0.1, 1.54, 0x8d8980);
@@ -153,7 +153,7 @@ export const sigmaNuYard: Site = {
     ...shrubs.map(([w, e, n, s]) => boundary((w + e) / 2, (n + s) / 2, e - w, s - n)),
     ...tables.map(([x, z]) => boundary(x, z, 1.72, 1.9)),
     boundary(-679.94, -118.68, 0.72, 1.54),
-    boundary(-703.07, -112.76, 0.72, 1.54),
+    boundary(-703.07, -112.08, 0.72, 1.54),
     boundary(-680, -121.09, 0.53, 1.65),
     boundary(-677.38, -123.65, 2.2, 2.2),
   ],
