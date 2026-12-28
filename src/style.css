@@ -570,9 +570,12 @@ dialog[data-screen="pause"] {
 }
 dialog[data-screen="pause"]::backdrop {
   background:
-    linear-gradient(90deg, #0a1008b3, #0a100859 60%, #0a100826),
-    linear-gradient(#0a100800 20%, #0a1008a6);
+    linear-gradient(90deg, #0a1008a6 48em, #0a100826 96em),
+    linear-gradient(#0a100800 20%, #0a100866);
   backdrop-filter: none;
+}
+body:has([data-screen="pause"][open]) :is(#hud, #basketballScore, #gameday) {
+  visibility: hidden;
 }
 [data-screen="pause"] .panelHead {
   margin-bottom: 1.5em;
@@ -630,7 +633,7 @@ dialog[data-screen="pause"]::backdrop {
 }
 #pause h3 {
   padding: 0.75em 0 0.6em;
-  color: #ffffffbf;
+  color: #ffffffd9;
   font-size: 0.87em;
   font-weight: 550;
 }
