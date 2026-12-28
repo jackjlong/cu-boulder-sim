@@ -231,7 +231,7 @@ export function createRace({ world, walker, rides, gameday, canvas, shared, prep
     const { offer, now } = rules;
     if (picking) {
       if (clock > picking) picking = 0;
-      else return hints.put("race", "notice", { keys: [...courses.map(({ name }, n) => ({ key: String(n + 1), does: name, run: () => pick(n) })), { key: "G", does: "Close", run: open }] });
+      else return hints.put("race", "choice", { keys: [...courses.map(({ name }, n) => ({ key: String(n + 1), does: name, run: () => pick(n) })), { key: "G", does: "Close", run: open }] });
     }
     if (now && !ending) {
       const go = [{ key: "G", does: "Leave the race" }];

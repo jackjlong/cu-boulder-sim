@@ -25,9 +25,8 @@ import { createGameDay } from "./gameday/index.ts";
 import { createTogether } from "./together/index.ts";
 import { alone } from "./together/shared.ts";
 import { createRace } from "./race/index.ts";
-
-/** The most pixels drawn for one frame. A dense display shows them scaled up, which the smoothing pass hides well. */
-const MAX_PIXELS = 2.4e6;
+import { createFit, DOTS, SMOOTHEST } from "./fit.ts";
+import { store } from "./screens/store.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
 const startup = startupScreen(canvas);
@@ -85,18 +84,30 @@ async function start() {
   const gameday = shot ? undefined : createGameDay({ canvas, world, walker, student, camera, prepare: () => picture.main.compileAsync(renderer), riding: () => rides.on });
   navigation.connect(rides, gameday, (kind) => {
     if (rides.on || walker.airborne || gameday?.play?.on) return;
-    if (student.gesture(kind) && kind === "wave" && !walker.inside) people.greet(walker.position, student.facing);
+    if (!student.gesture(kind)) return;
+    together?.act(kind);
+    if (kind === "wave" && !walker.inside) people.greet(walker.position, student.facing);
   }, () => race?.open());
   // Other players. Nothing at all where there is no server.
-  const together = shot ? undefined : createTogether({ world, walker, student, rides, prepare: () => picture.main.compileAsync(renderer) });
+  const together = shot ? undefined : createTogether({ world, walker, student, rides, social, prepare: () => picture.main.compileAsync(renderer) });
+  navigation.meet(together?.key);
   const race = shot ? undefined : createRace({ world, walker, rides, gameday, canvas, shared: alone(), prepare: () => picture.main.compileAsync(renderer) });
   const lake = world.scene.getObjectByName("varsity-lake")!;
+
+  // Stills and measurements always get the sharpest picture. `?inspect&fit` measures the fitting itself.
+  const fitting = !shot && (!query.has("inspect") || query.has("fit"));
+  const fit = createFit(store.get("dots"), (level) => {
+    store.set("dots", level);
+    resize();
+  });
+  const dots = () => DOTS[!fitting || settings.picture === "sharp" ? 0 : settings.picture === "smooth" ? SMOOTHEST : fit.level];
+  onSetting((key) => key === "picture" && resize());
 
   function resize() {
     if (startup.failed) return;
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(MAX_PIXELS / (innerWidth * innerHeight))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(dots() / (innerWidth * innerHeight))));
     renderer.setSize(innerWidth, innerHeight);
   }
   window.addEventListener("resize", resize);
@@ -114,7 +125,7 @@ async function start() {
     treeZ = Infinity;
   const { light, scene } = world;
   /** The other times of day in Settings, on the date of the campus standard. */
-  const hours = { midday: "2025-09-26T19:00:00Z", evening: "2025-09-26T23:20:00Z" };
+  const hours = { midday: "2025-09-26T19:00:00Z", evening: "2025-09-26T23:20:00Z", golden: "2025-09-26T23:40:00Z" };
   const keepTime = () => light.setTime(settings.hour === "afternoon" ? campusTime : new Date(hours[settings.hour]));
   if (settings.hour !== "afternoon" && !shot) keepTime();
   onSetting((key) => key === "hour" && keepTime());
@@ -231,7 +242,7 @@ async function start() {
     }
     const inView = world.cull(camera, pinned?.clear);
     people.cull(inView);
-    together?.cull(inView);
+    together?.cull(inView, camera);
     light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
     picture.render();
     drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
@@ -244,8 +255,10 @@ async function start() {
     if (startup.failed) return;
     try {
       const now = performance.now();
-      const dt = Math.min((now - (lastFrame ?? now)) / 1000, 0.1);
+      const gap = now - (lastFrame ?? now),
+        dt = Math.min(gap / 1000, 0.1);
       lastFrame = now;
+      if (fitting && settings.picture === "fit") fit.frame(gap, !navigation.opening && !navigation.panel.open && !navigation.aerial?.active);
       if (!studio(dt)) {
         if (!navigation.panel.open) render(dt);
         else if (navigation.redraw) render(0);

@@ -2,15 +2,17 @@ import { Group, Sphere, Vector3 } from "three";
 import { bool } from "three/tsl";
 import type { CampusWorld } from "../campus.ts";
 import { createCast } from "../people/cast.ts";
+import { duration, gesture, gestureWeight } from "../people/gesture.ts";
 import { blend, bone, type Pose } from "../people/skeleton.ts";
 import { lookOf } from "../screens/studentStudio.ts";
 import { createStride } from "../stride.ts";
 import type { Volumes } from "../visibility.ts";
 import type { Walker } from "../walk.ts";
 import { clearView } from "../worlds/boulder/main-campus/landscape/clearView.ts";
+import { createDancer, danceOf, dapTurn } from "./moving.ts";
 import { createMounts, floating, tip, type Seat } from "./mounts.ts";
 import { createTrack, type Track } from "./track.ts";
-import { ROOM, type Mode, type Moment, type Person as Known, type Style } from "./wire.ts";
+import { ROOM, type Act, type Doing, type Mode, type Moment, type Person as Known, type Style } from "./wire.ts";
 
 // The other players, drawn as the player's own student is: the same clothes, the same walk and the same rides.
 
@@ -43,7 +45,10 @@ export type Other = {
   tall: number;
   away: number;
   mode: Mode;
+  speed: number;
+  doing: Doing;
 };
+type Spot = { x: number; y: number; z: number };
 type Level = { floor: number; rooms: boolean };
 type Drawn = Other & {
   slot: number;
@@ -60,6 +65,9 @@ type Drawn = Other & {
   held?: Pose;
   mounted?: Mode;
   rider?: ReturnType<ReturnType<typeof createMounts>["rider"]>;
+  dancer: ReturnType<typeof createDancer>;
+  /** What they do once, for how long already, and whom they do it with. */
+  act?: { kind: Act; seconds: number; other?: () => Spot | undefined };
 };
 
 export function createCrowd(world: CampusWorld, walker: Walker) {
@@ -72,6 +80,8 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
     free = Array.from({ length: ROOM }, (_, i) => ROOM - 1 - i);
   const ball = new Sphere(new Vector3(), 1.4);
   let frame = 0;
+  /** Seconds of the clock that everybody dances to. */
+  let beat = 0;
 
   /** The floor at somebody's own height, or that height itself where the rooms they are in have not been built here. */
   function floorAt(x: number, z: number, { floor: near, rooms }: Level) {
@@ -94,7 +104,7 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
       const inside = level.rooms ? walker.indoors.treadAt(x, level.floor, z) : undefined;
       return inside === undefined ? world.treadAt(x, z) : inside;
     });
-    const p: Drawn = { id, name, slot, body, level, stride, build: 0, tall: 1, on: false, x: 0, y: 0, z: 0, yaw: 0, away: Infinity, mode: "foot", seconds: id * 1.7, holding: 0, seen: true, owed: 0 };
+    const p: Drawn = { id, name, slot, body, level, stride, build: 0, tall: 1, on: false, x: 0, y: 0, z: 0, yaw: 0, away: Infinity, mode: "foot", speed: 0, doing: "nothing", dancer: createDancer(id % 7), seconds: id * 1.7, holding: 0, seen: true, owed: 0 };
     dress(p, style);
     people.set(id, p);
   }
@@ -116,6 +126,8 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
 
   function show(p: Drawn, m: Moment, dt: number) {
     p.mode = m.mode;
+    p.speed = m.speed;
+    p.doing = m.doing;
     p.seconds += dt;
     p.away = Math.hypot(m.x - walker.position.x, m.y - walker.position.y, m.z - walker.position.z);
     p.on = m.mode !== "bus" && p.away < FAR;
@@ -125,12 +137,13 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
     level.floor = m.y;
     level.rooms = walker.indoors.places.some((place) => place.distance(m.x, m.z) < 2);
     const ground = seat ? m.y : floorAt(m.x, m.z, level);
-    const aloft = !seat && m.mode !== "foot" && m.y - walker.outdoorHeight(m.x, m.z) > ALOFT;
+    const aloft = !seat && m.mode !== "foot" && m.y - walker.outdoorHeight(m.x, m.z) > ALOFT,
+      dances = m.mode === "foot" && danceOf(m.doing) >= 0;
     level.floor = ground;
     const { body } = p;
     body.position.set(m.x, ground + (seat ? 0 : m.jump), m.z);
     body.rotation.y = m.yaw;
-    p.holding = clamp(p.holding + (seat || aloft ? dt : -dt) / TAKE, 0, 1);
+    p.holding = clamp(p.holding + (seat || aloft || dances ? dt : -dt) / TAKE, 0, 1);
     const part = ease(p.holding);
     p.x = m.x;
     p.z = m.z;
@@ -151,15 +164,21 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
 
   /** The limbs. */
   function move(p: Drawn, m: Moment, seat: Seat | undefined, aloft: boolean, part: number) {
-    const now = seat?.pose() ?? (aloft ? floating(p.seconds) : undefined);
+    const dance = m.mode === "foot" ? danceOf(m.doing) : -1;
+    const now = seat?.pose() ?? (aloft ? floating(p.seconds) : dance === -1 ? undefined : p.dancer(beat, dance));
+    if (p.act && (p.act.seconds += p.owed) > duration) p.act = undefined;
     if (now) p.held = tip(now, seat?.pitch ?? 0, seat?.lean ?? 0);
     // On a ride nothing of the walk is left to see.
     if (p.held && part === 1) return cast.pose(p.slot, p.held);
     const { pose, gaze, sudden } = p.stride.animate(p.owed, now ? 0 : Math.abs(m.speed), now ? 0 : m.jump);
     cast.mind(p.slot, gaze, 0);
     let shown = pose;
+    if (p.act) {
+      const { kind, seconds, other } = p.act;
+      shown = kind === "dap" ? dapTurn(pose, seconds, p, other?.()) : gesture(pose, kind, seconds * 1.8, gestureWeight(seconds));
+    }
     if (p.held && part) {
-      shown = blend(pose, p.held, part);
+      shown = blend(shown, p.held, part);
       shown.turns[bone.bag] = pose.turns[bone.bag];
     }
     cast.pose(p.slot, shown, sudden);
@@ -174,6 +193,11 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
       const p = people.get(id);
       if (p) dress(p, style);
     },
+    /** Something done once. `other` is where the partner of a dap stands. */
+    act(id: number, kind: Act, other?: () => Spot | undefined) {
+      const p = people.get(id);
+      if (p) p.act = { kind, seconds: 0, other };
+    },
     hear(id: number, place: Moment, clock: number) {
       const p = people.get(id);
       if (!p) return;
@@ -183,8 +207,9 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
     clear() {
       for (const id of [...people.keys()]) leave(id);
     },
-    /** `time` is the server's clock at the instant to draw. */
-    update(time: number, dt: number) {
+    /** `time` is the server's clock at the instant to draw, and `now` its clock now, in seconds. */
+    update(time: number, dt: number, now: number) {
+      beat = now;
       frame++;
       mounts.start();
       for (const p of people.values()) if (p.track) show(p, p.track.show(time, dt), dt);

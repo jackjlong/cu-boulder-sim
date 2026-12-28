@@ -3,7 +3,7 @@ import { BufferAttribute, BufferGeometry, Box3, InstancedBufferAttribute, Instan
 import { attribute, clamp, color, dot, float, max, mix, mx_noise_float, normalGeometry, normalWorldGeometry, positionGeometry, positionWorld, abs, smoothstep, texture, vec2, vec3 } from "three/tsl";
 import { decode, type Baked, type Elevation } from "./ground/tin.ts";
 import { vertexNormals } from "./normals.ts";
-import { UNLIT, hazeRange, inHaze, sunDirection } from "./surfaces/index.ts";
+import { UNLIT, hazeRange, inHaze, skyLevel, sunDirection, sunColour } from "./surfaces/index.ts";
 import { surfaceMap } from "./surfaces/textures.ts";
 import { buildingVisibility, type Volumes } from "./visibility.ts";
 
@@ -39,7 +39,7 @@ const lumps = (p: V3) => mx_noise_float(p).mul(0.5).add(0.5) as F;
 /** Sunlight and skylight on a slope, for land that the shadow maps never reach. */
 const lit = (normal: V3, soft: number) => {
   const sun = clamp((dot(normal, sunDirection) as F).add(soft).div(1 + soft), 0, 1);
-  return vec3(0.44, 0.5, 0.6).mul(normal.y.mul(0.35).add(0.65)).add(vec3(1.06, 0.99, 0.88).mul(sun)) as V3;
+  return vec3(0.44, 0.5, 0.6).mul(skyLevel).mul(normal.y.mul(0.35).add(0.65)).add(sunColour.mul(vec3(1.06, 1.05, 1.02)).mul(sun)) as V3;
 };
 
 /** High ground stays crisp and dark behind the town in every photograph, so its haze is thinner. */

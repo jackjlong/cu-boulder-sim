@@ -90,9 +90,11 @@ To dig a hole such as the Folsom bowl, give the site a `grade` that wraps the el
 
 ### Daylight and sky
 
-`createLight()` sets one sun, one sky, its fill light and one haze for the whole campus. The sun stands where the almanac puts it at `campusTime`. Three shadow maps cover 16, 70 and 260 m. The nearest is drawn every frame and the two wider ones take turns. During startup `light.survey()` looks down on the campus once and records what covers the ground, so porches and courts lose sky light.
+`createLight()` sets one sun, one sky, its fill light and one haze for the whole campus. The sun stands where the almanac puts it at `campusTime`, or at the other hours in Settings, which are listed in `main.ts`. The golden hour is 5:40 pm. Twenty minutes later the trees to the west shade most of the Quad. Three shadow maps cover 16, 70 and 260 m. The nearest is drawn every frame and the two wider ones take turns. Every map looks 270 m toward the sun for what casts, and under a low sun even the nearest draws the distant trees. During startup `light.survey()` looks down on the campus once and records what covers the ground, so porches and courts lose sky light.
 
 `createPipeline()` draws the scene, adds contact shade, smooths it over time, applies the film curve and sharpens a little. Smoothing needs to know where every point was in the last frame. Anything drawn to a side picture must use `drawTo`, so its shaders are shared with the main view.
+
+A distant tree is a flat picture. It arrives leaf by leaf behind the full model, which then goes leaf by leaf. Do not fade a tree by pixels: where only one of the two covers the sky, it shows as a pale ghost.
 
 ### Startup and recovery
 
@@ -149,9 +151,11 @@ The player's side is the rest of `src/together/`. `index.ts` joins it to the wal
 - `post.ts` decides when to send a place: ten times a second while something changes, and every five seconds otherwise or when alone.
 - `track.ts` works out where somebody is between two places. It draws them about 150 ms in the past, waits longer on a slow network, carries on for a moment when nothing arrives and then lets them stand.
 - `crowd.ts` draws them with the figures the campus already has. Indoors the height they send picks the floor.
+- `acting.ts` is what the player does toward others: the eight phrases on Enter, the dances on 1 to 3 and the dap on F. The keys work only while somebody else is in the room. `moving.ts` has the moves for both sides, and everyone dances to the server's clock.
+- `names.ts` writes names and words over people's heads as part of the page, so they are not in photos. `sight.ts` hides them behind halls. A roof over either end does not count, because people stand under porches.
 - `mounts.ts` has one row for each ride another player can be on. A new ride needs a shared model and a row there. Until then its rider is drawn on foot.
 
-`track.test.ts` and `line.test.ts` run without a page. For the rest, open two windows with the address above.
+The tests in `src/together/` run without a page. For the rest, open two windows with the address above.
 
 ### Walking destinations
 

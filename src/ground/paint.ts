@@ -4,7 +4,7 @@ import type { Node } from "three/webgpu";
 import { abs, clamp, floor, float, Fn, fract, fwidth, hash, If, length, max, min, mix, mx_noise_float, positionView, positionWorld, sin, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
 import { extent, width, depth } from "../districts.ts";
 import { leedsPatch } from "../leedsGround.ts";
-import type { Nodes } from "../surfaces/index.ts";
+import { turfSun, type Nodes } from "../surfaces/index.ts";
 import { asphaltNodes, lawnNodes, mulchNodes, walkNodes } from "../surfaces/ground.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
 
@@ -139,6 +139,8 @@ export function campusNodes(): Nodes {
     colorNode,
     normalNode: mix(loose, hard, paved).normalize(),
     roughnessNode: mix(mix(float(0.95), float(0.88), paved), float(0.2), wet),
+    bumpShadeNode: mix(turfSun, 1, max(paved, bed)) as F,
+    glareNode: mix(0.25, 1, paved) as F,
   };
 }
 
@@ -175,6 +177,8 @@ export function leedsNodes(): Nodes {
     colorNode: mix(mix(edgedTurf(lawn.colorNode as Colour, rough), mix(path, silted(path as Colour, rough), pale), paved), mulch.colorNode as Colour, bed),
     normalNode: mix(mix(lawn.normalNode as Colour, mix(asphalt.normalNode as Colour, walk.normalNode as Colour, pale), paved), mulch.normalNode as Colour, bed).normalize(),
     roughnessNode: float(0.92),
+    bumpShadeNode: mix(turfSun, 1, max(paved, bed)) as F,
+    glareNode: mix(0.25, 1, paved) as F,
   };
 }
 
