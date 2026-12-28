@@ -1,4 +1,5 @@
 import { vertexNormals } from "./normals.ts";
+import { hillHome, type HillFinish } from "./hillHomes.ts";
 import { entranceFront } from "./districtFronts.ts";
 import { districtParts } from "./ground/boulderRoads.ts";
 import { claims } from "./sites.ts";
@@ -16,15 +17,16 @@ import {
 import { palette } from "./look.ts";
 import {
   Fn,
-  abs,
   attribute,
   color,
   diffuseColor,
   float,
-  length,
+  floor,
+  fract,
   max,
   mix,
   normalWorldGeometry,
+  positionWorld,
   smoothstep,
   step,
   vec3,
@@ -192,16 +194,18 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
   const indices: number[] = [],
     ends: number[] = [];
   type Point = [number, number, number];
-  function face(color: number, a: Point, b: Point, c: Point, d?: Point) {
+  function face(color: number, a: Point, b: Point, c: Point, d?: Point, finish?: HillFinish) {
     tint.setHex(color);
     const i = positions.length / 3;
     indices.push(i, i + 1, i + 2);
     if (d) indices.push(i, i + 2, i + 3);
-    // Local corners for a recessed frame and sky gradient on each pane.
-    const window = tint.b > tint.r && tint.b > tint.g;
-    if (window) pane.push(0, 0, 255, 0, 255, 255, 0, 255);
-    else if (d) pane.push(0, 0, 0, 0, 0, 0, 0, 0);
-    else pane.push(0, 0, 0, 0, 0, 0);
+    // Corner UV, glazing type and finish share four bytes. Only legacy
+    // district faces infer glass from their color. Blue paint is opaque.
+    const glazing = finish === "pair" ? 255 : finish === "sash" ? 170 :
+      !finish && d && tint.b > tint.r && tint.b > tint.g ? 85 : 0;
+    const paint = !finish ? 0 : finish === "boards" ? 170 : finish === "brick" ? 255 : 85;
+    pane.push(0, 0, glazing, paint, 255, 0, glazing, paint, 255, 255, glazing, paint);
+    if (d) pane.push(0, 255, glazing, paint);
     for (const p of d ? [a, b, c, d] : [a, b, c]) {
       positions.push(p[0], p[1], p[2]);
       colors.push(tint.r, tint.g, tint.b);
@@ -210,8 +214,12 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
 
   for (const site of sites) {
     const { id, ring, levels, district, entrances, name } = site;
-    const hillHeight = "height" in site ? site.height : undefined;
     if (modeled.has(id)) continue;
+    if ("height" in site) {
+      hillHome(site, ground, face);
+      ends.push(indices.length);
+      continue;
+    }
     const mainCampus = district === 46226108;
     const dorm = /Hall|Stearns|Darley|Court/.test(name);
     const lab =
@@ -281,7 +289,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
                                 : 3.28;
     const stage = id === 878376684;
     const seec = id === 99613171;
-    let eave = seec
+    const eave = seec
       ? grade + 10.5
       : stage
         ? max + 0.6
@@ -296,9 +304,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
                 : chap
                   ? grade + 16.8
                   : grade + floors * story + 1.1;
-    const stone = hillHeight
-      ? [0x864d3b, 0xaba99e, 0xcfb697, 0x8c9794, 0xaf7862, 0xcfc7b4][Math.floor(Math.abs(id) / 10) % 6]
-      : chap
+    const stone = chap
       ? 0xc4a06a
       : autopark
         ? 0xc4beb2
@@ -368,13 +374,12 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
       ehs ||
       (ring.length > 26 && !campusPitch) ||
       id === 431976854 ||
-      (!hillHeight && highX < -469 && lowZ < 290);
+      (highX < -469 && lowZ < 290);
     const rise = flat
       ? 0
       : campusPitch
         ? campusPitch.rise
         : Math.min(housingCourt ? 2.15 : slhs ? 2.8 : 4.4, distance * (housingCourt ? 0.16 : slhs ? 0.15 : 0.14));
-    if (hillHeight) eave = Math.max(max + 2.1, grade + 2.65 * floors, grade + hillHeight - rise);
     const cap = education || slhs || housingCourt || observatory || police
       ? 0x994d38
       : chap
@@ -529,23 +534,6 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
       if (district && length > 4) {
         const b = grade + 0.43;
         face(0xb19c85, point(0, b - 1.8), point(1, b - 1.8), point(1, b), point(0, b));
-      }
-      if (hillHeight) {
-        // Residential double-hung windows. Keep sills and heads within the measured envelope.
-        const pitch = (eave - grade) / floors;
-        for (let level = 0; level < floors; level++) {
-          const y = grade + level * pitch + 0.8;
-          const h = Math.min(1.5, pitch - 1.28);
-          for (let k = 0; k < bays; k++) {
-            const u = (k + 0.5) / bays, left = u - 0.57 / length, right = u + 0.57 / length;
-            const band = (color: number, low: number, high: number) =>
-              face(color, point(left, low), point(right, low), point(right, high), point(left, high));
-            band(0xe1d3bb, y - 0.1, y);
-            band(0x364850, y, y + h / 2);
-            band(0x617682, y + h / 2, y + h);
-          }
-        }
-        continue;
       }
       if (!district && !near) {
         if (length > 5)
@@ -824,7 +812,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
   geometry.setAttribute("position", new Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new Float32BufferAttribute(colors, 3));
   ends.push(indices.length);
-  geometry.setAttribute("pane", new Uint8BufferAttribute(pane, 2, true));
+  geometry.setAttribute("pane", new Uint8BufferAttribute(pane, 4, true));
   geometry.setIndex(indices);
   geometry.userData.buildingEnds = ends;
   vertexNormals(geometry);
@@ -838,17 +826,18 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
 const STONE = vec3(0.47, 0.30, 0.19);
 const CLAY = vec3(0.38, 0.105, 0.055);
 
-// Kept outside eastSkyline. A callback made in there would hold its build arrays, 59 MB, for good.
+// Kept outside eastSkyline. A callback made in there would hold its build arrays for good.
 function districtSurface() {
-  const sash = attribute<"vec2">("pane", "vec2");
-  const window = step(0.0001, sash.x.add(sash.y));
+  const pane = attribute<"vec4">("pane", "vec4");
+  const window = step(0.1, pane.z);
+  const home = step(0.5, pane.z);
   const base = attribute<"vec3">("color", "vec3");
   // Upright faces in a warm color are masonry. They get the campus stone, tinted half way to their own color.
-  const warm = step(base.g.mul(1.25), base.r).mul(window.oneMinus());
+  const warm = step(base.g.mul(1.25), base.r).mul(window.oneMinus()).mul(step(pane.w, 0.1));
   const up = normalWorldGeometry.y.abs();
   const masonry = warm.mul(step(up, 0.18));
   // Red slopes are clay tile. Brown ones are shingle, and flat ones are ledges and decks.
-  const clay = step(base.g.mul(2.2), base.r).mul(window.oneMinus()).mul(step(0.18, up)).mul(step(up, 0.985));
+  const clay = step(base.g.mul(2.2), base.r).mul(warm).mul(step(0.18, up)).mul(step(up, 0.985));
   const cut = sandstone(), clad = tile();
   const stone = cut as Nodes, roof = clad as Nodes;
   const coat = plainNodes();
@@ -856,13 +845,31 @@ function districtSurface() {
   const laid = mix(own, mix(own.div(STONE), float(1), 0.5).mul(stone.colorNode as V3), masonry);
   const wall = mix(laid, mix(own.div(CLAY), float(1), 0.6).mul(roof.colorNode as V3), clay);
   const colorNode = Fn(() => {
-    const frame = abs(sash.sub(0.5));
-    const bars = max(
-      smoothstep(0.445, 0.49, max(frame.x, frame.y)),
-      float(1).sub(smoothstep(0.006, 0.023, abs(sash.y.sub(0.71)))),
-    );
-    const sky = vec3(0.11, 0.17, 0.25).mul(sash.y.mul(0.7).add(0.6));
-    return mix(wall, mix(base.mul(0.3).add(sky), color(palette.ink), bars), window);
+    // Side laps and running bond fade before individual courses get lost.
+    const p = positionWorld, normal = normalWorldGeometry;
+    const brick = step(0.9, pane.w);
+    const row = p.y.mul(mix(6, 13, brick));
+    const seen = smoothstep(0.6, 0.12, row.dFdx().abs().max(row.dFdy().abs()));
+    const along = p.x.mul(normal.z).sub(p.z.mul(normal.x)).mul(4.4).add(floor(row).mul(0.5));
+    const lap = smoothstep(0.2, 0, fract(row));
+    const joint = max(smoothstep(0.14, 0.04, fract(row)), smoothstep(0.06, 0.02, fract(along)));
+    const courses = mix(wall.mul(lap.mul(-0.31).add(1)), mix(wall, color(palette.path), joint.mul(0.46)), brick);
+    const cladding = mix(wall, courses, step(0.5, pane.w).mul(seen));
+    const x = fract(pane.x.mul(step(0.9, pane.z).add(1)));
+    const edge = max(x.sub(0.5).abs(), pane.y.sub(0.5).abs());
+    const rail = pane.y.sub(mix(0.71, 0.51, home)).abs();
+    const border = smoothstep(mix(0.445, 0.421, home), 0.49, edge);
+    // Upper sash divided into lights, with a heavier meeting rail and
+    // the shadow of the casing on the glass. The lower sash stays clear.
+    const muntin = max(smoothstep(0.026, 0.009, x.sub(0.5).abs()), smoothstep(0.017, 0.005, pane.y.sub(0.74).abs()));
+    const upper = muntin.mul(step(0.52, pane.y)).mul(home).mul(0.68);
+    const bars = max(max(border, upper), smoothstep(0.006, 0.023, rail).oneMinus());
+    const sky = vec3(0.11, 0.17, 0.25).mul(pane.y.mul(0.7).add(0.6));
+    const frame = mix(color(palette.ink), color(palette.limestone), home);
+    const shade = smoothstep(0.39, 0.44, edge).mul(0.48).add(0.29).mul(home);
+    const blind = smoothstep(0.12, 0.16, base.r).mul(smoothstep(0.58, 0.6, pane.y)).mul(home);
+    const glass = mix(base.mul(0.3).add(sky), color(palette.path), blind.mul(0.54)).mul(shade.oneMinus());
+    return mix(cladding, mix(glass, frame, bars), window);
   })();
   const material = new SurfaceMaterial("plain", { name: "districts", side: DoubleSide, roughness: 0.85 }, {
     colorNode,
