@@ -533,12 +533,10 @@ dialog p,
 dialog small {
   color: #d3ddd6;
 }
-#pause,
 #result {
   display: grid;
   gap: 8px;
 }
-#pause button,
 #result :is(button, a) {
   display: flex;
   align-items: center;
@@ -547,32 +545,105 @@ dialog small {
   border-radius: 12px;
   font-size: 15px;
 }
-#pause button:not(.gold),
 #result button {
   border-color: transparent;
   background: #ffffff12;
   backdrop-filter: none;
 }
-#pause button:not(.gold) {
-  justify-content: flex-start;
-}
-#pause button kbd {
-  margin-left: auto;
-}
-#pause button:not(.gold):hover,
 #result button:hover {
   background: #ffffff26;
 }
-#pause h3 {
-  margin-top: 12px;
+
+/* The menu stands on the picture itself, where the words of the title screen stood. */
+dialog[data-screen="pause"] {
+  --edge: clamp(24px, 4.6vw, 132px);
+  width: fit-content;
+  max-width: calc(100vw - 2 * var(--edge));
+  max-height: 96dvh;
+  margin: auto auto var(--edge) var(--edge);
+  padding: 8px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  font-size: clamp(15px, 0.55vw + 0.5vh, 22px);
 }
-.places {
+dialog[data-screen="pause"]::backdrop {
+  background:
+    linear-gradient(90deg, #0a1008b3, #0a100859 60%, #0a100826),
+    linear-gradient(#0a100800 20%, #0a1008a6);
+  backdrop-filter: none;
+}
+[data-screen="pause"] .panelHead {
+  margin-bottom: 1.5em;
+}
+[data-screen="pause"] h2 {
+  font: 650 2.1em/1.1 system-ui;
+  letter-spacing: -0.02em;
+}
+[data-screen="pause"] #close {
+  display: none;
+}
+#pause {
   display: grid;
-  gap: 8px;
+  grid-template-columns: repeat(3, auto);
+  gap: 0 5em;
 }
-#pause .places button {
-  height: 40px;
-  font-size: 14px;
+#pause > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+#pause button {
+  justify-content: flex-start;
+  height: 2.5em;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  backdrop-filter: none;
+  font: inherit;
+  font-weight: 550;
+  text-decoration: underline transparent;
+  text-underline-offset: 0.35em;
+  transition: text-decoration-color 0.18s;
+}
+#pause button:hover {
+  text-decoration-color: currentColor;
+}
+#pause .first {
+  font-size: 1.2em;
+}
+#pause #continue {
+  justify-content: center;
+  min-width: 8.1em;
+  height: 3em;
+  margin-bottom: 0.7em;
+  border-radius: 99px;
+  background: white;
+  color: #141c12;
+  font-weight: 650;
+}
+#pause #continue:hover {
+  background: #fff3d2;
+  text-decoration-color: transparent;
+}
+#pause h3 {
+  padding: 0.75em 0 0.6em;
+  color: #ffffffbf;
+  font-size: 0.87em;
+  font-weight: 550;
+}
+#pause kbd {
+  padding: 0.3em 0.5em;
+  color: inherit;
+  font-size: 0.72em;
+}
+#pause > button {
+  width: fit-content;
+  margin-top: 1.4em;
+  font-size: max(12px, 0.8em);
+  font-weight: 450;
 }
 #save {
   font-weight: 650;
@@ -986,31 +1057,22 @@ dialog[data-screen="destinations"]:not([open]) {
     display: none;
   }
 }
-@media (min-width: 580px) {
-  dialog[data-screen="pause"] {
-    width: min(560px, 94vw);
-  }
+@media (max-width: 760px) {
   #pause {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, auto);
+    gap: 0 3em;
   }
-  #pause :is(.gold, h3, .places) {
-    grid-column: 1 / -1;
-  }
-  #pause .places {
-    grid-template-columns: 1fr 1fr;
+  #pause .first {
+    grid-row: span 2;
   }
 }
 @media (max-height: 600px) {
-  #pause button {
-    height: 38px;
-    padding: 0 12px;
+  dialog[data-screen="pause"] {
+    margin-bottom: 8px;
     font-size: 14px;
   }
-  #pause .places button {
-    font-size: 13px;
-  }
-  #pause h3 {
-    margin-top: 4px;
+  #pause button {
+    height: 2.2em;
   }
   dialog[data-screen="destinations"] {
     height: 96dvh;
