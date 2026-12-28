@@ -39,5 +39,7 @@ test("seating leaves a path through the rail opening at 1313 College", () => {
   // The surveyed glass line is at z 140.015 opposite the door.
   assert(Math.abs(p.z - (140.015 + BODY_RADIUS)) < 0.03);
   assert(Math.abs(p.x + 421.7) < 0.04);
-  for (const x of [-424.37, -419.26, -415.49]) assert(blocked(x, 141.18));
+  // A walker placed inside the west return must be able to pass the chair.
+  for (let z = 140.5; z < 141.75; z += 0.1) assert(!blocked(-425.4, z, BODY_RADIUS));
+  for (const x of [-423.92, -419.26, -415.49]) assert(blocked(x, 141.18));
 });

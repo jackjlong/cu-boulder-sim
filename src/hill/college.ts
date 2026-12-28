@@ -26,7 +26,7 @@ function board(text: string, wall: Wall, u: number, y: number, w: number, h: num
 
 // Two chairs face across each table. The rail leaves the central shop door clear.
 const cafe: Part = ({ sink, low }) => {
-  for (const x of [-424.37, -419.26, -415.49]) {
+  for (const x of [-423.92, -419.26, -415.49]) {
     const z = 141.18, y = step([x, z]);
     low(box(x - 0.86, x + 0.86, z - 0.4, z + 0.4));
     if (sink.far) continue;
