@@ -1,5 +1,6 @@
 import type { Site } from "../../site.ts";
 import { alphaChiOmega } from "../alphaChiOmega.ts";
+import { alphaPhi } from "../alphaPhi.ts";
 import { chiPsi } from "../chiPsi.ts";
 import { kappaAlphaTheta } from "../kappaAlphaTheta.ts";
 import { piKappaAlpha } from "../piKappaAlpha.ts";
@@ -16,4 +17,5 @@ export const hill: Site[] = [
   triDelta,
   piBetaPhi,
   thetaXi,
+  alphaPhi,
 ];
