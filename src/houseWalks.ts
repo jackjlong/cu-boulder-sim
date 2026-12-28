@@ -24,12 +24,10 @@ export const houseWalks: readonly HouseWalk[] = [
   { house: "Delta Delta Delta", path: [[-260.45, 274.5], [-260.45, 276.6]], half: 1.45 },
   { house: "Delta Delta Delta", path: [[-260.5, 276.4], [-261.3, 280.5], [-261.3, 286.1]], half: 0.75 },
   { house: "Delta Delta Delta", path: [[-262, 285.38], [-263.75, 285.38]], half: 1.8 },
-  { house: "Kappa Alpha Theta", path: [[-356.45, -217.6], [-356.45, -227.6]], half: 1.6 },
   // The 2020 laser shows these pale curves in the lawn: in at the north gate, past the porch to the south door, and out at the south gate.
   { house: "Pi Beta Phi", path: [[-654.6, 573.35], [-652, 574.3], [-650.2, 575.6], [-648.7, 577.3], [-647.8, 579.4], [-647.7, 585], [-647.7, 594], [-647.2, 598.4], [-645.4, 601.6], [-643.4, 605], [-641.6, 608.2], [-639.6, 609.6], [-638.4, 609.6]], half: 0.85 },
   { house: "Pi Beta Phi", path: [[-654.6, 597.2], [-651, 597.6], [-647.3, 598.6]], half: 0.85 },
   { house: "Pi Beta Phi", path: [[-648.1, 579.3], [-644.2, 579.3]], half: 1.7 },
-  { house: "Theta Xi", path: [[-551.2, 55.33], [-548.8, 55.33]], half: 0.68 },
   // Red flagstones on a slant to the front terrace, from the laser survey. The house draws its own slabs.
   { house: "Alpha Phi", path: [[-258.7, 304.1], [-266, 308.4], [-275.64, 313.83], [-277.85, 315.01]], half: 1.05 },
   // Its terrace, in two strips, and the short path from the terrace round to the bay.

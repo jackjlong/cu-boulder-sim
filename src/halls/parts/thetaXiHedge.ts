@@ -11,18 +11,19 @@ type Row = { from: Pt; to: Pt; spread: number; dense: number };
 export function hedge(rows: readonly Row[], foot: number): Group {
   let seed = 1146;
   const random = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
-  const list = { position: [] as number[], normal: [] as number[], across: [] as number[], uv: [] as number[], leaf: [] as number[], season: [] as number[] };
+  const list = { position: [] as number[], normal: [] as number[], tangent: [] as number[], uv: [] as number[], leaf: [] as number[], season: [] as number[] };
   const index: number[] = [];
   const spray = (at: Vector3, size: number, open: number) => {
     // Sprays point up the shoot and face any way round it, but take light like one soft mass.
     const turn = random() * Math.PI * 2, along = new Vector3(random() - 0.5, 1.5, random() - 0.5).normalize();
     const face = new Vector3(Math.cos(turn), 0, Math.sin(turn)).projectOnPlane(along).normalize(), side = new Vector3().crossVectors(along, face);
     const light = face.clone().setY(0.55 + random() * 0.4).normalize(), tone = random(), u = Math.floor(random() * 2) / 4, first = list.position.length / 3;
+    const hand = light.clone().cross(side).dot(along) < 0 ? -1 : 1;
     for (const [c, v] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) {
       const p = at.clone().addScaledVector(side, c * size).addScaledVector(along, (v - 0.3) * size);
       list.position.push(p.x, p.y, p.z);
       list.normal.push(light.x, light.y, light.z);
-      list.across.push(side.x, side.y, side.z);
+      list.tangent.push(side.x, side.y, side.z, hand);
       list.uv.push(u + (c + 0.5) / 4, v / 4);
       list.leaf.push(open, tone, 0, v);
       list.season.push(0, 0, 1.15, 1);
@@ -41,7 +42,7 @@ export function hedge(rows: readonly Row[], foot: number): Group {
     }
   }
   const geometry = new BufferGeometry();
-  for (const [name, values] of Object.entries(list)) geometry.setAttribute(name, new Float32BufferAttribute(values, name === "uv" ? 2 : name === "leaf" || name === "season" ? 4 : 3));
+  for (const [name, values] of Object.entries(list)) geometry.setAttribute(name, new Float32BufferAttribute(values, name === "uv" ? 2 : name === "leaf" || name === "season" || name === "tangent" ? 4 : 3));
   geometry.setIndex(index);
   const mesh = new Mesh(geometry, leaves("lilac"));
   mesh.castShadow = mesh.receiveShadow = true;

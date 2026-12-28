@@ -8,9 +8,7 @@ import { thetaXi } from "../thetaXi.ts";
 import { triDelta } from "../triDelta.ts";
 import { kappaAlphaTheta } from "../kappaAlphaTheta.ts";
 import { piKappaAlpha } from "../piKappaAlpha.ts";
-import { triDelta } from "../triDelta.ts";
 import { piBetaPhi } from "../piBetaPhi.ts";
-import { thetaXi } from "../thetaXi.ts";
 import { phiGammaDelta } from "../phiGammaDelta.ts";
 import { kappaKappaGamma } from "../kappaKappaGamma.ts";
 import { sigmaAlphaEpsilon } from "../sigmaAlphaEpsilon.ts";
@@ -24,9 +22,7 @@ export const hill: Site[] = [
   kappaAlphaTheta,
   alphaChiOmega,
   piKappaAlpha,
-  triDelta,
   piBetaPhi,
-  thetaXi,
   alphaPhi,
   phiGammaDelta,
   alphaSigmaPhi,
