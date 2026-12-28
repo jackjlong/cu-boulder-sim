@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { PerspectiveCamera, Vector3 } from "three/webgpu";
+import { PerspectiveCamera, Vector3, type BufferGeometry } from "three/webgpu";
 import { lightCrown, type Spray } from "./crown.ts";
 import { LEAF_PIXELS } from "./foliage.ts";
 import { createForest } from "./forest.ts";
@@ -10,6 +10,17 @@ import { liftOf, withLift } from "./lift.ts";
 import { windBefore, windNow } from "./wind.ts";
 
 const all: Species[] = ["ash", "maple", "locust", "elm", "oak", "linden", "pine", "spruce", "lilac"];
+/** The first corner of each spray, and how many corners lie along its foot: two, or three where it is bent. */
+function sprays(leaves: BufferGeometry) {
+  const leaf = leaves.getAttribute("leaf");
+  const out: { first: number; wide: number }[] = [];
+  for (let i = 0; i < leaf.count; ) {
+    const wide = leaf.getW(i + 2) ? 2 : 3;
+    out.push({ first: i, wide });
+    i += wide * 2;
+  }
+  return out;
+}
 const mean = (list: number[]) => list.reduce((sum, value) => sum + value, 0) / list.length;
 
 /** A ball of evenly scattered sprays, all given the same place in the crown so that only the leaves around them count. */
@@ -60,7 +71,7 @@ test("a tree keeps its light and colour when it changes models", () => {
     const { levels } = growTree(species, 1);
     const read = (level: number, part: "getX" | "getY") => {
       const leaf = levels[level].leaves.getAttribute("leaf");
-      return mean(Array.from({ length: leaf.count }, (_, i) => leaf[part](i)));
+      return mean(sprays(levels[level].leaves).map(({ first }) => leaf[part](first)));
     };
     assert(Math.abs(read(0, "getX") - read(1, "getX")) < 0.03, species + " light");
     assert(Math.abs(read(0, "getY") - read(1, "getY")) < 0.03, species + " tone");
@@ -95,12 +106,14 @@ test("the leaf picture's right and up can be told from the normal and the tangen
     for (const { leaves } of growTree(species, 1).levels) {
       const [position, normal, tangent, uv] = ["position", "normal", "tangent", "uv"].map((name) => leaves.getAttribute(name));
       const at = (list: typeof position, i: number) => new Vector3().fromBufferAttribute(list as never, i);
-      for (let i = 0; i < position.count; i += 4) {
+      for (const { first: i, wide } of sprays(leaves)) {
         // Corners run left to right along the foot of a card and then along its top. Half of the cards are mirrored.
         const flip = uv.getX(i + 1) < uv.getX(i) ? -1 : 1;
-        const right = at(position, i + 1).sub(at(position, i)).multiplyScalar(flip);
-        const up = at(position, i + 2).sub(at(position, i));
-        const n = at(normal, i), t = at(tangent, i);
+        const right = at(position, i + wide - 1).sub(at(position, i)).multiplyScalar(flip);
+        // In the middle where there is one. A bent spray faces two ways at its sides.
+        const k = i + wide - 2;
+        const up = at(position, k + wide).sub(at(position, k));
+        const n = at(normal, k), t = at(tangent, k);
         assert(t.dot(right) > 0.999 * right.length(), species + " right");
         assert(n.cross(t).multiplyScalar(tangent.getW(i)).dot(up) >= 0, species + " up");
       }
@@ -112,7 +125,7 @@ test("the lowest leaves of a grown tree hang where its stance says", () => {
     for (const seed of [1, 2]) {
       const { height, levels } = growTree(species, seed);
       const position = levels[0].leaves.getAttribute("position");
-      const middles = Array.from({ length: position.count / 4 }, (_, i) => (position.getY(i * 4) + position.getY(i * 4 + 2)) / 2 / height).sort((a, b) => a - b);
+      const middles = sprays(levels[0].leaves).map(({ first, wide }) => (position.getY(first) + position.getY(first + wide)) / 2 / height).sort((a, b) => a - b);
       const foot = middles[Math.floor(middles.length * 0.05)];
       assert(Math.abs(foot - stance[species].foot) < 0.04, `${species} ${foot}`);
       assert.equal(height, stance[species].height);
@@ -137,4 +150,14 @@ test("a crown is raised to its measured height, more on its open side, and never
     assert.equal(warmth, 1.12);
   }
   assert.deepEqual(withLift([0.2, 0, 1], { all: 0, more: 0, toward: 0 }, 2), [0.2, 0, 1]);
+});
+
+test("a tenth to a fifth of a broadleaf crown is bent, and it has no more triangles for that", () => {
+  for (const species of all) {
+    const { leaves } = growTree(species, 1).levels[0];
+    const cards = sprays(leaves);
+    const bent = cards.filter(({ wide }) => wide === 3).length;
+    if (species === "pine" || species === "spruce") assert.equal(bent, 0);
+    else assert(bent > cards.length * 0.1 && bent < cards.length * 0.2 && bent < (cards.length / 0.85) * 0.17, `${species} ${bent} of ${cards.length}`);
+  }
 });

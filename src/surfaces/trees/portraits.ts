@@ -102,11 +102,9 @@ export function createPortraits(trees: Portrait[], { from, band, lead, until, sh
 
   const card = new BufferGeometry();
   // The middle row lies at the foot of the crown, which a tree can raise. Its height is a half here and the tree's own in the shader.
-  const rowsUp = [0, 0.5, 1];
-  const steps = [-1, 0, 1];
-  card.setAttribute("position", new Float32BufferAttribute(rowsUp.flatMap((y) => steps.flatMap((x) => [x, y, 0])), 3));
-  card.setAttribute("normal", new Float32BufferAttribute(rowsUp.flatMap(() => steps.flatMap(() => [0, 0, 1])), 3));
-  card.setIndex([0, 1, 3, 4].flatMap((i) => [i, i + 1, i + 4, i, i + 4, i + 3]));
+  card.setAttribute("position", new Float32BufferAttribute([0, 0.5, 1].flatMap((y) => [-1, y, 0, 1, y, 0]), 3));
+  card.setAttribute("normal", new Float32BufferAttribute([0, 1, 2, 3, 4, 5].flatMap(() => [0, 0, 1]), 3));
+  card.setIndex([0, 2].flatMap((i) => [i, i + 1, i + 3, i, i + 3, i + 2]));
 
   for (const species of new Set(trees.map((tree) => tree.species))) {
     const own = trees.filter((tree) => tree.species === species);

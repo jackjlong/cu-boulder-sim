@@ -448,8 +448,14 @@ function woodOf(nodes: Node[], thinnest: number, fine: boolean, trunkR: number) 
   return geometry;
 }
 
-/** One mesh of twig cards. `fold` bends each card along its stem, which catches light from more sides. */
-function leavesOf(cards: LitCard[], random: Random, fold: boolean, height: number) {
+/** Light at which a spray counts as one on the outside of its crown. About three in ten do. */
+const OUTSIDE = 0.93;
+/** Share of a broadleaf crown's sprays, the darkest ones deep inside, that are left out to pay for the bent ones. */
+const HIDDEN = 0.15;
+
+/** One mesh of twig cards. Every second spray on the outside is bent along its stem where `folded`. It shows an edge from no side
+ * and catches light on two, so the crown does not look cut from paper. */
+function leavesOf(cards: LitCard[], random: Random, folded: boolean, height: number) {
   const position: number[] = [];
   const normal: number[] = [];
   const tangent: number[] = [];
@@ -459,7 +465,9 @@ function leavesOf(cards: LitCard[], random: Random, fold: boolean, height: numbe
   const s = new Vector3();
   const f = new Vector3();
   const n = new Vector3();
+  let outer = 0;
   for (const card of cards) {
+    const fold = folded && card.light > OUTSIDE && outer++ % 2 === 0;
     s.crossVectors(card.along, card.face);
     if (s.lengthSq() < 1e-4) s.crossVectors(card.along, new Vector3(0.3, 0.2, 1));
     s.normalize();
@@ -473,7 +481,8 @@ function leavesOf(cards: LitCard[], random: Random, fold: boolean, height: numbe
     const columns = fold ? [-1, 0, 1] : [-1, 1];
     // The way the picture's right runs on the card. The last number says on which side of it, seen along the normal, up lies.
     n.copy(f).multiplyScalar(0.62).addScaledVector(card.toward, 0.75);
-    const hand = n.cross(s).dot(card.along) * mirror < 0 ? -1 : 1;
+    n.cross(s);
+    const hand = (n.dot(card.along) - (fold ? 0.08 * n.dot(f) : 0)) * mirror < 0 ? -1 : 1;
     for (const v of [0, 1])
       for (const c of columns) {
         const sink = fold ? (c ? -0.10 : 0.03) * card.size - v * v * 0.08 * card.size : 0;
@@ -539,7 +548,9 @@ export function growTree(species: Species, seed: number): TreeModel {
   const { height, radius } = stance[species];
   const { nodes } = grown;
   const lit = lightCrown(grown.cards, random);
-  const cards = grown.cards.map((card, i): LitCard => ({ ...card, ...lit[i] }));
+  const all = grown.cards.map((card, i): LitCard => ({ ...card, ...lit[i] }));
+  const dark = conifer ? -1 : lit.map(({ light }) => light).sort((a, b) => a - b)[Math.floor(lit.length * HIDDEN)];
+  const cards = all.filter(({ light }) => light > dark);
   const trunk = nodes[0].r;
   const mass = species === "lilac" ? 0.6 : conifer ? 0.95 : 1.15;
   const count = species === "lilac" ? 110 : species === "spruce" ? 380 : conifer ? 420 : 560;
@@ -548,7 +559,7 @@ export function growTree(species: Species, seed: number): TreeModel {
     height,
     radius,
     levels: [
-      { wood: woodOf(nodes, conifer ? 0.006 : 0.0085, true, trunk), leaves: leavesOf(cards, random, false, height) },
+      { wood: woodOf(nodes, conifer ? 0.006 : 0.0085, true, trunk), leaves: leavesOf(cards, random, !conifer, height) },
       { wood: woodOf(nodes, 0.022, false, trunk), leaves: leavesOf(thinned(cards, keep, species === "pine" ? 3 : 1.45, species === "pine" ? 9 : undefined), random, false, height) },
       { wood: woodOf(nodes, 0.06, false, trunk), leaves: leavesOf(massed(cards, count, mass, conifer ? 15 : 14, random), random, false, height) },
     ],
