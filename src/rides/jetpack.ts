@@ -36,6 +36,8 @@ export interface JetInput extends RideInput {
 export interface JetWorld extends RideWorld {
   /** A roof to stand on under a point, smoother than `topAt`. */
   standAt?: (x: number, z: number) => number;
+  /** Heads of the people at a point. It flies over them. */
+  headsAt?: (x: number, z: number) => number;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -312,13 +314,13 @@ export function createJetpack(world: JetWorld) {
     state.blocked = covered && up > 0;
     let wish = up > 0 ? (fast ? jet.climbFast : jet.climb) : up < 0 ? -Math.min(fast ? jet.sinkFast : jet.sink, 1.1 + height * 1.35) : 0;
     if (up >= 0) {
-      // Rise by itself over a roof or a bank ahead that is not much higher.
+      // Rise by itself over people, a roof or a bank ahead that is not much higher.
       const pace = Math.hypot(v.x, v.z);
       if (pace > 2)
         for (let d = 1.5; d <= pace * 1.3; d += 1.5) {
           const x = state.x + (v.x / pace) * d,
             z = state.z + (v.z / pace) * d;
-          const over = Math.max(roof(x, z, RADIUS), world.elevationAt(x, z)) + SKIM - state.y;
+          const over = Math.max(roof(x, z, RADIUS), world.elevationAt(x, z), world.headsAt?.(x, z) ?? -Infinity) + SKIM - state.y;
           if (over > 0 && over < 9) wish = Math.max(wish, Math.min(14, (over / d) * pace * 1.4 + 1));
         }
       wish = Math.max(wish, (SKIM - height) * 4);

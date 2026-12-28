@@ -201,3 +201,15 @@ test("it lands on an open field inside a stadium, and comes down there to be tak
   hold(pack, {}, 5);
   assert(!pack.state.landing && field(pack.state.x, pack.state.z), "let off on the field");
 });
+
+test("flying low, it rises over the people in its way", () => {
+  const heads = (x: number, z: number) => (Math.hypot(x, z + 40) < 1.2 ? 1.9 : -Infinity);
+  for (const fast of [false, true]) {
+    const pack = up(flat({ headsAt: heads }), 0.2);
+    let least = Infinity;
+    hold(pack, { go: 1, fast }, 5, () => {
+      if (heads(pack.state.x, pack.state.z) > 0) least = Math.min(least, pack.state.y);
+    });
+    assert(least > 1.9 && least < 9, `feet ${least} m over the ground above a head`);
+  }
+});

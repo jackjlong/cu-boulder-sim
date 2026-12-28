@@ -99,9 +99,14 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   scene.add(skateModel.group);
 
   // Jetpack. On the ground the walker walks and runs as ever, and the pack only carries in the air and on roofs.
+  /** Heads to fly over. */
+  function headsAt(x: number, z: number) {
+    for (const p of crowd) if (Math.hypot(p.x - x, p.z - z) < 1.2) return height(p.x, p.z) + 1.9;
+    return -Infinity;
+  }
   /** The field at Folsom: inside a building on the map, and yet open to the sky. */
   const yard = (x: number, z: number) => surveyed && !!walker.indoors.placeAt(x, z) && solidTop(x, z) < height(x, z) + 1;
-  const jetpack = createJetpack({ ...ground, roofs: { topAt: solidTop }, standAt: roofs.standAt, yard });
+  const jetpack = createJetpack({ ...ground, roofs: { topAt: solidTop }, standAt: roofs.standAt, yard, headsAt });
   const packs = createJetpackModel();
   const pack = packs.create();
   pack.group.matrixAutoUpdate = pack.group.visible = pack.light.visible = false;
@@ -174,7 +179,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   }
   function begin(kind: NonNullable<typeof mode>, heading: number) {
     mode = kind;
-    since = picking = 0;
+    since = picking = noticeEnds = 0;
     from.copy(walker.position);
     last.copy(walker.position);
     offset = wrap(walker.yaw - heading);
@@ -291,6 +296,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     last.set(x, y, z);
     if (on === "ground") {
       wearing.carry = undefined;
+      noticeEnds = 0;
       figure.hold(null, 0.3);
     }
     return { x, y, z, turn: on === "air" ? turn * dt : 0 };
