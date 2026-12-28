@@ -82,3 +82,10 @@ test("the curved ends of The Sink patios leave a direct route to the diagonal do
     assert(!ringSet(camera)(x, z));
   }
 });
+
+test("1163 has a street door next to The Sink and a recessed studio door", () => {
+  for (const z of [15.99, 21.2, 27.5]) assert(Math.abs(westFrom(-465, z) + 470.52) < 0.04);
+  assert(Math.abs(westFrom(-465, 25.28) + 471.6) < 0.04);
+  const blocked = ringSet(camera);
+  assert(!blocked(-471, 25.28, BODY_RADIUS) && blocked(-471.7, 25.28));
+});

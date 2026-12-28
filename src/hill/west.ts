@@ -1,3 +1,4 @@
+import { shops, shopNames, shopDetails, studioDoor } from "./kinsley.ts";
 import type { Site } from "../site.ts";
 import { arc, arched, balcony, beside, block, box, chimney, dormer, facing, gable, glassDoors, hallSite, hip, middle, paintedRail, plant, punched, railing, row, scanned, serviceDoor, shed, storefront, turnedShaft, type Sink, type Finish, type Frame, type Mass, type Part, type Pt } from "../kit/index.ts";
 import { awning, band, boxOf, brick, brown, buffBrick, charcoal, creamBrick, crest, level, on, orange, piers, plain, red, shopfront, stucco, tan, white, windows, type Wall } from "./kit.ts";
@@ -75,6 +76,7 @@ function lobby(x: number, z: number, width: number, depth: number, high: number)
   return { corners, threshold, cover: [back, x, a, b, y(z) + high] as const };
 }
 const foxEntry = lobby(-470.49, 71.8, 5.8, 1.8, 3.08);
+const studioEntry = lobby(-470.52, studioDoor, 2.24, 1.08, 2.36);
 const loftEntry = lobby(-470.5, 56.49, 5.54, 1.62, 2.79);
 const wallsOf = (...rings: (readonly Pt[])[]) => rings.map(ring => ring.map(([x, z]) => ({ x, z })));
 
@@ -147,9 +149,7 @@ const sinkMasses: Mass[] = [
     { on: 0, rows: shopfront(penn, { from: -476.77, to: -473.21, sill: 0.59, head: 3.02, frame: "black", transom: 0.26 }) },
     { on: 1, rows: [row(level(["n", 8.2], -471.6), middle(), glassDoors({ w: 1.5, h: 3.05, deep: 0.22, surround: { finish: enamel, wide: 0.105 }, doors: { finish: "black", leaves: 1, leaf: 2.15 } }))] },
   ]),
-  boxOf("1163 13th", box(-477, -470.52, 15.21, 28.65), 14.95, brown, [
-    { on: "e", rows: shopfront(street, { from: 15.68, to: 28.15, doors: [19.65, 25.85], head: 2.8, frame: "black" }) },
-  ]),
+  ...shops,
   boxOf("Pennsylvania galleries", box(-496, -477, 7.2, 28.66), 16.12, buffBrick, [
     { on: "n", rows: [
       row(11.05, beside(...bays.map(x => on(penn, x))), storefront({ w: 3.05, h: 1.41, cols: 5, sash: { finish: "black", lights: [1, 1] } })),
@@ -230,11 +230,7 @@ const sinkParts: Part[] = [
   sinkSkirt(facing(-470.52, 14, 12.355, 90), 4.72),
   sinkSkirt(facing(-475, 14, 7.08, 0), 3.44),
   sinkSkirt(facing(-471.71, 14, 8.285, 45.85), 2.49),
-  // The slate over 1163 returns to the north beside the painted pier.
-  awning(street, 15.46, 28.42, { up: 4.01, drop: 0.86, out: 1.19, cloth: "slate" }),
-  band(street, 16.53, 21.33, 3.15, 3.77, 1.21, charcoal),
-  band(street, 23.37, 27.35, 3.04, 3.66, 1.21, charcoal),
-  ...[15.32, 21.96, 28.48].map(z => piers(street, [z], 0.31, 4.2, 0.17, brown)),
+  studioEntry.threshold, ...shopDetails,
   railing({ path: [[-496, 16.1, 7.47], [-477.27, 16.1, 7.47], [-477.27, 16.1, 28.43]], high: 0.93, finish: "black", stops: false }),
   ({ sink }) => {
     const corner = facing(-471.71, 10.33, 8.285, 45.85);
@@ -413,8 +409,8 @@ const sinkBlock = hallSite(
   { name: "1143 to 1165 13th Street", floor: 0, walls: orange, masses: [...sinkMasses, ...labMasses], parts: [...sinkParts, ...labParts] },
   {
     ...claim("sink", "1149", "1143"),
-    rings: wallsOf(ringOf("sink"), ringOf("1149"), [...ringOf("1143").slice(0, 3), ...loftEntry.corners, ...ringOf("1143").slice(3)]),
-    covers: [loftEntry.cover],
+    rings: wallsOf([...ringOf("sink").slice(0, 3), ...studioEntry.corners, ...ringOf("sink").slice(3)], ringOf("1149"), [...ringOf("1143").slice(0, 3), ...loftEntry.corners, ...ringOf("1143").slice(3)]),
+    covers: [studioEntry.cover, loftEntry.cover],
   },
 );
 
@@ -776,8 +772,7 @@ const signs = shopSigns("West side of 13th Street", [
   west("THE SINK", 12.34, 2.68, { up: 3.1, h: 0.43, out: 0.09, ground: "#211e21" }),
   { text: "THE SINK", at: [-475, 7.1], up: 3.18, w: 2.94, h: 0.46, faces: "n", ground: "#211e21", out: 0.08 },
   { text: "SUSHI HANA", at: [-502.2, 7.3], up: 3.55, w: 4.4, h: 0.75, faces: "n", out: 0.14 },
-  west("THE BOULDER STORE", 18.93, 4.63, { up: 3.45, h: 0.51, out: 1.23 }),
-  west("STUDY TATTOO", 25.36, 3.79, { up: 3.35, h: 0.52, out: 1.23 }),
+  ...shopNames,
   west("THE LAB BAR & BITES", 36.18, 4.56, { up: 3.75, out: 0.74, h: 0.67 }),
   west("SUMMIT TACOS", 44, 4.68, { up: 3.72, ground: "#59342a" }),
   west("BLAZING BIRD", 56.5, 4.68, { up: 4.08, h: 0.56, ground: "#8a331e" }),
