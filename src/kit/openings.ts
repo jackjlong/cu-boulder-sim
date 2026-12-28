@@ -280,6 +280,41 @@ function pane(sink: Sink, finish: Finish, face: Face, c: Cell, w: number) {
   sink.face(finish, [f.at(c.u0, c.v0, w), f.at(c.u1, c.v0, w), ...[...c.hi].reverse().map(({ u, v }) => f.at(u, v, w))]);
 }
 
+/** The window a pane belongs to: its place on the wall, its size, and a number from 0 to 15 that says how it is furnished. */
+type Behind = { u: number; v: number; w: number; h: number; own: number };
+
+const isGlass = (finish: Finish) => finish === "glass" || finish === "glassHome" || finish === "glassOffice";
+/** Painted sashes that slide belong to houses, and houses have curtains. */
+const glassOf = (fill: Partial<Sash> | undefined): Finish => fill?.glass ?? (fill?.hung && fill.finish && fill.finish !== "metal" ? "glassHome" : "glass");
+
+const roll = (...n: number[]) => { const x = Math.sin(n.reduce((sum, v, i) => sum + v * [127.1, 311.7, 74.7, 53.3][i], 0)) * 43758.5453; return x - Math.floor(x); };
+/** Tall glass over several storeys has a room on each. `bare` leaves out blinds and curtains, as in a door. */
+function behind(face: Face, o: Opening, hole: Hole, c: Cell, bare = false): Behind {
+  const u = hole.lo[0].u, w = hole.lo[hole.lo.length - 1].u - u, foot = hole.lo[0].v;
+  const storeys = o.h > 3.6 && o.rows !== undefined;
+  const v = storeys ? c.v0 : foot, h = storeys ? Math.max(...c.hi.map((p) => p.v)) - v : o.h;
+  // Its place along the wall, its height and the way it faces are the same in the near and the far drawing. Rounded off the
+  // usual grid, so that both get one number. Neighbours on one floor are mostly lit or dark together.
+  const { frame } = face, at = frame.at(u + w / 2, v), tenth = (n: number) => Math.round(n * 10 + 0.137) / 10;
+  const x = tenth(at[0] * frame.right[0] + at[2] * frame.right[2]), y = tenth(at[1]), z = tenth(Math.atan2(frame.nx, frame.nz) * 3);
+  const party = roll(Math.floor(x / 8), Math.floor(y / 3.2), z) > 0.56, odd = roll(x, y, z) > 0.84;
+  return { u, v, w, h, own: (bare ? 0 : Math.floor(roll(z, x, y) * 8) * 2) + Number(party !== odd) };
+}
+
+/**
+ * A pane that tells its shader where it lies in the window, so the room, the blind or the curtains behind it have the size of
+ * the window. The corners keep this in their colour, which glass has no other use for. src/surfaces/glass.ts reads it.
+ */
+function glazing(sink: Sink, finish: Finish, face: Face, c: Cell, w: number, room: Behind, share = 1) {
+  const start = sink.color.length;
+  pane(sink, finish, face, c, w);
+  if (!isGlass(finish)) return;
+  const corners = [{ u: c.u0, v: c.v0 }, { u: c.u1, v: c.v0 }, ...[...c.hi].reverse()];
+  if (sink.color.length - start !== corners.length * 4) return;
+  const place = (at: number, from: number, size: number) => Math.round(Math.min(1, Math.max(0, (at - from) / size)) * 200);
+  corners.forEach(({ u, v }, i) => sink.color.list.set([Math.round((share * 200 - 8) / 16) * 16 + room.own, place(u, room.u, room.w), place(v, room.v, room.h)], start + i * 4));
+}
+
 /** Split a length into relative shares with bars between. */
 function split(total: number, shares: number | readonly number[] | undefined, bar: number): [number, number][] {
   const list = typeof shares === "number" ? Array<number>(shares).fill(1) : (shares ?? [1]);
@@ -339,12 +374,9 @@ export function drawOpening({ sink, face, wall, ground }: Draw, o: Opening, u: n
       } else if (s) mould(sink, trim, face, path, [[wide, 0], [0, 0]], head, !!s.foot);
       cells(o, hole).forEach((c) => {
         const fill = o.fill;
-        const finish: Finish = !fill || fill.kind === "sash" ? (fill?.glass ?? "glass") : fill.kind === "doors" ? (fill.style === "glazed" ? "glass" : (fill.finish ?? "wood")) : fill.kind === "blind" ? (fill.finish ?? TRIM) : "dark";
+        const finish: Finish = !fill || fill.kind === "sash" ? glassOf(fill) : fill.kind === "doors" ? (fill.style === "glazed" ? "glass" : (fill.finish ?? "wood")) : fill.kind === "blind" ? (fill.finish ?? TRIM) : "dark";
         // From afar the dark frame and bars blend with the glass, so the glass gives that much less light.
-        const share = finish === "glass" || finish === "glassOffice" ? glassShare(fill, c) : 1;
-        sink.tone = [share, share, share];
-        pane(sink, finish, face, c, 0);
-        sink.tone = [1, 1, 1];
+        glazing(sink, finish, face, c, 0, behind(face, o, hole, c, fill?.kind === "doors"), isGlass(finish) ? glassShare(fill, c) : 1);
       });
       stoneBars(sink, o, face, hole, 0, 0);
       if (o.sill && !s?.foot && !thinFrame(o)) {
@@ -398,7 +430,7 @@ export function drawOpening({ sink, face, wall, ground }: Draw, o: Opening, u: n
     if (room) continue;
     stoneBars(sink, o, face, hole, o.barsBack === undefined ? Math.min(out, 0.03) - 0.02 : -Math.min(o.barsBack, back - 0.05), -back);
     const list = cells(o, hole);
-    for (const c of list) drawFill(sink, face, o.fill ?? { kind: "sash" }, c, -back);
+    for (const c of list) drawFill(sink, face, o.fill ?? { kind: "sash" }, c, -back, behind(face, o, hole, c, o.fill?.kind === "doors"));
   }
   if (o.lintel) {
     const { finish = TRIM, high = 0.3, out: lip = 0.03, horn = 0.15 } = o.lintel;
@@ -468,7 +500,7 @@ function stoneBars(sink: Sink, o: Opening, face: Face, hole: Hole, front: number
     for (const [a, b] of cols) block(sink, finish, f, [u0 + a, u0 + b], [v0 + rows[j - 1][1], v0 + rows[j][0]], [back, front], { left: false, right: false, top: front > back, bottom: front > back });
 }
 
-function drawFill(sink: Sink, face: Face, fill: Fill, c: Cell, w: number) {
+function drawFill(sink: Sink, face: Face, fill: Fill, c: Cell, w: number, room: Behind) {
   const f = face.frame;
   const wide = c.u1 - c.u0, high = Math.max(...c.hi.map(({ v }) => v)) - c.v0;
   if (fill.kind === "void" || fill.kind === "room") return;
@@ -495,8 +527,8 @@ function drawFill(sink: Sink, face: Face, fill: Fill, c: Cell, w: number) {
     sink.quiet = false;
     return;
   }
-  if (fill.kind === "doors") return drawDoors(sink, face, fill, c, w);
-  sash(sink, face, fill, c, w);
+  if (fill.kind === "doors") return drawDoors(sink, face, fill, c, w, room);
+  sash(sink, face, fill, c, w, room);
 }
 
 /** How much of a window is glass and not frame. */
@@ -507,10 +539,10 @@ function glassShare(fill: Opening["fill"], c: Cell) {
   return Math.min(1, Math.max(0.4, (across * up) / (wide * high) + 0.05));
 }
 
-function sash(sink: Sink, face: Face, fill: Sash, c: Cell, w: number) {
-  const { finish = "metal", glass = "glass", frame = 0.055, lights = [1, 1], transom, upper = lights, bar = 0.028, hung } = fill;
+function sash(sink: Sink, face: Face, fill: Sash, c: Cell, w: number, room: Behind) {
+  const { finish = "metal", frame = 0.055, lights = [1, 1], transom, upper = lights, bar = 0.028, hung } = fill;
   const f = face.frame, front = w + 0.045, wide = c.u1 - c.u0;
-  pane(sink, glass, face, c, w);
+  glazing(sink, glassOf(fill), face, c, w, room);
   sink.quiet = true;
   // Outer frame, with the thin inner edge that catches the light.
   const hole: Hole = { lo: [{ u: c.u0, v: c.v0 }, { u: c.u1, v: c.v0 }], hi: c.hi };
@@ -544,7 +576,7 @@ function sash(sink: Sink, face: Face, fill: Sash, c: Cell, w: number) {
   sink.quiet = false;
 }
 
-function drawDoors(sink: Sink, face: Face, door: Doors, c: Cell, w: number) {
+function drawDoors(sink: Sink, face: Face, door: Doors, c: Cell, w: number, room: Behind) {
   const { style = "glazed", leaves = 2, leaf } = door;
   const finish = door.finish ?? (style === "panelled" ? "wood" : "metal");
   const f = face.frame;
@@ -554,7 +586,7 @@ function drawDoors(sink: Sink, face: Face, door: Doors, c: Cell, w: number) {
   const most = leaf ? c.v0 + leaf : style === "glazed" && spring < top - 0.05 ? spring : top;
   pane(sink, "dark", face, c, w - 0.004);
   if (top - most > 0.1) {
-    sash(sink, face, { kind: "sash", finish, frame: 0.06, lights: door.upper ?? [leaves, 1] }, { ...c, v0: most }, w);
+    sash(sink, face, { kind: "sash", finish, frame: 0.06, lights: door.upper ?? [leaves, 1] }, { ...c, v0: most }, w, room);
   }
   if (!sink.far && style !== "flush") {
     const [x, y, z] = f.at((c.u0 + c.u1) / 2, Math.min(top, c.v0 + 3.2) + 0.1, 1.5);
@@ -570,7 +602,7 @@ function drawDoors(sink: Sink, face: Face, door: Doors, c: Cell, w: number) {
     const hinge = i % 2 ? 1 : -1;
     const grip = hinge < 0 ? b - 0.075 : a + 0.075;
     if (style === "glazed") {
-      pane(sink, "glass", face, own, w);
+      glazing(sink, "glass", face, own, w, room);
       sink.quiet = true;
       const lo = Math.max(0.09, 0.25);
       const hole: Hole = { lo: [{ u: a, v: own.v0 + lo - 0.09 }, { u: b, v: own.v0 + lo - 0.09 }], hi: own.hi };
@@ -597,7 +629,7 @@ function drawDoors(sink: Sink, face: Face, door: Doors, c: Cell, w: number) {
       panel(h * 0.31, h * 0.44);
       const lo = own.v0 + h * 0.5;
       const light: Cell = { u0: a + 0.13, u1: b - 0.13, v0: lo, hi: cutProfile(own.hi, a + 0.13, b - 0.13).map(({ u, v }) => ({ u, v: v - 0.13 })) };
-      pane(sink, "glass", face, light, w + 0.024);
+      glazing(sink, "glass", face, light, w + 0.024, room);
       mould(sink, finish, face, around({ lo: [{ u: light.u0, v: lo }, { u: light.u1, v: lo }], hi: light.hi }, true), [[0.03, w + 0.021], [0.02, w + 0.05], [0, w + 0.05], [0, w + 0.024]], 0.03, true);
       sink.quiet = false;
     }
@@ -630,7 +662,7 @@ function drawRoom({ sink, face, wall, ground }: Draw, o: Opening, room: Room, u:
   const behind: Face = { frame: f.shift(a, 0, -deep), length: width, left: 0, right: 0 };
   const holes = (room.back ?? []).flatMap(({ at: x, sill = 0, put }) => holesOf(put, x - spanOf(put) / 2, v + sill, sink.far));
   const flat = (y: number): Profile => [{ u: 0, v: y }, { u: width, v: y }];
-  drawWall(sink, behind, [{ lo: flat(v), hi: flat(v + high) }], holes, [{ from: -Infinity, finish: inner, out: 0 }]);
+  drawWall(sink, behind, [{ lo: flat(v), hi: flat(v + high) }], holes, [{ from: -Infinity, finish: inner, out: 0 }], true);
   for (const { at: x, sill = 0, put } of room.back ?? []) drawOpening({ sink, face: behind, wall: inner }, put, x - spanOf(put) / 2, v + sill);
 }
 

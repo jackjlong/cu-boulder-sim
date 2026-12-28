@@ -1,15 +1,18 @@
-import { Fn, dot, interleavedGradientNoise, float, floor, fract, materialRoughness, max, mix, screenCoordinate, select, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
-import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type MeshStandardMaterial, type Node } from "three/webgpu";
+import { Fn, dot, interleavedGradientNoise, float, floor, fract, materialRoughness, max, mix, screenCoordinate, select, smoothstep, texture, userData, vec2, vec3 } from "three/tsl";
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, Vector3, type MeshStandardMaterial, type Node } from "three/webgpu";
 import { SHARP, cellHash, near, slope, sunDirection, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
-import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, sandstone, stonePanels, tile } from "../surfaces/index.ts";
+import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, quietBlend, sandstone, stonePanels, tile } from "../surfaces/index.ts";
 import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look, type Nodes } from "../surfaces/material.ts";
+import { glassPart } from "../surfaces/glass.ts";
 import { frameTick } from "../surfaces/softShadow.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
 import { apart, colourOf, either, mixNumbers, own1, own3, stripe } from "./courses.ts";
-import { blocks, clapboard, keyOf, namedFinishes, paintedWood, stucco, wallShingles, type Blocks, type Finish } from "./finish.ts";
+import { asphaltShingles, blocks, clapboard, fieldstone, isBrick, keyOf, namedFinishes, paintedRail, paintedWood, stucco, wallShingles, type Blocks, type Finish } from "./finish.ts";
+import { fieldstoneNodes } from "./fieldstone.ts";
 import { lappedNodes } from "./lapped.ts";
 import { TONE_ONE } from "./mesh.ts";
 import { supplyFinishes } from "./site.ts";
+import { splash } from "../surfaces/weather.ts";
 
 // Tests run without a bundler and cannot import a picture.
 const grainUrl = new URL("../surfaces/tex/grain.jpg", import.meta.url).href;
@@ -26,16 +29,16 @@ function numbers(o: Blocks) {
   return { ...mixNumbers(o), recess: brick ? 0.0045 : 0, face: brick ? 0.4 + Math.min(o.rough, 0.6) * 0.5 : 0.3 };
 }
 
-/** Blocks the size of a brick in even courses. Whatever `rough` says, a brick has a flat face, sharp edges and mortar a little behind it. */
-const isBrick = (o: Blocks) => !o.broken && o.gap > 0 && o.high >= 0.05 && o.high <= 0.09 && o.long <= 0.32;
-
-/** Boards and shingles that overlap, coats of paint and plaster, and coursed blocks. */
+/** Boards and shingles that overlap, coats of paint and plaster, painted iron, fieldstone and coursed blocks. */
 function laid(o: Blocks): SurfaceMaterial {
   if (o.lay === "coat") return plain("coat", o.mix[0].color, o.sheen ?? 0.6, { grainy: o.grain ?? 0.2, relief: o.relief ?? 0.07, size: o.grainWide ?? 0.4, drift: o.drift ?? 0.1 });
   if (o.lay === "lapped") {
     const { butt = 0.01, ragged = 0, sheen = 0.64, grain = 0.12, grainWide = 2.2, grainHigh = 0.16, relief = 0.1, drift = 0.12, worn = 0, warp = 0.02 } = o;
     return carry(new SurfaceMaterial("sandstone", { name: "lapped" }, lappedNodes(surfaceMap(grainUrl))), "blocks", { ...mixNumbers(o), butt, ragged, sheen, grain, grainWide, grainHigh, relief, drift, worn, warp });
   }
+  if (o.lay === "fieldstone") return carry(new SurfaceMaterial("sandstone", { name: "fieldstone" }, fieldstoneNodes(surfaceMap(grainUrl))), "blocks", mixNumbers(o));
+  // Paint hides the metal, so this shines like paint and not like bronze.
+  if (o.lay === "enamel") return metal({ color: new Color(...o.mix[0].color), roughness: o.sheen ?? 0.48, metalness: 0 });
   return coursed(o);
 }
 
@@ -106,7 +109,8 @@ const laidNodes = (broken: boolean, rough: boolean) =>
     }
     const own = mix(beyond, colourOf(id), clear(o.high.mul(0.95) as F, o.long.mul(0.8) as F));
     const fine = texture(grain, f.uv.div(0.5)).toVar(), close = near(f, 0.006);
-    const drift = texture(grain, f.uv.div(vec2(23, 17))).b.sub(0.5).mul(0.3).add(texture(grain, f.uv.div(vec2(2.7, 1.9))).b.sub(0.5).mul(0.35));
+    const patches = texture(grain, f.uv.div(vec2(2.7, 1.9))).b.toVar() as F;
+    const drift = texture(grain, f.uv.div(vec2(23, 17))).b.sub(0.5).mul(0.3).add(patches.sub(0.5).mul(0.35));
     let slopes: V2;
     let shade: F = float(1) as F;
     let sunk: { aoNode: F; bumpShadeNode: F } | undefined;
@@ -147,7 +151,7 @@ const laidNodes = (broken: boolean, rough: boolean) =>
     }
     const base = mix(own.mul(shade), o.joint, joint);
     return {
-      colorNode: base.mul(drift.add(1)).mul(mix(float(1), fine.b.mul(2), close.mul(0.5))).mul(tint()),
+      colorNode: base.mul(drift.add(1)).mul(mix(float(1), fine.b.mul(2), close.mul(0.5))).mul(sawn ? splash(f, patches) : float(1)).mul(tint()),
       roughnessNode: float(0.9),
       normalNode: tilted(f, slopes),
       ...sunk,
@@ -161,9 +165,9 @@ const plain = (name: string, colour: readonly [number, number, number], roughnes
   carry(new SurfaceMaterial("concrete", { name, roughness }, shared("plain-finish", 0, () => {
     const f = wallFrame(), grain = surfaceMap(grainUrl), close = near(f, 0.006).toVar();
     const fine = texture(grain, f.uv.div(carried1("plain.size"))).toVar();
-    const wear = texture(grain, f.uv.div(vec2(4.3, 3.1))).b.sub(0.5).mul(carried1("plain.drift")).add(1);
+    const patches = texture(grain, f.uv.div(vec2(4.3, 3.1))).b.toVar() as F, wear = patches.sub(0.5).mul(carried1("plain.drift")).add(1);
     return {
-      colorNode: carried3("plain.colour").mul(mix(float(1), fine.b.mul(2), close.mul(carried1("plain.grainy")))).mul(wear).mul(tint()),
+      colorNode: carried3("plain.colour").mul(mix(float(1), fine.b.mul(2), close.mul(carried1("plain.grainy")))).mul(wear).mul(splash(f, patches)).mul(tint()),
       roughnessNode: materialRoughness,
       normalNode: tilted(f, slope(fine, close.mul(carried1("plain.relief")))),
     };
@@ -235,25 +239,30 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   buffAshlar: () => laid(buffAshlar),
   tile: () => tile(),
   tileMixed: () => tile({ blend: mixedBlend }),
+  tileQuiet: () => tile({ blend: quietBlend, spread: 0.24 }),
   clay: () => plain("clay", [0.45, 0.13, 0.048], 0.8),
   clayDark: () => plain("clay-dark", [0.055, 0.026, 0.02], 0.9),
   slate: () => laid(slate),
   shingle: () => laid(shingle),
+  asphalt: () => laid(asphaltShingles()),
   gravel: gravelTop,
   metal: () => metal(),
   black: () => metal({ color: 0x17181a, roughness: 0.4 }),
+  paintedRail: () => laid(paintedRail()),
   steel: () => metal({ color: 0x9b9c9a, roughness: 0.4, metalness: 0.7 } as Look),
   copper: () => metal({ color: 0x6b4334, roughness: 0.45, metalness: 0.55 } as Look),
   verdigris: () => metal({ color: 0x6f9484, roughness: 0.7, metalness: 0.15 } as Look),
   wood: () => timber("varnished-wood", [0.235, 0.068, 0.028], 0, 0.38),
   boarding: () => timber("boarding", [0.30, 0.125, 0.065], 0.09, 0.6),
   whitePaint: () => laid(paintedWood([0.72, 0.71, 0.67])),
+  fieldstone: () => laid(fieldstone()),
   clapboard: () => laid(clapboard()),
   wallShingles: () => laid(wallShingles()),
   stucco: () => laid(stucco()),
   paintedWood: () => laid(paintedWood()),
-  glass: () => glass(),
-  glassOffice: () => glass({ mirror: 0.2, through: [0.42, 0.52, 0.52] }),
+  glass: () => glass({ fitted: true }),
+  glassHome: () => glass({ fitted: true, home: true }),
+  glassOffice: () => glass({ fitted: true, mirror: 0.2, through: [0.42, 0.52, 0.52] }),
   dark: () => plain("dark", [0.012, 0.011, 0.01], 0.95, { grainy: 0 }),
 };
 
@@ -288,9 +297,11 @@ function trio(finish: Finish): Trio {
       own.userData = { ...first.userData };
       // Tones are stored a little under full so that a stone can also be lighter than its neighbours.
       const { colorNode, emissiveNode } = own;
-      own.colorNode = once(colorNode, () => (colorNode as unknown as V3).mul(1 / TONE_ONE));
-      // Far windows store how much of them is glass. See glassShare.
-      if (emissiveNode) own.emissiveNode = once(emissiveNode, () => (emissiveNode as unknown as V3).mul(vertexColor().r.div(TONE_ONE)));
+      // Glass keeps other things in its corners. Far windows store how much of them is glass. See glazing in openings.ts.
+      if (emissiveNode) {
+        own.vertexColors = false;
+        own.emissiveNode = once(emissiveNode, () => (emissiveNode as unknown as V3).mul(glassPart()));
+      } else own.colorNode = once(colorNode, () => (colorNode as unknown as V3).mul(1 / TONE_ONE));
       if (way) {
         own.userData.leaving = way === "leaving" ? 1 : 0;
         own.maskNode = once("fade", () => {

@@ -39,13 +39,20 @@ export const mixedBlend: TileBlend = [
   { color: [0.095, 0.058, 0.048], share: 0.04 },
   { color: [0.60, 0.415, 0.24], share: 0.09 },
 ];
+/** Houses on University Hill: duller and closer together than on campus, with more dark ones. Fitted to the roof of Sigma Nu. */
+export const quietBlend: TileBlend = [
+  { color: [0.315, 0.112, 0.058], share: 0.43 },
+  { color: [0.375, 0.146, 0.078], share: 0.36 },
+  { color: [0.44, 0.25, 0.155], share: 0.03 },
+  { color: [0.155, 0.075, 0.053], share: 0.18 },
+];
 
-/** Clay barrel tile. Every tile takes its own colour from a blend. `burnt` is the share of dark ones in the usual blend.
- * Use `around` for domes: covers then narrow toward the top as laid tiles do. */
-export function tile({ around, burnt = 0.13, blend, ...look }: Look & { around?: Around; burnt?: number; blend?: TileBlend } = {}) {
+/** Clay barrel tile. Every tile takes its own colour from a blend. `burnt` is the share of dark ones in the usual blend, and
+ * `spread` is how much tiles of one colour differ. Use `around` for domes: covers then narrow toward the top as laid tiles do. */
+export function tile({ around, burnt = 0.13, blend, spread = 0.44, ...look }: Look & { around?: Around; burnt?: number; blend?: TileBlend; spread?: number } = {}) {
   // Roof planes are single sheets. Both sides must draw into the shadow map or eaves throw no shade.
   const material = new SurfaceMaterial("tile", { name: "barrel-tile", shadowSide: DoubleSide, ...look }, shared("tile", around, () => tileNodes(around)));
-  return carry(material, "tiles", numbers(blend ?? plainBlend(burnt)));
+  return carry(material, "tiles", { ...numbers(blend ?? plainBlend(burnt)), spread });
 }
 
 /** Colours a blend may have. The shader reads them all, so that every blend can use the same one. */
@@ -84,7 +91,7 @@ function tileNodes(around?: Around) {
   const b = cellHash(cell.add(vec2(0, salt)) as V2, 2);
   let own = carried3("tiles.color0");
   for (let i = 1; i < MOST; i++) own = a.greaterThan(carried1("tiles.from" + i)).select(carried3("tiles.color" + i), own) as unknown as V3;
-  own = own.mul(b.mul(0.44).add(0.78)) as V3;
+  own = own.mul(b.sub(0.5).mul(carried1("tiles.spread")).add(1)) as V3;
   const average = carried3("tiles.average");
   const seen = near(f, 0.8);
   // Broad fading by the sun, and soot and lichen that rain draws out down the slope.
