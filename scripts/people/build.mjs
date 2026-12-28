@@ -45,9 +45,9 @@ const holds = {
   },
   top: (x, y, z, f, far) => {
     f(x, y, z);
-    // A tee needs a tighter blend to stay with the bare arm at the cuff.
-    const seam = far ? 0.022 : f.shortSleeve ? 0.032 : 0.044;
-    const s = side(x), on = smooth(-seam, seam, f.body - f.sleeve), t = on * (far ? smooth(-0.045, 0.08, f.s) : smooth(-0.06, 0.09, f.s));
+    // Let the collarbone carry the cap. Narrow the blend by the cuff to follow the bare arm.
+    const seam = far ? 0.022 : 0.056 - (f.shortSleeve ? 0.024 * smooth(0.07, 0.125, f.s) : 0);
+    const s = side(x), on = smooth(-seam, seam, f.body - f.sleeve), t = on * (far ? smooth(-0.045, 0.08, f.s) : smooth(-0.048, 0.13, f.s));
     const c = smooth(0.06, 0.15, Math.abs(x)) * smooth(1.28, 1.41, y) * 0.75 * (1 - t);
     const e = elbow(f.s, crook(x, y, z), far), h = smooth(0.52, 0.55, f.s) * 0.7;
     const low = (1 - t) * smooth(1.0, 0.9, y) * 0.5 * smooth(0.02, 0.07, Math.abs(x));
@@ -101,7 +101,7 @@ export function pieces() {
     add("hands", "skin", "hand", S.hand(k), HANDS, 1.85, [4200, 1100, 200, 32]);
     add("arms", "skin", "arm", body.bareArms(k), [[-0.55, 0.92, -0.1], [0.55, 1.5, 0.12]], 5, [800, 420, 150, 40]);
     add("legs", "skin", "leg", body.bareLegs(k), LEGS, 5, [1100, 560, 170, 44]);
-    add("socks", "sole", "leg", body.socks(k), [[-0.18, 0.03, -0.1], [0.18, 0.18, 0.11]], 4, [300, 160, 60, 0]);
+    add("socks", "sole", "leg", body.socks(k), [[-0.18, 0.03, -0.1], [0.18, 0.2, 0.11]], 4, [300, 160, 60, 0]);
     for (const t of ["tee", "sweater", "hoodie", "jacket"]) add(t, "top", "top", body.top(k, t), BODY, 3.8, [6800, 2300, 480, 150], edges);
     add("hood", "top", "hood", body.hood(k), [[-0.19, 1.27, -0.12], [0.19, 1.56, 0.22]], 3.6, [1300, 420, 130, 32]);
     add("collar", "top", "hood", body.collar(k), [[-0.11, 1.42, -0.1], [0.11, 1.52, 0.11]], 2.6, [420, 200, 70, 0]);

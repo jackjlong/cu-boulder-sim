@@ -207,6 +207,12 @@ body:has(#basketballScore:not([hidden])) #hint {
   grid-template-columns: repeat(5, 23px);
   column-gap: 12px;
 }
+@media (min-width: 1040px) {
+  #studioFields .swatches:has(:nth-child(14)) {
+    grid-template-columns: repeat(7, 23px);
+    column-gap: 7px;
+  }
+}
 #studioFields .swatches button:hover {
   outline: 1px solid white;
   outline-offset: 2px;
