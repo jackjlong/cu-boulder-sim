@@ -18,7 +18,7 @@ import { SHADE, SHADE_LAYER } from "./trees/forest.ts";
 import { sunDirection, type V3 } from "./frame.ts";
 import { skyOpen, surveySky } from "./shelter.ts";
 import { frameTick, softShadow } from "./softShadow.ts";
-import { fullSky, haze, surroundings, sunTint } from "./sky.ts";
+import { dusk, fullSky, groundGlow, haze, overhead, skyLevel, sunLight, sunward, surroundings, turfSun, zenith } from "./sky.ts";
 
 /** Direction to the sun over Boulder at a moment in time. x is east and z is south. Good to about 0.2 degrees. */
 export function sunAt(when: Date, target = new Vector3()) {
@@ -45,6 +45,39 @@ export const fillStrength = uniform(0.85).setGroup(renderGroup);
 /** Late September, 2:40 in the afternoon: the campus standard. */
 export const campusTime = new Date("2025-09-26T20:40:00Z");
 
+/** How much of each colour one thickness of clear air takes out of sunlight, a mile above the sea. */
+const AIR = [0.09, 0.14, 0.26];
+/** Thicknesses of air that light crosses from a sun at this height, by Kasten and Young. `up` is the sine of the height. */
+const airMass = (up: number) => 1 / (up + 0.50572 * (Math.max(Math.asin(up), 0) * (180 / Math.PI) + 6.07995) ** -1.6364);
+/** What the numbers in sky.ts were fitted for: the campus standard, with the sun 41.7 degrees up. */
+const STANDARD = { up: 0.665, zenith: zenith.value, sun: sunLight.value.clone(), ground: groundGlow.value.clone() };
+
+/** Colour and strength of sunlight, skylight and the light thrown back by the ground, for a sun at this height.
+ * A camera opens up when the light falls, though not all the way. That is part of the numbers, so lamps indoors keep theirs. */
+export function setHour({ y }: { y: number }) {
+  const up = Math.max(y, 0.02);
+  const extra = airMass(up) - airMass(STANDARD.up);
+  const [r, g, b] = AIR.map((lost) => Math.exp(-lost * extra));
+  const opened = (0.213 * r + 0.715 * g + 0.072 * b) ** -0.95;
+  sunLight.value.copy(STANDARD.sun);
+  sunLight.value.r *= r * opened;
+  sunLight.value.g *= g * opened;
+  sunLight.value.b *= b * opened;
+  skyLevel.value = Math.min(1, (up / STANDARD.up) ** 0.42) * opened;
+  zenith.value = STANDARD.zenith * skyLevel.value;
+  // Blades take the light that comes in level as well as that from above.
+  const upright = (sine: number) => 1 + (0.35 * Math.sqrt(1 - sine * sine)) / sine;
+  turfSun.value = upright(up) / upright(STANDARD.up);
+  overhead.value = sunward(Math.acos(Math.min(up, 1)));
+  dusk.value = 1 - Math.min(1, Math.max(0, (up - 0.13) / 0.32));
+  // Level ground takes less of a low sun, and walls take more.
+  const back = (up + 0.35) / (STANDARD.up + 0.35);
+  groundGlow.value.copy(STANDARD.ground).multiply(sunLight.value).multiplyScalar(back);
+  groundGlow.value.r /= STANDARD.sun.r;
+  groundGlow.value.g /= STANDARD.sun.g;
+  groundGlow.value.b /= STANDARD.sun.b;
+}
+
 /** Cascades fitted to a lens of our own. The game widens its view a little at a run, and refitting the shadow maps
  * for that would make every edge crawl. */
 class SteadyCascades extends CSMShadowNode {
@@ -58,6 +91,13 @@ class SteadyCascades extends CSMShadowNode {
 const LENSES = [24, 40, 60, 90, 120];
 /** The tree shadows that can fall in each shadow map. */
 const CASTERS = [[SHADE.near], [SHADE.near, SHADE.middle, SHADE.far], [SHADE.middle, SHADE.far]];
+/** Below this sine of its height the sun throws the shadow of a tall tree farther than `NEAR_SHADE`, so the nearest map needs
+ * the far trees too. */
+const LOW_SUN = 0.57;
+/** Metres toward the sun from the view in which a shadow map looks for what casts. At golden hour a tall hall shades the
+ * ground 200 m away. */
+const TOWARD_SUN = 270;
+const DEPTH = 800;
 
 export type LightOptions = {
   when?: Date;
@@ -73,19 +113,19 @@ export function createLight(
   renderer: WebGPURenderer,
   { when = campusTime, shadowRange = 260, shadowSize = 2048 }: LightOptions = {},
 ) {
-  const sun = new DirectionalLight(sunTint, Math.PI);
+  const sun = new DirectionalLight(0xffffff, Math.PI);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
-  sun.shadow.bias = -0.00012;
+  sun.shadow.bias = -0.084 / DEPTH;
   sun.shadow.normalBias = 0.03;
   sun.shadow.radius = 2.4;
   sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 700;
+  sun.shadow.camera.far = DEPTH;
   const cascades = new SteadyCascades(sun, {
     cascades: 3,
     maxFar: shadowRange,
     mode: "custom",
-    lightMargin: 180,
+    lightMargin: TOWARD_SUN,
     customSplitsCallback: (_count: number, _near: number, far: number, breaks: number[]) => {
       breaks.push(16 / far, 70 / far, 1);
     },
@@ -119,6 +159,8 @@ export function createLight(
   /** Move the sun. The fill light is redrawn, so do not call this every frame. */
   const setTime = (moment: Date) => {
     sunAt(moment, sunDirection.value);
+    setHour(sunDirection.value);
+    sun.color.copy(sunLight.value);
     sun.position.copy(sunDirection.value).multiplyScalar(300);
     fill?.dispose();
     fill = blur.fromScene(small, 0, 0.1, 100);
@@ -164,7 +206,7 @@ export function createLight(
       cascades.lights.forEach(({ shadow }, i) => {
         shadow!.camera.layers.mask = 1;
         shadow!.camera.layers.enable(SHADE_LAYER);
-        for (const layer of CASTERS[i]) shadow!.camera.layers.enable(layer);
+        for (const layer of i === 0 && sunDirection.value.y < LOW_SUN ? CASTERS[1] : CASTERS[i]) shadow!.camera.layers.enable(layer);
         shadow!.autoUpdate = i === 0;
         if (jumped || frameTick.value % 2 === i % 2) shadow!.needsUpdate = true;
       });
