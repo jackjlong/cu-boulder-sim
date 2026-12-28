@@ -16,7 +16,7 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
       row("Take a ball or put it away, in the Rec gym or outdoors", "O", "KeyO"),
       row("Shoot: hold, let go in the green", "Space", "Space"),
       row("Layup or dunk", "Walk or run in, then Space", "Space"),
-      row("One minute shootout, with a ball", "1", "Digit1"),
+      row("With a ball: one minute, first to 11, H-O-R-S-E", ["1", "2", "3"], "Digit1", "Digit2", "Digit3"),
       row("Join or leave the Quad social", "U", "KeyU"),
       row("Dance, at the social or with other players", ["1", "2", "3"], "Digit1", "Digit2", "Digit3"),
       row("Dap up, at the social or beside another player", "F", "KeyF"),

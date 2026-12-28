@@ -11,7 +11,7 @@ import type { Volumes } from "../visibility.ts";
 import type { Walker } from "../walk.ts";
 import { createActing } from "./acting.ts";
 import { serverFor } from "./address.ts";
-import { createCrowd, type Crowd } from "./crowd.ts";
+import { createCrowd, type Crowd, type Over } from "./crowd.ts";
 import { createLine } from "./line.ts";
 import { ownRide } from "./mounts.ts";
 import { DANCES } from "./moving.ts";
@@ -31,12 +31,14 @@ export type TogetherOptions = {
   social: ReturnType<typeof createSocial>;
   /** Build the shaders of what was just added to the scene. */
   prepare(): Promise<unknown>;
+  /** Changes the walk of the others for a game. */
+  over?: Over;
 };
 
 /** Seconds for which people stay where they were when the line drops, so that a short gap shows nothing. */
 const LINGER = 6;
 
-export function createTogether({ world, walker, student, rides, social, prepare }: TogetherOptions) {
+export function createTogether({ world, walker, student, rides, social, prepare, over }: TogetherOptions) {
   const address = serverFor(location.href);
   if (!address) return;
 
@@ -54,7 +56,7 @@ export function createTogether({ world, walker, student, rides, social, prepare 
   /** Built for the first person who is met, so that nobody waits for it at the start. */
   function meet() {
     if (crowd) return crowd;
-    crowd = createCrowd(world, walker);
+    crowd = createCrowd(world, walker, over);
     world.scene.add(crowd.group);
     names = createNames(walker, (x, z) => rides.roofAt(x, z));
     const done = () => (ready = true);

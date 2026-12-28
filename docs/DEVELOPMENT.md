@@ -126,6 +126,8 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 
 Two hooks let a game use the player's body. `walker.drive` moves the feet and lifts them, and walls still stop them. `student.over` changes the pose of the walk each frame. `src/sound.ts` makes short sounds of things that hit each other, for any game.
 
+Friends play through `Shared`. `friends.ts` keeps one more `createPlayer` for each friend and gives it what their computer tells: this move began, the ball left the hand like this. Nobody sends the ball. `games.ts` works a game out afresh from the list of its shots, so everybody who heard the same shots sees the same score, in whatever order they came. Only people who already have a ball at that goal are in a game. `friends.test.ts` plays two people against each other. `sites.ts` keeps the goals that people called up outdoors.
+
 ### Playing together
 
 `src/together/wire.ts` is everything players tell one another: where they are, what they ride, what they wear, a wave or a phrase. The game and the server both read it. It touches no page and no scene, and it rebuilds every message from the parts that are allowed. Add new rides, dances and phrases at the end of their list, because only the place in the list is sent.

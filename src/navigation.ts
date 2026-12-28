@@ -276,9 +276,8 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
         hoops.press();
         return;
       }
-      if (playing && code === "Digit1" && hoops.on) {
+      if (playing && hoops.key(code)) {
         event.preventDefault();
-        hoops.shootout();
         return;
       }
       if (playing && (code === "KeyO" || code === "KeyU")) {

@@ -64,7 +64,7 @@ During a slow start you can wait for the remaining images. After 15 seconds the 
 | Skateboard | X to ride or step off, W to push, S to brake, A/D to carve, Shift for speed, Space to kickflip |
 | Skate tricks | 1 ollie, 2 heelflip, 3 shove-it, 4 360 flip above 3.5 m/s on pavement |
 | Catch and balance | Tap a trick key again just before landing for a clean catch. Hold C to manual and correct with W or S. |
-| Basketball | O in the upper gym of the Rec Center, or on open level ground outdoors, where it calls up a goal. Walk and run with the ball. Hold Space and let go in the green to shoot. Walk in for a layup, run in for a dunk and keep Space down to hang. 1 starts a one minute shootout. O puts the ball away. The menu starts at the free throw line in the Rec. |
+| Basketball | O in the upper gym of the Rec Center, or on open level ground outdoors, where it calls up a goal. Walk and run with the ball. Hold Space and let go in the green to shoot. Walk in for a layup, run in for a dunk and keep Space down to hang. 1 starts a one minute shootout, 2 a game to 11 and 3 H-O-R-S-E, with everybody who has a ball at the same goal, or alone. Press O near a friend's goal to join in. O puts the ball away. The menu starts at the free throw line in the Rec. |
 | Quad social | U outdoors to join the dance on Norlin Quad. Lead with 1, 2 or 3, or press F to dap up another student. Press U again or walk away to stop. |
 | Dance off | Press N at the Quad social. Match six calls with 1 (Bounce), 2 (Heel step) or 3 (Hands up). Only the first move in each round counts. Press N again for a rematch. |
 | Hoverboard | B on or off. Space hops, holding it climbs, C comes down |

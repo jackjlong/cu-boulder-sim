@@ -168,6 +168,12 @@ body:has(#panel[open][data-screen="studio"]) #hud {
   font-size: 30px;
   font-variant-numeric: tabular-nums;
 }
+#basketballScore .rows {
+  margin: 6px 4px;
+  white-space: pre;
+  line-height: 1.5;
+  font-weight: 600;
+}
 #basketballScore p {
   position: fixed;
   top: 45vh;

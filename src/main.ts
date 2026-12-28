@@ -87,7 +87,7 @@ async function start() {
     if (kind === "wave" && !walker.inside) people.greet(walker.position, student.facing);
   });
   // Other players. Nothing at all where there is no server.
-  const together = shot ? undefined : createTogether({ world, walker, student, rides, social, prepare: () => picture.main.compileAsync(renderer) });
+  const together = shot ? undefined : createTogether({ world, walker, student, rides, social, prepare: () => picture.main.compileAsync(renderer), over: hoops.over });
   navigation.meet(together?.key);
   const lake = world.scene.getObjectByName("varsity-lake")!;
 

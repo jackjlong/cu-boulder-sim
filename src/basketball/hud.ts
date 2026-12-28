@@ -7,10 +7,10 @@ export function createBoard() {
   const root = document.createElement("div");
   root.id = "basketballScore";
   root.hidden = true;
-  root.innerHTML = `<div class="points"><b></b><span></span></div><p role="status"></p><div class="meter" hidden><i class="best"></i><i class="now"></i></div>`;
+  root.innerHTML = `<div class="points"><b></b><span></span></div><div class="rows"></div><p role="status"></p><div class="meter" hidden><i class="best"></i><i class="now"></i></div>`;
   document.body.append(root);
   const at = (name: string) => root.querySelector<HTMLElement>(name)!;
-  const points = at("b"), side = at("span"), words = at("p"), meter = at(".meter"), now = at(".now"), best = at(".best");
+  const points = at("b"), side = at("span"), words = at("p"), meter = at(".meter"), now = at(".now"), best = at(".best"), rows = at(".rows");
   best.style.bottom = `${(100 * (JUMP.best - GREEN)) / LATEST}%`;
   best.style.height = `${(200 * GREEN) / LATEST}%`;
   let left = 0, shown = 0;
@@ -23,7 +23,9 @@ export function createBoard() {
       words.classList.toggle("good", good);
       left = seconds;
     },
-    score(number: number, beside: string) { put(points, String(number)); put(side, beside); },
+    score(number: number | string, beside: string) { put(points, String(number)); put(side, beside); },
+    /** One line for each friend at this goal. */
+    others(lines: readonly string[]) { put(rows, lines.join("\n")); },
     /** `time` is how long the key has been down. Nothing leaves the last mark there for a moment. */
     time(dt: number, time?: number) {
       if (left > 0 && (left -= dt) <= 0) put(words, "");
