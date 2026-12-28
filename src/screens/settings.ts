@@ -12,7 +12,7 @@ export const defaults = {
   view: 52,
   volume: 0.5,
   /** Where the sun stands. */
-  hour: "afternoon" as "midday" | "afternoon" | "evening",
+  hour: "afternoon" as "midday" | "afternoon" | "evening" | "golden",
   motion: "system" as "system" | "less" | "full",
   /** Minimap, place name and the name of the building ahead. */
   labels: true,
@@ -32,7 +32,7 @@ export function tidy(saved: unknown): Settings {
     if (typeof value === "number" && Number.isFinite(value)) out[key] = Math.min(limits[key][1], Math.max(limits[key][0], value));
   }
   for (const key of ["invert", "capture", "labels", "tips"] as const) if (typeof from[key] === "boolean") out[key] = from[key];
-  if (from.hour === "midday" || from.hour === "evening") out.hour = from.hour;
+  if (from.hour === "midday" || from.hour === "evening" || from.hour === "golden") out.hour = from.hour;
   if (from.motion === "less" || from.motion === "full") out.motion = from.motion;
   return out;
 }

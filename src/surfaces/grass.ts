@@ -17,6 +17,7 @@ import {
 } from "three/webgpu";
 import { lawnTint } from "./ground.ts";
 import { SurfaceMaterial } from "./material.ts";
+import { turfSun } from "./sky.ts";
 import type { F, V2, V3 } from "./frame.ts";
 import { randomFrom } from "./trees/grow.ts";
 import { windNow, windStrength } from "./trees/wind.ts";
@@ -135,7 +136,7 @@ export function createGrass({ height, cover }: GrassOptions) {
     // Mostly the ground's own direction, so blades and lawn take the same light.
     const lean = varying(spun(shape.z as F, shape.w as F));
     const normalNode = cameraViewMatrix.mul(vec4(vec3(lean.x.mul(0.42), 1, lean.y.mul(0.42)).normalize(), 0)).xyz;
-    const material = new SurfaceMaterial("leaves", { name: "grass-blades", side: DoubleSide }, { colorNode, roughnessNode, throughNode, aoNode, normalNode, positionNode });
+    const material = new SurfaceMaterial("leaves", { name: "grass-blades", side: DoubleSide }, { colorNode, roughnessNode, throughNode, aoNode, normalNode, positionNode, bumpShadeNode: turfSun as unknown as F, glareNode: float(0.25) as F });
     const mesh = new Mesh(geometry, material);
     mesh.frustumCulled = false;
     mesh.receiveShadow = true;
