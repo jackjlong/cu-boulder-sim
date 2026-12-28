@@ -38,7 +38,7 @@ const clay: Extract<Finish, object>["mix"] = [
 const brick = blocks({ high: 0.075, long: 0.21, gap: 0.01, rough: 0.05, vary: 0.1, joint: [0.26, 0.212, 0.185], mix: clay });
 // Bricks set on end, or on edge, have upright joints only. The top and foot of the course are its own edges.
 const soldier = blocks({ high: 30, long: 0.075, gap: 0.01, rough: 0.05, vary: 0.14, joint: [0.26, 0.212, 0.185], mix: clay });
-// Large rounded fieldstone in wide mortar. The kit has no such finish yet, so this is the nearest coursed rubble.
+// Large rounded fieldstone in wide mortar. The kit is getting it: fieldstone() takes the place of this coursed rubble once it is on main.
 const stone = blocks({
   high: 0.15, long: 0.32, gap: 0.022, rough: 1, broken: true, vary: 0.16, joint: [0.19, 0.14, 0.1],
   mix: [{ color: [0.46, 0.29, 0.18], share: 3 }, { color: [0.31, 0.16, 0.12], share: 2 }, { color: [0.47, 0.35, 0.24], share: 2 }],
