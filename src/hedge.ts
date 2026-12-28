@@ -2,7 +2,7 @@ import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, Vecto
 import { leaves, plain } from "./surfaces/index.ts";
 
 /** Clipped hedges: a dark core under sprays of leaves that lie on its five open sides. `top` is a scene height. */
-export function hedges(boxes: readonly { west: number; east: number; north: number; south: number; top: number; foot: number }[]) {
+export function hedges(boxes: readonly { west: number; east: number; north: number; south: number; top: number; foot: number }[], spraysPerSquareMetre = 42) {
   let seed = 2781;
   const random = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
   const list = { position: [] as number[], normal: [] as number[], uv: [] as number[], tangent: [] as number[], leaf: [] as number[], season: [] as number[] };
@@ -33,7 +33,7 @@ export function hedges(boxes: readonly { west: number; east: number; north: numb
     core.receiveShadow = true;
     group.add(core);
     const cover = (out: Vector3, area: number, place: () => Vector3) => {
-      for (let i = 0; i < area * 42; i++) spray(place().addScaledVector(out, random() * 0.08 - 0.12), out);
+      for (let i = 0; i < area * spraysPerSquareMetre; i++) spray(place().addScaledVector(out, random() * 0.08 - 0.12), out);
     };
     const x = () => west + random() * w, y = () => foot + random() * h, z = () => north + random() * d;
     cover(new Vector3(0, 1, 0), w * d, () => new Vector3(x(), top, z()));
