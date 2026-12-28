@@ -4,6 +4,7 @@ import { chiPsi } from "../chiPsi.ts";
 import { kappaAlphaTheta } from "../kappaAlphaTheta.ts";
 import { piKappaAlpha } from "../piKappaAlpha.ts";
 import { triDelta } from "../triDelta.ts";
+import { piBetaPhi } from "../piBetaPhi.ts";
 
 /** The fraternity and sorority houses on University Hill, apart from Sigma Nu. */
 export const hill: Site[] = [
@@ -12,4 +13,5 @@ export const hill: Site[] = [
   alphaChiOmega,
   piKappaAlpha,
   triDelta,
+  piBetaPhi,
 ];

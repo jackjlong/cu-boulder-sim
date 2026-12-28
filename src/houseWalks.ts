@@ -17,6 +17,10 @@ export const houseWalks: readonly HouseWalk[] = [
   { house: "Delta Delta Delta", path: [[-260.45, 274.5], [-260.45, 276.6]], half: 1.45 },
   { house: "Delta Delta Delta", path: [[-260.5, 276.4], [-261.3, 280.5], [-261.3, 286.1]], half: 0.75 },
   { house: "Delta Delta Delta", path: [[-262, 285.38], [-263.75, 285.38]], half: 1.8 },
+  // The 2020 laser shows these pale curves in the lawn: in at the north gate, past the porch to the south door, and out at the south gate.
+  { house: "Pi Beta Phi", path: [[-654.6, 573.35], [-652, 574.3], [-650.2, 575.6], [-648.7, 577.3], [-647.8, 579.4], [-647.7, 585], [-647.7, 594], [-647.2, 598.4], [-645.4, 601.6], [-643.4, 605], [-641.6, 608.2], [-639.6, 609.6], [-638.4, 609.6]], half: 0.85 },
+  { house: "Pi Beta Phi", path: [[-654.6, 597.2], [-651, 597.6], [-647.3, 598.6]], half: 0.85 },
+  { house: "Pi Beta Phi", path: [[-648.1, 579.3], [-644.2, 579.3]], half: 1.7 },
 ];
 
 const strips = houseWalks.map(({ path, half }) => {
