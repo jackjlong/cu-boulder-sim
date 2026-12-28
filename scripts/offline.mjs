@@ -16,7 +16,7 @@ const IMPORTED = ["src/surfaces/tex", "src/leeds/interior/tex", "src/ground/tex"
 // The front door. The standalone file carries the first picture and the name, and shows the live campus instead of the
 // film. The film alone would take it past what a host accepts. Only the hosted site needs the picture of a shared link.
 const pictures = ["./mark.svg", "./wordmark.svg", "./poster.jpg"];
-const hosted = ["./loop.mp4", "./share.jpg", "./trailer.mp4"].filter((file) => existsSync(join("public", file)));
+const hosted = ["./loop.mp4", "./share.jpg"].filter((file) => existsSync(join("public", file)));
 
 // Accept only the expected relative Vite entries. A second chunk or an absolute
 // URL can work on a dev server while failing from a subdirectory or file://.

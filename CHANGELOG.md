@@ -5,7 +5,7 @@
 - **Title screen.** A film of the quad at golden hour fills the window, with the name, Play and two links on it. Play works from the first moment. If the campus is still loading, the button fills and the game starts by itself, and the film turns into the live campus.
 - **Golden hour** is the time of day for everybody who has not chosen another in Settings.
 - **The rest of the old title** is in the Esc menu: the flight over campus, the campus walks, skateboard, basketball, Quad social, game day and Leeds.
-- **Phones** show the film and a button that sends the link to a computer. Shared links have a picture.
+- **Shared links** have a picture and a line about the game.
 
 ## December 27, 2026 · Rides
 
