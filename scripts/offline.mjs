@@ -80,7 +80,9 @@ for (const file of imported) assets[file] = "data:" + kind(file) + ";base64," + 
 
 // Check resource tags before inserting the script. Attribution hyperlinks are
 // regular user-initiated links and do not fetch anything at startup.
-const shell = pictures.reduce((page, file) => page.replaceAll(file, embed(file, kind(file))), html);
+const early = /\s*<link rel="preload"[^>]*>/;
+assert.match(html, early);
+const shell = pictures.reduce((page, file) => page.replaceAll(file, embed(file, kind(file))), html.replace(early, ""));
 const markup = shell.replace(script, "").replace(style, "");
 assert.doesNotMatch(markup, /<(?!a\b)[\w-]+\b[^>]*\s(?:href|src|srcset)\s*=\s*(?!["']data:)/i);
 const page = shell

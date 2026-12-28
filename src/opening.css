@@ -41,7 +41,7 @@
   inset: 0;
   background:
     linear-gradient(#0a100800 78%, #0a1008a6),
-    radial-gradient(ellipse 58em 31em at 0 100%, #0a1008cc, #0a100894 42%, #0a100800);
+    radial-gradient(ellipse 68em 34em at 0 100%, #0a1008cc, #0a1008a3 50%, #0a100800);
 }
 .playing #title,
 body:has(dialog[open]) #title {
