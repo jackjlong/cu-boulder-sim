@@ -147,4 +147,3 @@ export function raised(sink: Sink, finish: Finish, f: Frame, text: string, high:
   sink.tone = [1, 1, 1];
   sink.quiet = false;
 }
-

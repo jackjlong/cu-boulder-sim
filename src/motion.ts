@@ -145,7 +145,7 @@ function localRings(rings: Point[][], p: Point) {
   return grid.get(cell(p.x) + cell(p.z) * 4096) ?? [];
 }
 
-function resolve(p: Point, world: Ground, radius: number, rings = world.rings) {
+export function resolve(p: Point, world: Ground, radius: number, rings = world.rings) {
   let hit = false;
   const inside = world.indoors?.within(p.x, p.z);
   for (const ring of localRings(rings, p)) {

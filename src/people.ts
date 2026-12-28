@@ -248,11 +248,11 @@ export function createPeople(world: CampusWorld) {
 
   const empty = () => BUILDS.map(() => [[], [], []] as number[][]);
   /** Choose who is drawn, and how finely, for one view. */
-  function cull(view: Volumes) {
+  function cull(view: Volumes, covered?: (p: Person) => boolean) {
     chapter.cull(view, eye.x, eye.z, time);
     const seen = empty(), unseen = empty(), rolling: number[] = [];
     for (const [i, p] of people.entries()) {
-      if (!p.on) continue;
+      if (!p.on || covered?.(p)) continue;
       ball.center.set(p.x, p.y + 0.9, p.z);
       const away = Math.hypot(p.x - eye.x, p.z - eye.z);
       if (away > FAR) continue;

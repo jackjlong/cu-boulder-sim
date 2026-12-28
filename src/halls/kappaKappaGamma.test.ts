@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { LOD, Mesh, OrthographicCamera, PerspectiveCamera } from "three";
 import { chapterHouses } from "../chapterHouses.ts";
 import { turfMap } from "../ground/paint.ts";
 import { drawHall } from "../kit/hall.ts";
 import { Sink } from "../kit/index.ts";
+import { mergeStatic } from "../landmarkMesh.ts";
 import { advance, BODY_RADIUS, cameraReach, landingPoint, WALK } from "../motion.ts";
 import { testGround } from "../rides/testRoads.ts";
 import { claims } from "../sites.ts";
-import { campusWorld } from "../testWorld.ts";
+import { campusWorld, withBlankCanvas } from "../testWorld.ts";
 import { kappaKappaGamma } from "./kappaKappaGamma.ts";
 
 const close = (got: number, expected: number, tolerance = 0.05) =>
@@ -67,4 +69,30 @@ for (const far of [false, true]) test(`Kappa Kappa Gamma keeps its measured heig
   close(top(-622.55, -163.47, 0.7, 0.9), 13.85); // annex chimney
   close(top(-573, -160.5, 3.2, 10.5), 13); // east wing parapet
   close(top(-621.5, -169.8, 7, 0.5), 13); // annex parapet
+});
+
+test("Kappa Kappa Gamma fits both triangle budgets with its clipped beds and hydrangeas", () => {
+  const { group } = withBlankCanvas(() => kappaKappaGamma.props!(testGround));
+  const beds = mergeStatic(group).children[0];
+  assert(beds instanceof LOD);
+  const camera = new PerspectiveCamera();
+  const count = (z: number) => {
+    camera.position.set(center, 5, z);
+    camera.updateMatrixWorld();
+    beds.update(camera);
+    beds.update(new OrthographicCamera());
+    assert.equal(beds.children.filter(child => child.visible).length, 1);
+    let triangles = 0;
+    group.traverseVisible(child => {
+      if (child instanceof Mesh) triangles += (child.geometry.index?.count ?? child.geometry.attributes.position.count) / 3;
+    });
+    return triangles;
+  };
+  const near = count(-188.6), far = count(-310);
+  assert(near > far && far > 0);
+  assert.equal(count(-179), near);
+  for (const [distant, plants, budget] of [[false, near, 45000], [true, far, 3500]] as const) {
+    const house = drawHall(kappaKappaGamma.plan, new Sink(distant), testGround).sink.triangles;
+    assert(house + plants <= budget, `${house} house and ${plants} planting triangles exceed ${budget}`);
+  }
 });

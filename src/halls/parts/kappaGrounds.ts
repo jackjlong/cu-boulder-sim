@@ -29,7 +29,7 @@ const pot = stucco([0.4, 0.38, 0.34], { coarse: 0.6 });
 const chance = (n: number) => Math.abs(Math.sin(n * 127.1 + 11.7) * 43758.5453) % 1;
 
 /** Small turned leaves around a point. `reach` is how far they spread on each axis. */
-export function tuft(sink: Sink, at: (u: number, v: number, w: number) => Vec, seed: number, count: number, [ru, rv, rw]: Vec, size: number, tone: Vec) {
+export function tuft(sink: Sink, at: (u: number, v: number, w: number) => Vec, seed: number, count: number, [ru, rv, rw]: Vec, size: number, tone: Vec, petal = false) {
   for (let i = 0; i < count; i++) {
     const r = (k: number) => chance(seed * 31 + i * 7 + k), a = r(0) * 6.283, b = r(1) * 6.283;
     const [u, v, w] = [(r(2) - 0.5) * 2 * ru, (r(3) - 0.5) * 2 * rv, (r(4) - 0.5) * 2 * rw];
@@ -37,7 +37,9 @@ export function tuft(sink: Sink, at: (u: number, v: number, w: number) => Vec, s
     const [p, q] = [[Math.cos(a) * s, Math.sin(b) * s * 0.5, Math.sin(a) * s], [-Math.sin(a) * s * 0.7, Math.cos(b) * s * 0.35, Math.cos(a) * s * 0.7]];
     sink.tone = [tone[0] * light, tone[1] * light, tone[2] * light];
     const spot = (j: number, k: number) => at(u + p[0] * j + q[0] * k, v + p[1] * j + q[1] * k, w + p[2] * j + q[2] * k);
-    sink.face(leaf, [spot(-1, 0), spot(0, -1), spot(1, 0), spot(0, 1)], [0, 1, 0]);
+    // Use one blade with the same center and area as a diamond. Keep the rounder petals.
+    sink.face(leaf, petal ? [spot(-1, 0), spot(0, -1), spot(1, 0), spot(0, 1)]
+      : [spot(-1.15, -0.58), spot(1.15, -0.58), spot(0, 1.16)], [0, 1, 0]);
   }
   sink.tone = [1, 1, 1];
 }
@@ -45,9 +47,9 @@ export function tuft(sink: Sink, at: (u: number, v: number, w: number) => Vec, s
 /** A tapered pot with a clipped evergreen, as on both piers. */
 function potted(sink: Sink, f: Frame, seed: number) {
   const [x, y, z] = f.origin;
-  turnedShaft(sink, pot, [x, y, z], [[0, 0.215], [0.03, 0.23], [0.42, 0.31], [0.44, 0.35], [0.54, 0.355], [0.54, 0.31]], sink.far ? 6 : 18);
+  turnedShaft(sink, pot, [x, y, z], sink.far ? [[0, 0.215], [0.54, 0.355]] : [[0, 0.215], [0.03, 0.23], [0.42, 0.31], [0.44, 0.35], [0.54, 0.355], [0.54, 0.31]], sink.far ? 6 : 18);
   sink.tone = [0.12, 0.19, 0.1];
-  turnedShaft(sink, leaf, [x, y, z], [[0.5, 0.29], [0.62, 0.3], [1.05, 0.19], [1.6, 0.012]], sink.far ? 5 : 9, true);
+  turnedShaft(sink, leaf, [x, y, z], sink.far ? [[0.5, 0.3], [1.6, 0.012]] : [[0.5, 0.29], [0.62, 0.3], [1.05, 0.19], [1.6, 0.012]], sink.far ? 5 : 9, true);
   sink.tone = [1, 1, 1];
   if (sink.far) return;
   sink.quiet = true;
@@ -177,7 +179,9 @@ export const kappaGrounds = (f: Frame, stone: Finish): Part => ({ sink, ground, 
     // Split block along the sidewalk, as far as the lot runs.
     const [from, to] = s < 0 ? [-10.4, -5.55] : [5.55, 16.4];
     for (let u = from; u < to - 0.1; u += 2.7) {
-      const v = Math.min(to, u + 2.7), y = Math.max(under(u, start - 0.4), under(v, start - 0.4)) + 0.2;
+      // The scan places the caps at 3.99 east and 4.03 west. Keep them above the smoothed bank.
+      const v = Math.min(to, u + 2.7), bank = Math.max(under(u, start - 0.4), under(v, start - 0.4));
+      const y = Math.max(s < 0 ? 3.99 : 4.03, bank + 0.2);
       block(sink, split, f, [u, v], [y - 0.75, y - 0.06], [start - 0.42, start + 0.02], { back: true, ...upright });
       block(sink, stone, f, [u, v], [y - 0.06, y], [start - 0.44, start + 0.05], { back: true });
       low(ring([u, v], [start - 0.42, start + 0.02]));
@@ -196,7 +200,7 @@ export const kappaGrounds = (f: Frame, stone: Finish): Part => ({ sink, ground, 
         const spot = (c: Pt, y: number) => (u: number, v: number, w: number) => f.at(c[0] * s + u, y + v, c[1] + w);
         tuft(sink, spot(p, 4.56), seed, 20, [0.22, 0.09, 0.2], 0.07, [1.0, 1.25, 0.14]);
         tuft(sink, spot(q, 4.64), seed + 40, 16, [0.24, 0.14, 0.26], 0.065, [0.3, 0.56, 0.22]);
-        if ((i + k) % 2) for (const d of [-1, 1]) tuft(sink, spot([q[0] + d * 0.12, q[1] + d * 0.1 * chance(seed)], 4.84 + 0.05 * d), seed + 80 + d, 7, [0.045, 0.035, 0.045], 0.036, [1.27, 0.08, 0.06]);
+        if ((i + k) % 2) for (const d of [-1, 1]) tuft(sink, spot([q[0] + d * 0.12, q[1] + d * 0.1 * chance(seed)], 4.84 + 0.05 * d), seed + 80 + d, 7, [0.045, 0.035, 0.045], 0.036, [1.27, 0.08, 0.06], true);
       }
     sink.quiet = false;
   }

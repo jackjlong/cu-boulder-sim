@@ -1,10 +1,10 @@
-import { hedges } from "../hedge.ts";
 import { houseWalks } from "../houseWalks.ts";
 import {
-  beside, block, blocks, box, chimney, dormer, even, facing, flat, gable, hallSite, hip, paintedWood, panel, punched, row,
+  asphaltShingles, beside, block, blocks, box, chimney, dormer, even, facing, flat, gable, hallSite, hip, paintedWood, panel, punched, row,
   stucco, turnedShaft, wallShingles, type Mass, type Part, type Pt, type Row, type Sink,
 } from "../kit/index.ts";
 import { frontWalk } from "./parts/frontWalk.ts";
+import { houseHedges } from "./parts/houseHedges.ts";
 import { dentils, jackArch, moulding, shutter, type Profile } from "./parts/houseTrim.ts";
 import { doorway, kappaDoor } from "./parts/kappaDoor.ts";
 import { kappaGrounds, porchTop, tuft } from "./parts/kappaGrounds.ts";
@@ -26,11 +26,7 @@ const black = paintedWood([0.016, 0.018, 0.024], { worn: 0.7 });
 const stone = stucco([0.42, 0.37, 0.29], { coarse: 0.5, worn: 1.2 });
 const gold = paintedWood([0.5, 0.36, 0.16], { worn: 0.5 });
 const cedar = wallShingles([0.15, 0.085, 0.05], { stain: true });
-// To become asphaltShingles([0.1, 0.103, 0.112]) once the kit has it.
-const shingles = blocks({
-  high: 0.14, long: 0.3, gap: 0.009, rough: 0, vary: 0.13, joint: [0.045, 0.046, 0.05],
-  mix: [{ color: [0.1, 0.103, 0.112], share: 5 }, { color: [0.13, 0.131, 0.137], share: 3 }, { color: [0.078, 0.082, 0.09], share: 2 }],
-});
+const shingles = asphaltShingles([0.1, 0.103, 0.112]);
 /** The white membrane seen from the air. */
 const membrane = stucco([0.55, 0.55, 0.53], { coarse: 0.3 });
 
@@ -136,7 +132,9 @@ const toothed: readonly (readonly Pt[])[] = [[[-569.95, wing + 6], [-569.95, win
 const eaves: Part = ({ sink }) => {
   for (const [y, path, teeth] of runs) {
     moulding(sink, cream, path, sink.far ? farCornice(y) : cornice(y));
-    if (teeth) dentils(sink, cream, path, [y + 0.065, y + 0.19], [0.045, 0.095]);
+    // The center of this row is inside the portico roof.
+    if (teeth) for (const [a, b] of [[9.04, 2.72], [-2.72, -9.04]])
+      dentils(sink, cream, [[center + a, front], [center + b, front]], [y + 0.065, y + 0.19], [0.045, 0.095]);
   }
   for (const path of toothed) dentils(sink, cream, path, [12.025, 12.15], [0.045, 0.095], 0.13);
 };
@@ -266,7 +264,7 @@ const blooms: Part = ({ sink, ground }) => {
     const [x, z] = bushAt(u, i), foot = ground(x, z);
     for (let k = 0; k < 9; k++) {
       const a = k * 2.4 + i, r = 0.12 + 0.05 * (k % 6), side = k % 3 === 0;
-      tuft(sink, (du, dv, dw) => [x + Math.sin(a) * r * 1.6 + du, foot + (side ? h * 0.72 : h * 0.98 - r * 0.25) + dv, z - (side ? 0.36 : Math.cos(a) * r) + dw], i * 13 + k, 6, [0.06, 0.04, 0.06], 0.045, [1.27, 1.22, 1.05]);
+      tuft(sink, (du, dv, dw) => [x + Math.sin(a) * r * 1.6 + du, foot + (side ? h * 0.72 : h * 0.98 - r * 0.25) + dv, z - (side ? 0.36 : Math.cos(a) * r) + dw], i * 13 + k, 6, [0.06, 0.04, 0.06], 0.045, [1.27, 1.22, 1.05], true);
     }
   });
   sink.quiet = false;
@@ -282,10 +280,25 @@ export const kappaKappaGamma = hallSite({
   footprints: [215712293], ownWalls: true,
   rings: solid.map(({ outline }) => outline.map(([x, z]) => ({ x, z }))),
   covers: [[center - 2.78, center + 2.78, front - 3.05, front, 11.62], [-615, -605.6, -165.7, -162.5, 9.03]],
-  props: (ground) => ({
-    group: hedges([
-      ...[-1, 1].flatMap((s) => curve.map(([u, z]) => { const x = center - 0.1 + u * s; return { west: x - 0.52, east: x + 0.52, north: z - 0.42, south: z + 0.42, top: 5.02, foot: ground(x, z) - 0.05 }; })),
-      ...bushes.flatMap(([u, h], i) => { const [x, z] = bushAt(u, i); return [[0, 0.4, h], [0.36, 0.27, h * 0.76], [-0.34, 0.29, h * 0.84]].map(([d, r, tall]) => ({ west: x + d - r, east: x + d + r, north: z - r * 0.9, south: z + r * 0.8, top: ground(x, z) + tall, foot: ground(x, z) + 0.1 })); }),
-    ]),
-  }),
+  props: (ground) => {
+    // Turn the distant blocks along the planter instead of leaving square steps in the curve.
+    const beds = [-1, 1].flatMap(s => curve.map(([u, z], i) => {
+      const [a, b] = curve[Math.max(0, i - 1)], [c, d] = curve[Math.min(curve.length - 1, i + 1)];
+      const yaw = Math.atan2(b - d, (c - a) * s);
+      const x = center - 0.1 + u * s;
+      return { west: x - 0.52, east: x + 0.52, north: z - 0.42, south: z + 0.42, top: 5.02, foot: ground(x, z) - 0.05, yaw };
+    }));
+    // Three overlapping crowns per hydrangea become a single silhouette at a distance.
+    const close: Parameters<typeof houseHedges>[0][number][] = [...beds];
+    bushes.forEach(([u, h], i) => {
+      const [x, z] = bushAt(u, i), y = ground(x, z);
+      for (const [d, r, tall] of [[0, 0.4, h], [0.36, 0.27, h * 0.76], [-0.34, 0.29, h * 0.84]])
+        close.push({ west: x + d - r, east: x + d + r, north: z - r * 0.9, south: z + r * 0.8, top: y + tall, foot: y + 0.1 });
+    });
+    const crowns = bushes.map(([u, h], i) => {
+      const [x, z] = bushAt(u, i), y = ground(x, z);
+      return { west: x - 0.63, east: x + 0.63, north: z - 0.36, south: z + 0.32, top: y + h, foot: y, rounded: true };
+    });
+    return { group: houseHedges(close, [...beds, ...crowns], 28) };
+  },
 });
