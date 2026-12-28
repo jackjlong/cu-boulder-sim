@@ -83,17 +83,68 @@ const sign = (at: Pt, y: number, faces: number, wide = 1.3): Part => (site) => {
   letters({ text: "SIGMA NU", at: [f[0], f[2]], faces, y: y + 0.07, high: 0.16, wide: wide * 0.82, stroke: 0.2, finish: white, out: 0.01, tone: [1.2, 0.8, 0.25] })(site);
 };
 
+const strokes: Record<string, readonly (readonly number[])[]> = {
+  0: [[0, 0, 0, 1], [0, 1, 0.55, 1], [0.55, 1, 0.55, 0], [0.55, 0, 0, 0]], 1: [[0.28, 0, 0.28, 1]],
+  2: [[0, 1, 0.55, 1], [0.55, 1, 0.55, 0.55], [0.55, 0.55, 0, 0], [0, 0, 0.55, 0]],
+  3: [[0, 1, 0.55, 1], [0.55, 1, 0.55, 0], [0.55, 0, 0, 0], [0.12, 0.52, 0.55, 0.52]],
+  5: [[0.55, 1, 0, 1], [0, 1, 0, 0.55], [0, 0.55, 0.55, 0.55], [0.55, 0.55, 0.55, 0], [0.55, 0, 0, 0]],
+};
+/** The house number in gold on its own small black plate. */
+const plate = (number: string, at: Pt, y: number, faces: number): Part => ({ sink }) => {
+  if (sink.far) return;
+  const f = facing(at[0], y, at[1], faces), high = 0.15;
+  block(sink, "black", f, [-0.29, 0.29], [0, 0.27], [0, 0.03]);
+  sink.tone = [1.2, 0.8, 0.25];
+  [...number].forEach((c, i) => boards(sink, f, strokes[c].map(([u, v, p, q]) =>
+    [-0.23 + i * 0.125 + u * high, 0.06 + v * high, -0.23 + i * 0.125 + p * high, 0.06 + q * high]), 0.024, white, 0.036));
+  sink.tone = [1, 1, 1];
+};
+const mailboxes = (at: readonly Pt[], y: number, faces: number): Part => ({ sink }) => {
+  if (sink.far) return;
+  for (const [i, j] of at) {
+    const f = facing(i, y, j, faces);
+    block(sink, "black", f, [-0.17, 0.17], [0, 0.3], [0, 0.14]);
+    block(sink, "black", f, [-0.19, 0.19], [0.3, 0.34], [0, 0.17]);
+  }
+};
+/** White knee braces under a gable's overhang: [along the wall, top]. */
+const braces = (at: Pt, faces: number, reach: number, list: readonly (readonly [u: number, y: number])[]): Part => ({ sink }) => {
+  if (sink.far) return;
+  for (const [u, y] of list) {
+    const f = facing(at[0], y, at[1], faces).shift(u, 0, 0), w = 0.05;
+    block(sink, white, f, [-w, w], [-0.1, 0], [0, reach]);
+    block(sink, white, f, [-w, w], [-0.55, -0.1], [0, 0.09]);
+    for (const s of [-1, 1]) sink.face(white, [[-0.5, 0.09], [-0.1, reach - 0.06], [-0.1, reach - 0.2], [-0.37, 0.09]].map(([v, o]) => f.at(s * w, v, o)), f.turned(s * 90).out);
+    sink.face(white, [f.at(-w, -0.5, 0.09), f.at(w, -0.5, 0.09), f.at(w, -0.1, reach - 0.06), f.at(-w, -0.1, reach - 0.06)], [f.out[0], -1, f.out[2]]);
+  }
+};
+/** White downspouts from the eave to the ground. */
+const spouts = (top: number, ...at: readonly Pt[]): Part => ({ sink, ground }) => {
+  if (!sink.far) for (const [i, j] of at) solid(sink, white, [i - 0.045, i + 0.045, j - 0.045, j + 0.045], ground(i, j) - 0.05, top);
+};
+/** A black rail down the south-facing steps. It is drawn only, so it cannot catch a walker. */
+const stepRail = (at: Pt, top: number, balusters: number): Part => ({ sink, ground }) => {
+  if (sink.far) return;
+  const long = 1.6, fall = Math.min(0, ground(at[0], at[1] + long) - top), high = 0.88, y = (u: number) => (fall * u) / long;
+  const lines = [[0, high, long, fall + high]];
+  for (let i = 0; i <= balusters; i++) { const u = 0.03 + ((long - 0.06) * i) / balusters; lines.push([u, y(u) - 0.12, u, y(u) + high]); }
+  if (balusters > 1) lines.push([0, 0.12, long, fall + 0.12]);
+  boards(sink, facing(at[0], top, at[1], 270), lines, 0.035, "black", 0.017);
+  boards(sink, facing(at[0], top, at[1], 90), lines.map(([u, v, p, q]) => [-p, q, -u, v]), 0.035, "black", 0.017);
+};
+
 type Pier = readonly [x: number, z: number, foot: number, head: number];
 /** An open porch: its floor, piers (half widths at foot and head) and low walls with white copings. */
 const porch = (o: { deck: Area; floor: number; head: number; base: Finish; walls: Finish; piers: readonly Pier[]; low?: readonly Area[]; capital?: number }): Part =>
-  ({ sink, ground, wall, low, step }) => {
+  ({ sink, ground, low, step }) => {
     const { deck: [w, e, n, s], floor, head } = o;
     const foot = Math.min(ground(w, n), ground(e, n), ground(w, s), ground(e, s)) - 0.4;
     solid(sink, o.base, o.deck, foot, floor - 0.1);
     solid(sink, "concrete", [w - 0.04, e + 0.04, n - 0.04, s + 0.04], floor - 0.1, floor);
     step(box(w, e, n, s), () => floor);
     for (const [px, pz, a, b] of o.piers) {
-      wall(box(px - a, px + a, pz - a, pz + a));
+      // Not a wall: a camera held in front of a pier would climb into the porch roof.
+      low(box(px - a, px + a, pz - a, pz + a));
       const ring = (r: number, y: number) => box(px - r, px + r, pz - r, pz + r).map(([i, j]) => [i, y, j] as const);
       const under = ring(a, floor), over = ring(b, head);
       under.forEach((p, i) => {
@@ -113,9 +164,14 @@ const stoop = (at: Pt, faces: string, top: number, wide: number, cheek: Finish |
   at, faces, top, wide, landing: 0.12, tread: 0.28, riser: 0.165, rails: cheek ? null : "sides",
   cheeks: cheek && { wide: 0.45, finish: cheek, cap: "concrete", high: 0.1, level: true },
 });
-const site = (name: string, id: number, floor: number, masses: Mass[], parts: Part[], solids: readonly Area[]) => hallSite(
+const ringsOf = (areas: readonly Area[]) => areas.map((area) => box(...area).map(([i, j]) => ({ x: i, z: j })));
+/**
+ * `solids` stop the walker. `behind` stops the camera and stands about 3.4 m back from the porch wall: with a wall any closer
+ * behind the walker, the camera climbs to 3.85 m and lands in the porch roof. Walls are not drawn from inside, so it sees out.
+ */
+const site = (name: string, id: number, floor: number, masses: Mass[], parts: Part[], solids: readonly Area[], behind: readonly Area[]) => hallSite(
   { name, floor, masses, parts },
-  { footprints: [id], ownWalls: true, rings: solids.map((area) => box(...area).map(([i, j]) => ({ x: i, z: j }))) },
+  { footprints: [id], ownWalls: true, rings: ringsOf(behind), low: ringsOf(solids), shade: ringsOf(solids) },
 );
 
 // North Annex, 1315 11th Street. Scan: ridge 16.65 along x -683.1, 40 degrees, with a flatter kick at both eaves.
@@ -177,8 +233,10 @@ export const northAnnex = site("Sigma Nu North Annex", -2000943590, nf, [
   ...[0, 180].map((way) => planks([-683.1, way ? nS : nN], nf, way, [[-6, 2.66, 6, 2.66], [-2.7, 2.66, -2.7, 5.4], [2.7, 2.66, 2.7, 5.4], [-1.95, 5.62, 1.95, 5.62]], 0.16)),
   planks([-679.1, nDormer], nf, 90, [[-1.62, 6.22, 1.62, 6.22], [-1.5, 6.2, -1.72, 4.62], [1.5, 6.2, 1.72, 4.62], [-2.32, 4.4, -2.32, 5.4], [2.32, 4.4, 2.32, 5.4]], 0.18),
   greek([-679.1, nDormer], nf + 6.33, 90, 0.3, 0.1),
-  sign([nE, -131.7], nHead + 0.05, 90),
-], [[nW - 0.1, nWall, nN, nS], [nW - 0.1, -686.7, -137.2, nN], [-683.7, -681.5, nS, nS + 0.55], [nW - 0.4, nW, -130.1, -127.75]]);
+  sign([nE, -131.7], nHead - 0.14, 90), plate("1315", [nE, -129.3], nHead - 0.14, 90),
+  mailboxes([[nWall, -131.1]], nf + 1.25, 90),
+  braces([-679.1, nDormer], 90, 0.55, [[0, 15.5], [-2.15, 13.92], [2.15, 13.92]]),
+], [[nW - 0.1, nWall, nN, nS], [nW - 0.1, -686.7, -137.2, nN], [-683.7, -681.5, nS, nS + 0.55], [nW - 0.4, nW, -130.1, -127.75]], [[nW - 0.1, nWall - 3.4, nN, nS], [nW - 0.1, -686.7, -137.2, nN], [nW - 0.4, nW, -130.1, -127.75]]);
 
 // Ivy covers the whole wall toward the chapter's lawn, gable included, and the corner pier. Leaves stand on dark cells,
 // which are all that the far version draws. Both leave the windows open.
@@ -256,8 +314,11 @@ export const westAnnex = site("Sigma Nu West Annex", -2000942610, wf, [
   planks([-727.88, tower[2]], wf, 0, [[-2.37, 0.15, 2.37, 0.15], [-2.29, -1.9, -2.29, 4.75], [2.29, -1.9, 2.29, 4.75]], 0.16),
   planks([-727.8, -101.5], wf, 180, [[0, 5.45, 0, 6.6], [-2.08, 3.7, -2.08, 5], [2.08, 3.7, 2.08, 5]]),
   greek([-727.8, -101.5], wf + 5.53, 180, 0.5, 0.2),
+  plate("1021", [-727.6, wFront], wHead, 180), mailboxes([[-730, wS]], wf + 1.2, 180),
+  braces([-727.8, -101.5], 180, 0.5, [[0, 16.6], [-1.95, 14.88], [1.95, 14.88]]),
+  spouts(13.2, [-732.42, wFront + 0.1], [-723.03, wFront + 0.1]), stepRail([-728.3, wFront], wf, 1),
   sign([-729, wFront], wHead, 180), sign([-728, tower[2]], 11.05, 0, 1.9),
-], [[wW, wE, wN, wS], [...tower.slice(0, 3), wN] as unknown as Area, [tower[1], -723.6, wN - 0.6, wN]]);
+], [[wW, wE, wN, wS], [...tower.slice(0, 3), wN] as unknown as Area, [tower[1], -723.6, wN - 0.6, wN]], [[wW, wE, wN, wS - 3.4], [...tower.slice(0, 3), wN] as unknown as Area, [tower[1], -723.6, wN - 0.6, wN]]);
 
 // Far West Annex, 1015 Pleasant Street. A tall brick house: a hipped middle, gables on three fronts and a sided rear corner.
 const ff = 9.85, fHead = 12.12, stoneHead = { finish: white, high: 0.24, out: 0.05, horn: 0.12 } as const;
@@ -327,6 +388,7 @@ export const farWestAnnex = site("Sigma Nu Far West Annex", -2000942870, ff, [
   planks([-742.6, -102.7], ff, 180, [[-2.6, 6.1, 2.6, 6.1]], 0.24), planks([-738.1, -108.9], ff, 90, [[-2.2, 6.1, 2.2, 6.1]], 0.24), planks([-748.65, -108.9], ff, 270, [[-2.2, 6.1, 2.2, 6.1]], 0.24),
   planks([-740.1, -118.35], ff, 0, [[-1.72, -0.2, -1.72, 5.3], [1.72, -0.2, 1.72, 5.3]], 0.16),
   greek([-742.6, -102.7], ff + 6.45, 180, 0.52, 0.86), greek([-743, -118.3], ff + 5.15, 0, 0.42, 0.12),
+  plate("1015", [-742.9, -99.45], fHead + 0.12, 180), spouts(12.5, [-737.93, -99.4]),
   sign([-746.5, -99.45], fHead + 0.1, 180), sign([-740.1, -118.35], ff + 2.75, 0, 1.9),
   // Black spiral escape, seen from the parking court. It reaches the attic door by a railed landing.
   ({ sink, ground, wall }) => {
@@ -349,7 +411,7 @@ export const farWestAnnex = site("Sigma Nu Far West Annex", -2000942870, ff, [
     const rail = facing(-744.6, top, pz - 0.05, 0);
     boards(sink, rail, [[-1, 0.95, 0.2, 0.95], [-1, 0.5, 0.2, 0.5], [-0.98, 0, -0.98, 0.95], [-0.4, 0, -0.4, 0.95], [0.18, 0, 0.18, 0.95]], 0.04, "black");
   },
-], [[-745.2, -740, -106.7, -102.7], [-748.65, -738.1, -111.1, -106.7], [-747.5, -745, -106.7, -104.1], [-747.7, -738.3, -118.35, -111.1], [-738.1, -736.6, -110.6, -107.6], [-741.9, -738.6, -121.1, -118], [-744.8, -742, -120.9, -118], [-749.3, -747.5, -116.7, -112.4]]);
+], [[-745.2, -740, -106.7, -102.7], [-748.65, -738.1, -111.1, -106.7], [-747.5, -745, -106.7, -104.1], [-747.7, -738.3, -118.35, -111.1], [-738.1, -736.6, -110.6, -107.6], [-741.9, -738.6, -121.1, -118], [-744.8, -742, -120.9, -118], [-749.3, -747.5, -116.7, -112.4]], [[-748.65, -738.1, -111.1, -110.1], [-747.7, -738.3, -118.35, -111.1], [-741.9, -738.6, -121.1, -118], [-744.8, -742, -120.9, -118], [-749.3, -747.5, -116.7, -112.4]]);
 
 // West Coast Annex, 1001 Pleasant Street. Scan: ridge 15.93 along z -104.05, 29.5 degrees, and a hipped rear at the same height.
 const cf = 10.05, cW = -762.5, cE = -753.1, cN = -117.7, cWall = -101.9, cFront = -99.1, cHead = 12.5, cRidge = -104.05;
@@ -376,9 +438,12 @@ export const westCoastAnnex = site("Sigma Nu West Coast Annex", -2000943110, cf,
     roof: scanned([[cW, 13.2, -112, 30, 270], [cE, 13.2, -112, 30, 90], [-757.8, 13.2, cN, 30, 0]], { ...cRoof, sideEaves: [[2, 0.01], [3, 0.01]] }),
   },
   {
-    // Its face stands just past the main eave, which would otherwise cross it.
-    name: "porch gable", outline: box(-758.2, cE - 0.05, -102.5, cFront + 0.62), foot: cHead, soffit: white, walls: stucco, bases: [{ to: 2.95, finish: white, out: 0.03 }],
-    roof: gable({ ...edges(0.4, 0.5), eave: 13.02, ridge: 14.52, along: "n" }),
+    // Its face stands just past the main eave, which would otherwise cross it. The back follows the valleys, so that no
+    // tiles lie hidden under the main roof, where a camera close behind the walker can end up.
+    name: "porch gable", outline: [[-758.2, cFront + 0.62], [-758.2, cFront], [-755.675, -101.95], [cE - 0.05, cFront], [cE - 0.05, cFront + 0.62]],
+    foot: cHead, soffit: white, walls: stucco, bases: [{ to: 2.95, finish: white, out: 0.03 }],
+    roof: scanned([[-755.675, 14.52, cFront, 30.7, 270], [-755.675, 14.52, cFront, 30.7, 90]], { ...edges(0.4, 0.5), sideEaves: [[1, 0.01], [2, 0.01]] }),
+    faces: [{ on: [1, 2], none: true }],
   },
   {
     name: "west bay", outline: box(cW - 0.6, cW + 0.2, -108.4, -105.8), foot: cf + 0.2, soffit: white, walls: stucco,
@@ -405,5 +470,9 @@ export const westCoastAnnex = site("Sigma Nu West Coast Annex", -2000943110, cf,
     solid(sink, "clay", [-762.25, -760.15, cN - 1.05, cN], cf + 2.46, cf + 2.53);
     if (!sink.far) for (const u of [-762.1, -760.3]) boards(sink, facing(u, cf, cN, 90), [[0.04, 1.5, 0.9, 2.36]], 0.09, white, 0.05);
   },
+  // The white board between the letters, and what hangs beside the door.
+  ({ sink }) => { if (!sink.far) block(sink, white, facing(-755.65, cf, cFront + 0.62, 180), [-0.42, 0.42], [2.95, 3.72], [0, 0.04]); },
+  plate("1001", [-757.1, cFront + 0.65], cHead + 0.08, 180), mailboxes([[-757, cWall], [-756.45, cWall], [-755.9, cWall]], cf + 1.25, 180),
+  spouts(12.95, [cW - 0.08, cFront + 0.1], [cE + 0.08, cFront - 0.45]), stepRail([-754.35, cFront], cf, 9),
   greek([-755.65, cFront + 0.62], cf + 3.12, 180, 0.42, 0.5), sign([-754.9, cFront + 0.65], cHead + 0.06, 180),
-], [[cW, cE, cN, cWall], [cW - 0.6, cW, -108.4, -105.8], [-757.35, -753.1, -124.15, -118.55], [cW - 0.47, cW, -105.4, -104.5]]);
+], [[cW, cE, cN, cWall], [cW - 0.6, cW, -108.4, -105.8], [-757.35, -753.1, -124.15, -118.55], [cW - 0.47, cW, -105.4, -104.5]], [[cW, cE, cN, cWall - 3.4], [cW - 0.6, cW, -108.4, -105.8], [-757.35, -753.1, -124.15, -118.55]]);
