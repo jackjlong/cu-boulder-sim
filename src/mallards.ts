@@ -1,6 +1,7 @@
 import { Color, Float32BufferAttribute, Group, Mesh, MeshStandardMaterial, PlaneGeometry, SphereGeometry } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { MeshBasicNodeMaterial } from "three/webgpu";
+import { daylight } from "./surfaces/index.ts";
 import { abs, color, cos, length, mix, positionLocal, smoothstep, vec2 } from "three/tsl";
 import { breezeTime } from "./breeze.ts";
 import { bridgeAngle, bridgePoint, waterLevel } from "./varsitySite.ts";
@@ -81,7 +82,7 @@ function wake() {
   const envelope = smoothstep(0, 0.25, behind).mul(smoothstep(0.32, 1.32, behind).oneMinus());
   const ripple = cos(edge.mul(76).sub(breezeTime.mul(2.6)).add(x.mul(x).mul(5)));
   const crest = smoothstep(0.48, 1, ripple).mul(smoothstep(0, 0.16, abs(edge)).oneMinus());
-  material.colorNode = mix(color(0xc5dfd7), color(0x142320), shadow);
+  material.colorNode = mix(color(0xc5dfd7), color(0x142320), shadow).mul(daylight);
   material.opacityNode = shadow.mul(0.48).add(crest.mul(envelope).mul(0.29));
   return new Mesh(new PlaneGeometry(1.42, 1.2).rotateX(-Math.PI / 2).translate(-0.41, 0.008, 0), material);
 }

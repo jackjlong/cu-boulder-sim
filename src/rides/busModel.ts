@@ -1,6 +1,6 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, type BufferGeometry } from "three";
 import { attribute } from "three/tsl";
-import { withNodes } from "../surfaces/index.ts";
+import { dimmed, withNodes } from "../surfaces/index.ts";
 import { bus } from "./busDriver.ts";
 import { createShapes, type Finish, finishes, meshes, span, type Shapes, type XYZ } from "./shapes.ts";
 
@@ -615,10 +615,10 @@ export function createBusFleet() {
     ["Hold on, please", "#cfb87c", "#111"],
     ["Give up this seat for others", "#7a2f26", "#fff"],
     ["Pull cord for next stop", "#2e5d3f", "#fff"],
-  ].map(([text, ground, ink]) => new MeshBasicMaterial({ map: card(text, ground, ink, 768, 128, "700 50px Arial, sans-serif"), color: 0xa8a8a8 }));
+  ].map(([text, ground, ink]) => dimmed(new MeshBasicMaterial({ map: card(text, ground, ink, 768, 128, "700 50px Arial, sans-serif"), color: 0xa8a8a8 })));
   const cardShape = new PlaneGeometry(1.15, 0.19);
   const words = card("BUFF BUS", "#00000000", "#cfb66c", 1024, 200, "800 170px Arial, sans-serif");
-  const wordmark = new MeshBasicMaterial({ map: words, transparent: true, depthWrite: false, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2 });
+  const wordmark = dimmed(new MeshBasicMaterial({ map: words, transparent: true, depthWrite: false, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -2 }));
 
   const nameShape = new PlaneGeometry(1.25, 0.244);
 
@@ -666,7 +666,7 @@ export function createBusFleet() {
       name.rotation.y = (s * Math.PI) / 2;
       body.add(name);
     }
-    const digits = new MeshBasicMaterial({ map: card(String(number), "#00000000", "#15161a", 256, 128, "800 100px Arial, sans-serif"), transparent: true, depthWrite: false });
+    const digits = dimmed(new MeshBasicMaterial({ map: card(String(number), "#00000000", "#15161a", 256, 128, "800 100px Arial, sans-serif"), transparent: true, depthWrite: false }));
     body.add(new Mesh(numberShape, digits));
 
     const next = ledSign(768, 128);

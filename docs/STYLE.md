@@ -9,6 +9,7 @@ One look covers the whole campus: Boulder as a camera would show it on a clear l
 - **Real light.** A white card facing the sun measures 1. Shade gets its light from the sky and the ground, so it is blue and soft, and no wall is ever black. Do not brighten a material to fix a dark picture.
 - **One sun.** `campusTime` places it from the almanac: 2:40 pm in late September. The light, the sky and the lake use the same direction.
 - **A low sun is another light.** `setHour` works out the color and strength of sun, sky and ground from the height of the sun: clear air takes the blue out of a low sun, turf catches it, and the camera opens up a little. Never tint the picture to make an evening.
+- **Night is dark but readable.** The moon gives soft light and real shadows, about a fifth of the sun after the eye gets used to it. Lamps win over it. A player must be able to see where they walk without one.
 - **Haze separates, it does not erase.** Distance fades toward the sky just above the horizon, so far hills end in the sky.
 - **Measured colors for materials.** Stone, tile, limestone and ground come from `src/surfaces/` with their own color. Pass `color` only to tint them.
 - **Stone keeps its courses.** Sandstone, tile and board-formed concrete stay readable from across a quad and calm down far away.

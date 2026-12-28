@@ -16,6 +16,7 @@ import type { GameDay } from "./gameday/index.ts";
 import type { Rides } from "./rides/index.ts";
 import { recCenterRooms } from "./interiors/rec/index.ts";
 import { deckEntry, lobbyEntry, roofCourts } from "./interiors/rec/roof.ts";
+import type { Together } from "./together/index.ts";
 import type { Walker } from "./walk.ts";
 
 // Joins the screens to the walk: the first screen, the bar at the top, the menu, the map, photo mode and the tips.
@@ -30,7 +31,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   let fresh = 0;
   let gesture: (kind: "wave" | "cheer") => void;
   let gameday: GameDay | undefined;
-  let others: ((code: string) => boolean) | undefined;
+  let others: Together | undefined;
 
   // Mouse capture. The browser frees the mouse on Escape and says nothing else, so that opens the menu.
   let freeing = false;
@@ -46,7 +47,9 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   }
   document.addEventListener("pointerlockchange", () => {
     if (document.pointerLockElement === canvas) return hints.notice("Press Esc to free the mouse");
-    if (!freeing && playing && !menu.panel.open && !document.hidden && !body.classList.contains("kicking")) pause();
+    // Escape that frees the mouse only closes the line somebody types on.
+    if (!freeing && others?.typing) others.stopTyping();
+    else if (!freeing && playing && !menu.panel.open && !document.hidden && !body.classList.contains("kicking")) pause();
     freeing = false;
   });
 
@@ -236,6 +239,8 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   window.addEventListener(
     "keydown",
     (event) => {
+      // Nothing else hears a key while the player types to others.
+      if (others?.typed(event)) return event.stopImmediatePropagation();
       if (aerial.active || canvas.inert || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
       const { code, target } = event;
       if (menu.panel.open) {
@@ -248,7 +253,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
         event.preventDefault();
         return;
       }
-      if (playing && (target === canvas || target === body) && others?.(code)) {
+      if (playing && (target === canvas || target === body) && others?.key(code)) {
         event.preventDefault();
         event.stopImmediatePropagation();
         return;
@@ -352,9 +357,14 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       loudness();
       day.hud.root.querySelector<HTMLInputElement>(".sound input")?.addEventListener("input", (event) => change("volume", Number((event.target as HTMLInputElement).value) / 100));
     },
-    /** The keys that are for other players. They answer whether they took one. */
-    meet(keys: typeof others) {
-      others = keys;
+    /** Other players take some keys, and all of them while the player types. */
+    meet(company: typeof others) {
+      others = company;
+      others?.onTyping((on) => {
+        if (on) return free();
+        canvas.focus();
+        hold();
+      });
     },
     update,
     afterRender() {

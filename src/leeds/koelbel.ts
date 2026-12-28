@@ -1,4 +1,5 @@
 import { facing, rect, turned, type Face, type Kit, type Opening, type P2, type P3 } from "./kit.ts";
+import { lit } from "../kit/lit.ts";
 import { axis, flip, floors, koelbel } from "./openings.ts";
 
 // The 2007 building: two gabled bays, the round porch, side wings with terraces, the dome and the louvred lanterns.
@@ -289,6 +290,8 @@ function panelJoints(k: Kit, face: Face, l: number, r: number) {
 
 /** A bronze box lantern with a pale lens. */
 export function wallLamp(k: Kit, face: ReturnType<typeof facing.S>, a: number, y: number) {
+  const [lx, ly, lz] = face.at(a, y, 0.2);
+  if (k.fine) lit.lamps.push({ x: lx, y: ly, z: lz, style: "wall" });
   k.block("lamp", face, a - 0.1, a + 0.1, y - 0.18, y + 0.18, 0.06, 0.22, "");
   k.block("iron", face, a - 0.13, a + 0.13, y + 0.18, y + 0.24, 0, 0.26);
   k.block("iron", face, a - 0.12, a + 0.12, y - 0.23, y - 0.18, 0, 0.24);

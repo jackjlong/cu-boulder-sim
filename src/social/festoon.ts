@@ -3,6 +3,7 @@ import {
   Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, SphereGeometry,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { addLight } from "../surfaces/index.ts";
 
 // Batch the little fittings and fabric into one draw, with a separate draw for warm bulbs.
 export function festoon(x: number, z: number, grade: (x: number, z: number) => number) {
@@ -59,5 +60,6 @@ export function festoon(x: number, z: number, grade: (x: number, z: number) => n
   fixtures.castShadow = fixtures.receiveShadow = true;
   group.add(fixtures, new Mesh(mergeGeometries(bulbs), new MeshBasicMaterial({ color: new Color(0xffde94).multiplyScalar(3) })));
   group.position.set(x, 0, z);
+  for (const s of [-1.8, 1.8]) addLight({ at: [x, height(s) - 0.15, z + s], color: 0xffc36a, strength: 7, reach: 12 });
   return group;
 }

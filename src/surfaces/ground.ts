@@ -2,7 +2,7 @@ import { float, floor, fract, mix, mx_noise_float, sin, smoothstep, texture, vec
 import { cellHash, groundFrame, near, slope, tilted, type F, type Frame, type V2 } from "./frame.ts";
 import { turfSun } from "./sky.ts";
 import { SurfaceMaterial, carried1, carry, shared, tint, type Look } from "./material.ts";
-import { surfaceMap } from "./textures.ts";
+import { pairedMap, surfaceMap } from "./textures.ts";
 
 const asphaltUrl = new URL("./tex/asphalt.jpg", import.meta.url).href;
 const cracksUrl = new URL("./tex/cracks.jpg", import.meta.url).href;
@@ -12,18 +12,22 @@ const lawnColourUrl = new URL("./tex/lawn-c.jpg", import.meta.url).href;
 const lawnReliefUrl = new URL("./tex/lawn-n.jpg", import.meta.url).href;
 const walkUrl = new URL("./tex/walk.jpg", import.meta.url).href;
 
+/** Cracks in red and green, grain in blue. The ground reads as many pictures as a graphics chip must allow, sixteen, so these
+ * two share one. */
+const grainAndCracks = () => pairedMap(cracksUrl, grainUrl, { anisotropy: 12 });
+
 const turned = (uv: V2, angle: number) => {
   const c = Math.cos(angle);
   const s = Math.sin(angle);
   return vec2(uv.x.mul(c).sub(uv.y.mul(s)), uv.x.mul(s).add(uv.y.mul(c))) as V2;
 };
 const drift = (f: Frame) => {
-  const grain = surfaceMap(grainUrl);
+  const grain = grainAndCracks();
   return texture(grain, turned(f.uv, 0.5).div(37)).b.sub(0.5).add(texture(grain, turned(f.uv, 1.3).div(11)).b.sub(0.5).mul(0.6)) as F;
 };
 /** Jagged cracks and tar seals of old paving, drawn by scripts/surfaces/cracks.py. */
 const cracks = (f: Frame, size: number, angle: number) => {
-  const map = surfaceMap(cracksUrl, { anisotropy: 12 });
+  const map = grainAndCracks();
   const seen = texture(map, turned(f.uv, angle).div(size));
   // Thin lines blur into nothing from afar. Lift what is left of them.
   return { open: smoothstep(0.08, 0.5, seen.r) as F, seal: smoothstep(0.1, 0.6, seen.g) as F };
@@ -84,7 +88,7 @@ export function asphaltNodes() {
 
 /** Colour of the lawn from above, shared by the ground and the blades that stand on it. */
 export function lawnTint(p: V2) {
-  const grain = surfaceMap(grainUrl);
+  const grain = grainAndCracks();
   const wide = texture(grain, turned(p, 0.4).div(47)).b.sub(0.5);
   const mid = texture(grain, turned(p, 1.1).div(13)).b.sub(0.5);
   const small = texture(grain, turned(p, 2.0).div(3.7)).b.sub(0.5);
