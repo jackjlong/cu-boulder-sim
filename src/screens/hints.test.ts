@@ -59,9 +59,9 @@ test("a tip waits while something more important is on screen, and the doors of 
 });
 
 test("the controls sheet lists the keys that the game listens for, and no others", () => {
-  const files = ["src/walk.ts", "src/navigation.ts", "src/rides/index.ts", "src/gameday/index.ts", "src/gameday/play.ts", "src/screens/photo.ts"];
+  const files = ["src/walk.ts", "src/navigation.ts", "src/rides/index.ts", "src/gameday/index.ts", "src/gameday/play.ts", "src/screens/photo.ts", "src/together/acting.ts"];
   const code = files.map((file) => readFileSync(file, "utf8")).join("\n");
-  const used = new Set(code.match(/\b(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Escape)\b/g));
+  const used = new Set(code.match(/\b(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Escape|Enter)\b/g));
   const listed = new Set(controls.flatMap(({ rows }) => rows.flatMap(({ codes }) => codes)));
   assert.deepEqual([...listed].sort(), [...used].sort());
 });
