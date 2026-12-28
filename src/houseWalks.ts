@@ -41,6 +41,9 @@ export const houseWalks: readonly HouseWalk[] = [
   { house: "Kappa Kappa Gamma", path: [[-587.8, -186.4], [-587.8, -181.9]], half: 1.7 },
   { house: "Kappa Kappa Gamma", path: [[-590.6, -187.2], [-585, -187.2]], half: 0.6 },
   { house: "Sigma Alpha Epsilon", path: [[-174.65, 284.73], [-174.04, 282.56], [-173.53, 281.2]], half: 0.9 },
+  // On both sides of the steps through the wall, and a strip from there around the porch and along the house.
+  { house: "Phi Kappa Psi", path: [[-607.37, -216.9], [-607.37, -219], [-607.09, -220.6], [-607.09, -223.2]], half: 0.85 },
+  { house: "Phi Kappa Psi", path: [[-607.4, -220.4], [-608.7, -222], [-610.1, -223.05], [-612.4, -224.15], [-616.6, -224.4]], half: 0.55 },
 ];
 
 const strips = houseWalks.map(({ path, half }) => {
