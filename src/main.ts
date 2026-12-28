@@ -111,7 +111,7 @@ async function start() {
     treeZ = Infinity;
   const { light, scene } = world;
   /** The other times of day in Settings, on the date of the campus standard. */
-  const hours = { midday: "2025-09-26T19:00:00Z", evening: "2025-09-26T23:20:00Z" };
+  const hours = { midday: "2025-09-26T19:00:00Z", evening: "2025-09-26T23:20:00Z", golden: "2025-09-26T23:40:00Z" };
   const keepTime = () => light.setTime(settings.hour === "afternoon" ? campusTime : new Date(hours[settings.hour]));
   if (settings.hour !== "afternoon" && !shot) keepTime();
   onSetting((key) => key === "hour" && keepTime());
@@ -190,7 +190,7 @@ async function start() {
       }
     }
     people.update(dt, feet.x, feet.z);
-    rides.meet();
+    rides.meet(dt);
     const moved = (feet.x - treeX) ** 2 + (feet.z - treeZ) ** 2 > 36;
     if (moved) {
       treeX = feet.x;
@@ -210,8 +210,8 @@ async function start() {
     student.group.rotation.set(0, walker.yaw, 0);
     hoops.update(dt);
     social.update(dt);
-    student.animate(dt, rides.on ? 0 : walker.speed, walker.jumpHeight, !!walker.inside);
-    turn(student.group, dt, walker.speed, !rides.on && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
+    student.animate(dt, rides.afoot ? walker.speed : 0, walker.jumpHeight, !!walker.inside);
+    turn(student.group, dt, walker.speed, rides.afoot && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
     rides.pose(dt);
     rides.hint();
     together?.update(dt, !navigation.opening);

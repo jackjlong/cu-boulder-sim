@@ -2,6 +2,7 @@ import { duration, gesture, gestureWeight, type Gesture } from "./people/gesture
 import { DataTexture, Group, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry, type Scene } from "three";
 import { createCast } from "./people/cast.ts";
 import { player, type Look } from "./people/look.ts";
+import { wearing } from "./people/figure.ts";
 import { blend, bone, type Pose } from "./people/skeleton.ts";
 import { createStride } from "./stride.ts";
 
@@ -40,9 +41,11 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
   const group = new Group();
   group.name = "student";
   const cast = createCast({ capacity: 1, builds: ["m","f"], details: [-1] });
+  let dressed: Look = player, bare = false, drawn: Pose | null = null, drawnYaw = 0;
   function dress(look: Look) {
     tall = look.tall;
-    cast.dress(0, look);
+    dressed = look;
+    cast.dress(0, bare ? { ...look, wears: look.wears & ~wearing("pack", "tote") } : look);
     cast.show(look.build === "m" ? [[[0]], [[]]] : [[[]], [[0]]]);
   }
   let tall = 1;
@@ -77,7 +80,9 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
       if (lastHeld && holding > 0) shown = blend(pose, lastHeld, ease(holding));
       shown.turns[bone.bag] = pose.turns[bone.bag];
     }
-    cast.stand(0, 0, 0, 0, held ? 0 : wrap(stride.facing - group.rotation.y) * (1 - ease(holding)));
+    drawnYaw = held ? 0 : wrap(stride.facing - group.rotation.y) * (1 - ease(holding));
+    drawn = shown;
+    cast.stand(0, 0, 0, 0, drawnYaw);
     cast.pose(0, shown, sudden);
     cast.touch();
   }
@@ -86,6 +91,14 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
     group,
     animate,
     dress,
+    /** Take a bag off the back, to wear something else there, or put it on again. */
+    unpack(off: boolean) {
+      if (off === bare) return;
+      bare = off;
+      dress(dressed);
+    },
+    /** The pose on the screen, and the way it is turned from the group's own -z. */
+    get drawn() { return { pose: drawn, yaw: drawnYaw }; },
     preview(scene: Scene, pose: Pose, yaw: number, draw: () => void) {
       scene.add(cast.group);
       cast.stand(0, 0, 0, 0, yaw);

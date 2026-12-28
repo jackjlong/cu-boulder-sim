@@ -15,6 +15,8 @@ export interface RideView {
   pace: number;
   /** Height over the ground. */
   high: number;
+  /** Inside the outline of a building with no roof, where only what is drawn is in the way. */
+  open?: boolean;
   lean: number;
 }
 interface Surroundings {
@@ -57,7 +59,7 @@ export function createRideCamera(world: Surroundings, reduced: { readonly matche
       const arm = view.arm * (reduced.matches ? 1 : 1 + 0.32 * view.pace);
       const slope = Math.tan(MathUtils.clamp(0.274 - tilt, -0.16, 1.22));
       const reach =
-        view.high > 2.2
+        view.open || view.high > 2.2
           ? openReach({ ...view.focus, y: y + 1 }, yaw, slope, arm, world.topAt)
           : cameraReach(view.focus, yaw, world, arm);
       clearance = Math.min(reach, damp(clearance, reach, 5, dt));
