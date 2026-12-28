@@ -4,7 +4,7 @@ import type { P3 } from "./interiors/collider.ts";
 import { rect } from "./kit/plan.ts";
 import { dice } from "./people/dice.ts";
 import { backlot, backlotSolids } from "./sigmaNuBacklot.ts";
-import { onChapterWalk, pavingRise, walkEdges } from "./sigmaNuWalks.ts";
+import { onChapterWalk, pavingRise, porch, walkEdges } from "./sigmaNuWalks.ts";
 import type { Elevation, Site } from "./site.ts";
 import { plain } from "./surfaces/index.ts";
 
@@ -54,21 +54,21 @@ function front(ground: Elevation, litter: Litter, wet: Face) {
       for (let k = 0; k < edge.length; k++) wet(oil, [point(u, v), edge[k], edge[(k + 1) % edge.length]]);
     }
   }
-  const center = -692.34;
+  const { center } = porch;
   // The glass block sill, the balcony handrail and the two stair parapets.
   for (const dx of [-2.83, -2.68, -2.53, -2.23, -1.15, -0.97, 0.6, 0.86, 1.06, 1.17, 2.55])
-    litter(drink(), center + dx, 10.99, -106.15, roll() * 6);
+    litter(drink(), center + dx, porch.sill, porch.front - 0.07, roll() * 6);
   for (const dx of [-6.72, -6.49, -6.34, -4.38, -3.55, -3.37, -2.91, 0.73, 0.91, 3.51, 4.91, 5.06, 6.7])
     litter(drink(), center + dx, 14.71, -106.13, roll() * 6);
   for (const side of [-1, 1]) {
-    const stair = center + side * 5.2;
+    const stair = center + side * porch.side;
     for (const s of [-1, 1]) {
-      const x = stair + s * 1.46;
+      const x = stair + s * porch.wall;
       for (const d of [0.24, 0.47, 0.63, 0.82, 1.13, 1.45]) {
         if (roll() < 0.2) continue;
-        litter(drink(), x + roll() * 0.26 - 0.13, 10.69, -106.12 + d, roll() * 6, d === 1.13);
+        litter(drink(), x + roll() * 0.26 - 0.13, porch.wallTop, porch.front + d, roll() * 6, d === 1.13);
       }
-      spill(x, -105.14, 0.16, () => 10.69);
+      spill(x, porch.front + 0.98, 0.16, () => porch.wallTop);
     }
     for (let j = 0; j < 11; j++) {
       const x = center + side * (0.28 + j * 0.32), z = -106.77 - roll() * 0.45;
