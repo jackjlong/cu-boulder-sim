@@ -191,7 +191,7 @@ export function atWheel(t: number) {
 
 export type Flight = { x: number; y: number; z: number; yaw: number; pitch: number; lean: number; steer: number; thrust: number; /** 0 high up to 1 just over the ground. */ low?: number; /** A landing just made, 1 fading to 0. */ impact?: number; /** Knees bent for a takeoff, 0 to 1. */ load?: number };
 /** The body swings about a point this far over the feet. */
-const PIVOT = 1.05;
+export const PIVOT = 1.05;
 const tall = (v: number, a: number, b: number) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** Put a figure where its jetpack is. `y` is the height of the feet when the body hangs upright. Turn order is YXZ. */

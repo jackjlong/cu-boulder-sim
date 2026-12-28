@@ -21,6 +21,8 @@ export const defaults = {
   tips: true,
   /** Meet the other players who are on campus. */
   together: true,
+  /** Whose typed messages to show. */
+  chat: "everyone" as "everyone" | "off",
 };
 export type Settings = typeof defaults;
 
@@ -38,6 +40,7 @@ export function tidy(saved: unknown): Settings {
   for (const key of ["invert", "capture", "labels", "tips", "together"] as const) if (typeof from[key] === "boolean") out[key] = from[key];
   if (from.hour === "midday" || from.hour === "evening" || from.hour === "golden" || from.hour === "night") out.hour = from.hour;
   if (from.picture === "sharp" || from.picture === "smooth") out.picture = from.picture;
+  if (from.chat === "off") out.chat = "off";
   if (from.motion === "less" || from.motion === "full") out.motion = from.motion;
   return out;
 }
