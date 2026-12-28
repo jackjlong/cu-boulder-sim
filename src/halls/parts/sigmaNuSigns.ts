@@ -27,32 +27,27 @@ export const plaque = (o: { text: string; at: Pt; faces: "s" | "n"; y: number; w
   letters({ text: o.text, at: [f.at(0, 0, 0.036)[0], f.at(0, 0, 0.036)[2]], faces: o.faces, y: o.y + foot, high, wide: o.wide - 0.2, stroke: 0.2, finish: "black", out: 0 })(site);
 };
 
-/** Greek letters as two layers: a gold plate and a slightly smaller face on it. The frame is at the foot of the badge line. */
-export function greek(sink: Sink, f: Frame, gap: number, face: Finish = "black", high = 0.63) {
+// Outlines of the two letters, traced from the 2025 photograph: slanted serifs, and heavier diagonals than bars.
+const outlines: readonly Outline[] = [
+  [[0, 0.625], [0.65, 0.63], [0.64, 0.465], [0.52, 0.535], [0.23, 0.53], [0.435, 0.315], [0.23, 0.1], [0.52, 0.095], [0.64, 0.165], [0.65, 0], [0, 0.005], [0.26, 0.315]],
+  [[0, 0.605], [0.552, 0.23], [0.545, 0.55], [0.466, 0.625], [0.655, 0.63], [0.665, 0.02], [0.645, 0.015], [0.115, 0.415], [0.125, 0.08], [0.2, 0], [0, 0]],
+];
+type Outline = readonly (readonly [number, number])[];
+// The same corners by number, as shapes without hollows.
+const pieces = [
+  [[0, 1, 3, 4], [1, 2, 3], [0, 4, 5, 11], [11, 5, 6, 10], [6, 7, 9, 10], [7, 8, 9]],
+  [[10, 8, 7, 0], [10, 9, 8], [0, 1, 6, 7], [1, 2, 4, 5, 6], [2, 3, 4]],
+];
+const slate: Vec = [0.075, 0.08, 0.088], rim: Vec = [0.85, 0.52, 0.2];
+
+/** Weathered black Greek letters with a raised gold rim. The frame is at the foot of the letters. */
+export function greek(sink: Sink, f: Frame, gap: number, high = 0.63) {
   const k = high / 0.63;
-  for (const [grow, depth, finish] of [[0.018, 0.05, white], [0, 0.062, face]] as const)
-    toned(sink, finish === white ? gold : [1, 1, 1], () => {
-      const fill = (ring: readonly (readonly [number, number])[]) => sink.face(finish, ring.map(([u, v]) => f.at(u * k, v * k, depth)), f.out);
-      const bar = (u: number, v: number, x: number, y: number, wide = 0.1) => {
-        const l = Math.hypot(x - u, y - v), dx = ((x - u) / l) * grow, dy = ((y - v) / l) * grow;
-        board(sink, f, (u - dx) * k, (v - dy) * k, (x + dx) * k, (y + dy) * k, (wide + 2 * grow) * k, finish, depth);
-      };
-      // Sigma, with a serif at the open end of each bar.
-      const l = -gap - 0.63, r = -gap;
-      bar(l, 0.58, r, 0.58);
-      bar(l, 0.05, r, 0.05);
-      // The two slanting strokes meet in one point, so each is drawn from the edge to the middle line.
-      const g = grow * 1.4;
-      for (const t of [-1, 1]) fill([[l - g, 0.315 + t * 0.265], [l + 0.19 + g, 0.315 + t * 0.265], [l + 0.42 + g, 0.315], [l + 0.24 - g, 0.315]]);
-      fill([[r - 0.1 - grow, 0.55], [r + grow, 0.55], [r + grow, 0.46 - grow * 2.4]]);
-      fill([[r - 0.1 - grow, 0.08], [r + grow, 0.08], [r + grow, 0.17 + grow * 2.4]]);
-      // Nu.
-      bar(gap + 0.05, 0, gap + 0.05, 0.63);
-      bar(gap + 0.61, 0, gap + 0.61, 0.63);
-      bar(gap + 0.07, 0.56, gap + 0.59, 0.07, 0.13);
-      fill([[gap + 0.08, -grow], [gap + 0.19 + grow * 2, -grow], [gap + 0.08, 0.1 + grow]]);
-      fill([[gap + 0.58, 0.63 + grow], [gap + 0.47 - grow * 2, 0.63 + grow], [gap + 0.58, 0.53 - grow]]);
-    });
+  for (const [i, line] of outlines.entries()) {
+    const at = line.map(([u, v]) => [((i ? gap : -gap - 0.65) + u) * k, v * k] as const);
+    toned(sink, slate, () => { for (const piece of pieces[i]) sink.face(white, piece.map((n) => f.at(at[n][0], at[n][1], 0.05)), f.out); });
+    toned(sink, rim, () => at.forEach(([u, v], n) => { const [x, y] = at[(n + 1) % at.length]; board(sink, f, u, v, x, y, 0.024 * k, white, 0.058); }));
+  }
 }
 
 /** The chapter's five-armed badge: white arms edged in gold on a black plate, around a black disc with a white ring and a gold serpent. */
@@ -62,8 +57,8 @@ export function badge(sink: Sink, f: Frame) {
   for (let i = 0; i < 5; i++) {
     const a = Math.PI / 5 + (i * Math.PI * 2) / 5;
     for (const [inner, outer, notch, half, w, finish, tone] of [
-      [0.15, 0.56, 0.5, 0.36, 0.03, "black", [1, 1, 1]],
-      [0.2, 0.475, 0.425, 0.3, 0.045, white, gold],
+      [0.15, 0.56, 0.5, 0.36, 0.04, "black", [1, 1, 1]],
+      [0.2, 0.465, 0.415, 0.285, 0.046, white, rim],
       [0.2, 0.445, 0.395, 0.26, 0.052, white, [0.9, 0.9, 0.92]],
     ] as [number, number, number, number, number, Finish, Vec][])
       toned(sink, tone, () => {
@@ -73,14 +68,15 @@ export function badge(sink: Sink, f: Frame) {
   disc(0.265, 0.056, "black");
   disc(0.24, 0.06, white, [1.15, 1.15, 1.15]);
   disc(0.21, 0.064, "black");
-  // The serpent: one small coil over a larger one, with the tail coming up on the right.
-  toned(sink, [0.62, 0.45, 0.2], () => {
-    const ring = (u: number, v: number, r: number, from: number, to: number) => Array.from({ length: 9 }, (_, i) => {
-      const a = ((from + ((to - from) * i) / 8) * Math.PI) / 180;
-      return [u + r * 1.15 * Math.cos(a), v + r * Math.sin(a)] as const;
-    });
-    for (const line of [ring(-0.01, 0.075, 0.062, 0, 360), ring(-0.005, -0.065, 0.082, 0, 360), ring(0.02, -0.03, 0.135, -60, 35)])
-      for (let i = 1; i < line.length; i++) board(sink, f, line[i - 1][0], line[i - 1][1], line[i][0], line[i][1], 0.036, white, 0.07);
+  // The serpent: a thick oval coil, with the neck curling up over it to a small head.
+  toned(sink, [0.66, 0.45, 0.24], () => {
+    for (const [v, wide, tall, thick, from, to, w] of [[-0.05, 0.12, 0.078, 0.05, 0, 360, 0.068], [0.03, 0.095, 0.062, 0.045, 225, 30, 0.071], [0.1, 0.055, 0.03, 0.04, 200, -25, 0.074]]) {
+      const at = (i: number, out: number) => {
+        const a = ((from + ((to - from) * i) / 16) * Math.PI) / 180;
+        return f.at((wide + out * thick) * Math.cos(a), v + (tall + out * thick) * Math.sin(a), w);
+      };
+      for (let i = 0; i < 16; i++) sink.face(white, [at(i, -0.5), at(i, 0.5), at(i + 1, 0.5), at(i + 1, -0.5)], f.out);
+    }
   });
   // Crossed swords on every arm.
   for (let i = 0; i < 5; i++) {
@@ -93,7 +89,7 @@ export function badge(sink: Sink, f: Frame) {
 export const crest = (o: { at: Pt; faces: number; y: number; gap: number; badge?: boolean; high?: number }): Part => ({ sink }) => {
   if (sink.far) return;
   const f = facing(o.at[0], o.y, o.at[1], o.faces);
-  greek(sink, f, o.gap, "black", o.high);
+  greek(sink, f, o.gap, o.high);
   if (o.badge) badge(sink, f.shift(0, 0.26));
 };
 

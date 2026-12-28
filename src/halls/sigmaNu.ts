@@ -35,9 +35,9 @@ const backWing = box(-700.69, -695.33, -126.24, north + 0.2);
 const clay: Extract<Finish, object>["mix"] = [
   { color: [0.215, 0.08, 0.06], share: 4 }, { color: [0.152, 0.055, 0.043], share: 2 }, { color: [0.285, 0.115, 0.083], share: 1 },
 ];
-const brick = blocks({ high: 0.075, long: 0.21, gap: 0.01, rough: 0.05, vary: 0.1, joint: [0.26, 0.212, 0.185], mix: clay });
+const brick = blocks({ high: 0.075, long: 0.21, gap: 0.01, rough: 0.05, vary: 0.1, joint: [0.215, 0.165, 0.14], mix: clay });
 // Bricks set on end, or on edge, have upright joints only. The top and foot of the course are its own edges.
-const soldier = blocks({ high: 30, long: 0.075, gap: 0.01, rough: 0.05, vary: 0.14, joint: [0.26, 0.212, 0.185], mix: clay });
+const soldier = blocks({ high: 30, long: 0.075, gap: 0.01, rough: 0.05, vary: 0.14, joint: [0.215, 0.165, 0.14], mix: clay });
 // Large rounded fieldstone in wide mortar. The kit is getting it: fieldstone() takes the place of this coursed rubble once it is on main.
 const stone = blocks({
   high: 0.15, long: 0.32, gap: 0.022, rough: 1, broken: true, vary: 0.16, joint: [0.19, 0.14, 0.1],
