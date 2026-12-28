@@ -40,7 +40,8 @@ test("the mapped Phi Kappa Psi arrival leads through the yard wall and up both f
   assert.equal([...levels].filter(y => y > 4000 && y < 4870).length, 5);
   close(last, 4.87);
   close(p.z, -224.75 + BODY_RADIUS);
-  assert(p.x > -607.99 && p.x < -606.37, `beside the door at ${p.x}`);
+  // The door leaf spans x = -607.40 to -606.51. The wider frame includes a glass side light.
+  close(p.x, -606.955, 0.15);
   close(cameraReach(p, stop.yaw, campusWorld, 6.2), 6.2);
 });
 

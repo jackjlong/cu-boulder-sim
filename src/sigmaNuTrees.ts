@@ -26,7 +26,7 @@ export type Season = [turned: number, warm: number, light: number];
 /** Sprays of leaves that share one draw. */
 export function foliage(seed: number) {
   const roll = dice(seed);
-  const position: number[] = [], normal: number[] = [], uv: number[] = [], across: number[] = [], leaf: number[] = [], season: number[] = [], index: number[] = [];
+  const position: number[] = [], normal: number[] = [], uv: number[] = [], tangent: number[] = [], leaf: number[] = [], season: number[] = [], index: number[] = [];
   return {
     put({ at, along, out, size, cell, open, sway = 0 }: Spray, [turned, warm, light]: Season) {
       const stem = along.clone().normalize();
@@ -38,11 +38,13 @@ export function foliage(seed: number) {
       // Leaves of one bough take light together, so bend each spray toward the way the bough faces.
       const n = face.multiplyScalar(0.55).addScaledVector(out, 0.55).addScaledVector(up, 0.3).normalize();
       const u = cell % 4 / 4, v0 = 0.75 - Math.floor(cell / 4) / 4, first = position.length / 3, tone = roll(), flip = roll() < 0.5 ? -1 : 1;
+      // The way the picture's right runs on the spray, and on which side of it, seen along the normal, up lies.
+      const hand = n.clone().cross(side).dot(stem) * flip < 0 ? -1 : 1;
       for (const [c, v] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) {
         const p = at.clone().addScaledVector(side, c * size).addScaledVector(stem, v * size);
         position.push(p.x, p.y, p.z);
         normal.push(n.x, n.y, n.z);
-        across.push(side.x * flip, side.y * flip, side.z * flip);
+        tangent.push(side.x * flip, side.y * flip, side.z * flip, hand);
         uv.push(u + (0.5 + c * flip) / 4, v0 + v / 4);
         leaf.push(open, tone, sway, v);
         season.push(turned, warm, light, 1);
@@ -51,7 +53,7 @@ export function foliage(seed: number) {
     },
     mesh(species: Species, name: string) {
       const geometry = new BufferGeometry();
-      for (const [key, values, size] of [["position", position, 3], ["normal", normal, 3], ["uv", uv, 2], ["across", across, 3], ["leaf", leaf, 4], ["season", season, 4]] as const)
+      for (const [key, values, size] of [["position", position, 3], ["normal", normal, 3], ["uv", uv, 2], ["tangent", tangent, 4], ["leaf", leaf, 4], ["season", season, 4]] as const)
         geometry.setAttribute(key, new Float32BufferAttribute(values, size));
       geometry.setIndex(index);
       const mesh = new Mesh(geometry, leaves(species));

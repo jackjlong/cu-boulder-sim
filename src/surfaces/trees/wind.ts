@@ -1,4 +1,4 @@
-import { positionLocal, positionPrevious, renderGroup, sin, uniform, vec3, Fn } from "three/tsl";
+import { float, positionLocal, positionPrevious, renderGroup, sin, uniform, vec3, Fn } from "three/tsl";
 import type { F, V3 } from "../frame.ts";
 
 /** Seconds, now and one frame ago. The second one keeps moving leaves sharp in the temporal pass. */
@@ -16,10 +16,11 @@ const push = (p: V3, time: F, amount: F, flutter: F) => {
   return vec3(bend.add(shake), shake.mul(0.8), bend.mul(0.45).sub(shake.mul(0.6))).mul(windStrength);
 };
 
-/** Vertex position moved by wind. Works on instances because their place is already applied to `positionLocal`. */
-export const windy = (amount: F, flutter: F) =>
+/** Vertex position moved by wind, and first of all up by `lift` metres. Works on instances because their place is already applied
+ * to `positionLocal`. */
+export const windy = (amount: F, flutter: F, lift: F = float(0) as unknown as F) =>
   Fn(() => {
-    const rest = positionLocal.toVar() as V3;
+    const rest = positionLocal.add(vec3(0, lift, 0)).toVar() as V3;
     // Plants stay where they stand. Their place in the batch changes, so last frame's matrix may belong to another tree.
     positionPrevious.assign(rest.add(push(rest, windBefore as F, amount, flutter)));
     return rest.add(push(rest, windNow as F, amount, flutter));
