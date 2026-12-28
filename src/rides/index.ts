@@ -9,6 +9,7 @@ import type { createStudent } from "../student.ts";
 import { hints } from "../screens/hintArea.ts";
 import type { Rank } from "../screens/hints.ts";
 import { reducedMotion } from "../screens/settings.ts";
+import { grassWash } from "../surfaces/index.ts";
 import type { Ride, Steering, Walker } from "../walk.ts";
 import type { GeoCollection, PlazaProps } from "../worlds/boulder/main-campus/grounds/types.ts";
 import { createBoardModel, deckHeight } from "./boardModel.ts";
@@ -16,6 +17,7 @@ import { bus, busStops } from "./busDriver.ts";
 import { floorAt, seats } from "./busModel.ts";
 import { createRideCamera } from "./camera.ts";
 import { courtesy, createStillness } from "./courtesy.ts";
+import { createDownwash } from "./downwash.ts";
 import { type Coach, createFleet, doorway } from "./fleet.ts";
 import { type Crown, createRoofs, crownOf, pavedDepth } from "./ground.ts";
 import { board as pace, createHoverboard, type RideInput } from "./hoverboard.ts";
@@ -110,7 +112,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   const packs = createJetpackModel();
   const pack = packs.create();
   pack.group.matrixAutoUpdate = pack.group.visible = pack.light.visible = false;
-  scene.add(pack.group, pack.light);
+  const downwash = createDownwash();
+  scene.add(pack.group, pack.light, downwash.group);
   const wearing: Ride = { grounded: true, steer: (keys) => steer(keys) };
   /** How far the walker went in the last frame, in metres a second, for a running start. */
   const stride = { x: 0, z: 0 };
@@ -286,7 +289,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     jetpack.place(x, z, walker.yaw);
     jetpack.lift(stride.x, stride.z);
     wearing.carry = fly;
-    figure.hold(ridden, 0.22);
+    figure.hold(ridden, 0.12);
     view.cut();
   }
   function fly(dt: number) {
@@ -300,6 +303,18 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       figure.hold(null, 0.3);
     }
     return { x, y, z, turn: on === "air" ? turn * dt : 0 };
+  }
+
+  /** The jets blow dust and clippings about and press the grass down. */
+  function blowAbout(dt: number) {
+    const s = jetpack.state;
+    const near = Math.max(0, 1 - (s.y - s.floor) / 6);
+    const force = mode === "jetpack" && wearing.carry ? s.thrust * near * near : 0;
+    const grows = force > 0 && s.floor < height(s.x, s.z) + 0.3 && pavedAt(s.x, s.z) < 0;
+    const x = s.x + Math.sin(s.yaw) * 0.3,
+      z = s.z + Math.cos(s.yaw) * 0.3;
+    if (!reduced.matches) downwash.blow(dt, x, s.floor, z, force, grows);
+    grassWash.value.set(x, z, reduced.matches ? 0 : force, 0);
   }
 
   function rideScooter(item: Stand) {
@@ -859,6 +874,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
 
     /** After `walker.placeCamera`. */
     placeCamera(camera: PerspectiveCamera, dt: number) {
+      blowAbout(dt);
+      downwash.update(dt, camera);
       if (mode === "bus" && coach) {
         const { body } = coach.model;
         if (outside) {

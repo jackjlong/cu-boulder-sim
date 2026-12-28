@@ -24,11 +24,12 @@ function hold(pack: Pack, input: Partial<JetInput>, seconds: number, each?: () =
     each?.();
   }
 }
+/** In the air after a climb. The engines take their time to lift, so that comes on top. */
 function up(world: JetWorld, seconds: number) {
   const pack = createJetpack(world);
   pack.place(0, 0, 0);
   pack.lift();
-  hold(pack, { lift: 1 }, seconds);
+  hold(pack, { lift: 1 }, seconds + 0.6);
   return pack;
 }
 
@@ -119,7 +120,7 @@ test("it lands and stands on a roof, takes off again, and stepping off there bri
   const { x, z } = pack.state;
   hold(pack, {}, 3);
   assert(pack.state.x === x && pack.state.z === z && Math.abs(pack.state.y - 12) < 0.03);
-  hold(pack, { lift: 1 }, 1);
+  hold(pack, { lift: 1 }, 1.6);
   assert(pack.state.y > 14, "it takes off from the roof");
   hold(pack, { lift: -1 }, 4);
   assert(Math.abs(pack.state.y - 12) < 0.03, "and lands there again");
@@ -212,4 +213,30 @@ test("flying low, it rises over the people in its way", () => {
     });
     assert(least > 1.9 && least < 9, `feet ${least} m over the ground above a head`);
   }
+});
+
+test("a takeoff builds: the thrust comes first, then the feet leave slowly, and a run shortens the wait", () => {
+  const wait = (vx: number) => {
+    const pack = createJetpack(flat());
+    pack.place(0, 0, 0);
+    pack.lift(vx, 0);
+    let seconds = 0,
+      thrust = 0,
+      load = 0;
+    while (pack.state.y < 0.02 && seconds < 2) {
+      hold(pack, { lift: 1 }, 1 / 60);
+      seconds += 1 / 60;
+      thrust = pack.state.thrust;
+      load = Math.max(load, pack.state.load);
+    }
+    assert(thrust > 0.6, `leaves the ground at ${thrust}`);
+    return { pack, seconds, load };
+  };
+  const { pack, seconds, load } = wait(0);
+  assert(seconds > 0.35 && seconds < 0.65 && load > 0.9, `${seconds} s with the knees bent ${load}`);
+  hold(pack, { lift: 1 }, 0.3);
+  assert(pack.state.y < 0.9, "it is heavy at first");
+  hold(pack, { lift: 1 }, 1);
+  assert(pack.state.y > 5 && pack.state.load < 0.05, "then it goes");
+  assert(wait(7).seconds < seconds - 0.15);
 });
