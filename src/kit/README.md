@@ -39,6 +39,9 @@ fullest example.
   colour: `clapboard(0x59655a)`, `wallShingles(0x8a6d50, { stain: true })`. A colour is a paint chart's 0xrrggbb or linear
   `[r, g, b]`. Every colour shares the same shaders. Laps and shingles draw their own edges and shade, so build a flat wall.
   `fieldstone` is a base of round stones in mortar, and `fieldstone({ size, gap, joint, mix })` another mix of them.
+- Windows show a room, a blind or curtains of their own size. A painted sash with `hung` gets a bedroom, `"glassHome"`, and all
+  others a study, `"glass"`. Set `glass: "glassHome"` or `glass: "glass"` in the fill to choose. Each pane keeps its place in
+  the window in its vertex colours, so a tone does nothing on glass.
 - Blocks of the size of a brick are drawn as brick, flat with sunk mortar, whatever their `rough` says.
 - Finishes: names in `finish.ts`, or your own with `blocks({ ... })` of up to 8 colours. All `blocks` share the same shaders, so
   they cost nothing at load. `boarding` is red-brown stained wood, `whitePaint` painted wood. A flat roof's deck is its `cover`, and

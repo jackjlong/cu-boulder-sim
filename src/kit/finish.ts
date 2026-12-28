@@ -72,6 +72,7 @@ export const namedFinishes = [
   "stucco", // plaster, off-white. stucco(colour) for another
   "paintedWood", // trim in satin paint, bright white. paintedWood(colour) for another
   "glass",
+  "glassHome", // the same with bedrooms, curtains and blinds behind it. Painted sashes with `hung` get it by themselves
   "glassOffice",
   "dark", // the inside of a vent
 ] as const;

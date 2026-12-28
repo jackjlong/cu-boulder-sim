@@ -34,7 +34,7 @@ const named: Record<string, Rgb> = {
   metal: [36, 33, 31], black: [23, 24, 26], steel: [155, 156, 154], copper: [107, 67, 52],
   verdigris: [111, 148, 132], wood: [133, 74, 47], boarding: [149, 99, 72], whitePaint: [221, 219, 214],
   fieldstone: [165, 129, 107], clapboard: [221, 219, 215], wallShingles: [221, 219, 215], stucco: [207, 204, 196], paintedWood: [229, 228, 225],
-  glass: [67, 86, 108], glassOffice: [67, 86, 108], dark: [29, 27, 25],
+  glass: [67, 86, 108], glassHome: [67, 86, 108], glassOffice: [67, 86, 108], dark: [29, 27, 25],
 };
 
 const srgb = (v: number) => {
@@ -177,6 +177,8 @@ export function paint(sinks: Sink[], ground: (x: number, z: number) => number, v
   for (const sink of sinks)
     for (const { finish, index } of sink.batches.values()) {
       const base = colorOf(finish).map(linear), P = sink.position.list, N = sink.normal.list, C = sink.color.list;
+      // Glass keeps its place in the window there instead of a tint.
+      const tinted = typeof finish !== "string" || !finish.startsWith("glass");
       for (let i = 0; i < index.length; i += 3) {
         const [a, b, d] = [index.list[i], index.list[i + 1], index.list[i + 2]];
         const A = see(cam, P[a * 3], P[a * 3 + 1], P[a * 3 + 2]);
@@ -188,7 +190,7 @@ export function paint(sinks: Sink[], ground: (x: number, z: number) => number, v
         if (nx * A[0] + ny * A[1] + nz * A[2] < 0) continue;
         const light = 0.58 + 0.5 * Math.max(0, N[a * 3] * sun[0] + N[a * 3 + 1] * sun[1] + N[a * 3 + 2] * sun[2]);
         // Corners carry a tint, and 200 leaves the finish as it is. See TONE_ONE in src/kit/mesh.ts.
-        fill(rgb, depth, cam, [A, B, D], base.map((v, k) => Math.min(255, Math.round(srgb((v * C[a * 4 + k]) / 200) * light))) as Rgb);
+        fill(rgb, depth, cam, [A, B, D], base.map((v, k) => Math.min(255, Math.round(srgb(tinted ? (v * C[a * 4 + k]) / 200 : v) * light))) as Rgb);
       }
     }
   return rgb;

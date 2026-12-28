@@ -1,8 +1,9 @@
-import { Fn, dot, interleavedGradientNoise, float, floor, fract, materialRoughness, max, mix, screenCoordinate, select, smoothstep, texture, userData, vec2, vec3, vertexColor } from "three/tsl";
+import { Fn, dot, interleavedGradientNoise, float, floor, fract, materialRoughness, max, mix, screenCoordinate, select, smoothstep, texture, userData, vec2, vec3 } from "three/tsl";
 import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type MeshStandardMaterial, type Node } from "three/webgpu";
 import { SHARP, cellHash, near, slope, sunDirection, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
 import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, sandstone, stonePanels, tile } from "../surfaces/index.ts";
 import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look, type Nodes } from "../surfaces/material.ts";
+import { glassPart } from "../surfaces/glass.ts";
 import { frameTick } from "../surfaces/softShadow.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
 import { apart, colourOf, either, mixNumbers, own1, own3, stripe } from "./courses.ts";
@@ -255,8 +256,9 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   wallShingles: () => laid(wallShingles()),
   stucco: () => laid(stucco()),
   paintedWood: () => laid(paintedWood()),
-  glass: () => glass(),
-  glassOffice: () => glass({ mirror: 0.2, through: [0.42, 0.52, 0.52] }),
+  glass: () => glass({ fitted: true }),
+  glassHome: () => glass({ fitted: true, home: true }),
+  glassOffice: () => glass({ fitted: true, mirror: 0.2, through: [0.42, 0.52, 0.52] }),
   dark: () => plain("dark", [0.012, 0.011, 0.01], 0.95, { grainy: 0 }),
 };
 
@@ -291,9 +293,11 @@ function trio(finish: Finish): Trio {
       own.userData = { ...first.userData };
       // Tones are stored a little under full so that a stone can also be lighter than its neighbours.
       const { colorNode, emissiveNode } = own;
-      own.colorNode = once(colorNode, () => (colorNode as unknown as V3).mul(1 / TONE_ONE));
-      // Far windows store how much of them is glass. See glassShare.
-      if (emissiveNode) own.emissiveNode = once(emissiveNode, () => (emissiveNode as unknown as V3).mul(vertexColor().r.div(TONE_ONE)));
+      // Glass keeps other things in its corners. Far windows store how much of them is glass. See glazing in openings.ts.
+      if (emissiveNode) {
+        own.vertexColors = false;
+        own.emissiveNode = once(emissiveNode, () => (emissiveNode as unknown as V3).mul(glassPart()));
+      } else own.colorNode = once(colorNode, () => (colorNode as unknown as V3).mul(1 / TONE_ONE));
       if (way) {
         own.userData.leaving = way === "leaving" ? 1 : 0;
         own.maskNode = once("fade", () => {
