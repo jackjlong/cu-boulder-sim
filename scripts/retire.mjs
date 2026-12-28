@@ -60,17 +60,32 @@ if (!tree) {
   process.exit(0);
 }
 
+// Read the checkout's own index, even if the caller is using a temporary one.
+const checkoutEnv = { ...process.env };
+delete checkoutEnv.GIT_INDEX_FILE;
+const checkout = (...args) => execFileSync("git", ["-C", tree.path, ...args], { ...options, env: checkoutEnv }).trimEnd();
+const head = checkout("rev-parse", "HEAD");
+const index = () => checkout("ls-files", "--stage", "-z");
+const originalIndex = index();
+if (checkout("ls-files", "--unmerged", "-z")) stop(`Resolve the conflicts in ${tree.path} before retiring it.`);
+
 // Save every file Git does not ignore, in an index of its own, so the checkout stays as it is.
 const env = { ...process.env, GIT_INDEX_FILE: join(mkdtempSync(join(tmpdir(), "retire-")), "index") };
 const at = (args, more) => execFileSync("git", ["-C", tree.path, ...args], { ...options, env, ...more }).trimEnd();
-at(["read-tree", "HEAD"]);
+at(["read-tree", head]);
 at(["add", "--all"]);
 const files = at(["ls-files", "--stage", "-z"]).split("\0").filter(Boolean).map((row) => ({ mode: row.slice(0, 6), id: row.slice(7, 47), path: row.slice(50) }));
 const nested = files.find(({ mode }) => mode === "160000");
 if (nested) stop(`${nested.path} is a Git repository of its own. Move it out first.`);
 const snapshot = at(["write-tree"]);
-const head = at(["rev-parse", "HEAD"]);
-const edited = snapshot !== at(["rev-parse", "HEAD^{tree}"]);
+const edited = snapshot !== at(["rev-parse", head + "^{tree}"]);
+
+// A staged path is safe if either HEAD or the snapshot already holds its version.
+// Compare trees instead of the working directory so a deleted file recreated as untracked counts too.
+const differences = (ref) => checkout("diff", "--cached", "--no-renames", "--name-only", "-z", ref, "--").split("\0").filter(Boolean);
+const staged = new Set(differences(head));
+const lost = differences(snapshot).find((file) => staged.has(file));
+if (lost) stop(`The staged version of ${lost} would be lost. Review it in ${tree.path} with git diff --cached before retiring this checkout.`);
 
 // Read every file again and compare it with what was saved.
 const plain = files.filter(({ mode }) => mode !== "120000");
@@ -94,6 +109,8 @@ for (const file of ignored) {
   if (!same(from, to)) stop(`${file} did not copy correctly.`);
 }
 
+if (checkout("rev-parse", "HEAD") !== head || index() !== originalIndex)
+  stop(`The commit or staged files in ${tree.path} changed while saving. The checkout stays.`);
 const opened = branch?.startsWith("archive/") && !edited; // An archived branch that was opened to look at.
 const unique = !opened && (edited || !onMain(head));
 if (unique) keep(edited ? git("commit-tree", snapshot, "-p", head, "-m", `Snapshot of ${name} when its checkout was retired`) : head);

@@ -54,6 +54,8 @@ Agents get a checkout only when someone asks for one. One owner joins their work
 
 A checkout may link `node_modules` to another one. Never run `npm ci` or `npm install` through that link.
 
+If a staged file has a version that differs from both the last commit and the files on disk, retirement stops and keeps the checkout. In that checkout, compare `git diff --cached` with `git diff` and save both versions you need before trying again. Resolve any merge conflicts there first.
+
 To look at an archived experiment, run `git worktree add ../try archive/<name>`. To bring one back, start a new branch from main and copy over what you want. Its own base is usually old.
 
 ## What is enforced
