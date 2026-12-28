@@ -22,6 +22,8 @@ export const hints = {
     entries.set("notice", { rank: "notice", words });
     ends = performance.now() + seconds * 1000;
   },
+  /** Whether anything but `source` offers this key now. */
+  uses: (key: string, source: string) => [...entries].some(([id, { keys }]) => id !== source && keys?.some((k) => k.key === key)),
   /** True while anything but a tip is on screen. */
   get busy() {
     const line = choose(entries.values());

@@ -4,9 +4,9 @@
 export type Key = { key: string; does: string; run?: () => void };
 export type Line = { words?: string; keys?: Key[] };
 
-/** Most important first. A short notice, then what can be done right here, then the keys of a ride, then news such as
+/** Most important first. A choice that was asked for, a short notice, then what can be done right here, then the keys of a ride, then news such as
  * the next bus, then a tip for new players. */
-export const RANKS = ["notice", "action", "ride", "news", "tip"] as const;
+export const RANKS = ["choice", "notice", "action", "ride", "news", "tip"] as const;
 export type Rank = (typeof RANKS)[number];
 export type Entry = Line & { rank: Rank };
 
