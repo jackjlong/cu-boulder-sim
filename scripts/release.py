@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 root = Path("dist")
@@ -122,8 +123,14 @@ def publish(approved):
         cloudflare("deploy", "--dry-run")
         return print("Nothing has been published. Once it is approved, run this again with --approved.")
     for address in cloudflare("deploy", "--strict", "--tag", source[:9], "--message", f"Publish {source[:9]} from main"):
-        check_live(True, address.rstrip("/") + "/")
-        if address.rstrip("/") != site.rstrip("/"):
+        address = address.rstrip("/") + "/"
+        # A new version takes a few seconds to reach every Cloudflare location.
+        for _ in range(30):
+            if (served(address) or {}).get("source") == source:
+                break
+            time.sleep(2)
+        check_live(True, address)
+        if address != site:
             print(f"{address} works, but the page names {site} as its address. That is homepage in package.json.")
 
 
