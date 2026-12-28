@@ -24,6 +24,7 @@ import { setupNavigation } from "./navigation.ts";
 import { hints } from "./screens/hintArea.ts";
 import { onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
 import { createGameDay } from "./gameday/index.ts";
+import { createTogether } from "./together/index.ts";
 
 /** The most pixels drawn for one frame. A dense display shows them scaled up, which the smoothing pass hides well. */
 const MAX_PIXELS = 2.4e6;
@@ -81,6 +82,8 @@ async function start() {
     if (rides.on || walker.airborne || gameday?.play?.on) return;
     if (student.gesture(kind) && kind === "wave" && !walker.inside) people.greet(walker.position, student.facing);
   });
+  // Other players. Nothing at all where there is no server.
+  const together = shot ? undefined : createTogether({ world, walker, student, rides, prepare: () => picture.main.compileAsync(renderer) });
   const lake = world.scene.getObjectByName("varsity-lake")!;
 
   function resize() {
@@ -131,6 +134,7 @@ async function start() {
       campusRides: rides,
       campusGameDay: gameday,
       campusHints: hints,
+      campusTogether: together,
       campusCamera: (pose?: typeof pinned) => {
         title.lift();
         pinned = pose;
@@ -217,6 +221,7 @@ async function start() {
     turn(student.group, dt, walker.speed, !rides.on && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
     rides.pose(dt);
     rides.hint();
+    together?.update(dt, !navigation.opening);
     gameday?.update(dt, !!pinned);
     navigation.aerial?.draw(camera);
     hazeRange.value = pinned?.clear ? 1e7 : clearAir * (1 + 2.5 * (navigation.aerial?.clarity ?? 0));
@@ -226,7 +231,9 @@ async function start() {
       people.cull(world.cull(view.probe));
       light.hold(view.capture);
     }
-    people.cull(world.cull(camera, pinned?.clear));
+    const inView = world.cull(camera, pinned?.clear);
+    people.cull(inView);
+    together?.cull(inView);
     light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
     picture.render();
     drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };

@@ -21,8 +21,19 @@ export type Doing = (typeof doings)[number];
 export const acts = ["wave", "cheer", "dap"] as const;
 export type Act = (typeof acts)[number];
 
-/** All that can be said. There is no typing, so there is nothing to moderate. */
+/** Quick things to say with one key. */
 export const phrases = ["Hey!", "Over here!", "Follow me", "Wait up", "Want to race?", "Let's dance", "Nice one!", "Sko Buffs!"] as const;
+
+/** Most characters in one typed message. `server/words.ts` decides what may be in it. */
+export const CHAT_LENGTH = 160;
+/** Why the server did not pass a typed message on: a blocked word, a link, a phone number, too many at once, or the same again. */
+export type Refusal = "words" | "link" | "number" | "fast" | "again";
+
+/** What people play together. The server passes the news of these games on without knowing the games. New ones go at the end. */
+export const games = ["race", "hoop", "party", "trick"] as const;
+export type Game = (typeof games)[number];
+/** Most numbers in one piece of news. What they mean is up to the game. */
+export const NEWS_LENGTH = 16;
 
 /** One person at one instant. Lengths are metres, angles are radians and the axes are those of the game. */
 export type Moment = {
@@ -57,7 +68,11 @@ export type ToServer =
   | { type: "hello"; version: number; name: string; alias: number; style: Style }
   | { type: "style"; style: Style }
   | { type: "act"; act: Act; to?: number }
-  | { type: "say"; phrase: number };
+  | { type: "say"; phrase: number }
+  | { type: "chat"; text: string }
+  | { type: "report"; id: number }
+  /** `keep` also tells people who arrive later, until the next kept one of this game. Empty `data` forgets it again. */
+  | { type: "game"; game: Game; data: number[]; keep?: true };
 
 export type FromServer =
   /** `clock` is the server's time in milliseconds. `open` rooms take anybody and give everyone a made-up name. */
@@ -67,7 +82,12 @@ export type FromServer =
   | { type: "style"; id: number; style: Style }
   | { type: "act"; id: number; act: Act; to?: number }
   | { type: "say"; id: number; phrase: number }
-  | { type: "closed"; why: "full" | "old" };
+  | { type: "chat"; id: number; text: string }
+  /** Only to the one who wrote it. */
+  | { type: "refused"; why: Refusal }
+  | { type: "game"; id: number; game: Game; data: number[]; clock: number }
+  /** `reported` means that several people here asked for it. */
+  | { type: "closed"; why: "full" | "old" | "reported" };
 
 // Places are sent as bytes, because they are nearly all of the traffic.
 export const MOMENT_BYTES = 23;
@@ -149,6 +169,13 @@ export function tidyName(value: unknown) {
   return [...plain.replace(/(\p{M}{2})\p{M}+/gu, "$1")].slice(0, NAME_LENGTH).join("").trim();
 }
 
+/** One line of plain text, with nothing in it that is invisible or turns the writing around. Null when nothing is left. */
+export function tidyChat(value: unknown) {
+  if (typeof value !== "string") return null;
+  const plain = value.slice(0, 900).normalize("NFC").replace(/\p{Cf}/gu, "").replace(/[\s\p{Z}]+/gu, " ").replace(/\p{C}/gu, "").replace(/(\p{M}{2})\p{M}+/gu, "$1");
+  return [...plain.trim()].slice(0, CHAT_LENGTH).join("").trim() || null;
+}
+
 const first = ["Golden", "Silver", "Sunny", "Snowy", "Windy", "Dusty", "Lucky", "Speedy", "Mellow", "Bold", "Bright", "Quiet", "Alpine", "Foothill", "Sandstone", "Evergreen"] as const;
 const second = ["Buffalo", "Magpie", "Marmot", "Elk", "Falcon", "Trout", "Fox", "Chickadee", "Pika", "Moose", "Heron", "Bobcat", "Aspen", "Juniper", "Columbine", "Ponderosa"] as const;
 export const ALIASES = first.length * second.length * 90;
@@ -180,5 +207,16 @@ export function readToServer(text: string): ToServer | null {
     return act === "dap" ? { type: "act", act, to: m.to as number } : { type: "act", act };
   }
   if (m.type === "say" && whole(m.phrase, phrases.length)) return { type: "say", phrase: m.phrase };
+  if (m.type === "report" && whole(m.id, 65536)) return { type: "report", id: m.id };
+  if (m.type === "chat") {
+    const line = tidyChat(m.text);
+    return line ? { type: "chat", text: line } : null;
+  }
+  if (m.type === "game") {
+    const game = games.find((known) => known === m.game),
+      { data } = m;
+    if (!game || !Array.isArray(data) || data.length > NEWS_LENGTH || !data.every((n) => typeof n === "number" && Math.abs(n) < 1e14)) return null;
+    return m.keep === true ? { type: "game", game, data, keep: true } : { type: "game", game, data };
+  }
   return null;
 }

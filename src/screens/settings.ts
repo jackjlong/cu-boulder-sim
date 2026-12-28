@@ -17,6 +17,8 @@ export const defaults = {
   /** Minimap, place name and the name of the building ahead. */
   labels: true,
   tips: true,
+  /** Meet the other players who are on campus. */
+  together: true,
 };
 export type Settings = typeof defaults;
 
@@ -31,7 +33,7 @@ export function tidy(saved: unknown): Settings {
     const value = from[key];
     if (typeof value === "number" && Number.isFinite(value)) out[key] = Math.min(limits[key][1], Math.max(limits[key][0], value));
   }
-  for (const key of ["invert", "capture", "labels", "tips"] as const) if (typeof from[key] === "boolean") out[key] = from[key];
+  for (const key of ["invert", "capture", "labels", "tips", "together"] as const) if (typeof from[key] === "boolean") out[key] = from[key];
   if (from.hour === "midday" || from.hour === "afternoon" || from.hour === "evening" || from.hour === "golden") out.hour = from.hour;
   if (from.motion === "less" || from.motion === "full") out.motion = from.motion;
   return out;

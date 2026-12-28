@@ -267,6 +267,10 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
     Object.assign(state, s);
     if (back) for (const key of amounts) if (key !== "facing") state[key] += (before[key] - s[key]) * back;
   }
-  return { state, place, hop, update };
+  return {
+    state, place, hop, update,
+    /** The trick in the air now, for other players. */
+    get trick() { return s.airborne ? trick : undefined; },
+  };
 }
 export type SkateState = ReturnType<typeof createSkateboard>["state"];

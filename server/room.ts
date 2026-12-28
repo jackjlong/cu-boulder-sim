@@ -1,4 +1,5 @@
-import { madeUpName, packPlaces, type FromServer, type Moment, type Person, readToServer, ROOM, unpackMoment, VERSION } from "../src/together/wire.ts";
+import { madeUpName, packPlaces, type FromServer, type Game, type Moment, type Person, readToServer, ROOM, unpackMoment, VERSION } from "../src/together/wire.ts";
+import { judge } from "./words.ts";
 
 // One room of players. It knows nothing about Cloudflare, so the tests can fill one without a network.
 
@@ -12,9 +13,17 @@ const SILENT = 45_000,
 const FLOOD = 300;
 /** Two people must stand this close to dap. */
 const REACH = 4;
+/** The same words again within this time are not passed on. */
+const AGAIN = 10_000;
+/** So many reports by different people take somebody out of the room. In a small room everyone else has to agree, and one
+    person alone is never enough. Only people who have been here for a while count, and each can report only a few. */
+const ENOUGH = 3,
+  SETTLED = 30_000,
+  REPORTS = 4;
 
-type Seat = Person & { line: Line; at?: Moment; moved: boolean };
-type Guest = { since: number; heard: number; place: () => boolean; word: () => boolean; dropped: number; seat?: Seat };
+type Kept = Map<Game, Extract<FromServer, { type: "game" }>>;
+type Seat = Person & { line: Line; since: number; at?: Moment; moved: boolean; kept: Kept; reported: Set<number>; said: { text: string; at: number } };
+type Guest = { since: number; heard: number; place: () => boolean; word: () => boolean; line: () => boolean; news: () => boolean; dropped: number; seat?: Seat };
 
 /** Lets `most` through at once and `rate` a second from then on. */
 function meter(rate: number, most: number, now: () => number) {
@@ -73,14 +82,38 @@ export function createRoom(code: string, open: boolean, now: () => number = Date
     }
     do next = (next % 65535) + 1;
     while (seats.has(next));
-    // In an open room strangers meet, so nobody there can choose what others have to read.
-    const person: Person = { id: next, name: (!open && message.name) || madeUpName(message.alias), style: message.style };
+    // In an open room strangers meet, so nobody there can choose the name that others have to read.
+    const typed = !open && message.name && !judge(message.name);
+    const person: Person = { id: next, name: typed ? message.name : madeUpName(message.alias), style: message.style };
     const others = [...seats.values()];
     send({ type: "welcome", id: person.id, room: code, open, clock: now(), people: others.map(({ id, name, style }) => ({ id, name, style })) }, line);
     send(packPlaces(now(), others.flatMap(({ id, at }) => (at ? [[id, at] as const] : []))), line);
+    for (const { kept } of others) for (const news of kept.values()) send(news, line);
     tell({ type: "join", person });
-    guest.seat = { ...person, line, moved: false };
+    guest.seat = { ...person, line, since: now(), moved: false, kept: new Map(), reported: new Set(), said: { text: "", at: -Infinity } };
     seats.set(person.id, guest.seat);
+  }
+
+  function chat(line: Line, { line: allowed }: Guest, seat: Seat, text: string) {
+    const time = now(),
+      same = text.toLowerCase() === seat.said.text && time - seat.said.at < AGAIN;
+    const why = same ? "again" : !allowed() ? "fast" : judge(text);
+    if (why) return send({ type: "refused", why }, line);
+    seat.said = { text: text.toLowerCase(), at: time };
+    tell({ type: "chat", id: seat.id, text }, line);
+  }
+
+  function report(seat: Seat, id: number) {
+    const other = seats.get(id),
+      time = now(),
+      given = [...seats.values()].filter(({ reported }) => reported.has(seat.id)).length;
+    if (!other || other === seat || time - seat.since < SETTLED || given >= REPORTS) return;
+    other.reported.add(seat.id);
+    // Those who have left no longer count.
+    const against = [...other.reported].filter((from) => seats.has(from)).length;
+    if (against < Math.min(ENOUGH, Math.max(2, seats.size - 1))) return;
+    send({ type: "closed", why: "reported" }, other.line);
+    drop(other.line, 4004, "reported");
   }
 
   return {
@@ -93,14 +126,15 @@ export function createRoom(code: string, open: boolean, now: () => number = Date
     },
     enter(line: Line) {
       const time = now();
-      guests.set(line, { since: time, heard: time, dropped: 0, place: meter(15, 30, now), word: meter(2, 8, now) });
+      guests.set(line, { since: time, heard: time, dropped: 0, place: meter(15, 30, now), word: meter(3, 10, now), line: meter(0.7, 4, now), news: meter(12, 40, now) });
     },
     leave,
     hear(line: Line, data: string | ArrayBuffer) {
       const guest = guests.get(line);
       if (!guest) return;
       guest.heard = now();
-      if (!(typeof data === "string" ? guest.word() : guest.place())) {
+      // The page writes `type` first, so the kind of a message shows before it is read. Written another way it only counts as a word.
+      if (!(typeof data !== "string" ? guest.place() : data.startsWith('{"type":"game"') ? guest.news() : guest.word())) {
         if (++guest.dropped > FLOOD) drop(line, 4002, "too many messages");
         return;
       }
@@ -119,7 +153,15 @@ export function createRoom(code: string, open: boolean, now: () => number = Date
         seat.style = message.style;
         tell({ type: "style", id: seat.id, style: seat.style }, line);
       } else if (message.type === "say") tell({ type: "say", id: seat.id, phrase: message.phrase }, line);
-      else if (message.to === undefined) tell({ type: "act", id: seat.id, act: message.act }, line);
+      else if (message.type === "chat") chat(line, guest, seat, message.text);
+      else if (message.type === "report") report(seat, message.id);
+      else if (message.type === "game") {
+        const { game, data } = message,
+          news = { type: "game", id: seat.id, game, data, clock: now() } as const;
+        if (message.keep && data.length) seat.kept.set(game, news);
+        else if (message.keep) seat.kept.delete(game);
+        tell(news, line);
+      } else if (message.to === undefined) tell({ type: "act", id: seat.id, act: message.act }, line);
       else {
         const a = seat.at,
           b = seats.get(message.to)?.at;
