@@ -153,7 +153,9 @@ const moon = (direction: V3) => {
 /** The whole sky with clouds, and the sun's disc when asked. At night that is the moon, with the stars. */
 export const fullSky = (direction: V3, disc = false) => {
   // Phone cameras deepen the blue. The fill light stays neutral.
-  const base = openSky(direction).mul(mix(vec3(1.05, 1.15, 1.26), vec3(1.05, 1.1, 1.15), dusk)).toVar();
+  // At 1,650 m the sky overhead is darker still. The horizon keeps the tone of the haze, so far hills end in it.
+  const high = mix(vec3(1.05, 1.15, 1.26), vec3(0.58, 0.71, 0.88), smoothstep(0.03, 0.4, direction.y));
+  const base = openSky(direction).mul(mix(high, vec3(1.05, 1.1, 1.15), dusk)).toVar();
   const c = clouds(direction).toVar();
   if (disc)
     If(night.greaterThan(0), () => void base.addAssign(stars(direction).add(moon(direction))))
