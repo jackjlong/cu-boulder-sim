@@ -4,6 +4,7 @@ import { alphaPhi } from "../alphaPhi.ts";
 import { alphaSigmaPhi } from "../alphaSigmaPhi.ts";
 import { chiPsi } from "../chiPsi.ts";
 import { deltaGamma } from "../deltaGamma.ts";
+import { thetaXi } from "../thetaXi.ts";
 import { kappaAlphaTheta } from "../kappaAlphaTheta.ts";
 import { piKappaAlpha } from "../piKappaAlpha.ts";
 import { triDelta } from "../triDelta.ts";
@@ -17,6 +18,7 @@ import { sigmaAlphaEpsilon } from "../sigmaAlphaEpsilon.ts";
 export const hill: Site[] = [
   chiPsi,
   deltaGamma,
+  thetaXi,
   kappaAlphaTheta,
   alphaChiOmega,
   piKappaAlpha,

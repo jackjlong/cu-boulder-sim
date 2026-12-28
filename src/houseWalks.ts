@@ -11,6 +11,7 @@ export const houseWalks: readonly HouseWalk[] = [
   { house: "Delta Gamma", path: [[-579.77, 11.29], [-578.83, 12.71]], half: 0.42 },
   { house: "Delta Gamma", path: [[-577.19, 8.73], [-576.23, 8.87], [-575.47, 9.5], [-575.21, 10.43], [-575.46, 11.36]], half: 0.42 },
   { house: "Delta Gamma", path: [[-596.5, 29], [-584.6, 29]], half: 2.95 },
+  { house: "Theta Xi", path: [[-551.2, 55.33], [-548.8, 55.33]], half: 0.68 },
   { house: "Kappa Alpha Theta", path: [[-356.45, -217.6], [-356.45, -227.6]], half: 1.6 },
   { house: "Alpha Chi Omega", path: [[-550.2, 23.08], [-543.5, 23.08]], half: 1.1 },
   { house: "Pi Kappa Alpha", path: [[-549.4, 320.3], [-529.2, 320.1]], half: 0.62 },
