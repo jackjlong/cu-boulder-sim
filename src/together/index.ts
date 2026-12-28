@@ -9,6 +9,7 @@ import type { createSocial } from "../social/index.ts";
 import type { createStudent } from "../student.ts";
 import type { Volumes } from "../visibility.ts";
 import type { Walker } from "../walk.ts";
+import { createChat } from "./chat.ts";
 import { createActing } from "./acting.ts";
 import { serverFor } from "./address.ts";
 import { createCrowd, type Crowd } from "./crowd.ts";
@@ -17,8 +18,9 @@ import { ownRide } from "./mounts.ts";
 import { DANCES } from "./moving.ts";
 import { createNames, type Names } from "./names.ts";
 import { createPost } from "./post.ts";
+import { createSharing } from "./sharing.ts";
 import { createClock } from "./track.ts";
-import { ALIASES, packMoment, unpackPlaces, VERSION, type Act, type FromServer, type Moment } from "./wire.ts";
+import { ALIASES, packMoment, phrases, unpackPlaces, VERSION, type Act, type FromServer, type Moment } from "./wire.ts";
 
 // Playing together. This file joins the connection to the walker and the scene. Where there can be no server it does
 // nothing at all, and nothing that goes wrong here stops the game.
@@ -66,20 +68,30 @@ export function createTogether({ world, walker, student, rides, social, prepare 
     address,
     able: () => !document.hidden && navigator.onLine,
     hello: () => ({ type: "hello", version: VERSION, name: "", alias, style: wornStyle() }),
-    welcome({ people }) {
+    welcome({ people, clock: at }) {
       clock = createClock();
+      clock.hear(at, performance.now());
+      served = true;
       gone = Infinity;
       crowd?.clear();
       for (const person of people) meet().join(person);
       post.renew();
+      sharing.welcome();
     },
     news(message: FromServer) {
       if (message.type === "join") {
         meet().join(message.person);
         post.renew();
-      } else if (message.type === "leave") crowd?.leave(message.id);
+      } else if (message.type === "leave") {
+        crowd?.leave(message.id);
+        sharing.left([message.id]);
+      } else if (message.type === "game") sharing.news(message);
+      else if (message.type === "refused") {
+        names?.say(undefined, "");
+        chat.refuse(message.why);
+      } else if (message.type === "chat") hear(message.id, message.text);
       else if (message.type === "style") crowd?.dress(message.id, message.style);
-      else if (message.type === "say") names?.say(message.id, message.phrase);
+      else if (message.type === "say") hear(message.id, phrases[message.phrase], true);
       else if (message.type === "act") act(message.id, message.act, message.to);
     },
     places(bytes) {
@@ -90,10 +102,51 @@ export function createTogether({ world, walker, student, rides, social, prepare 
     },
     gone(why, was) {
       gone = performance.now();
+      if (was) part();
       if (why === "old") hints.notice("Reload the page to play with others", 6);
+      else if (why === "reported") hints.notice("Several players reported you, so you are on your own now", 8);
       else if (why === "full") hints.notice("That room is full, so you are with everyone else", 6);
       else if (was) hints.notice("Lost touch with the others. The game goes on", 4);
     },
+  });
+
+  /** What somebody said. A phrase cannot hurt, so it also comes through while the chat is off. */
+  function hear(id: number, words: string, phrase = false) {
+    const person = crowd?.people.get(id);
+    if (!person || !words || chat.muted(person.name) || (settings.chat === "off" && !phrase)) return;
+    names?.say(id, words);
+    chat.hear(id, person.name, words);
+  }
+  /** The room is left behind, and everybody in it. */
+  const part = () => sharing.left([...(crowd?.people.keys() ?? [])]);
+  let served = false,
+    typing: ((on: boolean) => void) | undefined;
+  const sharing = createSharing({
+    me: () => line.here?.id ?? 0,
+    clock: () => (served ? clock.now(performance.now()) : undefined),
+    people: () => (line.here && !broken && crowd?.people.values()) || [],
+    tell: (message) => line.tell(message),
+  });
+  const chat = createChat({
+    send(text) {
+      if (!line.here || !line.tell({ type: "chat", text })) return false;
+      names?.say(undefined, text);
+      return true;
+    },
+    pick: (phrase) => acting.speak(phrase),
+    report: (id) => line.tell({ type: "report", id }),
+    hush(name) {
+      for (const person of crowd?.people.values() ?? []) if (person.name === name) names?.say(person.id, "");
+    },
+    opened() {
+      walker.stop();
+      typing?.(true);
+    },
+    closed(back) {
+      acting.offer(false);
+      if (back) typing?.(false);
+    },
+    empty: (on) => acting.offer(on),
   });
 
   const beat = () => clock.now(performance.now()) / 1000;
@@ -102,7 +155,11 @@ export function createTogether({ world, walker, student, rides, social, prepare 
     student,
     beat,
     tell: (message) => line.tell(message),
-    say: (phrase) => names?.say(undefined, phrase),
+    chat,
+    say(phrase) {
+      names?.say(undefined, phrases[phrase]);
+      chat.own(phrases[phrase]);
+    },
     people: () => crowd?.people.values() ?? [],
   });
   function act(id: number, kind: Act, to?: number) {
@@ -142,6 +199,7 @@ export function createTogether({ world, walker, student, rides, social, prepare 
     if (key !== "together" || !joined) return;
     if (settings.together) line.join(null);
     else {
+      if (line.here) part();
       line.leave();
       crowd?.clear();
     }
@@ -155,6 +213,7 @@ export function createTogether({ world, walker, student, rides, social, prepare 
     } catch (cause) {
       broken = true;
       console.warn(cause);
+      if (line.here) part();
       line.leave();
       if (crowd) crowd.group.visible = false;
       if (names) names.hidden = true;
@@ -170,6 +229,7 @@ export function createTogether({ world, walker, student, rides, social, prepare 
       }
       if (!joined) return;
       tick();
+      chat.hidden = settings.chat === "off" || !line.here || !others();
       acting.update(dt, !!line.here && others() > 0);
       if (!crowd) return;
       step = dt;
@@ -185,6 +245,16 @@ export function createTogether({ world, walker, student, rides, social, prepare 
     }),
     /** Whether a key was for the others. */
     key: (code: string) => !broken && acting.key(code),
+    /** Hear every key first. True while the player types. */
+    typed: (event: KeyboardEvent) => !broken && chat.typed(event),
+    get typing() {
+      return chat.typing;
+    },
+    stopTyping: () => chat.close(false),
+    /** Called when the player begins to type, and when they go back to the game. */
+    onTyping: (tell: (on: boolean) => void) => void (typing = tell),
+    /** What games need to be played together. */
+    shared: sharing.shared,
     /** The player waves or cheers. */
     act: (kind: "wave" | "cheer") => others() > 0 && line.tell({ type: "act", act: kind }),
     /** For checks and pictures. */

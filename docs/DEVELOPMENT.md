@@ -141,7 +141,9 @@ The player's side is the rest of `src/together/`. `index.ts` joins it to the wal
 - `post.ts` decides when to send a place: ten times a second while something changes, and every five seconds otherwise or when alone.
 - `track.ts` works out where somebody is between two places. It draws them about 150 ms in the past, waits longer on a slow network, carries on for a moment when nothing arrives and then lets them stand.
 - `crowd.ts` draws them with the figures the campus already has. Indoors the height they send picks the floor.
-- `acting.ts` is what the player does toward others: the eight phrases on Enter, the dances on 1 to 3 and the dap on F. The keys work only while somebody else is in the room. `moving.ts` has the moves for both sides, and everyone dances to the server's clock.
+- `chat.ts` is the line on Enter and the last messages above it. What others write is only ever put on the page as text. Muting goes by name and lasts until the page is closed. While somebody types, `navigation.ts` keeps every key from the rest of the game.
+- `sharing.ts` is `Shared` for a room on the server.
+- `acting.ts` is what the player does toward others: the eight phrases, the dances on 1 to 3 and the dap on F. The keys work only while somebody else is in the room. `moving.ts` has the moves for both sides, and everyone dances to the server's clock.
 - `names.ts` writes names and words over people's heads as part of the page, so they are not in photos. `sight.ts` hides them behind halls. A roof over either end does not count, because people stand under porches.
 - `mounts.ts` has one row for each ride another player can be on, and the types ask for one when a ride is new. `ownRide` there says what the others are told about the player's own ride. A jetpack is `worn`, so it is drawn on the body after the body has its pose. With its engines off the wearer walks, dances and daps like anybody else.
 
