@@ -274,7 +274,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
         activity(code === "KeyO" ? "hoops" : "social");
         return;
       }
-      if (["KeyB","KeyT","KeyE","KeyX","KeyR","KeyG","Space"].includes(code)) stopActivity();
+      if (["KeyB","KeyT","KeyE","KeyX","KeyZ","KeyR","KeyG","Space"].includes(code)) stopActivity();
       if (code === "KeyR") {
         event.preventDefault();
         map.visit("quad");
