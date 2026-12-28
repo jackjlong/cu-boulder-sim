@@ -148,7 +148,7 @@ const bay: Mass = {
   ] })),
 };
 const dormers = (["s", "e", "w"] as const).map((faces, i) =>
-  dormer({ faces, at: ([[-486.1, -11.71], [-477.36, -18.68], [-495.92, -18.55]] as const)[i],
+  dormer({ faces, at: ([[-486.1, -12.01], [-477.66, -18.68], [-495.62, -18.55]] as const)[i],
     wide: 2.98, deep: 3.44, foot: 17.12, sill: 18.15, eave: 19.73, walls: creamBrick,
     roof: hip({ ...eaves, eave: 19.73, pitch: 24, over: 0.25 }),
     put: storefront({ w: 2.29, h: 1.21, cols: 3, stoneFinish: "whitePaint", sash: { finish: "whitePaint", hung: true, transom: 0 } }) }));
