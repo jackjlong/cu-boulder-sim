@@ -341,7 +341,7 @@ test("instance batches cull in world coordinates and restore tint and light-only
   assert.equal(tint.getHex(), 0xff0000);
 });
 
-test("every tree in view is drawn whole, by one model or by two that share its pixels", () => {
+test("every tree in view is drawn whole, by one model or by two that share its leaves", () => {
   const random = randomFrom(3);
   const species = ["ash", "maple", "locust", "pine", "spruce", "lilac"] as const;
   const trees = Array.from({ length: 400 }, (_, i) => ({
@@ -374,7 +374,7 @@ test("every tree in view is drawn whole, by one model or by two that share its p
         const entry = drawn.get(key) ?? { share: 0, casts: 0 };
         if (child.castShadow) entry.casts++;
         else {
-          // Above zero a model keeps that share of its pixels. Below zero it gives that share away.
+          // Above zero a model keeps that share of its leaves. Below zero it gives that share away.
           const share = season.getW(i);
           entry.share += share > 0 ? share : 1 + share;
           if (share !== 1) changing++;
@@ -386,8 +386,8 @@ test("every tree in view is drawn whole, by one model or by two that share its p
       const away = Math.hypot(tree.x - x, tree.z - z);
       const entry = drawn.get(tree.x.toFixed(3) + "," + tree.z.toFixed(3));
       const seen = view.sphere(new Sphere(at.set(tree.x, tree.y + tree.height / 2, tree.z), tree.height / 2));
-      // Flat pictures take over from 65 m on, fading in within the shader.
-      if (seen && away < 65) assert(entry && Math.abs(entry.share - 1) < 1e-5, `${tree.species} at ${away.toFixed(1)} m drawn ${entry?.share}`);
+      // The flat picture is whole at 72 m, and the model stays whole until then.
+      if (seen && away < 72) assert(entry && Math.abs(entry.share - 1) < 1e-5, `${tree.species} at ${away.toFixed(1)} m drawn ${entry?.share}`);
       if (seen && away < 72) assert.equal(entry?.casts, 1, "one shadow for each tree");
       if (away > 79) assert(!entry);
     }

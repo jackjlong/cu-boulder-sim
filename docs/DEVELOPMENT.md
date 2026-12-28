@@ -90,9 +90,11 @@ To dig a hole such as the Folsom bowl, give the site a `grade` that wraps the el
 
 ### Daylight and sky
 
-`createLight()` sets one sun, one sky, its fill light and one haze for the whole campus. The sun stands where the almanac puts it at `campusTime`. Three shadow maps cover 16, 70 and 260 m. The nearest is drawn every frame and the two wider ones take turns. During startup `light.survey()` looks down on the campus once and records what covers the ground, so porches and courts lose sky light.
+`createLight()` sets one sun, one sky, its fill light and one haze for the whole campus. The sun stands where the almanac puts it at `campusTime`, or at the other hours in Settings, which are listed in `main.ts`. The golden hour is 5:40 pm. Twenty minutes later the trees to the west shade most of the Quad. Three shadow maps cover 16, 70 and 260 m. The nearest is drawn every frame and the two wider ones take turns. Every map looks 270 m toward the sun for what casts, and under a low sun even the nearest draws the distant trees. During startup `light.survey()` looks down on the campus once and records what covers the ground, so porches and courts lose sky light.
 
 `createPipeline()` draws the scene, adds contact shade, smooths it over time, applies the film curve and sharpens a little. Smoothing needs to know where every point was in the last frame. Anything drawn to a side picture must use `drawTo`, so its shaders are shared with the main view.
+
+A distant tree is a flat picture. It arrives leaf by leaf behind the full model, which then goes leaf by leaf. Do not fade a tree by pixels: where only one of the two covers the sky, it shows as a pale ghost.
 
 ### Startup and recovery
 
@@ -104,12 +106,16 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 
 ### Rides
 
-`src/rides/` holds the hoverboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
+`src/rides/` holds the jetpack, the hoverboard, the skateboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
 
 - `hoverboard.ts`, `scooter.ts` and `busDriver.ts` are plain maths with no scene, and `rides.test.ts` rides them. `boardModel.ts`, `scooterModel.ts` and `busModel.ts` draw them.
+- `Z` opens the strip of rides, which is the list `choices` in `index.ts`. Add a new ride there and in the rows of `src/screens/controls.ts`.
+- `jetpack.ts` flies the jetpack and `jetpackModel.ts` draws it. On the ground the walker walks as ever with the pack on. In the air, on a roof and on the field at Folsom the pack carries the player. `openSpot` in `hoverboard.ts` finds the ground where a flying player is let off.
+- To draw someone else's jetpack from its state alone, call `create()` on one shared `createJetpackModel()`. Each frame, pose the figure with `onJetpack(t, state)`, place it with `hang(figure, state)`, and put the pack at `onBack(pose)`. A thrust of 0 on the ground means the player is on foot, so draw the walk.
+- `downwash.ts` is the dust, clippings and leaves a jetpack blows about. One of them serves any number of jetpacks: call `blow` for each and `update` once. `grassWash` in `src/surfaces/grass.ts` bends the drawn grass under the player's own.
 - `loop.json` is the line the front axle of a bus follows. `node --experimental-strip-types scripts/bus-loop.ts` makes it from the mapped streets. Run that again if a street on the loop moves, then run the tests. `clearOfBuses` in `route.ts` drops any tree that stands on the line.
 - The stops are `busStops` in `busDriver.ts`. Those marked `real` are named on CU's pages. The Folsom Field and Leeds stops, and one bus driving this whole circle, are ours.
-- The flying board keeps above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and the board cannot climb until it is done.
+- The flying board and the jetpack keep above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and neither can climb until it is done.
 - `pose.ts` fits the poses in `src/people/postures.ts` to the rides. `people.places` lists the people near the player. Buses stop for them, and `courtesy.ts` steers boards and scooters around them.
 
 ### Playing together

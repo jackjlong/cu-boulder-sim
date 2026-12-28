@@ -1,5 +1,6 @@
 import { float, floor, fract, mix, mx_noise_float, sin, smoothstep, texture, vec2, vec3 } from "three/tsl";
 import { cellHash, groundFrame, near, slope, tilted, type F, type Frame, type V2 } from "./frame.ts";
+import { turfSun } from "./sky.ts";
 import { SurfaceMaterial, carried1, carry, shared, tint, type Look } from "./material.ts";
 import { surfaceMap } from "./textures.ts";
 
@@ -114,7 +115,7 @@ export function lawnNodes() {
   const colorNode = c.rgb.mul(lawnTint(f.uv).tint).mul(tint());
   const roughnessNode = float(0.95);
   const normalNode = tilted(f, slope(r as never, near(f, 0.05).mul(0.55).add(0.1)));
-  return { colorNode, roughnessNode, normalNode };
+  return { colorNode, roughnessNode, normalNode, bumpShadeNode: turfSun as unknown as F, glareNode: float(0.25) as F };
 }
 
 /** Shredded bark around shrubs. A plain guess in texture: no photo shows it close. */
