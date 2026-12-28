@@ -99,7 +99,16 @@ export function createFurniture(ground: Elevation) {
   }
   // Mapped: a post box, a news box, a news stand and a hydrant.
   for (const [x, z, w, h, color] of [[-446.6, 11.5, 0.55, 1.2, 0x24467e], [-446.5, 9.4, 0.5, 1.05, 0x9c2f27], [-465, 143.6, 0.5, 1.05, 0x2f5d43]] as const) {
-    box.put(x, ground(x, z) + h / 2, z, w, h, w, color);
+    const y = ground(x, z);
+    const mail = color === 0x24467e;
+    for (const i of [-1, 1]) for (const j of [-1, 1])
+      box.put(x + i * 0.19, y + 0.12, z + j * 0.19, 0.045, 0.26, 0.045, BLACK);
+    box.put(x, y + (h + 0.16) / 2, z, w, h - 0.24, w, color);
+    box.put(x, y + h - 0.045, z, w + 0.04, 0.09, w + 0.045, color);
+    for (const side of [-1, 1]) {
+      box.put(x + side * (w / 2 + 0.012), y + h - 0.27, z, 0.028, mail ? 0.09 : 0.31, w * 0.78, BLACK);
+      box.put(x + side * (w / 2 + 0.023), y + h - 0.15, z, 0.06, 0.024, w * 0.83, STEEL);
+    }
     stop(x, z, w);
   }
   {

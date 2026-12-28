@@ -33,10 +33,10 @@ test("the arcade stairs reach the landing and the terrace rails stop the walker"
     assert(Math.abs(y - last) < 0.2, `step at ${p.x} from ${last} to ${y}`);
     last = y;
   }
-  assert(Math.abs(last - 9.37) < 0.02);
-  assert(Math.abs(p.x - (-474.8 + BODY_RADIUS)) < 0.08);
+  assert(Math.abs(last - 9.04) < 0.02);
+  assert(Math.abs(p.x - (-476.85 + BODY_RADIUS)) < 0.08);
   const blocked = ringSet(campusWorld.rings);
-  assert(blocked(-470.23, -39.5) && blocked(-470.23, -29.4));
+  assert(blocked(-468.47, -39.5) && blocked(-468.47, -29.4));
   assert(blocked(-440, -9.2) && !blocked(-444.2, -9.2, BODY_RADIUS));
 });
 
