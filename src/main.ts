@@ -194,7 +194,7 @@ async function start() {
     strideZoom += (desired - strideZoom) * (reduced.matches ? 1 : 1 - Math.exp(-4 * dt));
     // Only the view that the film shows leads into the game. After a jump the camera is the player's at once.
     const elsewhere = rides.on || Math.hypot(feet.x - spawn.x, feet.z - spawn.z) > 40;
-    opening.update(dt, navigation.opening, title.lifted || !!shot || !!navigation.aerial?.active || elsewhere || (reduced.matches && !navigation.opening));
+    opening.update(dt, navigation.opening, !title.drifting || !!shot || !!navigation.aerial?.active || elsewhere || (reduced.matches && !navigation.opening));
     const fov = pinned?.fov ?? opening.view(settings.view + strideZoom, camera.aspect);
     const shift = pinned?.shift ?? 0;
     const beside = opening.beside(camera.aspect);

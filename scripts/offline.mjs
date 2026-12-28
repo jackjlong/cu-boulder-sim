@@ -15,7 +15,7 @@ const interiorTextures = readdirSync("src/interiors", { recursive: true, withFil
 const IMPORTED = ["src/surfaces/tex", "src/leeds/interior/tex", "src/ground/tex", ...interiorTextures];
 // The front door. The standalone file carries the first picture and the name, and shows the live campus instead of the
 // film. The film alone would take it past what a host accepts. Only the hosted site needs the picture of a shared link.
-const pictures = ["./mark.svg", "./wordmark.svg", "./poster.jpg"];
+const pictures = ["./mark.svg", "./logo.svg", "./poster.jpg"];
 const hosted = ["./loop.mp4", "./share.jpg"].filter((file) => existsSync(join("public", file)));
 
 // Accept only the expected relative Vite entries. A second chunk or an absolute
@@ -35,7 +35,7 @@ const [style, cssPath] = entry(
 );
 const js = read(jsPath);
 const css = read(cssPath);
-assert.doesNotMatch(css, /@import\b|url\s*\(/i, "Handle CSS dependencies before packaging");
+assert.doesNotMatch(css, /@import\b|url\s*\((?!["']?data:)/i, "Handle CSS dependencies before packaging");
 for (const file of ["THIRD_PARTY.md", "node_modules/three/LICENSE", "node_modules/three-mesh-bvh/LICENSE"]) {
   assert(js.includes(readFileSync(file, "utf8").trim()), "Missing bundle notice from " + file);
 }

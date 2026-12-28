@@ -2,7 +2,7 @@
 
 ## December 27, 2026 · Front door
 
-- **Title screen.** A film of the quad at golden hour fills the window, with the name, Play and two links on it. Play works from the first moment. If the campus is still loading, the button fills and the game starts by itself, and the film turns into the live campus.
+- **Title screen.** A film of campus fills the window, with the logo, one sentence and Play in the middle. Play works from the first moment. If the campus is still loading, the button fills and the game starts by itself, and the film fades into the campus.
 - **Golden hour** is the time of day for everybody who has not chosen another in Settings.
 - **The Esc menu** has the look of the title screen and three groups: the everyday things, things to do, and places to walk. What left the title is there: the flight over campus, the campus walks, skateboard, basketball, Quad social, game day and Leeds.
 - **Shared links** have a picture and a line about the game.
