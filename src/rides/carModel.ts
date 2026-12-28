@@ -1,10 +1,12 @@
 import {
   BufferAttribute,
   BufferGeometry,
+  DataTexture,
   DoubleSide,
   Euler,
   Group,
   InstancedMesh,
+  LinearFilter,
   Matrix4,
   Mesh,
   MeshBasicMaterial,
@@ -14,6 +16,7 @@ import {
 } from "three";
 import { addLight } from "../surfaces/index.ts";
 import { type Car, wheelbase } from "./car.ts";
+import { lacquer, pane, rearLamps } from "./carFinish.ts";
 import { finishes, type Finish, type XYZ } from "./shapes.ts";
 import model from "./m3.bin?url&inline";
 
@@ -28,13 +31,8 @@ async function buildCar() {
   const group = new Group(),
     pivots = new Map<string, Group>();
   const brake = finishes.lamp.clone(),
-    paint = finishes.paint.clone(),
-    glass = finishes.glass.clone();
-  paint.roughness = 0.25;
-  paint.metalness = 0.07;
-  glass.vertexColors = true;
-  glass.opacity = 0.45;
-  glass.color.setScalar(1);
+    paint = lacquer(finishes.paint.clone()),
+    glass = pane(finishes.glass.clone());
   const materials = { ...finishes, paint, glass, brake, lamp: finishes.lamp.clone(), shell: finishes.shell.clone() };
   // The body panels and thin optical lenses are single faces in the Blender file.
   paint.side = materials.lamp.side = brake.side = materials.shell.side = DoubleSide;
@@ -65,7 +63,9 @@ async function buildCar() {
     geometry.setIndex(new BufferAttribute(index, 1));
     const mesh = new Mesh(geometry, materials[finish]);
     mesh.name = finish;
-    mesh.castShadow = mesh.receiveShadow = finish !== "glass" && finish !== "lamp" && finish !== "brake";
+    mesh.castShadow = finish !== "glass" && finish !== "lamp" && finish !== "brake";
+    // Glass takes shade too, or the sun would glint in it under a tree.
+    mesh.receiveShadow = mesh.castShadow || finish === "glass";
     if (finish === "glass") mesh.renderOrder = 3;
     let pivot = pivots.get(name);
     if (!pivot) {
@@ -78,12 +78,34 @@ async function buildCar() {
     }
     pivot.add(mesh);
   }
-  return { group, pivots, brake };
+  return { group, pivots, setBrakes: rearLamps(brake) };
+}
+
+/** The static ground shading can't see the moving chassis. One soft patch
+ * fills the gap underneath, darkest where each tyre touches the street. */
+function contactShadow() {
+  const width = 64, height = 128;
+  const pixels = new Uint8Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    const x = Math.abs(((i % width) + 0.5) / width - 0.5) * 3.2;
+    const z = Math.abs((Math.floor(i / width) + 0.5) / height - 0.5) * 6;
+    const body = Math.exp(-((x / 1.01) ** 4 + (z / 2.26) ** 6));
+    const tyre = Math.exp(-(((x - 0.805) / 0.19) ** 2 + ((z - wheelbase / 2) / 0.28) ** 2));
+    pixels[4 * i + 3] = Math.round(144 * body + 122 * tyre);
+  }
+  const map = new DataTexture(pixels, width, height);
+  map.magFilter = LinearFilter;
+  map.needsUpdate = true;
+  const shade = new Mesh(new PlaneGeometry(3.2, 6), new MeshBasicMaterial({ map, transparent: true, depthWrite: false }));
+  shade.rotation.x = -Math.PI / 2;
+  shade.position.y = 0.025;
+  return shade;
 }
 
 export async function createCarModel(ground: (x: number, z: number) => number) {
   const axle = wheelbase / 2;
-  const { group, pivots, brake } = await buildCar();
+  const { group, pivots, setBrakes } = await buildCar();
+  group.add(contactShadow());
   group.rotation.order = "YXZ";
   const lamps = [-1, 1].map(() => addLight({ at: [0, 0, 0], aim: [0, -0.08, -1], color: 0xfff2d8, strength: 70, reach: 34, spread: 26, shine: 0.7 }));
   group.visible = false;
@@ -135,6 +157,7 @@ export async function createCarModel(ground: (x: number, z: number) => number) {
   hide();
   return {
     group,
+    body: pivots.get("Body")!,
     hide,
     hideLights,
     clearTracks,
@@ -144,7 +167,7 @@ export async function createCarModel(ground: (x: number, z: number) => number) {
       group.visible = true;
       group.position.set(s.x, s.y, s.z);
       group.rotation.set(s.pitch, s.yaw, s.lean);
-      brake.color.setScalar(s.braking ? 2.6 : 0.45);
+      setBrakes(s.braking);
       for (const [name, part] of pivots) {
         if (name === "Body") part.rotation.set(s.bodyPitch, 0, s.bodyRoll);
         // The calipers turn with the front wheels but never spin with the rims.

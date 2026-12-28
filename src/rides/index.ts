@@ -20,6 +20,7 @@ import { floorAt, seats } from "./busModel.ts";
 import { createRideCamera } from "./camera.ts";
 import { createCar } from "./car.ts";
 import { createCarModel } from "./carModel.ts";
+import { nearestCarStart } from "./carStart.ts";
 import { courtesy, createStillness } from "./courtesy.ts";
 import { createDownwash } from "./downwash.ts";
 import { type Coach, createFleet, doorway } from "./fleet.ts";
@@ -28,7 +29,7 @@ import { board as pace, createHoverboard, type RideInput } from "./hoverboard.ts
 import { createJetpack, jet } from "./jetpack.ts";
 import { createJetpackModel, onBack } from "./jetpackModel.ts";
 import { parkingSpots } from "./parked.ts";
-import { atRail, atWheel, footing, hang, onBike, onBoard, onJetpack, onScooter, onSeat, onSkateboard } from "./pose.ts";
+import { atRail, driving, footing, hang, onBike, onBoard, onJetpack, onScooter, onSeat, onSkateboard } from "./pose.ts";
 import { mappedRoads } from "./roads.ts";
 import { roofSurvey } from "./roofs.ts";
 import type { Point } from "./route.ts";
@@ -58,7 +59,8 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
   const reduced = reducedMotion;
 
   // Ground
-  const streets = pavedDepth(mappedRoads(perimeter.roads, roads, surfaces.streets).values());
+  const roadMap = mappedRoads(perimeter.roads, roads, surfaces.streets);
+  const streets = pavedDepth(roadMap.values());
   const plazas = JSON.parse(plazasRaw) as GeoCollection<PlazaProps>;
   const walks = pavedDepth(
     [
@@ -207,7 +209,7 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     offset = wrap(walker.yaw - heading);
     seenYaw = walker.yaw;
     rested = 0;
-    figure.hold(ridden);
+    figure.hold(ridden, kind === "car" ? 0 : undefined);
   }
   /** Glide from where the walker stood onto the ride. */
   function ease(x: number, y: number, z: number, turn: number) {
@@ -240,13 +242,23 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     else if (mode) stepOff();
     return !mode;
   }
-  function drive(startAt: "lot" | "road" | "parked" | "straight" = "lot") {
-    if (!swap()) return;
+  type CarStart = "nearest" | "lot" | "road" | "parked" | "straight";
+  function startPoint(startAt: CarStart) {
+    if (startAt === "parked") return car.state;
     // The long straight follows the mapped diagonal southeast of campus.
-    const start = startAt === "parked" ? car.state
-      : startAt === "straight" ? { x: 1215.51, z: 1074.93, yaw: Math.atan2(-294.15, -221.73) }
-      : startAt === "road" ? fleet.route.at(fleet.route.nearest(255, 50).distance)
-      : { x: 802, z: 1036, yaw: Math.PI / 2 };
+    if (startAt === "straight") return { x: 1215.51, z: 1074.93, yaw: Math.atan2(-294.15, -221.73) };
+    if (startAt === "road") return fleet.route.at(fleet.route.nearest(255, 50).distance);
+    if (startAt === "lot") return { x: 802, z: 1036, yaw: Math.PI / 2 };
+    const { x, z } = walker.position;
+    return nearestCarStart({ x, z, yaw: walker.yaw }, roadMap.values(), {
+      rings: world.rings, streetAt: streets, elevationAt: height,
+      trunks: [...world.trunks, ...fleet.guard, ...crowd.map(p => ({ x: p.x, z: p.z, r: 0.4 }))],
+    });
+  }
+  function drive(startAt: CarStart = "nearest") {
+    if (!swap()) return;
+    const start = startPoint(startAt);
+    if (!start) return say("No clear road found");
     for (const p of parked) p.x = p.z = 1e9;
     walker.teleport(start.x, start.z, start.yaw, -0.016);
     car.place(start);
@@ -274,6 +286,7 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     };
     if (!walker.ride) return;
     dash.hidden = false;
+    figure.unpack(true);
     begin("car", start.yaw);
     view.cut();
   }
@@ -474,6 +487,7 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
   }
   function finish() {
     walker.ride = null;
+    figure.hold(null, mode === "car" ? 0 : undefined);
     if (mode === "car") {
       dash.hidden = true;
       sedan.hide();
@@ -485,14 +499,13 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     pack.group.visible = pack.light.visible = false;
     figure.unpack(false);
     student.rotation.set(0, walker.yaw, 0);
-    figure.hold(null);
     view.cut();
   }
 
   /** How the player stands or sits on the ride. */
   function ridden(t: number) {
     if (reduced.matches) t = 0;
-    if (mode === "car") return atWheel(t);
+    if (mode === "car") return driving(t, car.state.steer);
     if (mode === "skateboard") return onSkateboard(skateboard.state, reduced.matches);
     if (mode === "board") {
       const s = board.state;
@@ -863,7 +876,7 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     },
     /** False while the picture is what the rider sees. */
     get seen() {
-      return mode !== "car" && (mode !== "bus" || outside);
+      return mode !== "bus" || outside;
     },
     /** Extra degrees of view for speed, and for the inside of the bus. */
     get widening() {
@@ -956,8 +969,12 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     pose(dt: number) {
       const { position } = walker;
       for (const item of scooters) if (item !== mount) item.model.group.visible = item.shown && Math.hypot(item.x - position.x, item.z - position.z) < 95;
-      if (mode === "car") sedan.draw(car.state);
-      else if (mode === "board") {
+      if (mode === "car") {
+        sedan.draw(car.state);
+        // The left seat moves with the sprung body, independently of the chase camera.
+        sedan.body.localToWorld(student.position.set(-0.38, 0.225, 0.117));
+        sedan.body.getWorldQuaternion(student.quaternion);
+      } else if (mode === "board") {
         const s = board.state;
         const { group } = boardModel;
         const bob = reduced.matches || s.airborne ? 0 : 0.012 * Math.sin(clock * 2.1);
