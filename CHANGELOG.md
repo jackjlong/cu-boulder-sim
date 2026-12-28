@@ -1,5 +1,9 @@
 # CU Boulder Sim history
 
+## December 28, 2026 · Light on the Hill
+
+- Porches, eaves and the foot of walls on University Hill now fall into shade, as on campus. Windows show darker rooms, and the sky overhead has the deep blue of high altitude.
+
 ## December 27, 2026 · University Hill
 
 - Search the map for **Sigma Nu** to face the house from Pleasant Street. Wave with **Q** for a sword salute from the lawn. The students on the balcony wave back.
