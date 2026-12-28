@@ -1,4 +1,4 @@
-import { asphaltShingles, beside, block, facing, open, paintedRail, paintedWood, punched, railing, row, turnedShaft, type Finish, type Mass, type Part, type Pt } from "../kit/index.ts";
+import { asphaltShingles, beside, block, facing, open, paintedRail, paintedWood, punched, railing, row, turnedShaft, type Finish, type Frame, type Sink, type Mass, type Part, type Pt } from "../kit/index.ts";
 import { brick, creamBrick, plain } from "./kit.ts";
 
 // Ellwood Building, 1211–15 13th. Origin is the centre of the arch at plaza height.
@@ -82,6 +82,24 @@ export const plaza: Part = (site) => {
   }
 };
 
+export function umbrella(sink: Sink, table: Frame, radius: number, cloth: Finish) {
+  turnedShaft(sink, "steel", table.origin, [[0.748, 0.055], [0.8, 0.022], [2.73, 0.022]], 8, true);
+  const rim = (i: number, y: number) => table.at(radius * Math.cos(i * Math.PI / 4), y, radius * Math.sin(i * Math.PI / 4));
+  for (let i = 0; i < 8; i++) {
+    const a = rim(i, 2.12), b = rim(i + 1, 2.12), peak = table.at(0, 2.7);
+    sink.face(cloth, [a, b, peak], [0, 1, 0]);
+    sink.face(cloth, [a, b, peak], [0, -1, 0]);
+    sink.face(cloth, [a, b, rim(i + 1, 2.05), rim(i, 2.05)], [a[0] - table.origin[0], 0, a[2] - table.origin[2]]);
+    if (sink.far) continue;
+    const rib = table.turned(90 - i * 45);
+    for (const t of [-0.012, 0.012])
+      sink.face(coal, [rib.at(t, 2.67), rib.at(t, 2.71), rib.at(t, 2.13, radius), rib.at(t, 2.09, radius)], [rib.right[0] * t, 0, rib.right[2] * t]);
+    sink.face(coal, [rib.at(-0.012, 2.67), rib.at(0.012, 2.67), rib.at(0.012, 2.09, radius), rib.at(-0.012, 2.09, radius)], [0, -1, 0]);
+  }
+  if (sink.far) return;
+  turnedShaft(sink, coal, table.origin, [[2.36, 0.025], [2.38, 0.068], [2.45, 0.068], [2.46, 0.025]], 8);
+}
+
 // The tables have square tops over round umbrella weights. The outer
 // pair of chairs leaves the aisle along the storefront clear.
 export const tables: Part = ({ sink, low }) => {
@@ -91,21 +109,8 @@ export const tables: Part = ({ sink, low }) => {
     turnedShaft(sink, coal, table.origin, [[0, 0.29], [0.048, 0.29], [0.085, 0.07], [0.17, 0.05], [0.7, 0.04], [0.74, 0.18]], 12);
     block(sink, coal, table, [-0.48, 0.48], [0.73, 0.77], [-0.48, 0.48], { back: true });
     block(sink, "glassOffice", table, [-0.457, 0.457], [0.77, 0.776], [-0.457, 0.457]);
-    turnedShaft(sink, "steel", table.origin, [[0.77, 0.055], [0.8, 0.022], [2.73, 0.022]], 8, true);
-    const rim = (i: number, y: number) => table.at(radius * Math.cos(i * Math.PI / 4), y, radius * Math.sin(i * Math.PI / 4));
-    for (let i = 0; i < 8; i++) {
-      const a = rim(i, 2.12), b = rim(i + 1, 2.12), peak = table.at(0, 2.7);
-      sink.face(fabric[color], [a, b, peak], [0, 1, 0]);
-      sink.face(fabric[color], [a, b, peak], [0, -1, 0]);
-      sink.face(fabric[color], [a, b, rim(i + 1, 2.05), rim(i, 2.05)], [a[0] - table.origin[0], 0, a[2] - table.origin[2]]);
-      if (sink.far) continue;
-      const rib = table.turned(90 - i * 45);
-      for (const t of [-0.012, 0.012])
-        sink.face(coal, [rib.at(t, 2.67), rib.at(t, 2.71), rib.at(t, 2.13, radius), rib.at(t, 2.09, radius)], [rib.right[0] * t, 0, rib.right[2] * t]);
-      sink.face(coal, [rib.at(-0.012, 2.67), rib.at(0.012, 2.67), rib.at(0.012, 2.09, radius), rib.at(-0.012, 2.09, radius)], [0, -1, 0]);
-    }
+    umbrella(sink, table, radius, fabric[color]);
     if (sink.far) continue;
-    turnedShaft(sink, coal, table.origin, [[2.36, 0.025], [2.38, 0.068], [2.45, 0.068], [2.46, 0.025]], 8);
     for (const s of [-1, 1]) {
       const chair = table.shift(s * 0.71).turned(-s * 90);
       block(sink, coal, chair, [-0.21, 0.21], [0.414, 0.445], [-0.2, 0.2], { back: true });

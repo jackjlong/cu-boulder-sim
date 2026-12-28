@@ -131,10 +131,10 @@ test("the two Pennsylvania patios leave a route to each street door", () => {
   const south = walkFrom(-444.2, -6.6, 0, -1, 6);
   assert(Math.abs(south.z + 10.95) < 0.07);
   assert.equal(south.y, 9.15);
-  const cafe = walkFrom(-471.1, -7, 0, -1, 6);
-  assert(Math.abs(cafe.z + 11.36) < 0.08);
+  const cafe = walkFrom(-478.58, -7, 0, -1, 6);
+  assert(Math.abs(cafe.z - (-11.13 + BODY_RADIUS)) < 0.08);
   const blocked = ringSet(campusWorld.rings);
-  for (const [x, z] of [[-449.02, -10.28], [-439.38, -10.28], [-477.25, -10.63]])
+  for (const [x, z] of [[-449.02, -10.28], [-439.38, -10.28], [-485.88, -9.39]])
     assert(blocked(x, z));
 });
 
@@ -144,4 +144,19 @@ test("the west ramp at 1301 joins the side entrance to the upper stair", () => {
   assert.equal(top.y, 11.82);
   const bottom = walkFrom(top.x, top.z, 0, 1, 13);
   assert(bottom.z > -12 && bottom.y < 9.1);
+});
+
+test("both pairs of glass doors are reachable behind the three projecting piers", () => {
+  for (const z of [-22.5, -21.5, -15.78, -14.78]) {
+    const door = walkFrom(-466.4, z, -1, 0, 3);
+    assert(Math.abs(door.x - (-468.82 + BODY_RADIUS)) < 0.05, `door at ${z} stopped at ${door.x}`);
+    const out = walkFrom(door.x, door.z, 1, 0, 2);
+    assert(out.x > -466.7);
+  }
+  const pier = walkFrom(-466.4, -18.64, -1, 0, 3);
+  const stools = walkFrom(-466.4, -24.1, -1, 0, 3);
+  assert(Math.abs(pier.x - (-468.33 + BODY_RADIUS)) < 0.06);
+  assert(Math.abs(stools.x - (-468.01 + BODY_RADIUS)) < 0.06);
+  const walk = walkFrom(-467.2, -25.8, 0, 1, 14.5);
+  assert(walk.z > -11.6);
 });

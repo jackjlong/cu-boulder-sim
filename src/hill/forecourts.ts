@@ -3,7 +3,8 @@
 // The private thresholds and square planting wells are estimates.
 export const aprons = [
   // West on 13th, including the foot of the Ellwood steps and The Sink corner.
-  [-469.1, -464.6, -42.6, -11.6], [-496, -464.6, -11.6, -6.2],
+  [-469.1, -464.6, -42.6, -11.9], [-496, -464.6, -11.9, -6.2],
+  [-474.85, -469.1, -27.41, -25.4],
   [-508.5, -462.9, 3.9, 7.5], [-473, -462.9, 7.5, 140],
   [-495, -462.9, 140, 145.9], [-508, -462.9, 162.3, 164.5], [-470.2, -462.9, 164.5, 187],
   // East on 13th and the plaza opposite The Sink.

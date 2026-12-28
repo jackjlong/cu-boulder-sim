@@ -1,16 +1,14 @@
-import { beside, chimney, even, glassDoors, hallSite, hip, paintedWood, portal, punched, row, scanned, serviceDoor, steps, storefront, type Finish } from "../kit/index.ts";
-import { awning, band, boxOf, charcoal, creamBrick, crest, level, patio, piers, red, shopfront, stucco, windows, type Wall } from "./kit.ts";
+import { beside, chimney, even, glassDoors, hallSite, portal, punched, row, scanned, serviceDoor, steps, storefront, type Finish } from "../kit/index.ts";
+import { awning, boxOf, charcoal, creamBrick, crest, level, red, shopfront, stucco, windows, type Wall } from "./kit.ts";
 import { balcony, deck as hallFloor, plaza, roofDetails, shingles, tables, trim } from "./ellwood.ts";
 import { outsideStair, seating, sideLanding, southFront, terrace, westRamp } from "./pennsylvaniaParts.ts";
 import { claim, step } from "./plan.ts";
+import { shopLine, shopMasses, shopNames, shopParts } from "./pennsylvaniaShops.ts";
 import { shopSigns } from "./signs.ts";
 
 // North of Pennsylvania. Roof planes from the 2020 USGS Denver returns in scene metres.
 // The service doors and windows away from the street are estimates.
-const cafe: Wall = ["s", -11.78], corner: Wall = ["e", -468.3];
 const front: Wall = ["e", -474.8];
-const teal = paintedWood([0.024, 0.2, 0.22]);
-const house = ["s", -11.7] as const;
 
 // The metal frames of the north display are much slimmer than the masonry between shops.
 const display = (z: number, finish: Finish) => [
@@ -21,31 +19,13 @@ const display = (z: number, finish: Finish) => [
 
 // The survey follows the face of the building across the open vestibule.
 const hallBounds = claim("1203");
+hallBounds.rings[0].splice(4, 2, ...shopLine.map(([x, z]) => ({ x, z })));
 hallBounds.rings.push([[-500.61, -35.06], [-499.78, -35.06], [-499.78, -33.98], [-500.61, -33.98]].map(([x, z]) => ({ x, z })));
 hallBounds.rings[0].splice(3, 0, ...[[-474.82, -35.77], [-476.85, -35.77], [-476.85, -33.13], [-474.8, -33.13]].map(([x, z]) => ({ x, z })));
 const universityHall = hallSite({
   name: "University Hall and Café Aion", floor: 0, walls: red,
   masses: [
-    boxOf("13th and Pennsylvania", [[-482, -25.4], [-468.36, -25.49], [-468.3, -11.8], [-482, -11.74]], 13.76, charcoal, [
-      { on: "e", rows: [
-        ...shopfront(corner, { from: -24.95, to: -19.1, doors: [-22.2], frame: "black" }),
-        ...shopfront(corner, { from: -18.32, to: -12.32, doors: [-14.1], frame: "black" }),
-      ] },
-      { on: "s", walls: creamBrick, rows: [
-        row(level(cafe, -471.1), beside([-471.1, -11.78]), glassDoors({ w: 1.1, h: 2.96, surround: null, doors: { leaves: 1, finish: teal } })),
-        row(10.27, beside([-479.65, -11.78], [-476.52, -11.78], [-473.39, -11.78]), storefront({ w: 2.93, h: 2.3, deep: 0.19,
-          stoneFinish: teal, fill: { kind: "sash", finish: teal, lights: [2, 3], upper: [2, 1], transom: 0.24 } })),
-        row(10.13, beside([-469.63, -11.78]), storefront({ w: 1.46, h: 2.4, cols: 2,
-          stoneFinish: teal, fill: { kind: "sash", finish: teal, lights: [2, 3], upper: [2, 1], transom: 0.24 } })),
-      ] },
-    ]),
-    { name: "Pennsylvania house", outline: [[-495.96, -25.35], [-482, -25.4], [-482, -11.74], [-495.9, -11.68]], walls: stucco,
-      roof: hip({ eave: 17.36, pitch: 32, over: 0.55, cover: "shingle", edge: "whitePaint", soffit: "whitePaint", gutter: null, caps: null }),
-      faces: [
-        { on: "s", rows: [windows(house, 14.65, [-493, -489, -485]), windows(house, 11.12, [-493, -485]), row(level(house, -489), beside([-489, -11.7]), serviceDoor())] },
-        { on: "e", rows: [windows(["e", -482], 14.65, [-22, -18.5, -15])] },
-        { on: "w", rows: [windows(["w", -495.93], 14.65, [-22, -18.5, -15])] },
-      ] },
+    ...shopMasses,
     balcony,
     chimney({ at: [-500.19, -34.52], size: [0.82, 1.08], top: 22.8, foot: 8, style: "plain", walls: red }),
     { name: "University Hall", outline: [[-500.3, -43.39], [-474.85, -43.49], [-474.77, -25.47], [-500.22, -25.34]],
@@ -85,12 +65,7 @@ const universityHall = hallSite({
       ] },
   ],
   parts: [
-    piers(corner, [-25.2, -18.7, -12.06], 0.4, 4.13, 0.18, charcoal),
-    band(corner, -25.47, -11.82, 3.94, 4.1, 0.28, "metal"),
-    band(cafe, -482, -468.34, 3.05, 3.75, 0.16, creamBrick),
-    band(cafe, -481.4, -471.78, 0.48, 0.59, 0.12, teal),
-    seating([-480.12, -477.25, -474.38], -10.63),
-    patio([[-481.45, -11.65], [-481.45, -9.74], [-472.6, -9.74]]),
+    ...shopParts,
     outsideStair(-501, -35.15, 13.16, -43.15, step([-501, -43.15]), 26),
     plaza, tables, trim, roofDetails,
   ],
@@ -149,9 +124,7 @@ const pennCorner = hallSite({
 }, claim("1301"));
 
 export const pennsylvania = [universityHall, pennCorner, shopSigns("Pennsylvania shop signs", [
-  { text: "CAFÉ AION", at: [-471.8, -11.76], up: 3.32, w: 3.1, h: 0.54, faces: "s", out: 0.2, ink: "#f4d476" },
-  { text: "THE GINGER PIG", at: [-468.3, -15.4], up: 3.44, w: 4.6, h: 0.59, faces: "e" },
-  { text: "RUSH BOWLS", at: [-468.34, -22], up: 3.58, w: 3.6, h: 0.6, faces: "e" },
+  ...shopNames,
   { text: "SNAG", at: [-474.8, -30.52], up: hallFloor + 3.18 - level(front, -30.52), w: 4.52, h: 0.86, faces: "e", out: 0.18, ground: "#972035" },
   { text: "HALF FAST SUBS", at: [-474.8, -38.38], up: hallFloor + 3.18 - level(front, -38.38), w: 4.52, h: 0.86, faces: "e", out: 0.18, ground: "#ae4932" },
   { text: "K & K PIERCING", at: [-451.4, -32.2], up: 3.08, w: 3, h: 0.49, faces: "w" },
