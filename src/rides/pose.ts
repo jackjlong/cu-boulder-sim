@@ -189,6 +189,21 @@ export function atWheel(t: number) {
   return pose;
 }
 
+/** The M3's low bucket and 342 mm steering rim. The wheel tilts back 18°
+ * from vertical. Keep both palms on the rim as the front wheels turn. */
+export function driving(t: number, steer: number) {
+  const pose = sit(t, { height: 0.225, back: 0.29, doing: "wheel", legs: "ahead" });
+  const angle = steer * 1.65;
+  for (const [side, k] of [["left", -1], ["right", 1]] as const) {
+    const up = 0.171 * k * Math.sin(angle);
+    const hand = mul(turn(0, 0.306, 0.952, angle), handTurn(side, [-k * 0.3, 0.25, -1], [-k * 0.35, -1, -0.3]));
+    const [x, y, z] = spin(hand, [0.04 * k, -0.062, -0.006]);
+    grip(pose, side, [0.171 * k * Math.cos(angle) - x, 0.572 + up * 0.952 - y, -0.221 - up * 0.306 - z],
+      [k * 0.65, -1, 0.2], hand, 1.1);
+  }
+  return pose;
+}
+
 export type Flight = { x: number; y: number; z: number; yaw: number; pitch: number; lean: number; steer: number; thrust: number; /** 0 high up to 1 just over the ground. */ low?: number; /** A landing just made, 1 fading to 0. */ impact?: number; /** Knees bent for a takeoff, 0 to 1. */ load?: number };
 /** The body swings about a point this far over the feet. */
 export const PIVOT = 1.05;

@@ -20,7 +20,7 @@ export const chapterHouses = [
   { name: "Delta Delta Delta", kind: "sorority", address: "1025 15th St", id: "way/215705006", x: -258.42, z: 274.93, yaw: 1.6471 },
   { name: "Delta Gamma", kind: "sorority", address: "1128 Pennsylvania Ave", id: -2000937920, x: -599.59, z: 7.11, yaw: 3.1394 },
   { name: "Gamma Phi Beta", kind: "sorority", address: "935 16th St", id: "way/215708857", x: -137.06, z: 468.65, yaw: 1.5723 },
-  { name: "Kappa Alpha Theta", kind: "sorority", address: "1333 University Ave", id: "way/208751725", x: -366.62, z: -216.55, yaw: -0.1344 },
+  { name: "Kappa Alpha Theta", kind: "sorority", address: "1333 University Ave", id: "way/208751725", x: -356.4, z: -217.1, yaw: 0 },
   { name: "Kappa Kappa Gamma", kind: "sorority", address: "1134 University Ave", id: 215712293, x: -596.97, z: -187.83, yaw: 3.0779 },
-  { name: "Pi Beta Phi", kind: "sorority", address: "890 11th St", id: -2000910350, x: -654.45, z: 602.15, yaw: -1.3817 },
+  { name: "Pi Beta Phi", kind: "sorority", address: "890 11th St", id: -2000910350, x: -654.6, z: 573.35, yaw: -2.1335 },
 ] as const;
