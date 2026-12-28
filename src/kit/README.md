@@ -41,6 +41,7 @@ fullest example.
   `fieldstone` is a base of round stones in mortar, and `fieldstone({ size, gap, joint, mix })` another mix of them.
 - Roofs: `"asphalt"` is a shingle roof some years old, `asphaltShingles(0x5a5d61)` one of another colour, and `"tileQuiet"` the
   clay tile of the houses on University Hill, duller than on campus. The ridge follows the cover unless `caps` says otherwise.
+- `paintedRail(colour)` is gloss paint on iron, for `railing({ finish })` and fire stairs. `"metal"` is dark bronze.
 - Windows show a room, a blind or curtains of their own size. A painted sash with `hung` gets a bedroom, `"glassHome"`, and all
   others a study, `"glass"`. Set `glass: "glassHome"` or `glass: "glass"` in the fill to choose. Each pane keeps its place in
   the window in its vertex colours, so a tone does nothing on glass.

@@ -1,5 +1,5 @@
 import { Fn, dot, interleavedGradientNoise, float, floor, fract, materialRoughness, max, mix, screenCoordinate, select, smoothstep, texture, userData, vec2, vec3 } from "three/tsl";
-import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type MeshStandardMaterial, type Node } from "three/webgpu";
+import { BufferAttribute, BufferGeometry, Color, Group, Mesh, Vector3, type MeshStandardMaterial, type Node } from "three/webgpu";
 import { SHARP, cellHash, near, slope, sunDirection, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
 import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, quietBlend, sandstone, stonePanels, tile } from "../surfaces/index.ts";
 import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look, type Nodes } from "../surfaces/material.ts";
@@ -7,7 +7,7 @@ import { glassPart } from "../surfaces/glass.ts";
 import { frameTick } from "../surfaces/softShadow.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
 import { apart, colourOf, either, mixNumbers, own1, own3, stripe } from "./courses.ts";
-import { asphaltShingles, blocks, clapboard, fieldstone, keyOf, namedFinishes, paintedWood, stucco, wallShingles, type Blocks, type Finish } from "./finish.ts";
+import { asphaltShingles, blocks, clapboard, fieldstone, keyOf, namedFinishes, paintedRail, paintedWood, stucco, wallShingles, type Blocks, type Finish } from "./finish.ts";
 import { fieldstoneNodes } from "./fieldstone.ts";
 import { lappedNodes } from "./lapped.ts";
 import { TONE_ONE } from "./mesh.ts";
@@ -31,7 +31,7 @@ function numbers(o: Blocks) {
 /** Blocks the size of a brick in even courses. Whatever `rough` says, a brick has a flat face, sharp edges and mortar a little behind it. */
 const isBrick = (o: Blocks) => !o.broken && o.gap > 0 && o.high >= 0.05 && o.high <= 0.09 && o.long <= 0.32;
 
-/** Boards and shingles that overlap, coats of paint and plaster, fieldstone and coursed blocks. */
+/** Boards and shingles that overlap, coats of paint and plaster, painted iron, fieldstone and coursed blocks. */
 function laid(o: Blocks): SurfaceMaterial {
   if (o.lay === "coat") return plain("coat", o.mix[0].color, o.sheen ?? 0.6, { grainy: o.grain ?? 0.2, relief: o.relief ?? 0.07, size: o.grainWide ?? 0.4, drift: o.drift ?? 0.1 });
   if (o.lay === "lapped") {
@@ -39,6 +39,8 @@ function laid(o: Blocks): SurfaceMaterial {
     return carry(new SurfaceMaterial("sandstone", { name: "lapped" }, lappedNodes(surfaceMap(grainUrl))), "blocks", { ...mixNumbers(o), butt, ragged, sheen, grain, grainWide, grainHigh, relief, drift, worn, warp });
   }
   if (o.lay === "fieldstone") return carry(new SurfaceMaterial("sandstone", { name: "fieldstone" }, fieldstoneNodes(surfaceMap(grainUrl))), "blocks", mixNumbers(o));
+  // Paint hides the metal, so this shines like paint and not like bronze.
+  if (o.lay === "enamel") return metal({ color: new Color(...o.mix[0].color), roughness: o.sheen ?? 0.48, metalness: 0 });
   return coursed(o);
 }
 
@@ -247,6 +249,7 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   gravel: gravelTop,
   metal: () => metal(),
   black: () => metal({ color: 0x17181a, roughness: 0.4 }),
+  paintedRail: () => laid(paintedRail()),
   steel: () => metal({ color: 0x9b9c9a, roughness: 0.4, metalness: 0.7 } as Look),
   copper: () => metal({ color: 0x6b4334, roughness: 0.45, metalness: 0.55 } as Look),
   verdigris: () => metal({ color: 0x6f9484, roughness: 0.7, metalness: 0.15 } as Look),

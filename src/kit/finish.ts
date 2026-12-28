@@ -19,9 +19,10 @@ export type Blocks = {
   broken?: boolean;
   /**
    * What is not laid in courses of blocks: "lapped" boards or shingles, whose lower edge stands out over the course below, a
-   * "coat" of paint or plaster, or round "fieldstone". The makers below fill in the rest, so a hall file need not.
+   * "coat" of paint or plaster, round "fieldstone", or "enamel" on metal. The makers below fill in the rest, so a hall file
+   * need not.
    */
-  lay?: "lapped" | "coat" | "fieldstone";
+  lay?: "lapped" | "coat" | "fieldstone" | "enamel";
   /** Thickness of the lower edge of a lapped piece, and how unevenly the edges are cut, in metres. */
   butt?: number;
   ragged?: number;
@@ -62,6 +63,7 @@ export const namedFinishes = [
   "gravel", // flat roofs
   "metal", // dark bronze: frames, rails, gutters
   "black",
+  "paintedRail", // black gloss paint on iron: handrails, balustrades, fire stairs. paintedRail(colour) for another
   "steel",
   "copper",
   "verdigris",
@@ -145,3 +147,7 @@ export const asphaltShingles = (paint: Paint = [0.215, 0.185, 0.165], { exposure
     butt: 0.006, ragged: 0.0015, sheen: 0.94, grain: 0.55, relief: 0.45, grainWide: 0.33, grainHigh: 0.33, drift: 0.24 * worn, worn: -0.12, warp: 0.02,
   });
 };
+
+/** Gloss paint on iron: handrails, balustrades and fire stairs. `sheen` 0.36 suits a grip polished by hands. */
+export const paintedRail = (paint: Paint = [0.017, 0.017, 0.019], { sheen = 0.48 }: { sheen?: number } = {}) =>
+  blocks({ lay: "enamel", high: 30, long: 30, gap: 0, rough: 0.02, vary: 0, joint: darker(paint, 1), mix: [{ color: paintOf(paint), share: 1 }], sheen });
