@@ -69,13 +69,27 @@ try {
   await bo.ready;
   assert.deepEqual(bo.said[0].people.map(({ name }) => name), ["Ada"]);
   assert.equal(bo.said[0].open, false);
+  ada.tell({ type: "game", game: "race", data: [1, 2.5], keep: true });
   ada.tell({ type: "say", phrase: 2 });
+  ada.tell({ type: "chat", text: "Race to the lake?" });
+  ada.tell({ type: "chat", text: "see www.example.org" });
   // A link made from the name of an open room leads to a room of its own.
   const cy = bot(address, { room: rooms[0], name: "Cy" });
   await cy.ready;
   assert.deepEqual([cy.said[0].open, cy.said[0].people], [false, []]);
   await wait(300);
-  assert.deepEqual(bo.said[1], { type: "say", id: ada.said[0].id, phrase: 2 });
+  const { id } = ada.said[0],
+    { clock, ...news } = bo.said[1];
+  assert.deepEqual([news, ...bo.said.slice(2)], [{ type: "game", id, game: "race", data: [1, 2.5] }, { type: "say", id, phrase: 2 }, { type: "chat", id, text: "Race to the lake?" }]);
+  assert(Math.abs(clock - Date.now()) < 5000);
+  assert.deepEqual(ada.said.at(-1), { type: "refused", why: "link" });
+  // Somebody who comes later hears what was kept, and only that.
+  const di = bot(address, { room: "abc234", name: "Di" });
+  await di.ready;
+  await wait(200);
+  assert.deepEqual(di.said.slice(1).map(({ type, data }) => [type, data]), [["game", [1, 2.5]]]);
+  di.leave();
+  await wait(200);
   assert.equal(await people(), ROOM + 6);
 
   for (const wrong of [{ origin: "https://example.com" }, { room: "ABC" }, { room: "abc234x" }, { version: VERSION - 1 }]) await assert.rejects(bot(address, wrong).ready);

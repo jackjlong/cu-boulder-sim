@@ -148,6 +148,79 @@ test("whoever goes quiet, never says hello or floods the room is let go", () => 
   assert.equal(di.closed, 0);
 });
 
+test("typed lines reach the others, and the writer hears why one did not", () => {
+  const { arrive, pass } = campus();
+  const [ada, bo] = [arrive(1), arrive(2)];
+  const heard = () => bo.said.flatMap((m) => (m.type === "chat" ? [m] : []));
+  const refused = () => ada.said.flatMap((m) => (m.type === "refused" ? [m.why] : []));
+  ada.tell({ type: "chat", text: "  Race   to the lake?\n" });
+  assert.deepEqual(heard(), [{ type: "chat", id: ada.id, text: "Race to the lake?" }]);
+  assert(!ada.said.some(({ type }) => type === "chat"));
+  ada.tell({ type: "chat", text: "race to the LAKE?" });
+  ada.tell({ type: "chat", text: "look at www.example.org" });
+  ada.tell({ type: "chat", text: "call 303-555-0123" });
+  ada.tell({ type: "chat", text: "kill yourself" });
+  ada.tell({ type: "chat", text: "one more" });
+  assert.deepEqual(refused(), ["again", "link", "number", "words", "fast"]);
+  pass(11_000);
+  ada.tell({ type: "chat", text: "Race to the lake?" });
+  assert.equal(heard().length, 2);
+});
+
+test("a typed name goes through the same sieve as a line", () => {
+  const { arrive } = campus(false);
+  arrive(5, "www.example.org");
+  const seen = arrive(6, "Ada").said[0];
+  assert(seen.type === "welcome" && seen.people[0].name === madeUpName(5));
+});
+
+test("several people together can send somebody away, and one alone cannot", () => {
+  const { room, arrive, pass } = campus();
+  const stay = (...players: { stand: (at: Partial<Moment>) => void }[]) => {
+    for (let gone = 0; gone < 40_000; gone += 5000) {
+      for (const player of players) player.stand({ x: gone });
+      pass(5000);
+    }
+  };
+  const [ada, bo] = [arrive(1), arrive(2)];
+  stay(ada, bo);
+  for (let i = 0; i < 5; i++) ada.tell({ type: "report", id: bo.id });
+  assert.equal(bo.closed, 0, "one person was enough");
+  const [cy, di, ed] = [arrive(3), arrive(4), arrive(5)];
+  cy.tell({ type: "report", id: bo.id });
+  di.tell({ type: "report", id: bo.id });
+  assert.equal(bo.closed, 0, "people who had just come were counted");
+  stay(ada, bo, cy, di, ed);
+  cy.tell({ type: "report", id: bo.id });
+  assert.equal(bo.closed, 0, "two were enough in a room of five");
+  bo.tell({ type: "report", id: bo.id });
+  di.tell({ type: "report", id: bo.id });
+  assert.deepEqual([bo.closed, last(bo.said)], [4004, { type: "closed", why: "reported" }]);
+  assert.deepEqual(last(ada.said), { type: "leave", id: bo.id });
+  assert.equal(room.people, 4);
+});
+
+test("news of a game goes to the others, and what is kept also to those who come later", () => {
+  const { room, arrive } = campus();
+  const [ada, bo] = [arrive(1), arrive(2)];
+  const news = (player: { said: FromServer[] }) => player.said.flatMap((m) => (m.type === "game" ? [[m.id, m.game, m.data] as const] : []));
+  ada.tell({ type: "game", game: "race", data: [1, 2.5], keep: true });
+  ada.tell({ type: "game", game: "race", data: [7] });
+  ada.tell({ type: "game", game: "hoop", data: [3], keep: true });
+  assert.deepEqual(news(bo), [[ada.id, "race", [1, 2.5]], [ada.id, "race", [7]], [ada.id, "hoop", [3]]]);
+  assert.equal(news(ada).length, 0);
+  assert.deepEqual(news(arrive(3)), [[ada.id, "race", [1, 2.5]], [ada.id, "hoop", [3]]]);
+  ada.tell({ type: "game", game: "race", data: [], keep: true });
+  assert.deepEqual(news(arrive(4)), [[ada.id, "hoop", [3]]]);
+  room.leave(ada.line);
+  assert.deepEqual(news(arrive(5)), []);
+  // A busy game does not use up the words of the same player.
+  for (let i = 0; i < 60; i++) bo.tell({ type: "game", game: "trick", data: [i] });
+  const before = bo.said.length;
+  bo.tell({ type: "chat", text: "still here" });
+  assert.equal(bo.said.length, before);
+});
+
 test("nonsense does no harm, and a broken connection does not stop the others", () => {
   const { room, arrive, pass } = campus();
   const [ada, bo] = [arrive(1), arrive(2)];

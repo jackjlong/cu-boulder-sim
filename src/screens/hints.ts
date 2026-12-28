@@ -38,7 +38,7 @@ export type Scene = {
   ran: number;
   looked: number;
   mapped: boolean;
-  /** "board", "scooter" or "bus". */
+  /** A ride by its name in `rides.state.mode`. */
   ride?: string;
   rode: boolean;
   bused: boolean;
@@ -75,7 +75,7 @@ export const lessons: readonly Lesson[] = [
     id: "ride",
     done: (s) => s.rode,
     fits: onFoot,
-    line: () => ({ keys: [{ key: "B", does: "Hoverboard" }, { key: "T", does: "Scooter" }] }),
+    line: () => ({ keys: [{ key: "Z", does: "Pick a ride: jetpack, hoverboard and more" }] }),
   },
   { id: "map", done: (s) => s.mapped, line: () => ({ keys: [{ key: "M", does: "Open the map" }] }) },
   {

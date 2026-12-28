@@ -27,6 +27,10 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
   {
     title: "Rides",
     rows: [
+      row("Pick a ride, or step off", "Z", "KeyZ"),
+      row("Jetpack: climb", ["Hold", "Space"], "Space"),
+      row("Jetpack: come down", "C", "KeyC"),
+      row("Jetpack: burst of speed", "Shift", "ShiftLeft", "ShiftRight"),
       row("Skateboard on or off", "X", "KeyX"),
       row("Kickflip", "Space", "Space"),
       row("Ollie, heelflip, shove-it, 360 flip", ["1", "2", "3", "4"], "Digit1", "Digit2", "Digit3", "Digit4"),

@@ -104,12 +104,16 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 
 ### Rides
 
-`src/rides/` holds the hoverboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
+`src/rides/` holds the jetpack, the hoverboard, the skateboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
 
 - `hoverboard.ts`, `scooter.ts` and `busDriver.ts` are plain maths with no scene, and `rides.test.ts` rides them. `boardModel.ts`, `scooterModel.ts` and `busModel.ts` draw them.
+- `Z` opens the strip of rides, which is the list `choices` in `index.ts`. Add a new ride there and in the rows of `src/screens/controls.ts`.
+- `jetpack.ts` flies the jetpack and `jetpackModel.ts` draws it. On the ground the walker walks as ever with the pack on. In the air, on a roof and on the field at Folsom the pack carries the player. `openSpot` in `hoverboard.ts` finds the ground where a flying player is let off.
+- To draw someone else's jetpack from its state alone, call `create()` on one shared `createJetpackModel()`. Each frame, pose the figure with `onJetpack(t, state)`, place it with `hang(figure, state)`, and put the pack at `onBack(pose)`. A thrust of 0 on the ground means the player is on foot, so draw the walk.
+- `downwash.ts` is the dust, clippings and leaves a jetpack blows about. One of them serves any number of jetpacks: call `blow` for each and `update` once. `grassWash` in `src/surfaces/grass.ts` bends the drawn grass under the player's own.
 - `loop.json` is the line the front axle of a bus follows. `node --experimental-strip-types scripts/bus-loop.ts` makes it from the mapped streets. Run that again if a street on the loop moves, then run the tests. `clearOfBuses` in `route.ts` drops any tree that stands on the line.
 - The stops are `busStops` in `busDriver.ts`. Those marked `real` are named on CU's pages. The Folsom Field and Leeds stops, and one bus driving this whole circle, are ours.
-- The flying board keeps above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and the board cannot climb until it is done.
+- The flying board and the jetpack keep above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and neither can climb until it is done.
 - `pose.ts` fits the poses in `src/people/postures.ts` to the rides. `people.places` lists the people near the player. Buses stop for them, and `courtesy.ts` steers boards and scooters around them.
 
 ### Playing together
@@ -121,7 +125,11 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 - `room.ts` is one room as plain logic. `room.test.ts` fills it without a network, as part of `npm run check`.
 - `worker.ts` joins it to Cloudflare. A `Room` holds up to 24 people and sends who moved ten times a second. The `Lobby` seats newcomers in the fullest open room. A link with `?room=` and six letters opens a room of its own, where typed names show.
 - `npm run check --prefix server` runs all of it on this computer with 27 pretend players. `npm run dev --prefix server` keeps it running on port 8787, and `npm run bots --prefix server -- http://127.0.0.1:8787 24 60` fills a room for a minute.
-- Nothing is kept: no accounts, no names, no places. A room is gone when the last person leaves.
+- Nothing is kept: no accounts, no names, no places, no messages. A room is gone when the last person leaves.
+
+People type to one another in an open chat. `words.ts` decides what may be sent. Ordinary swearing may. Slurs, threats, sexual messages, links and phone numbers may not, and the writer hears why. `blocked.ts` holds the words as numbers, because this repository is public. Add more with `node --experimental-strip-types block.mjs < words.txt` in `server/`, one on each line. Several people who report the same player take that player out of the room. The rule is in `room.ts`.
+
+What people play together goes through `Shared` in `src/together/shared.ts`: a clock that everyone shares, who is here, `tell` and `hear`. The server passes the news on and knows nothing about the games, so a new game needs only a name at the end of `games` in `wire.ts`. Send what starts something and when, and let every computer work out the rest. `alone()` gives the same thing with nobody else in it, and `testRoom()` in `testShared.ts` puts several players into one test.
 
 The player's side is the rest of `src/together/`. `index.ts` joins it to the walker and the scene. With no server it is never made: in the offline file, on GitHub Pages, and on this computer unless the address names one, as in `http://localhost:5173/?together=ws://127.0.0.1:8787`.
 

@@ -1,4 +1,4 @@
-import { MathUtils, type PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { MathUtils, Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from "three";
 import perimeter from "../../data/processed/boulder/main-campus/core/perimeter.json";
 import plazasRaw from "../../data/processed/boulder/main-campus/grounds/plazas.geojson?raw";
 import { type CampusWorld, roads } from "../campus.ts";
@@ -9,18 +9,22 @@ import type { createStudent } from "../student.ts";
 import { hints } from "../screens/hintArea.ts";
 import type { Rank } from "../screens/hints.ts";
 import { reducedMotion } from "../screens/settings.ts";
-import type { Steering, Walker } from "../walk.ts";
+import { grassWash } from "../surfaces/index.ts";
+import type { Ride, Steering, Walker } from "../walk.ts";
 import type { GeoCollection, PlazaProps } from "../worlds/boulder/main-campus/grounds/types.ts";
 import { createBoardModel, deckHeight } from "./boardModel.ts";
 import { bus, busStops } from "./busDriver.ts";
 import { floorAt, seats } from "./busModel.ts";
 import { createRideCamera } from "./camera.ts";
 import { courtesy, createStillness } from "./courtesy.ts";
+import { createDownwash } from "./downwash.ts";
 import { type Coach, createFleet, doorway } from "./fleet.ts";
 import { type Crown, createRoofs, crownOf, pavedDepth } from "./ground.ts";
 import { board as pace, createHoverboard, type RideInput } from "./hoverboard.ts";
+import { createJetpack, jet } from "./jetpack.ts";
+import { createJetpackModel, onBack } from "./jetpackModel.ts";
 import { parkingSpots } from "./parked.ts";
-import { atRail, footing, onBoard, onScooter, onSeat, onSkateboard } from "./pose.ts";
+import { atRail, footing, hang, onBoard, onJetpack, onScooter, onSeat, onSkateboard } from "./pose.ts";
 import { mappedRoads } from "./roads.ts";
 import { roofSurvey } from "./roofs.ts";
 import type { Point } from "./route.ts";
@@ -29,8 +33,8 @@ import { createScooterModel, footrest } from "./scooterModel.ts";
 import { createSkateboard, skate, type Trick } from "./skateboard.ts";
 import { createSkateboardModel } from "./skateboardModel.ts";
 
-// Ways to get across campus faster than on foot: boards, scooters and
-// the campus bus. This file joins them to the walker, the keys and the camera.
+// Ways to get across campus faster than on foot: boards, scooters, a
+// jetpack and the campus bus. This file joins them to the walker, the keys and the camera.
 // How each one moves is in its own module.
 
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -74,9 +78,11 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   const crowns: Crown[] = [];
   let crownsAt = { x: Infinity, z: Infinity };
 
-  /** The highest solid thing over a point, with the buses and people that move about. */
+  /** The highest solid thing over a point, with the buses. */
+  const solidTop = (x: number, z: number, reach = 0) => Math.max(roofs.topAt(x, z, reach), fleet.topAt(x, z, reach));
+  /** The same with the people who move about. */
   function topAt(x: number, z: number, reach: number) {
-    let top = Math.max(roofs.topAt(x, z, reach), fleet.topAt(x, z, reach));
+    let top = solidTop(x, z, reach);
     for (const p of crowd) if (Math.hypot(p.x - x, p.z - z) < reach + 0.4) top = Math.max(top, height(p.x, p.z) + 1.9);
     return top;
   }
@@ -93,6 +99,24 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   const skateModel = createSkateboardModel();
   skateModel.group.visible = false;
   scene.add(skateModel.group);
+
+  // Jetpack. On the ground the walker walks and runs as ever, and the pack only carries in the air and on roofs.
+  /** Heads to fly over. */
+  function headsAt(x: number, z: number) {
+    for (const p of crowd) if (Math.hypot(p.x - x, p.z - z) < 1.2) return height(p.x, p.z) + 1.9;
+    return -Infinity;
+  }
+  /** The field at Folsom: inside a building on the map, and yet open to the sky. */
+  const yard = (x: number, z: number) => surveyed && !!walker.indoors.placeAt(x, z) && solidTop(x, z) < height(x, z) + 1;
+  const jetpack = createJetpack({ ...ground, roofs: { topAt: solidTop }, standAt: roofs.standAt, yard, headsAt });
+  const packs = createJetpackModel();
+  const pack = packs.create();
+  pack.group.matrixAutoUpdate = pack.group.visible = pack.light.visible = false;
+  const downwash = createDownwash();
+  scene.add(pack.group, pack.light, downwash.group);
+  const wearing: Ride = { grounded: true, steer: (keys) => steer(keys) };
+  /** How far the walker went in the last frame, in metres a second, for a running start. */
+  const stride = { x: 0, z: 0 };
 
   // Scooters: those parked about campus, and one more that comes when called.
   const scooter = createScooter(ground);
@@ -129,7 +153,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   const trunks: typeof world.trunks = [];
   const view = createRideCamera({ ...world, nearTrunks: trunks, elevationAt: height, topAt }, reduced);
 
-  let mode: "skateboard" | "board" | "scooter" | "bus" | undefined;
+  let mode: "skateboard" | "board" | "scooter" | "jetpack" | "bus" | undefined;
   let clock = 0;
   /** Seconds since getting on, for the hints and the first step up. */
   let since = 0;
@@ -140,6 +164,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     spaceTime = 0;
   let notice = "",
     noticeEnds = 0;
+  /** When the strip of rides closes by itself, or 0. */
+  let picking = 0;
 
   // Looking about. The view follows the ride, and drifts back after a look to the side.
   let offset = 0,
@@ -156,7 +182,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   }
   function begin(kind: NonNullable<typeof mode>, heading: number) {
     mode = kind;
-    since = 0;
+    since = picking = noticeEnds = 0;
     from.copy(walker.position);
     last.copy(walker.position);
     offset = wrap(walker.yaw - heading);
@@ -183,9 +209,20 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     if (input.go <= 0) return input;
     return { ...input, ...courtesy(ride, crowd, input.steer, (x, z) => !landsClear(x, z)) };
   }
+  const indoors = () => !!walker.inside && !yard(walker.position.x, walker.position.z);
+  function aloft() {
+    const { on, x, z } = jetpack.state;
+    return mode === "jetpack" ? on === "air" || (on === "roof" && !yard(x, z)) : mode === "board" && board.state.flying;
+  }
+  /** Leave one ride for another. False if that has to wait. */
+  function swap() {
+    if (mode === "bus") return false;
+    if (aloft()) say("Come down first");
+    else if (mode) stepOff();
+    return !mode;
+  }
   function rideSkateboard() {
-    if (mode === "board" && board.state.flying) return say("Come down first");
-    if (mode) stepOff();
+    if (!swap()) return;
     skateboard.place(walker.position.x, walker.position.z, walker.yaw);
     walker.ride = {
       chase: CHASE,
@@ -206,8 +243,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   }
 
   function rideBoard() {
-    if (mode === "scooter" || mode === "skateboard") stepOff();
-    if (mode) return;
+    if (!swap()) return;
     board.place(walker.position.x, walker.position.z, walker.yaw);
     walker.ride = {
       chase: CHASE,
@@ -224,6 +260,61 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     if (!walker.ride) return;
     begin("board", walker.yaw);
     boardModel.group.visible = true;
+  }
+
+  function wearJetpack() {
+    if (!swap()) return;
+    const { x, z } = walker.position;
+    const open = yard(x, z);
+    if (walker.inside && !open) return say("Go outside to fly");
+    // The doors shut behind a rider, and on the field that comes first.
+    walker.indoors.locked = true;
+    jetpack[open ? "perch" : "place"](x, z, walker.yaw);
+    wearing.carry = open ? fly : undefined;
+    walker.ride = wearing;
+    begin("jetpack", walker.yaw);
+    if (!open) figure.hold(null);
+    figure.unpack(true);
+    pack.group.visible = true;
+  }
+  /** Off the ground with a run, or back in charge on the way down. */
+  function takeOff() {
+    if (!surveyed) return say("Warming up. Try again in a moment");
+    if (dropping) {
+      dropping = false;
+      jetpack.stay();
+    }
+    if (wearing.carry) return;
+    const { x, z } = walker.position;
+    jetpack.place(x, z, walker.yaw);
+    jetpack.lift(stride.x, stride.z);
+    wearing.carry = fly;
+    figure.hold(ridden, 0.12);
+    view.cut();
+  }
+  function fly(dt: number) {
+    const up = walker.keys.has("KeyC") ? -1 : space ? 1 : 0;
+    jetpack.update(dt, { ...input, lift: up, heading: walker.yaw });
+    const { x, y, z, on, turn } = jetpack.state;
+    last.set(x, y, z);
+    if (on === "ground") {
+      wearing.carry = undefined;
+      noticeEnds = 0;
+      figure.hold(null, 0.3);
+    }
+    return { x, y, z, turn: on === "air" ? turn * dt : 0 };
+  }
+
+  /** The jets blow dust and clippings about and press the grass down. */
+  function blowAbout(dt: number) {
+    const s = jetpack.state;
+    const near = Math.max(0, 1 - (s.y - s.floor) / 6);
+    const force = mode === "jetpack" && wearing.carry ? s.thrust * near * near : 0;
+    const grows = force > 0 && s.floor < height(s.x, s.z) + 0.3 && pavedAt(s.x, s.z) < 0;
+    const x = s.x + Math.sin(s.yaw) * 0.3,
+      z = s.z + Math.cos(s.yaw) * 0.3;
+    if (!reduced.matches) downwash.blow(dt, x, s.floor, z, force, grows);
+    grassWash.value.set(x, z, reduced.matches ? 0 : force, 0);
   }
 
   function rideScooter(item: Stand) {
@@ -247,12 +338,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   }
   /** Bring a scooter here, or take the one that is already beside the player. */
   function callScooter() {
-    if (mode === "skateboard") stepOff();
-    if (mode === "board") {
-      if (board.state.flying) return say("Come down first");
-      stepOff();
-    }
-    if (mode) return;
+    if (!swap()) return;
     const { x, z } = walker.position;
     const near = nearestScooter();
     if (near) return rideScooter(near);
@@ -276,8 +362,9 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   }
 
   function stepOff() {
-    if (mode === "board" && board.state.flying) {
-      board.land();
+    if (aloft()) {
+      if (mode === "board") board.land();
+      else jetpack.land();
       dropping = true;
       return;
     }
@@ -297,6 +384,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     leaving = dropping = false;
     boardModel.group.visible = false;
     skateModel.group.visible = false;
+    pack.group.visible = pack.light.visible = false;
+    figure.unpack(false);
     student.rotation.set(0, walker.yaw, 0);
     figure.hold(null);
     view.cut();
@@ -312,6 +401,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       const crouch = 0.25 + 0.4 * fast - (s.airborne && s.rise > 0 ? 0.2 : 0) + Math.min(0.3, Math.abs(s.lean) * 0.6);
       return onBoard({ t, steer: MathUtils.clamp(-s.turn / 2, -1, 1), crouch, push: input.go * (1 - fast) });
     }
+    if (mode === "jetpack") return onJetpack(t, jetpack.state);
     if (mode === "scooter") {
       const s = scooter.state;
       return onScooter(t, s.steer, Math.min(1, s.shake + (s.speed / pedal.fast) * 0.25 + (s.braking ? 0.3 : 0)));
@@ -506,12 +596,33 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     else if (walker.inside) say("Go outside to ride");
     else rideSkateboard();
   }
-  const pop = (trick: Trick) => () => mode === "skateboard" && skateboard.hop(trick);
+  /** The strip that Z opens. A digit or a click picks one. */
+  const choices: readonly [does: string, ride: () => void][] = [
+    ["Jetpack", wearJetpack],
+    ["Hoverboard", rideBoard],
+    ["Scooter", callScooter],
+    ["Skateboard", rideSkateboard],
+  ];
+  function pick(n: number) {
+    picking = 0;
+    if (walker.inside && !(n === 0 && !indoors())) say("Go outside to ride");
+    else choices[n]?.[1]();
+  }
+  const pop = (trick: Trick, n: number) => () => {
+    if (picking) pick(n);
+    else if (mode === "skateboard") skateboard.hop(trick);
+  };
   const keys: Record<string, () => void> = {
-    Digit1: pop("ollie"),
-    Digit2: pop("heelflip"),
-    Digit3: pop("shove"),
-    Digit4: pop("tre"),
+    Digit1: pop("ollie", 0),
+    Digit2: pop("heelflip", 1),
+    Digit3: pop("shove", 2),
+    Digit4: pop("tre", 3),
+    KeyZ() {
+      if (mode === "bus") return;
+      if (mode) stepOff();
+      else if (indoors()) say("Go outside to ride");
+      else picking = picking ? 0 : clock + 14;
+    },
     KeyX: toggleSkateboard,
     KeyB() {
       if (mode === "bus") return;
@@ -537,6 +648,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       spaceTime = clock;
       if (mode === "board") board.hop();
       if (mode === "skateboard") skateboard.hop();
+      if (mode === "jetpack") takeOff();
     },
   };
   const playing = () => document.body.classList.contains("playing") && !canvas.inert;
@@ -556,7 +668,21 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     const early = since < 9;
     const { x, z } = walker.position;
     const door = walker.indoors.places.some((p) => p.distance(x, z) < 3.5);
-    if (mode === "board") {
+    if (picking) {
+      if (clock > picking || indoors()) picking = 0;
+      // Buttons for the mouse too, before anything else that could be said.
+      else return hints.put("ride", "notice", { keys: [...choices.map(([does], n) => ({ key: String(n + 1), does, run: () => pick(n) })), { key: "Z", does: "Close", run: keys.KeyZ }] });
+    }
+    if (mode === "jetpack") {
+      const { on, landing, low } = jetpack.state;
+      // Beside the key of game day, not under it.
+      if (on !== "ground" && !words) rank = "action";
+      if (landing) list = [["Space", "Keep flying"]], (words ||= "Bringing you down");
+      else if (on === "roof") list = [["Hold Space", "Take off"], ["Z", yard(x, z) ? "Take it off" : "Land and take it off"]];
+      else if (on === "air") list = early || low > 0 ? [["Hold Space", "Climb"], ["C", "Come down"], ["Shift", "Burst"]] : since < 20 ? [["C", "Come down"], ["Shift", "Burst"]] : [];
+      else if (door) list = [["Z", "Take it off to go inside"]];
+      else list = early ? [["Hold Space", "Fly"], ["Z", "Take it off"]] : [["Hold Space", "Fly"]];
+    } else if (mode === "board") {
       if (board.state.landing) words = "Coming down to let you off";
       else if (board.state.flying) list = early || board.state.y - height(x, z) < 6 ? [["Hold Space", "Climb"], ["C", "Come down"]] : [["C", "Come down"], ["B", "Land and step off"]];
       else if (door) list = [["B", "Step off to go inside"]];
@@ -597,6 +723,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     hints.put("ride", rank, { words, keys: list.map(([key, does]) => ({ key, does, run: key === "E" ? act : undefined })) });
   }
 
+  const facing = new Matrix4(),
+    chest = new Matrix4();
   const tilt = new Quaternion(),
     flat = new Quaternion(),
     eye = new Vector3();
@@ -604,6 +732,10 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   return {
     get on() {
       return !!mode;
+    },
+    /** True while the player walks, with or without a jetpack on the back. */
+    get afoot() {
+      return !mode || (mode === "jetpack" && !wearing.carry);
     },
     /** False while the picture is what the rider sees. */
     get seen() {
@@ -614,12 +746,13 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       if (mode === "bus") return outside ? 0 : 12;
       if (reduced.matches) return 0;
       if (mode === "board") return 11 * Math.min(1, Math.max(0, board.state.speed) / pace.boost) ** 1.4;
+      if (mode === "jetpack") return 13 * Math.min(1, Math.hypot(jetpack.state.speed, jetpack.state.slide) / jet.boost) ** 1.4;
       if (mode === "skateboard") return 6 * Math.min(1, skateboard.state.speed / skate.fast) ** 1.4;
       return 5 * Math.min(1, Math.max(0, scooter.state.speed) / pedal.fast) ** 1.4;
     },
     /** For scripts and tests. */
     get state() {
-      return { mode, trick: skateboard.trick, skateboard: skateboard.state, board: board.state, scooter: scooter.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
+      return { mode, trick: skateboard.trick, skateboard: skateboard.state, board: board.state, scooter: scooter.state, jetpack: jetpack.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
     },
     toggleSkateboard,
     route: fleet.route,
@@ -645,7 +778,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         finish();
         walker.teleport(x, z, yaw, pitch);
       }
-      if (dropping && !board.state.flying && !board.state.airborne) {
+      if (dropping && !aloft() && !board.state.airborne) {
         say("");
         stepOff();
       }
@@ -679,8 +812,14 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     },
 
     /** After the people move and before anything is culled. */
-    meet() {
+    meet(dt: number) {
       people.places(crowd);
+      if (mode !== "jetpack" || wearing.carry) return;
+      const { x, y, z } = walker.position;
+      if (dt) Object.assign(stride, { x: (x - last.x) / dt, z: (z - last.z) / dt });
+      last.copy(walker.position);
+      // On the feet the state only follows the walker.
+      Object.assign(jetpack.state, { x, y, z, yaw: walker.yaw, speed: walker.speed });
     },
 
     /** Turn the rider and the ride the right way. Call after `student.animate`. */
@@ -716,6 +855,19 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         if (since < 0.32) student.position.copy(position);
         else group.localToWorld(student.position.set(0, footrest, footing));
         student.rotation.copy(group.rotation);
+      } else if (mode === "jetpack") {
+        const s = jetpack.state;
+        const t = reduced.matches ? 0 : clock;
+        if (wearing.carry) hang(student, { ...s, y: s.y + (s.on === "air" ? 0.045 * Math.sin(t * 1.9) * (1 - s.low) : 0) });
+        else jetpack.cool(dt);
+        student.updateMatrixWorld();
+        const { pose, yaw } = figure.drawn;
+        if (pose) pack.group.matrix.copy(student.matrixWorld).multiply(facing.makeRotationY(yaw)).multiply(onBack(pose, chest));
+        pack.group.matrixWorldNeedsUpdate = true;
+        pack.set({ thrust: s.thrust, t, back: MathUtils.clamp(s.pitch * 0.25, -0.2, 0.2), right: MathUtils.clamp(s.lean * 0.3, -0.2, 0.2) });
+        const onGround = s.floor < height(s.x, s.z) + 0.3;
+        const slope = onGround ? ([(height(s.x + 0.8, s.z) - height(s.x - 0.8, s.z)) / 1.6, (height(s.x, s.z + 0.8) - height(s.x, s.z - 0.8)) / 1.6] as const) : undefined;
+        pack.shine(s.x + Math.sin(s.yaw) * 0.3, s.floor, s.z + Math.cos(s.yaw) * 0.3, s.y - s.floor, s.thrust, slope);
       } else if (mode === "bus" && coach) {
         student.rotation.set(0, coach.driver.state.yaw + place.face, 0);
       }
@@ -724,6 +876,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
 
     /** After `walker.placeCamera`. */
     placeCamera(camera: PerspectiveCamera, dt: number) {
+      blowAbout(dt);
+      downwash.update(dt, camera);
       if (mode === "bus" && coach) {
         const { body } = coach.model;
         if (outside) {
@@ -739,14 +893,16 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         tilt.multiply(flat.invert());
         view.eyes(camera, eye, tilt, walker.yaw, walker.pitch);
       } else if (mode) {
-        const s = mode === "board" ? board.state : mode === "skateboard" ? skateboard.state : scooter.state;
+        const s = mode === "board" ? board.state : mode === "skateboard" ? skateboard.state : mode === "jetpack" ? jetpack.state : scooter.state;
         view.follow(camera, dt, {
           focus: walker.position,
           yaw: walker.yaw,
           tilt: walker.pitch,
           arm: walker.distance,
-          pace: Math.min(1, Math.abs(s.speed) / pace.boost),
+          // Walking with a jetpack on keeps the camera of the walk.
+          pace: mode === "jetpack" && !wearing.carry ? 0 : Math.min(1, Math.abs(s.speed) / pace.boost),
           high: walker.position.y - height(walker.position.x, walker.position.z),
+          open: !!wearing.carry && mode === "jetpack" && yard(walker.position.x, walker.position.z),
           lean: s.lean,
         });
       }
