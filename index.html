@@ -378,7 +378,7 @@
         if (getComputedStyle(el("view")).position !== "fixed")
           fail("style", "Layout unavailable", "The campus controls could not load. Check your connection and try again.");
         document.addEventListener("DOMContentLoaded", () => {
-          if (root.dataset.started || failed.dataset.failure) return;
+          if ("started" in root.dataset || failed.dataset.failure) return;
           fail("script", "Campus did not start", offline
             ? "Open a fresh copy of the standalone file with JavaScript enabled."
             : "The simulator did not load. Check your connection and try again.");
