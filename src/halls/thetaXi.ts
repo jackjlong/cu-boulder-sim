@@ -143,13 +143,13 @@ const facade: Part = (site) => {
   boxedEave(sink, rear, [slope[0][0] * 0.92, slope[0][1]], [529.72, 535.2], [530.05, 535.2], trim);
   // Small roofs across the foot of both gables of the north wing.
   for (const [z, way] of [[48.85, 180], [41.65, 0]]) {
-    const g = facing(-541.1, floor, z, way), half = 4.34;
-    sink.face(cover, [g.at(-half, y(19.08), 0.64), g.at(half, y(19.08), 0.64), g.at(half - 0.5, y(19.46), 0), g.at(0.5 - half, y(19.46), 0)]);
+    const g = facing(-541.1, floor, z, way), half = 4.34, tuck = 3.28; // its top corners end under the main slope
+    sink.face(cover, [g.at(-half, y(19.08), 0.64), g.at(half, y(19.08), 0.64), g.at(tuck, y(19.46), 0), g.at(-tuck, y(19.46), 0)]);
     block(sink, navy, g, [-half, half], [y(18.93), y(19.08)], [0.55, 0.64], { top: false });
     for (const s of [-1, 1]) {
       const n: Vec = [s * g.right[0], 0.6, s * g.right[2]];
       sink.face(navy, [g.at(s * half, y(18.93), 0), g.at(s * half, y(18.93), 0.64), g.at(s * half, y(19.08), 0.64), g.at(s * half, y(19.08), 0)], n);
-      sink.face(cover, [g.at(s * half, y(19.08), 0.64), g.at(s * half, y(19.08), 0), g.at(s * (half - 0.5), y(19.46), 0)], n);
+      sink.face(cover, [g.at(s * half, y(19.08), 0.64), g.at(s * half, y(19.08), 0), g.at(s * tuck, y(19.46), 0)], n);
     }
     sink.face(cream, [g.at(-half, y(18.95), 0.55), g.at(half, y(18.95), 0.55), g.at(half, y(18.95), 0), g.at(-half, y(18.95), 0)], [0, -1, 0]);
   }
