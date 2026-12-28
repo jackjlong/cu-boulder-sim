@@ -23,6 +23,7 @@ import { hints } from "./screens/hintArea.ts";
 import { onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
 import { createGameDay } from "./gameday/index.ts";
 import { createTogether } from "./together/index.ts";
+import { alone } from "./together/shared.ts";
 
 /** The most pixels drawn for one frame. A dense display shows them scaled up, which the smoothing pass hides well. */
 const MAX_PIXELS = 2.4e6;
@@ -89,7 +90,8 @@ async function start() {
   });
   // Other players. Nothing at all where there is no server.
   const together = shot ? undefined : createTogether({ world, walker, student, rides, social, prepare: () => picture.main.compileAsync(renderer) });
-  navigation.meet(together?.key);
+  navigation.meet(together);
+  const shared = together?.shared ?? alone();
   const lake = world.scene.getObjectByName("varsity-lake")!;
 
   function resize() {
@@ -136,6 +138,7 @@ async function start() {
       campusGameDay: gameday,
       campusHints: hints,
       campusTogether: together,
+      campusShared: shared,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
       /** The sun and camera exposure of a reference photo, or the campus standard. */
       campusLight: (when?: string, gain = 1.35) => {

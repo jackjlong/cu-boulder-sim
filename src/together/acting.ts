@@ -43,6 +43,8 @@ export type ActingOptions = {
   walker: Pick<Walker, "position" | "speed" | "airborne" | "ride" | "inside" | "yaw">;
   student: Pick<ReturnType<typeof createStudent>, "hold" | "holds" | "free" | "greet" | "facing">;
   tell(message: ToServer): boolean;
+  /** The line to type on. It does not open when the player turned the chat off, and then only the phrases show. */
+  chat: { open(): boolean; close(): void };
   /** Show the player's own words over their head. */
   say(phrase: number): void;
   /** The other people, and seconds of a clock that everybody shares. */
@@ -50,7 +52,7 @@ export type ActingOptions = {
   beat(): number;
 };
 
-export function createActing({ walker, student, tell, say, people, beat }: ActingOptions) {
+export function createActing({ walker, student, tell, chat, say, people, beat }: ActingOptions) {
   let company = false,
     open = 0,
     quiet = 0,
@@ -78,12 +80,13 @@ export function createActing({ walker, student, tell, say, people, beat }: Actin
   }
   function speak(phrase: number) {
     open = 0;
+    chat.close();
     if (quiet > 0 || !tell({ type: "say", phrase })) return;
     quiet = PAUSE;
     say(phrase);
   }
   function ask() {
-    open = OPEN;
+    open = chat.open() ? Infinity : OPEN;
     lessons = 0;
   }
   function bump() {
@@ -114,6 +117,11 @@ export function createActing({ walker, student, tell, say, people, beat }: Actin
       if (digit >= 0 && digit < DANCES.length) return choose(digit as Dance);
       return code === "KeyF" && !!partner && !hints.uses("F", "dap") && bump();
     },
+    /** Whether the phrases show. The line hides them as soon as it has other words on it. */
+    offer(on: boolean) {
+      open = on ? Infinity : 0;
+    },
+    speak,
     /** Both sides of a dap hear of it from the server, and play it together. */
     dap(other: () => Dap["other"]) {
       student.greet((base, seconds, facing) => dapTurn(base, seconds, { ...walker.position, yaw: facing }, other()), 1.65);
