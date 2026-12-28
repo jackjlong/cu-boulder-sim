@@ -5,6 +5,7 @@ import { block, facing, Frame, turnedShaft, type Vec } from "./mesh.ts";
 import { column, type Columns, type Opening } from "./openings.ts";
 import { bearingOf, rect, type Pt } from "./plan.ts";
 import { flat, gable, hip, type Edges, type Roof } from "./roof.ts";
+import { lit } from "./lit.ts";
 
 // Pieces that halls share. Some return a Mass, which goes in `masses`, and some a Part, which goes in `parts`.
 
@@ -292,7 +293,9 @@ export function lamp(o: { at: Pt; style?: "pole" | "gooseneck" | "globe" | "wall
     if (sink.far) return;
     const y = o.y ?? ground(x, z);
     const f = facing(x, 0, z, bearingOf(o.faces ?? 180));
+    const shines = (u: number, v: number, w: number) => { const [px, py, pz] = f.at(u, v, w); lit.lamps.push({ x: px, y: py, z: pz, style }); };
     if (style === "wall") {
+      shines(0, y - 0.05, 0.3);
       block(sink, finish, f, [-0.09, 0.09], [y, y + 0.42], [0, 0.17]);
       sink.quiet = true;
       block(sink, "limestone", f, [-0.07, 0.07], [y - 0.01, y], [0.02, 0.15], { top: false });
@@ -307,7 +310,9 @@ export function lamp(o: { at: Pt; style?: "pole" | "gooseneck" | "globe" | "wall
       const rows: [number, number][] = Array.from({ length: 9 }, (_, i) => [r - r * Math.cos((i / 8) * Math.PI), Math.max(0.001, r * Math.sin((i / 8) * Math.PI))]);
       turnedShaft(sink, own, [at[0], at[1] - r, at[2]], rows, 14);
     };
+    if (style === "pole") shines(0, y + high - 0.1, 0.2);
     if (style === "globe") {
+      shines(0, y + high + 0.2, 0);
       ball([x, y + high + 0.2, z], 0.2, "limestone");
       turnedShaft(sink, finish, [x, y + high, z], [[0, 0.05], [0.03, 0.12], [0.08, 0.1]], 12);
     }
@@ -326,6 +331,7 @@ export function lamp(o: { at: Pt; style?: "pole" | "gooseneck" | "globe" | "wall
         last = next;
       }
       const head = f.at(0, y + high - 0.38, 2 * r);
+      shines(0, y + high - 0.45, 2 * r);
       turnedShaft(sink, finish, [head[0], head[1], head[2]], [[0, 0.21], [0.1, 0.17], [0.22, 0.06], [0.4, 0.05]], 14);
       ball([head[0], head[1] - 0.02, head[2]], 0.17, "limestone");
     }

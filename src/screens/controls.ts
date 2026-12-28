@@ -19,7 +19,7 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
       row("Dance, at the social or with other players", ["1", "2", "3"], "Digit1", "Digit2", "Digit3"),
       row("Dap up, at the social or beside another player", "F", "KeyF"),
       row("Dance off at the social", "N", "KeyN"),
-      row("Say something to other players", ["Enter", "then", "1", "to", "8"], "Enter", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8"),
+      row("Type to other players, or say a phrase", ["Enter", "then", "1", "to", "8"], "Enter", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8"),
       row("Camera distance", ["Wheel", "or", "V"], "KeyV"),
       row("Doors", "open by themselves"),
     ],

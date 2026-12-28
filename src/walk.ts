@@ -308,6 +308,8 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   }
 
   return {
+    /** Let go of every key, and stand. */
+    stop,
     get yaw() {
       return yaw;
     },

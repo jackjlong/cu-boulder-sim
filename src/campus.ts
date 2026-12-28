@@ -27,6 +27,7 @@ import { layLand, measured } from "./ground/land.ts";
 import { hillSurface } from "./hill/ground.ts";
 import { hillCrossings, hillPaths } from "./hill/ways.ts";
 import { turfMap } from "./ground/paint.ts";
+import { campusLamps } from "./ground/lamps.ts";
 import { createStreets } from "./ground/street.ts";
 import { campusSurface, leedsSurface } from "./terrain.ts";
 import { umcScreen } from "./halls/umc.ts";
@@ -117,6 +118,8 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const models: Model[] = [...props, ...landmarks];
   const groups = models.map(({ group }) => group);
   scene.add(buildings, ...groups, finishSamples());
+  const lamps = campusLamps(elevationAt, roads, collision.walker, [...trees, { ...SPAWN, clear: 6.5 }]);
+  scene.add(...lamps.meshes);
   // Before the visibility filters copy any instance colors.
   applyLook(buildings, field, ...groups);
   const culled = (how: "whole" | "parts") =>
@@ -152,6 +155,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
         instanceBatches.push(instanceVisibility(child, 16, DETAIL_RADIUS_M));
     });
   }
+  for (const mesh of lamps.meshes) instanceBatches.push(instanceVisibility(mesh, 40, 380));
   const view = cameraVolumes(umcScreen, norlinScreens, {
     // North Dining, inset from the walls. Retain the full room and its shell.
     bounds: new Box3(new Vector3(-67.8, 2.8, 177.5), new Vector3(-26.2, 6.3, 188.7)),
@@ -183,13 +187,15 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     for (const cullInstances of instanceBatches) cullInstances(view, view);
     return view;
   }
-  // x and z for each tree, flat so the scan of all of them is quick.
-  const spots = new Float64Array(trees.flatMap((tree) => [tree.x, tree.z]));
+  /** Round things that stop the walker: trunks and lamp posts. */
+  const stems = [...trees.map(({ x, z, trunk }) => ({ x, z, r: Math.max(0.18, trunk) })), ...lamps.posts.map(({ x, z }) => ({ x, z, r: 0.13 }))];
+  // x and z for each of them, flat so the scan of all of them is quick.
+  const spots = new Float64Array(stems.flatMap(({ x, z }) => [x, z]));
   const compact = (x: number, z: number) => {
     nearTrunks.length = 0;
-    for (let i = 0; i < trees.length; i++)
+    for (let i = 0; i < stems.length; i++)
       if ((spots[i * 2] - x) ** 2 + (spots[i * 2 + 1] - z) ** 2 <= 32 * 32)
-        nearTrunks.push({ x: spots[i * 2], z: spots[i * 2 + 1], r: Math.max(0.18, trees[i].trunk) });
+        nearTrunks.push(stems[i]);
   };
 
   // Every picture has been asked for by now.
@@ -208,8 +214,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     cull,
     nearTrunks,
     trees,
-    trunks: trees
-      .map(({ x, z, trunk }) => ({ x, z, r: Math.max(0.18, trunk) })),
+    trunks: stems,
     walks: [
       ...roads.features
         .filter((f) => !f.properties.tunnel && ["path", "cycle"].includes(f.properties.class))

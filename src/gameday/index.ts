@@ -3,6 +3,7 @@ import type { CampusWorld } from "../campus.ts";
 import { reducedMotion } from "../screens/settings.ts";
 import type { createStudent } from "../student.ts";
 import type { Walker } from "../walk.ts";
+import { floodlights } from "../stadium/floodlights.ts";
 import { centre, concourse, fieldWall, midfield, turfAt } from "../stadium/plan.ts";
 import { createBoards, type Card } from "./boards.ts";
 import type { Contest } from "./contest.ts";
@@ -33,7 +34,8 @@ const gates = [[336.3, 41], [371, 32], [301.6, 32], [257, -32], [300, -190], [37
 export function createGameDay({ canvas, world, walker, student, camera, prepare, riding }: GameDayOptions) {
   const day = createDay(), sound = createSound(), reduced = reducedMotion;
   let scene: GameScene | undefined, boards: ReturnType<typeof createBoards> | undefined, play: Play | undefined, busy = false, card: Card = { is: "clock" }, contest: Contest | undefined, extra = 0, nextWave = 45, nextRun = 9, words = 0;
-  let act: (() => void) | undefined;
+  let act: (() => void) | undefined, lightsOut: (() => void) | undefined;
+  day.on((now) => { lightsOut?.(); lightsOut = now === "game" ? floodlights() : undefined; });
   const circles: { x: number; z: number; r: number }[] = [], place = new Vector3();
   const hud = createHud({ sound: () => { sound.toggle(); }, volume: (v) => { sound.volume = v; }, offer: () => act?.() });
 

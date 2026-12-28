@@ -84,6 +84,40 @@ export function surfaceMap(url: string, { srgb = false, anisotropy = 8 } = {}) {
   return map;
 }
 
+/** Two pictures in one, for a shader that may read no more of them: red and green of the first and blue of the second. */
+export function pairedMap(url: string, blue: string, { anisotropy = 8 } = {}) {
+  const key = url + "+" + blue;
+  const known = loaded.get(key);
+  if (known) return known;
+  const map = new DataTexture(new Uint8Array(4), 1, 1);
+  map.colorSpace = NoColorSpace;
+  map.wrapS = map.wrapT = RepeatWrapping;
+  map.minFilter = LinearMipmapLinearFilter;
+  map.magFilter = LinearFilter;
+  map.anisotropy = anisotropy;
+  map.generateMipmaps = true;
+  loaded.set(key, map);
+  const images: ImageBitmap[] = [];
+  const arrive = (at: number) => (image: ImageBitmap) => {
+    images[at] = image;
+    if (!images[0] || !images[1]) return;
+    const { width, height } = images[0];
+    const [data, other] = images.map((from) => {
+      const ctx = new OffscreenCanvas(width, height).getContext("2d", { willReadFrequently: true })!;
+      ctx.drawImage(from, 0, 0, width, height);
+      from.close();
+      return ctx.getImageData(0, 0, width, height).data;
+    });
+    for (let i = 2; i < data.length; i += 4) data[i] = other[i];
+    map.image = { data: new Uint8Array(data.buffer), width, height };
+    map.needsUpdate = true;
+    dropAfterUpload(map);
+  };
+  picture(url, arrive(0));
+  picture(blue, arrive(1));
+  return map;
+}
+
 /** Leaf pictures. Mip levels are averaged by cover, so clear pixels never darken a leaf's edge. */
 export function cutoutMap(url: string, cells: number) {
   const known = loaded.get(url);
