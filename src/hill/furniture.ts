@@ -1,5 +1,7 @@
-import { BoxGeometry, CylinderGeometry, Group, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3, Color, type BufferGeometry } from "three";
+import { BoxGeometry, CylinderGeometry, Group, InstancedMesh, Matrix4, MeshStandardMaterial, Quaternion, Vector3, Color, BufferGeometry, Float32BufferAttribute, Mesh } from "three";
+import { walk } from "../surfaces/index.ts";
 import type { Elevation, Ring, Site } from "../site.ts";
+import { aprons } from "./forecourts.ts";
 import type { Pt } from "./plan.ts";
 
 // Sidewalk furniture from the same OSM extract as the storefronts. Sizes estimated.
@@ -128,7 +130,7 @@ export function createFurniture(ground: Elevation) {
 
   stop(-497, 143.7, 9.8, 0.6);
 
-  group.add(box.mesh(), round.mesh());
+  group.add(box.mesh(), round.mesh(), forecourts(ground));
   return { group, low };
 }
 
@@ -141,5 +143,30 @@ const trees = [
   [-504.8, -7.8, 4.6], [-496.4, -7.8, 12.4], [-485.3, -7.9, 8], [-474.4, -7.9, 4.6],
   [-484, 143.6, 12.1], [-437.2, 144.5, 5], [-410.9, 159.6, 4],
 ].map(([x, z, height]) => ({ x, z, height, crown: Math.min(3.25, height * 0.32) }));
+
+function forecourts(ground: Elevation) {
+  const positions: number[] = [], indices: number[] = [];
+  for (const [west, east, north, south] of aprons) {
+    const cols = Math.ceil((east - west) / 0.5), rows = Math.ceil((south - north) / 0.5);
+    const dx = (east - west) / cols, dz = (south - north) / rows;
+    const wells = trees.filter(t => t.x > west - 1 && t.x < east + 1 && t.z > north - 1 && t.z < south + 1);
+    for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
+      const x = west + i * dx, z = north + j * dz;
+      const a = positions.length / 3, b = a + cols + 1;
+      positions.push(x, ground(x, z) + 0.018, z);
+      if (i === cols || j === rows) continue;
+      if (wells.some(t => Math.abs(t.x - x - dx / 2) < 0.73 && Math.abs(t.z - z - dz / 2) < 0.73)) continue;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const surface = new BufferGeometry();
+  surface.setAttribute("position", new Float32BufferAttribute(positions, 3));
+  surface.setIndex(indices);
+  surface.computeVertexNormals();
+  const mesh = new Mesh(surface, walk());
+  mesh.name = "hill-forecourts";
+  mesh.receiveShadow = true;
+  return mesh;
+}
 
 export const streetFurniture: Site = { name: "University Hill street furniture", props: createFurniture, trees };

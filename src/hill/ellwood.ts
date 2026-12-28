@@ -23,16 +23,6 @@ export const plaza: Part = (site) => {
   const edge = (u: number, i: number) => 4.35 + i * 0.35 - 0.054 * u * u;
   step(box(-1.32, 1.32, -2.05, 0), () => deck, () => deck);
   const rise = 0.16, side = 2.04;
-  // Apron between the bottom riser and the existing sidewalk. Follow the
-  // crossfall with small panels to keep the corners at grade.
-  for (let i = 0; i < 10; i++) {
-    const u = -side + i * side / 5, v = u + side / 5;
-    const under = (a: number, w: number) => f.at(a, site.ground(...plan(a, w)) - deck + 0.022, w);
-    for (let j = 0; j < 3; j++) {
-      const w = 5.7 + j * 0.81;
-      sink.face("concrete", [under(u, w), under(v, w), under(v, w + 0.8), under(u, w + 0.8)], [0, 1, 0]);
-    }
-  }
   const level = (x: number, z: number) => Math.max(0, Math.min(6, (x + 474.8 - edge(-34.45 - z, 0)) / 0.35));
   step(box(-side, side, -0.1, 6.45), (x, z) => deck - level(x, z) * rise,
     (x, z) => deck - Math.ceil(level(x, z)) * rise);
@@ -82,13 +72,13 @@ export const tables: Part = ({ sink, low }) => {
   for (const [u, w, radius, color] of [[3.58, 4.53, 1.38, 0], [6.56, 4.41, 1.37, 1], [5.22, 2.05, 1.15, 0]]) {
     low(box(u - 0.89, u + 0.89, w - 0.63, w + 0.63));
     const origin = f.at(u, 0, w);
-    turnedShaft(sink, coal, origin, [[0, 0.33], [0.06, 0.33], [0.1, 0.06], [0.73, 0.06], [0.73, 0.52], [0.78, 0.52], [0.78, 0.026], [2.83, 0.026]], 12);
+    turnedShaft(sink, coal, origin, [[0, 0.33], [0.06, 0.33], [0.1, 0.06], [0.73, 0.06], [0.73, 0.52], [0.78, 0.52], [0.78, 0.026], [2.68, 0.026]], 12);
     const rim = (i: number, y: number) => f.at(u + radius * Math.cos(i * Math.PI / 4), y, w + radius * Math.sin(i * Math.PI / 4));
     for (let i = 0; i < 8; i++) {
-      const a = rim(i, 2.22), b = rim(i + 1, 2.22), peak = f.at(u, 2.85, w);
+      const a = rim(i, 2.12), b = rim(i + 1, 2.12), peak = f.at(u, 2.7, w);
       sink.face(fabric[color], [a, b, peak], [0, 1, 0]);
       sink.face(fabric[color], [a, b, peak], [0, -1, 0]);
-      sink.face(fabric[color], [a, b, rim(i + 1, 2.15), rim(i, 2.15)], [a[0] - origin[0], 0, a[2] - origin[2]]);
+      sink.face(fabric[color], [a, b, rim(i + 1, 2.05), rim(i, 2.05)], [a[0] - origin[0], 0, a[2] - origin[2]]);
     }
     if (sink.far) continue;
     for (const s of [-1, 1]) {
