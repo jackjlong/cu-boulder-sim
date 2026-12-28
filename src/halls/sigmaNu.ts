@@ -31,13 +31,14 @@ const mainBlock = box(west, east, north, south);
 const sunroom = box(east - 0.2, -681.02, -119.84, -114.39);
 const backWing = box(-700.69, -695.33, -126.24, north + 0.2);
 
-// Colours and sizes from the photographs, checked against the wall in the sun.
+// Colours were read beside white trim in the same light, so that the camera's exposure cancels out.
 const clay: Extract<Finish, object>["mix"] = [
-  { color: [0.25, 0.075, 0.046], share: 4 }, { color: [0.18, 0.05, 0.03], share: 2 }, { color: [0.33, 0.11, 0.066], share: 1 },
+  { color: [0.215, 0.08, 0.06], share: 4 }, { color: [0.152, 0.055, 0.043], share: 2 }, { color: [0.285, 0.115, 0.083], share: 1 },
 ];
-const brick = blocks({ high: 0.075, long: 0.21, gap: 0.01, rough: 0.05, vary: 0.1, joint: [0.27, 0.2, 0.16], mix: clay });
+const brick = blocks({ high: 0.075, long: 0.21, gap: 0.01, rough: 0.05, vary: 0.1, joint: [0.26, 0.212, 0.185], mix: clay });
 // Bricks set on end, or on edge, have upright joints only. The top and foot of the course are its own edges.
-const soldier = blocks({ high: 30, long: 0.075, gap: 0.01, rough: 0.05, vary: 0.14, joint: [0.27, 0.2, 0.16], mix: clay });
+const soldier = blocks({ high: 30, long: 0.075, gap: 0.01, rough: 0.05, vary: 0.14, joint: [0.26, 0.212, 0.185], mix: clay });
+// Large rounded fieldstone in wide mortar. The kit has no such finish yet, so this is the nearest coursed rubble.
 const stone = blocks({
   high: 0.15, long: 0.32, gap: 0.022, rough: 1, broken: true, vary: 0.16, joint: [0.19, 0.14, 0.1],
   mix: [{ color: [0.46, 0.29, 0.18], share: 3 }, { color: [0.31, 0.16, 0.12], share: 2 }, { color: [0.47, 0.35, 0.24], share: 2 }],
@@ -210,9 +211,8 @@ const timber: Part = ({ sink }) => {
     for (let i = -3; i <= 3; i++) board(sink, f, i * 0.48, 8.79, i * 0.48, bayPeak - 0.12 - Math.abs(i * 0.48) * slope, 0.13);
     // The short returns between the bay and the wall behind it.
     for (const s of [-1, 1]) {
-      const g = facing(x + s * bayHalf, floor, bayFront, s > 0 ? 90 : 270), to = s * (south - bayFront);
-      board(sink, g, -to * 0.07 / 0.54 * -1, deck, to * 0.07 / 0.54, bayEave - 0.16, 0.14);
-      board(sink, g, to * 0.87, deck, to * 0.87, bayEave - 0.16, 0.14);
+      const g = facing(x + s * bayHalf, floor, bayFront, s > 0 ? 90 : 270), to = s * (bayFront - south);
+      for (const u of [0.07, 0.47]) board(sink, g, s * u, deck, s * u, bayEave - 0.16, 0.14);
       for (const [v, wide] of [[8.665, 0.25], [5.895, 0.25], [4.275, 0.19]]) board(sink, g, 0, v, to, v, wide, white, 0.05);
     }
   }
@@ -344,7 +344,7 @@ const doorLights: Part = ({ sink }) => {
   }
 };
 
-// The 2014 summer views show creeper draped over the porch and climbing the east and north walls.
+// The 2014 summer views show creeper climbing the east and north walls. The yard draws the creeper on the front.
 // Stagger individual leaves, keeping the growth in the strips between the sunroom windows.
 const ivy: Part = ({ sink }) => {
   if (sink.far) return;
@@ -364,10 +364,6 @@ const ivy: Part = ({ sink }) => {
       ], leaf.out);
     }
   }
-  // The creeper below 11.1 m belongs to the yard.
-  const lintel = facing(center, floor, porchFront + 0.02, 180);
-  for (let u = -4.3; u < 4.4; u += 0.36) if (Math.abs(u) > 0.5) vine(lintel, u, 3.1, 0.2 + random() * 0.36, 0.63);
-  for (const u of [-4.32, 4.32]) vine(facing(center + u, floor, porchFront - 0.1, 180), 0, 2.95, 1.98, 0.74);
   const side = facing(-681, floor, -117.12, 90);
   for (const u of [-2.53, -1.29, 0, 1.29, 2.53]) vine(side, u, 3.1, 3.37, 0.43);
   for (let i = -6; i <= 6; i++) vine(side, i * 0.41, 0.68, 0.65 + random() * 0.48, 0.65);

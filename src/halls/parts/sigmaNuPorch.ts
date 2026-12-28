@@ -125,20 +125,20 @@ export const glassScreen = (p: Porch): Part => ({ sink, wall }) => {
         toned(sink, tone, () => sink.face(white, [f.at(x0, y0, w), f.at(x1, y0, w), f.at(x1, y1, w), f.at(x0, y1, w)], out));
       const inward: Vec = [-f.nx, 0, -f.nz];
       if (sink.far) {
-        face(-0.12, f.out, [0.2, 0.245, 0.23], u0, u1, lo, hi);
+        face(-0.12, f.out, [0.125, 0.133, 0.128], u0, u1, lo, hi);
         continue;
       }
       // Pale joints, with a darker block in each. A lighter lozenge stands for the wavy glass.
-      face(-0.125, f.out, [0.36, 0.41, 0.385], u0, u1, lo, hi);
-      face(-0.21, inward, [0.36, 0.41, 0.385], u0, u1, lo, hi);
+      face(-0.125, f.out, [0.2, 0.22, 0.21], u0, u1, lo, hi);
+      face(-0.21, inward, [0.3, 0.33, 0.315], u0, u1, lo, hi);
       sink.quiet = true;
       for (let j = 0; j < 4; j++)
         for (let k = 0; k < 8; k++) {
           const x = u0 + j * cell, y = lo + k * 0.205, seed = Math.abs(Math.sin((i * 32 + j * 8 + k + (s < 0 ? 200 : 0)) * 78.2) * 4375.5) % 1, d = 0.8 + seed * 0.4;
-          face(-0.12, f.out, [0.155 * d, 0.195 * d, 0.182 * d], x + 0.011, x + cell - 0.011, y + 0.011, y + 0.194);
+          face(-0.12, f.out, [0.108 * d, 0.116 * d, 0.111 * d], x + 0.011, x + cell - 0.011, y + 0.011, y + 0.194);
           face(-0.215, inward, [0.2 * d, 0.24 * d, 0.225 * d], x + 0.011, x + cell - 0.011, y + 0.011, y + 0.194);
           const c = x + cell / 2, m = y + 0.1025, r = 0.05 + seed * 0.02;
-          toned(sink, [0.23 * d, 0.275 * d, 0.26 * d], () => sink.face(white, [f.at(c - r, m - 0.015, -0.117), f.at(c + 0.015, m - r, -0.117), f.at(c + r, m + 0.015, -0.117), f.at(c - 0.015, m + r, -0.117)], f.out));
+          toned(sink, [0.136 * d, 0.145 * d, 0.139 * d], () => sink.face(white, [f.at(c - r, m - 0.015, -0.117), f.at(c + 0.015, m - r, -0.117), f.at(c + r, m + 0.015, -0.117), f.at(c - 0.015, m + r, -0.117)], f.out));
         }
       sink.quiet = false;
     }
@@ -148,7 +148,7 @@ export const glassScreen = (p: Porch): Part => ({ sink, wall }) => {
 export const frontStair = (p: Porch, x: number): Part => (site) => {
   const { sink, ground, low } = site;
   // Reddish-brown treads, as in 2015. The 2014 photographs still show grey.
-  toned(sink, [0.36, 0.165, 0.11], () =>
+  toned(sink, [0.31, 0.14, 0.095], () =>
     steps({ at: [x, p.front], faces: "s", wide: stairWide, top: p.floor, landing: 0.05, tread: 0.27, riser: 0.169, finish: white, cheeks: null, rails: "middle" })(site));
   low(box(x - 0.025, x + 0.025, p.front, p.front + 1.8));
   const f = facing(x, p.floor, p.front, 180), long = 1.81;
@@ -173,7 +173,9 @@ export const cellarLintels = (p: Porch, at: readonly number[], wide: number, y: 
     for (let i = 0; i < n; i++) {
       const a = -wide / 2 + (wide * i) / n, b = a + wide / n, lean = (t: number) => t * 1.12, k = Math.abs(Math.sin(i * 57.3 + u) * 9631.7) % 1;
       const high = 0.31 + k * 0.05, w = 0.03 + k * 0.02;
-      toned(sink, [0.78 + k * 0.4, 0.72 + k * 0.34, 0.68 + k * 0.32], () => {
+      // Tan, pink and brown stones, as in the wall around them.
+      const [red, green, blue] = [[0.85, 0.72, 0.62], [0.66, 0.46, 0.44], [0.95, 0.86, 0.78], [0.6, 0.45, 0.4]][Math.floor(k * 3.99)], d = 0.9 + ((k * 17) % 1) * 0.2;
+      toned(sink, [red * d, green * d, blue * d], () => {
         const ring = [[a + 0.01, 0], [b - 0.01, 0], [lean(b) - 0.012, high], [lean(a) + 0.012, high]] as const;
         sink.face(p.cap, ring.map(([x, v]) => f.at(x, v, w)), f.out);
         ring.forEach(([x, v], j) => {

@@ -41,8 +41,9 @@ export function greek(sink: Sink, f: Frame, gap: number, face: Finish = "black",
       const l = -gap - 0.63, r = -gap;
       bar(l, 0.58, r, 0.58);
       bar(l, 0.05, r, 0.05);
-      bar(l + 0.07, 0.58, l + 0.33, 0.315, 0.13);
-      bar(l + 0.33, 0.315, l + 0.07, 0.05, 0.13);
+      // The two slanting strokes meet in one point, so each is drawn from the edge to the middle line.
+      const g = grow * 1.4;
+      for (const t of [-1, 1]) fill([[l - g, 0.315 + t * 0.265], [l + 0.19 + g, 0.315 + t * 0.265], [l + 0.42 + g, 0.315], [l + 0.24 - g, 0.315]]);
       fill([[r - 0.1 - grow, 0.55], [r + grow, 0.55], [r + grow, 0.46 - grow * 2.4]]);
       fill([[r - 0.1 - grow, 0.08], [r + grow, 0.08], [r + grow, 0.17 + grow * 2.4]]);
       // Nu.
@@ -63,7 +64,7 @@ export function badge(sink: Sink, f: Frame) {
     for (const [inner, outer, notch, half, w, finish, tone] of [
       [0.15, 0.56, 0.5, 0.36, 0.03, "black", [1, 1, 1]],
       [0.2, 0.475, 0.425, 0.3, 0.045, white, gold],
-      [0.2, 0.445, 0.395, 0.26, 0.052, white, [1.1, 1.1, 1.12]],
+      [0.2, 0.445, 0.395, 0.26, 0.052, white, [0.9, 0.9, 0.92]],
     ] as [number, number, number, number, number, Finish, Vec][])
       toned(sink, tone, () => {
         for (const s of [-1, 1]) sink.face(finish, [at(inner, a, w), at(inner, a + s * half * 1.1, w), at(outer, a + s * half, w), at(notch, a, w)], f.out);
@@ -72,10 +73,20 @@ export function badge(sink: Sink, f: Frame) {
   disc(0.265, 0.056, "black");
   disc(0.24, 0.06, white, [1.15, 1.15, 1.15]);
   disc(0.21, 0.064, "black");
-  toned(sink, [0.72, 0.5, 0.2], () => {
-    const coil = [[-0.1, -0.09], [-0.02, -0.14], [0.08, -0.1], [0.09, -0.03], [0.0, 0.0], [-0.08, 0.04], [-0.07, 0.11], [0.02, 0.14], [0.09, 0.09]];
-    for (let i = 1; i < coil.length; i++) board(sink, f, coil[i - 1][0], coil[i - 1][1], coil[i][0], coil[i][1], 0.042, white, 0.07);
+  // The serpent: one small coil over a larger one, with the tail coming up on the right.
+  toned(sink, [0.62, 0.45, 0.2], () => {
+    const ring = (u: number, v: number, r: number, from: number, to: number) => Array.from({ length: 9 }, (_, i) => {
+      const a = ((from + ((to - from) * i) / 8) * Math.PI) / 180;
+      return [u + r * 1.15 * Math.cos(a), v + r * Math.sin(a)] as const;
+    });
+    for (const line of [ring(-0.01, 0.075, 0.062, 0, 360), ring(-0.005, -0.065, 0.082, 0, 360), ring(0.02, -0.03, 0.135, -60, 35)])
+      for (let i = 1; i < line.length; i++) board(sink, f, line[i - 1][0], line[i - 1][1], line[i][0], line[i][1], 0.036, white, 0.07);
   });
+  // Crossed swords on every arm.
+  for (let i = 0; i < 5; i++) {
+    const a = Math.PI / 5 + (i * Math.PI * 2) / 5;
+    for (const s of [-1, 1]) sink.face("black", [at(0.3, a - s * 0.2, 0.055), at(0.3, a - s * 0.24, 0.055), at(0.4, a + s * 0.2, 0.055), at(0.4, a + s * 0.17, 0.055)], f.out);
+  }
 }
 
 /** Raised letters and badge. `gap` is half the room left between the two letters. */

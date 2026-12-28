@@ -4,11 +4,12 @@ import { block, blocks, facing, turnedShaft, type Finish, type Frame, type Part,
 // Every size comes from the chapter's photographs with their cameras solved, and roof heights from the 2020 scan.
 
 export const white = "whitePaint";
+// The kit is getting real plaster: stucco([0.265, 0.293, 0.29]) takes the place of these plain blocks once it is on main.
 export const plaster = blocks({
   high: 30, long: 30, rough: 0.02, gap: 0, vary: 0,
-  joint: [0.26, 0.29, 0.31], mix: [{ color: [0.26, 0.29, 0.31], share: 1 }],
+  joint: [0.265, 0.293, 0.29], mix: [{ color: [0.265, 0.293, 0.29], share: 1 }],
 });
-/** Purple-red asphalt shingles with pale patches, on the four gables only. */
+/** Purple-red asphalt shingles with pale patches, on the four gables only. Use the kit's asphalt finish when it has one. */
 export const shingles = blocks({
   high: 0.14, long: 0.32, gap: 0.008, rough: 0.02, vary: 0.12, joint: [0.09, 0.035, 0.04],
   mix: [{ color: [0.205, 0.072, 0.078], share: 5 }, { color: [0.27, 0.12, 0.12], share: 2 }, { color: [0.38, 0.25, 0.235], share: 1 }, { color: [0.15, 0.052, 0.06], share: 2 }],
@@ -94,10 +95,10 @@ export const rakeBoards = (o: { x: number; z: number; faces: "w" | "e"; ridge: n
     const n = Math.round(o.reach / 0.36);
     for (let i = 0; i < n; i++) {
       const u0 = (o.reach * i) / n, u1 = (o.reach * (i + 1)) / n, k = Math.abs(Math.sin(i * 91.7 + s * 3 + o.x) * 4375.5) % 1;
-      toned(sink, [0.8 + k * 0.4, 0.75 + k * 0.5, 0.75 + k * 0.5], () => {
+      toned(sink, [0.5 + k * 0.32, 0.46 + k * 0.4, 0.5 + k * 0.4], () => {
         const p = (u: number, v: number, w: number) => f.at(s * u, top(u) + v, w);
         sink.face("clay", [p(u0, 0, 0.09), p(u1, -0.02, 0.09), p(u1, 0.085, 0.09), p(u0, 0.105, 0.09)], f.out);
-        sink.face("clay", [p(u0, 0.105, 0.09), p(u1, 0.085, 0.09), p(u1, 0.1, -0.16), p(u0, 0.12, -0.16)], [0, 1, 0]);
+        sink.face("clay", [p(u0, 0.105, 0.09), p(u1, 0.085, 0.09), p(u1, 0.09, -0.06), p(u0, 0.11, -0.06)], [0, 1, 0]);
       });
     }
   }
