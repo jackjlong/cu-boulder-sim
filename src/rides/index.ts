@@ -44,6 +44,8 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const STANDING = 1.64,
   SEATED = 1.2;
 const REACH = 2.4;
+/** The middle of Norlin Quad. */
+const LAWN = { x: -100, z: -1 };
 /** Milliseconds a frame may spend on the roof survey, in play and behind the title. */
 const SLICE = 3.5,
   IDLE_SLICE = 12;
@@ -168,6 +170,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   let from = new Vector3();
   const last = new Vector3();
   let input: RideInput = { go: 0, steer: 0, fast: false, lift: 0 };
+  /** Nothing the player presses moves the ride, while a race counts down. */
+  let held = false;
   let space = false,
     spaceTime = 0;
   let notice = "",
@@ -205,7 +209,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     return { x: last.x, y: last.y, z: last.z, turn };
   }
   const steer = ({ forward, right, fast }: Steering) => {
-    input = { go: Math.sign(forward), steer: Math.sign(right), fast, lift: 0 };
+    input = held ? { go: 0, steer: 0, fast: false, lift: 0 } : { go: Math.sign(forward), steer: Math.sign(right), fast, lift: 0 };
   };
   function say(text: string, seconds = 3) {
     notice = text;
@@ -258,8 +262,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       grounded: true,
       steer,
       carry(dt) {
-        const held = space && clock - spaceTime > 0.24;
-        const lift = walker.keys.has("KeyC") ? -1 : held && surveyed ? 1 : 0;
+        const lift = held ? 0 : walker.keys.has("KeyC") ? -1 : space && clock - spaceTime > 0.24 && surveyed ? 1 : 0;
         board.update(dt, { ...(board.state.flying ? input : among(board.state)), lift });
         const { x, y, z, yaw, speed } = board.state;
         return ease(x, y + deckHeight, z, follow(yaw, Math.abs(speed) > 1.5, dt));
@@ -405,6 +408,14 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       mount = undefined;
     }
     finish();
+  }
+  /** The player is moved somewhere else, and the ride stays behind. */
+  function moveTo(x: number, z: number, yaw: number, pitch: number) {
+    if (mode === "scooter" && mount) park(mount, scooter.state.x, scooter.state.z, scooter.state.yaw);
+    if (coach) coach.asked = false;
+    mount = coach = path = undefined;
+    finish();
+    walker.teleport(x, z, yaw, pitch);
   }
   function finish() {
     walker.ride = null;
@@ -677,6 +688,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     Space() {
       space = true;
       spaceTime = clock;
+      if (held) return;
       if (mode === "board") board.hop();
       if (mode === "bike") bike.hop();
       if (mode === "skateboard") skateboard.hop();
@@ -791,6 +803,33 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       return { mode, trick: skateboard.trick, skateboard: skateboard.state, board: board.state, bike: bike.state, scooter: scooter.state, jetpack: jetpack.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
     },
     toggleSkateboard,
+    /** Put the player on a ride at a place, for the start of a race. `up` is a height in the air for those that fly. */
+    start(kind: NonNullable<typeof mode>, x: number, z: number, yaw: number, up?: number) {
+      picking = 0;
+      // Under a place in the air there may be a building, so that ride is taken on the open lawn.
+      moveTo(up === undefined ? x : LAWN.x, up === undefined ? z : LAWN.z, yaw, 0.06);
+      ({ jetpack: wearJetpack, board: rideBoard, bike: rideBike, scooter: callScooter, skateboard: rideSkateboard, bus: () => {} })[kind]();
+      if (up === undefined || mode !== kind) return;
+      if (kind === "jetpack") {
+        takeOff();
+        Object.assign(jetpack.state, { x, y: up, z });
+      } else if (kind === "board") Object.assign(board.state, { x, y: up, z, flying: true });
+      last.set(x, up, z);
+      from.copy(last);
+      Object.assign(walker.position, { x, y: up, z });
+    },
+    /** While true the ride stands still whatever is pressed. */
+    get held() {
+      return held;
+    },
+    set held(on: boolean) {
+      if (held && !on && space && mode === "jetpack") takeOff();
+      held = on;
+      // A jetpack on the ground goes at the pace of the feet.
+      wearing.pace = on ? [0, 0] : undefined;
+    },
+    /** Close the strip of rides. */
+    quiet: () => void (picking = 0),
     route: fleet.route,
     topAt,
 
@@ -803,14 +842,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         after();
         after = undefined;
       } else if (mode && Math.hypot(position.x - last.x, position.z - last.z) > 0.5) {
-        // The map moved the player, so the ride stays behind.
-        const { x, z } = position;
-        const { yaw, pitch } = walker;
-        if (mode === "scooter" && mount) park(mount, scooter.state.x, scooter.state.z, scooter.state.yaw);
-        if (coach) coach.asked = false;
-        mount = coach = path = undefined;
-        finish();
-        walker.teleport(x, z, yaw, pitch);
+        // The map moved the player.
+        moveTo(position.x, position.z, walker.yaw, walker.pitch);
       }
       if (dropping && !aloft() && !board.state.airborne) {
         say("");
