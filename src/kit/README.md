@@ -35,6 +35,10 @@ fullest example.
 - Small masses, for `masses`: `chimney` (dovecote or plain), `cupola`, `dormer`.
 - Parts, for `parts`: `steps`, `ramp`, `railing`, `columns`, `pier`, `balcony`, `lamp`, `plant`, `vents`, `wall`. `steps` have
   rails unless `rails: null`, and `at` is where the landing meets the wall, not the top step. A part is a function, so you can write your own with `block`, `Frame` and `facing`.
+- Houses: `clapboard`, `wallShingles`, `stucco` and `paintedWood` are names for the usual white, and makers for any other
+  colour: `clapboard(0x59655a)`, `wallShingles(0x8a6d50, { stain: true })`. A colour is a paint chart's 0xrrggbb or linear
+  `[r, g, b]`. Every colour shares the same shaders. Laps and shingles draw their own edges and shade, so build a flat wall.
+- Blocks of the size of a brick are drawn as brick, flat with sunk mortar, whatever their `rough` says.
 - Finishes: names in `finish.ts`, or your own with `blocks({ ... })` of up to 8 colours. All `blocks` share the same shaders, so
   they cost nothing at load. `boarding` is red-brown stained wood, `whitePaint` painted wood. A flat roof's deck is its `cover`, and
   `scanned(planes, { flatCover: "gravel" })` gives level planes a finish of their own. `tileMixed` is the roof of many colours on Aden, Brackett and Crosman. `sandstone` is the wall of the older halls,
