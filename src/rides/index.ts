@@ -752,7 +752,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     },
     /** For scripts and tests. */
     get state() {
-      return { mode, skateboard: skateboard.state, board: board.state, scooter: scooter.state, jetpack: jetpack.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
+      return { mode, trick: skateboard.trick, skateboard: skateboard.state, board: board.state, scooter: scooter.state, jetpack: jetpack.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
     },
     toggleSkateboard,
     route: fleet.route,
