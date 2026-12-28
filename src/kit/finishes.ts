@@ -5,7 +5,9 @@ import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, sandstone, s
 import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look, type Nodes } from "../surfaces/material.ts";
 import { frameTick } from "../surfaces/softShadow.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
-import { blocks, keyOf, namedFinishes, type Blocks, type Finish } from "./finish.ts";
+import { apart, colourOf, either, mixNumbers, own1, own3, stripe } from "./courses.ts";
+import { blocks, clapboard, keyOf, namedFinishes, paintedWood, stucco, wallShingles, type Blocks, type Finish } from "./finish.ts";
+import { lappedNodes } from "./lapped.ts";
 import { TONE_ONE } from "./mesh.ts";
 import { supplyFinishes } from "./site.ts";
 
@@ -17,55 +19,34 @@ const grainUrl = new URL("../surfaces/tex/grain.jpg", import.meta.url).href;
 
 const rgb = (v: readonly [number, number, number]) => vec3(...v) as unknown as V3;
 
-/** Colours a mix may have. A shader reads them all, so that every mix can use the same one. */
-const MOST = 8;
-type Numbers = Record<string, number | Vector3>;
-
-/** What a wall's shader reads of its blocks. It travels with the material, so halls can bring their own without a new shader. */
-function numbers(o: Blocks): Numbers {
-  if (o.mix.length > MOST) throw new Error(`A finish takes at most ${MOST} colours, not ${o.mix.length}`);
-  const total = o.mix.reduce((sum, { share }) => sum + share, 0);
-  const average = new Vector3();
+/** What the shader of coursed blocks reads of them. */
+function numbers(o: Blocks) {
   const brick = isBrick(o);
-  const out: Numbers = {
-    high: o.high, long: o.long, gap: o.gap, rough: o.rough, vary: o.vary, joint: new Vector3(...o.joint), average,
-    // Mortar stands this far behind the face, in metres, and this is how coarse the face itself is.
-    recess: brick ? 0.0045 : 0, face: brick ? 0.4 + Math.min(o.rough, 0.6) * 0.5 : 0.3,
-  };
-  let sum = 0;
-  for (let i = 0; i < MOST; i++) {
-    const m = o.mix[i];
-    // A colour starts where the ones before it end. Those not used start past the last.
-    out["from" + i] = m ? sum / total : 2;
-    out["color" + i] = new Vector3(...(m?.color ?? [0, 0, 0]));
-    if (!m) continue;
-    average.addScaledVector(out["color" + i] as Vector3, m.share / total);
-    sum += m.share;
-  }
-  return out;
+  // Mortar stands `recess` metres behind the face, and `face` is how coarse the face itself is.
+  return { ...mixNumbers(o), recess: brick ? 0.0045 : 0, face: brick ? 0.4 + Math.min(o.rough, 0.6) * 0.5 : 0.3 };
 }
 
 /** Blocks the size of a brick in even courses. Whatever `rough` says, a brick has a flat face, sharp edges and mortar a little behind it. */
 const isBrick = (o: Blocks) => !o.broken && o.gap > 0 && o.high >= 0.05 && o.high <= 0.09 && o.long <= 0.32;
 
-/** Coursed blocks: ashlar, brick, slates and shingles. There are four shaders for all of them: even or broken courses, sawn or split. */
+/** Boards and shingles that overlap, coats of paint and plaster, and coursed blocks. */
 function laid(o: Blocks): SurfaceMaterial {
+  if (o.lay === "coat") return plain("coat", o.mix[0].color, o.sheen ?? 0.6, { grainy: o.grain ?? 0.2, relief: o.relief ?? 0.07, size: o.grainWide ?? 0.4, drift: o.drift ?? 0.1 });
+  if (o.lay === "lapped") {
+    const { butt = 0.01, ragged = 0, sheen = 0.64, grain = 0.12, grainWide = 2.2, grainHigh = 0.16, relief = 0.1, drift = 0.12, worn = 0, warp = 0.02 } = o;
+    return carry(new SurfaceMaterial("sandstone", { name: "lapped" }, lappedNodes(surfaceMap(grainUrl))), "blocks", { ...mixNumbers(o), butt, ragged, sheen, grain, grainWide, grainHigh, relief, drift, worn, warp });
+  }
+  return coursed(o);
+}
+
+/** Coursed blocks: ashlar, brick, slates and shingles. There are four shaders for all of them: even or broken courses, sawn or split. */
+function coursed(o: Blocks): SurfaceMaterial {
   const broken = !!o.broken, split = o.rough > 0.05 && !isBrick(o);
   return carry(new SurfaceMaterial("sandstone", { name: "blocks" }, laidNodes(broken, split)), "blocks", numbers(o));
 }
 
-/**
- * Share of a pixel `wide` that a stripe of width `band` covers, where the stripe starts at 0 and returns every `every`
- * metres. It is exact at any distance, so a wall keeps its brightness as its joints shrink below a pixel.
- */
-const stripe = (at: F, every: F, band: F, wide: F) => {
-  const upTo = (x: F) => floor(x.div(every)).mul(band).add(fract(x.div(every)).mul(every).min(band));
-  return upTo(at.add(wide.mul(0.5)) as F).sub(upTo(at.sub(wide.mul(0.5)) as F)).div(wide) as F;
-};
-
 const laidNodes = (broken: boolean, rough: boolean) =>
   shared("blocks", [broken, rough], () => {
-    const own1 = (name: string) => carried1("blocks." + name), own3 = (name: string) => carried3("blocks." + name);
     const o = { high: own1("high"), long: own1("long"), gap: own1("gap"), rough: own1("rough"), vary: own1("vary"), joint: own3("joint"), broken };
     const grain = surfaceMap(grainUrl);
     const f = wallFrame();
@@ -112,18 +93,11 @@ const laidNodes = (broken: boolean, rough: boolean) =>
     // Even courses repeat, so their joints can be summed over the pixel. The edge of a brick is worn by about a millimetre.
     const sawn = !broken && !rough;
     const wideX = along.max(0.0015).toVar() as F, wideY = upward.max(0.0015).toVar() as F;
-    const either = (a: F, b: F) => float(1).sub(float(1).sub(a).mul(float(1).sub(b))) as F;
     const joint = (sawn
       ? either(stripe(u.add(o.gap.mul(0.5)) as F, o.long, o.gap, wideX), stripe(v.add(o.gap.mul(0.5)) as F, o.high, o.gap, wideY))
       : line(du as F, along).max(line(dv as F, upward))).toVar() as F;
 
-    const colourOf = (cell: V2) => {
-      const pick = cellHash(cell, 21), value = cellHash(cell, 22).sub(0.5).mul(o.vary.mul(2)).add(1);
-      let colour = own3("color0");
-      for (let i = 1; i < MOST; i++) colour = pick.greaterThan(own1("from" + i)).select(own3("color" + i), colour) as unknown as V3;
-      return colour.mul(value) as V3;
-    };
-    const clear = (high: F, long: F) => smoothstep(high, high.mul(0.3), upward).mul(smoothstep(long, long.mul(0.3), along));
+    const clear = (high: F, long: F) => apart(high, upward).mul(apart(long, along));
     let beyond = own3("average");
     if (rough) {
       // From further off a rubble wall still shows patches, where a few stones of one colour lie together.
@@ -180,13 +154,20 @@ const laidNodes = (broken: boolean, rough: boolean) =>
     };
   });
 
-/** One colour with a little grain: clay, painted steel, vent darkness. The colour and grain travel with the material, so all share one shader. */
-const plain = (name: string, colour: readonly [number, number, number], roughness: number, grainy = 0.5) =>
+type Coat = { grainy?: number; relief?: number; size?: number; drift?: number };
+/** One colour with a little grain: clay, paint, plaster, vent darkness. All of it travels with the material, so they share one
+ * shader. `size` is the width of the grain picture in metres and `drift` how far the tone wanders over a few metres. */
+const plain = (name: string, colour: readonly [number, number, number], roughness: number, { grainy = 0.5, relief = 0, size = 0.4, drift = 0 }: Coat = {}) =>
   carry(new SurfaceMaterial("concrete", { name, roughness }, shared("plain-finish", 0, () => {
-    const f = wallFrame();
-    const fine = texture(surfaceMap(grainUrl), f.uv.div(0.4));
-    return { colorNode: carried3("plain.colour").mul(mix(float(1), fine.b.mul(2), near(f, 0.006).mul(carried1("plain.grainy")))).mul(tint()), roughnessNode: materialRoughness };
-  })), "plain", { colour: new Vector3(...colour), grainy });
+    const f = wallFrame(), grain = surfaceMap(grainUrl), close = near(f, 0.006).toVar();
+    const fine = texture(grain, f.uv.div(carried1("plain.size"))).toVar();
+    const wear = texture(grain, f.uv.div(vec2(4.3, 3.1))).b.sub(0.5).mul(carried1("plain.drift")).add(1);
+    return {
+      colorNode: carried3("plain.colour").mul(mix(float(1), fine.b.mul(2), close.mul(carried1("plain.grainy")))).mul(wear).mul(tint()),
+      roughnessNode: materialRoughness,
+      normalNode: tilted(f, slope(fine, close.mul(carried1("plain.relief")))),
+    };
+  })), "plain", { colour: new Vector3(...colour), grainy, relief, size, drift });
 
 /** Boards laid across `v`, or upright grain when `board` is 0. */
 const timber = (name: string, colour: readonly [number, number, number], board: number, roughness: number) =>
@@ -266,10 +247,14 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   verdigris: () => metal({ color: 0x6f9484, roughness: 0.7, metalness: 0.15 } as Look),
   wood: () => timber("varnished-wood", [0.235, 0.068, 0.028], 0, 0.38),
   boarding: () => timber("boarding", [0.30, 0.125, 0.065], 0.09, 0.6),
-  whitePaint: () => plain("white-paint", [0.72, 0.71, 0.67], 0.6, 0.2),
+  whitePaint: () => laid(paintedWood([0.72, 0.71, 0.67])),
+  clapboard: () => laid(clapboard()),
+  wallShingles: () => laid(wallShingles()),
+  stucco: () => laid(stucco()),
+  paintedWood: () => laid(paintedWood()),
   glass: () => glass(),
   glassOffice: () => glass({ mirror: 0.2, through: [0.42, 0.52, 0.52] }),
-  dark: () => plain("dark", [0.012, 0.011, 0.01], 0.95, 0),
+  dark: () => plain("dark", [0.012, 0.011, 0.01], 0.95, { grainy: 0 }),
 };
 
 type Trio = { plain: MeshStandardMaterial; leaving: MeshStandardMaterial; arriving: MeshStandardMaterial };
