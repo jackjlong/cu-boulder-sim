@@ -5,7 +5,8 @@
 // Program and the public-domain NAIP aerial, which only serves to tell rock, trees and grass apart.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { decode, encode } from "../../src/ground/tin.ts";
-import { landEnds, measured } from "../../src/ground/land.ts";
+import { landEnds, measured, surveyed } from "../../src/ground/land.ts";
+import { hillBox } from "../../src/hill/box.ts";
 import { png } from "./pixels.ts";
 
 const began = performance.now();
@@ -54,13 +55,28 @@ function survey(x: number, z: number) {
 }
 const { x0: cx0, z0: cz0, x1: cx1, z1: cz1 } = landEnds;
 /** The land bends to meet campus at its edge and dips under it inside. */
-function land(x: number, z: number) {
+function round(x: number, z: number) {
   const a = Math.min(cx1, Math.max(cx0, x)), b = Math.min(cz1, Math.max(cz0, z));
   const away = Math.hypot(x - a, z - b);
   if (away > 500) return survey(x, z);
-  if (away) return survey(x, z) + (measured(a, b) - survey(a, b)) * (1 - ease(away / 500));
+  if (away) return survey(x, z) + (surveyed(a, b) - survey(a, b)) * (1 - ease(away / 500));
   const inside = Math.min(x - cx0, cx1 - x, z - cz0, cz1 - z);
-  return measured(x, z) - Math.min(30, inside * 0.25);
+  return surveyed(x, z) - Math.min(30, inside * 0.25);
+}
+/** How far inside the Hill, which reaches out past campus, or less than nothing for how far outside. */
+function inHill(x: number, z: number) {
+  const [dx, dz] = [Math.max(hillBox.x0 - x, x - hillBox.x1), Math.max(hillBox.z0 - z, z - hillBox.z1)];
+  return dx > 0 || dz > 0 ? -Math.hypot(Math.max(0, dx), Math.max(0, dz)) : Math.min(-dx, -dz);
+}
+/** Then it bends to meet the Hill as well. */
+function land(x: number, z: number) {
+  const hill = inHill(x, z);
+  if (hill <= -300 || x >= cx0) return round(x, z);
+  const a = Math.min(cx0, Math.max(hillBox.x0, x)), b = Math.min(hillBox.z1, Math.max(hillBox.z0, z));
+  // Just inside the edge, because the edge itself belongs to campus.
+  const own = measured(Math.max(hillBox.x0 + 0.01, a), Math.min(hillBox.z1 - 0.01, Math.max(hillBox.z0 + 0.01, b)));
+  if (hill > 0) return own - Math.min(30, hill * 0.25);
+  return round(x, z) + (own - round(a, b)) * (1 - ease(-hill / 300)) * ease((cx0 - x) / 1);
 }
 /** The far net dips under the fine one, which ends on straight lines. */
 const under = (x: number, z: number) => land(x, z) - (x > SEAM - 8192 && Math.abs(z) < 9216 ? Math.min(80, 0.4 * Math.min(x - SEAM + 8192, 9216 - Math.abs(z))) : 0);
@@ -137,6 +153,7 @@ function net(shape: (typeof shapes)["west"], at = land) {
       } else height[k] = at(x, z);
     }
   const sight = seen(shape, height);
+  const hillEdge = (x: number, z: number) => x < cx0 && Math.abs(inHill(x, z)) < 60;
   const slack = new Float32Array(wide * deep);
   for (let r = 0, k = 0; r < deep; r++)
     for (let c = 0; c < wide; c++, k++) {
@@ -145,6 +162,8 @@ function net(shape: (typeof shapes)["west"], at = land) {
       const fine = Math.max(0.5, (away - 450) * 0.0009);
       slack[k] = sight[k] === 1 ? fine : sight[k] ? fine * 4 : 45;
       if (x > cx0 - 60 && x < cx1 + 60 && z > cz0 - 60 && z < cz1 + 60) slack[k] = 1.5;
+      if (hillEdge(x, z)) slack[k] = Math.min(slack[k], 1);
+      if (inHill(x, z) > 90) slack[k] = 1e6;
       if (at !== land && x > SEAM - 8192 + 300 && Math.abs(z) < 9216 - 300) slack[k] = 1e6;
       if (x > cx0 + 90 && x < cx1 - 90 && z > cz0 + 90 && z < cz1 - 90) slack[k] = 1e6;
     }
@@ -154,7 +173,7 @@ function net(shape: (typeof shapes)["west"], at = land) {
   for (let r = 0; r < deep; r++)
     for (let c = 0; c < wide; c++) {
       const x = shape.x0 + c * cell, z = shape.z0 + r * cell;
-      if (((x === cx0 || x === cx1) && z >= cz0 && z <= cz1) || ((z === cz0 || z === cz1) && x >= cx0 && x <= cx1)) if ((x % 32 === 0 && z % 32 === 0)) strain[r * wide + c] = 2;
+      if (((x === cx0 || x === cx1) && z >= cz0 && z <= cz1) || (x <= cx0 && inHill(x, z) === 0) || ((z === cz0 || z === cz1) && x >= cx0 && x <= cx1)) if ((x % 32 === 0 && z % 32 === 0)) strain[r * wide + c] = 2;
     }
   const { cell: _, ...plain } = shape;
   const baked = encode({ ...plain, x0: 0, z0: 0 }, height, strain);

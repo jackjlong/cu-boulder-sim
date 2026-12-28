@@ -1,4 +1,5 @@
 import baked from "./marks.json" with { type: "json" };
+import hill from "../hill/marks.json" with { type: "json" };
 import { attribute, float, mix, positionWorld, smoothstep, texture, vec2 } from "three/tsl";
 import { BufferGeometry, Float32BufferAttribute, Group, Mesh, Uint8BufferAttribute, type Node, type PerspectiveCamera } from "three/webgpu";
 import type { Elevation } from "../site.ts";
@@ -6,7 +7,7 @@ import { concrete, SurfaceMaterial } from "../surfaces/index.ts";
 import { asphaltNodes } from "../surfaces/ground.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
 
-// Kerb stones and road paint, from src/ground/marks.json. They lie on the ground, so each square of the map is made
+// Kerb stones and road paint, from src/ground/marks.json and src/hill/marks.json. They lie on the ground, so each square of the map is made
 // when the walker first comes near it, and is skipped when it is far away.
 
 const CELL = 96;
@@ -36,7 +37,7 @@ function squares() {
     if (!square) all.set(key, (square = { x: (i + 0.5) * CELL, z: (j + 0.5) * CELL, kerbs: [], stripes: [] }));
     return square;
   };
-  for (const steps of baked.kerbs) {
+  for (const steps of [...baked.kerbs, ...hill.kerbs]) {
     let [x, z] = [0, 0];
     let last: Stretch[number] | undefined,
       now: Stretch | undefined,
@@ -53,7 +54,7 @@ function squares() {
       last = spot;
     }
   }
-  for (const stripe of baked.stripes) at(stripe[2] / 100, stripe[3] / 100).stripes.push(stripe);
+  for (const stripe of [...baked.stripes, ...hill.stripes]) at(stripe[2] / 100, stripe[3] / 100).stripes.push(stripe);
   return [...all.values()];
 }
 

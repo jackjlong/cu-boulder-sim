@@ -1,5 +1,6 @@
 import { onBridgePaving } from "../varsitySite.ts";
 import turfs from "./turf.json" with { type: "json" };
+import hillTurf from "../hill/turf.json" with { type: "json" };
 import type { Node } from "three/webgpu";
 import { abs, clamp, floor, float, Fn, fract, fwidth, hash, If, length, max, min, mix, mx_noise_float, positionView, positionWorld, sin, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
 import { extent, width, depth } from "../districts.ts";
@@ -14,9 +15,9 @@ import { surfaceMap } from "../surfaces/textures.ts";
 const campusUrl = new URL("./tex/campus.png", import.meta.url).href;
 const leedsUrl = new URL("./tex/leeds.png", import.meta.url).href;
 
-type Point = Node<"vec2">;
-type F = Node<"float">;
-type Colour = Node<"vec3">;
+export type Point = Node<"vec2">;
+export type F = Node<"float">;
+export type Colour = Node<"vec3">;
 
 /** The part of the map with fine edges. */
 const main = { x0: -440, z0: -360, wide: 1440, deep: 1312 };
@@ -24,14 +25,14 @@ const main = { x0: -440, z0: -360, wide: 1440, deep: 1312 };
 const sheet = { wide: width, high: depth + 16 + main.deep * 2, fine: depth + 16 };
 
 /** Reads a picture at a place. Pictures are loaded upside down. */
-const picture = (url: string, x0: number, z0: number, wide: number, deep: number) => {
+export const picture = (url: string, x0: number, z0: number, wide: number, deep: number) => {
   const map = surfaceMap(url);
   return (p: Point, level?: number) => {
     const seen = texture(map, vec2(p.x.sub(x0).div(wide), float(1).sub(p.y.sub(z0).div(deep))));
     return (level === undefined ? seen : seen.level(float(level))).rgb as Colour;
   };
 };
-const metres = (v: Colour, per: number) => v.mul(255).sub(128).div(per) as Colour;
+export const metres = (v: Colour, per: number) => v.mul(255).sub(128).div(per) as Colour;
 
 /** Farthest that thin grass reaches from paving, in metres. Leeds cannot tell distances past 0.38. */
 const VERGE = 0.36;
@@ -40,7 +41,7 @@ const VERGE = 0.36;
  * exact at the edge. Gives x: dry grass, y: bare soil, z: the dark cut beside the slab, w: soil washed onto the slab.
  * Patches come and go along a walk, so no edge is an even stripe. Ground away from an edge skips the noise.
  */
-const verge = Fn(([into, exact, p, size]: [F, F, Point, F]) => {
+export const verge = Fn(([into, exact, p, size]: [F, F, Point, F]) => {
   // Settle the inputs first. Pictures must not be read inside the branch.
   const given = vec3(into, exact, size).toVar();
   const [d, line, pixel] = [given.x, given.y, given.z];
@@ -62,8 +63,8 @@ const verge = Fn(([into, exact, p, size]: [F, F, Point, F]) => {
 const straw = vec3(1.38, 1.12, 1.05);
 const soil = vec3(0.2, 0.155, 0.1);
 /** Lawn beside paving, and paving beside lawn. */
-const edgedTurf = (lawn: Colour, v: Node<"vec4">) => mix(lawn.mul(mix(vec3(1), straw, v.x)), soil, v.y).mul(float(1).sub(v.z)) as Colour;
-const silted = (slab: Colour, v: Node<"vec4">) => slab.mul(mix(vec3(1), vec3(0.62, 0.55, 0.46), v.w)) as Colour;
+export const edgedTurf = (lawn: Colour, v: Node<"vec4">) => mix(lawn.mul(mix(vec3(1), straw, v.x)), soil, v.y).mul(float(1).sub(v.z)) as Colour;
+export const silted = (slab: Colour, v: Node<"vec4">) => slab.mul(mix(vec3(1), vec3(0.62, 0.55, 0.46), v.w)) as Colour;
 
 /** All of campus but Leeds: lawn, beds, walks, streets with their gutters, and painted water. */
 export function campusNodes(): Nodes {
@@ -209,7 +210,7 @@ function unpack({ w, h, runs }: Sheet) {
 
 /** 1 on lawn, less on short sports turf, 0 on paving, beds and water. */
 export function turfMap() {
-  const sheets = [turfs.leeds, turfs.near, turfs.far].map((sheet, i) => ({ ...sheet, cells: unpack(sheet), rim: i === 1 ? 6 : 0 }));
+  const sheets = [turfs.leeds, turfs.near, hillTurf, turfs.far].map((sheet) => ({ ...sheet, cells: unpack(sheet), rim: sheet === turfs.near ? 6 : 0 }));
   const blades = [0, 1, 0.43];
   return (x: number, z: number) => {
     if (onBridgePaving(x, z)) return 0;

@@ -24,6 +24,8 @@ import type { Model } from "./site.ts";
 import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
 import { underRoof } from "./interiors/list.ts";
 import { layLand, measured } from "./ground/land.ts";
+import { hillSurface } from "./hill/ground.ts";
+import { hillCrossings, hillPaths } from "./hill/ways.ts";
 import { turfMap } from "./ground/paint.ts";
 import { createStreets } from "./ground/street.ts";
 import { campusSurface, leedsSurface } from "./terrain.ts";
@@ -101,11 +103,12 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   scene.add(forest.group);
   const field = campusSurface(land);
   const leeds = leedsSurface(elevationAt);
+  const hill = hillSurface(land);
   const streets = createStreets(elevationAt);
   const turf = turfMap();
   // No blades inside buildings that can be entered.
   const grass = createGrass({ height: elevationAt, cover: (x, z) => (underRoof(x, z) ? 0 : turf(x, z)) });
-  scene.add(field, leeds, streets.group, grass.group);
+  scene.add(field, leeds, hill, streets.group, grass.group);
 
   const buildings = createCoreBuildings(elevationAt);
   for (const model of props) model.finish?.(buildings);
@@ -123,7 +126,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
 
   const nearTrunks: NearTrunk[] = [];
 
-  const terrainInView = buildingVisibility(field.geometry, field.geometry.userData.buildingEnds);
+  const landInView = [field, hill].map(({ geometry }) => buildingVisibility(geometry, geometry.userData.buildingEnds));
   const masonry = [...buildings.children, ...field.children].flatMap((child) => {
     if (!(child instanceof Mesh)) return [];
     const ends = child.geometry.userData.buildingEnds;
@@ -172,7 +175,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     settled = true;
     streets.update(camera);
     cullWhole(view, view);
-    terrainInView(view);
+    for (const cullLand of landInView) cullLand(view);
     hillsInView(view);
     for (const cullStone of masonry) cullStone(view);
     for (const cullInstances of instanceBatches) cullInstances(view, view);
@@ -193,7 +196,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   return {
     scene,
     light,
-    solids: [field, leeds, streets.group, buildings, ...groups],
+    solids: [field, leeds, hill, streets.group, buildings, ...groups],
     elevationAt: walkingSurface(elevationAt, outdoors),
     treadAt: drawnTreads(elevationAt, outdoors),
     cameraRings: collision.camera,
@@ -210,6 +213,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
         .filter((f) => !f.properties.tunnel && ["path", "cycle"].includes(f.properties.class))
         .map((f) => f.geometry.coordinates as number[][]),
       ...surfaces.streets.filter((s) => s.kind !== "road").map((s) => s.line),
+      ...[...hillPaths, ...hillCrossings].map(({ line }) => line),
     ],
     animate: () => animated.forEach((step) => step()),
   };

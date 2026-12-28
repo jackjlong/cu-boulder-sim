@@ -1,16 +1,24 @@
 import baked from "./heights.json" with { type: "json" };
 import { BufferAttribute, BufferGeometry } from "three";
+import hillLand from "../hill/land.json" with { type: "json" };
+import { hillBox, inHill } from "../hill/box.ts";
 import { leedsPatch } from "../leedsGround.ts";
 import { vertexNormals } from "../normals.ts";
-import { decode, type Elevation } from "./tin.ts";
+import { decode, type Elevation, type Tin } from "./tin.ts";
 
-// The land of the whole map: the laser scan on Main Campus and a coarser survey round it.
+// The land of the whole map: the laser scan on Main Campus, a coarser survey round it, and University Hill.
 
 const net = decode(baked);
 export const landEnds = { x0: net.x0, z0: net.z0, x1: net.x1, z1: net.z1 };
 
+/** The net on its own, without the Hill. */
+export const surveyed: Elevation = net.read(net.heights);
+/** University Hill has a finer net, let into this one and reaching farther west. scripts/ground/hill.ts bakes it. */
+const hill = decode(hillLand);
+const hillSurvey = hill.read(hill.heights);
+
 /** The ground as measured, before any site digs or levels it. */
-export const measured: Elevation = net.read(net.heights);
+export const measured: Elevation = (x, z) => (inHill(x, z) ? hillSurvey(x, z) : surveyed(x, z));
 
 /** Leeds has finer ground of its own, let into this one. */
 const inPatch = (x: number, z: number) => x > leedsPatch.x0 && z > leedsPatch.z0 && x < leedsPatch.x1 && z < leedsPatch.z1;
@@ -20,21 +28,29 @@ export interface Land {
   elevationAt: Elevation;
   /** Height at each corner of the net. */
   heights: Float32Array;
+  /** The same for the net of University Hill. */
+  hill: Float32Array;
 }
 
-/** Fits the net to the ground after the sites have worked on it. `graded` is that ground at any point. */
+/** Fits the nets to the ground after the sites have worked on it. `graded` is that ground at any point. */
 export function layLand(graded: Elevation): Land {
-  const heights = new Float32Array(net.heights.length);
-  for (let i = 0; i < heights.length; i++) heights[i] = graded(net.places[i * 2], net.places[i * 2 + 1]);
-  const drawn = net.read(heights);
-  return { heights, elevationAt: (x, z) => (inPatch(x, z) ? graded(x, z) : drawn(x, z)) };
+  const fit = ({ places, heights }: Tin) => heights.map((_, i) => graded(places[i * 2], places[i * 2 + 1]));
+  const [heights, own] = [fit(net), fit(hill)];
+  const [drawn, drawnHill] = [net.read(heights), hill.read(own)];
+  return { heights, hill: own, elevationAt: (x, z) => (inPatch(x, z) ? graded(x, z) : inHill(x, z) ? drawnHill(x, z) : drawn(x, z)) };
 }
 
 /** A narrow skirt hangs from the edge, over the seam with the land of src/foothills.ts. Metres out and down. */
 const SKIRT = [[0, 0], [5, 2.5]];
 
-/** The net as one mesh. `userData.buildingEnds` marks the blocks that are drawn or skipped together. */
-export function landGeometry({ heights }: Pick<Land, "heights">) {
+/** `userData.buildingEnds` marks the blocks of a mesh that are drawn or skipped together. */
+export const landGeometry = ({ heights }: Pick<Land, "heights">) =>
+  meshOf(net, heights, (x, z) => inPatch(x, z) || inHill(x, z), (x, z) => x === net.x0 && z > hillBox.z0 && z < hillBox.z1);
+/** Where the Hill meets the land of campus both nets have the same corners, so no skirt hangs there. */
+export const hillGeometry = (land: Pick<Land, "hill">) => meshOf(hill, land.hill, () => false, (x, z) => x > net.x0 || (x === net.x0 && z !== hillBox.z0 && z !== hillBox.z1));
+
+/** A net as one mesh, without the triangles in `gone` and the skirt where it is `joined` to other land. */
+function meshOf(net: Tin, heights: Float32Array, gone: (x: number, z: number) => boolean, joined: (x: number, z: number) => boolean) {
   const { places, index, ends, x0, z0, x1, z1 } = net;
   const count = heights.length;
   const rim: number[] = [],
@@ -51,6 +67,7 @@ export function landGeometry({ heights }: Pick<Land, "heights">) {
   for (let r = 0; r + 1 < SKIRT.length; r++)
     for (let i = 0; i < n; i++) {
       const j = (i + 1) % n;
+      if (joined((round[i][0] + round[j][0]) / 2, (round[i][1] + round[j][1]) / 2)) continue;
       const [a, b, c, d] = [count + r * n + i, count + r * n + j, count + (r + 1) * n + i, count + (r + 1) * n + j];
       rimIndex.push(a, b, c, b, d, c);
     }
@@ -70,7 +87,7 @@ export function landGeometry({ heights }: Pick<Land, "heights">) {
       const [a, b, c] = [index[t], index[t + 1], index[t + 2]];
       const x = (places[a * 2] + places[b * 2] + places[c * 2]) / 3,
         z = (places[a * 2 + 1] + places[b * 2 + 1] + places[c * 2 + 1]) / 3;
-      if (inPatch(x, z)) continue;
+      if (gone(x, z)) continue;
       list[size++] = a;
       list[size++] = b;
       list[size++] = c;
