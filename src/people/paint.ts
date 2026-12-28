@@ -4,6 +4,7 @@ import {
 } from "three/tsl";
 import { Color, PhysicalLightingModel, type DataTexture, type Node, type NodeBuilder } from "three/webgpu";
 import { blink, chatter, irises } from "./face.ts";
+import { hems as HEM, teeCuff } from "./fit.ts";
 import { worn, zone } from "./stock.ts";
 
 // Colours, shine and fine grain of people. Everything is drawn by where it lies on the resting body, so it stays sharp at any
@@ -52,7 +53,6 @@ const aboveLine = (p: V3) => {
 const alongArm = (p: V3) => as<F>(p.x.abs().sub(0.172).mul(0.574).sub(p.y.sub(1.408).mul(0.819)));
 const onArm = (p: V3) => as<F>(smoothstep(0.02, 0.05, p.x.abs().sub(0.2).add(p.y.sub(1.2).mul(0.35))));
 
-const HEM = { tee: 0.925, sweater: 0.93, hoodie: 0.92, jacket: 0.915 } as const;
 const hemOf = (item: F) => as<F>(select(item.equal(worn("tee")), HEM.tee, select(item.equal(worn("sweater")), HEM.sweater, select(item.equal(worn("hoodie")), HEM.hoodie, HEM.jacket))));
 /** Metres outside the neck opening of a T-shirt or sweater. */
 const pastNeck = (p: V3, item: F) => as<F>(vec2(p.x, p.z.sub(0.001).mul(select(p.z.lessThan(0.001), 1.12, 1))).length().sub(select(item.equal(worn("tee")), 0.081, 0.078)));
@@ -109,7 +109,7 @@ const hoodieFront = (p: V3) => {
   const cord = ax.sub(0.034).sub(sin(p.y.mul(34)).mul(0.0022)).abs().max(hang.negate()).max(p.y.sub(1.405));
   const knot = vec2(ax.sub(0.034).sub(sin(p.y.mul(34)).mul(0.0022)), hang.mul(0.55)).length().sub(0.0021);
   // The same outline as the pocket carved in scripts/people/body.mjs.
-  const pocket = ax.sub(mix(0.135, 0.095, smoothstep(0.99, 1.1, p.y))).max(float(0.943).sub(p.y)).max(p.y.sub(1.108));
+  const pocket = ax.sub(mix(0.128, 0.088, smoothstep(1.035, 1.145, p.y))).max(float(HEM.hoodie + 0.053).sub(p.y)).max(p.y.sub(1.153));
   return { cord: as<F>(cord.min(knot)), pocket: as<F>(pocket) };
 };
 
@@ -197,7 +197,7 @@ const colours = (people: DataTexture) => Fn(() => {
       // The full of the lower lip is thinner skin: paler and rosier in the middle, deeper toward the corners and the seam.
       const plump = spot(as<F>(curve.add(0.0036)), 0.0024).mul(bow).toVar();
       red.mulAssign(mix(vec3(0.9, 0.86, 0.86), vec3(1.16, 1.1, 1.09), plump).mul(chance(seed).mul(0.12).add(0.94)));
-      out.assign(mix(out, red.mul(creased), lip.mul(0.74)));
+      out.assign(mix(out, red.mul(creased), lip.mul(0.86)));
       // The skin turns up to the light along the border of the upper lip.
       out.mulAssign(spot(as<F>(above.sub(0.0011)), 0.0007).mul(bow).mul(ahead).mul(near(0.0016, pixel)).mul(0.07).add(1));
       // Shade under the lower lip.
@@ -207,11 +207,11 @@ const colours = (people: DataTexture) => Fn(() => {
       out.assign(mix(out, mix(mix(base.mul(vec3(0.2, 0.09, 0.08)), vec3(0.05, 0.014, 0.012), smoothstep(0, 0.2, talk)), vec3(0.5, 0.47, 0.42), teeth), parted.mul(0.85)));
       // Brows: single hairs that stand up beside the nose and lie down toward the temple, thin at both ends.
       const run = ax.sub(0.012).div(0.039).toVar(), along = run.clamp(0, 1).toVar(), arch = p.y.sub(float(1.6549).add(sin(along.mul(2.2).add(0.25)).mul(0.0035)).add(face.c.y.mul(-0.0012))).toVar();
-      const thick = mix(0.0041, 0.0015, along.pow(1.5)).mul(face.c.y.mul(0.2).add(1));
+      const thick = mix(0.0047, 0.0018, along.pow(1.5)).mul(face.c.y.mul(0.2).add(1));
       const hairs = mx_noise_float(vec3(ax.sub(arch.mul(mix(0.35, 2.1, along))).mul(1250), arch.mul(210), 3)).toVar();
-      const dense = smoothstep(1.45, 0.25, arch.abs().div(thick)).mul(smoothstep(-0.12, 0.34, run)).mul(smoothstep(1.06, 0.72, run)).toVar();
-      const brow = mix(dense.mul(0.72), smoothstep(0.42, 0.95, dense.add(hairs.mul(0.62))).mul(0.8).add(dense.mul(0.2)), near(0.0013, pixel)).mul(ahead);
-      out.assign(mix(out, mix(hairy.rgb.mul(0.7), base.mul(0.11), brows.mul(0.6)), brow.mul(mix(0.62, 0.9, brows))));
+      const dense = smoothstep(1.45, 0.25, arch.abs().div(thick)).mul(smoothstep(-0.12, 0.2, run)).mul(smoothstep(1.06, 0.72, run)).toVar();
+      const brow = mix(dense.mul(0.94), smoothstep(0.28, 0.91, dense.add(hairs.mul(0.55))).mul(0.8).add(dense.mul(0.2)), near(0.0013, pixel)).mul(ahead);
+      out.assign(mix(out, mix(hairy.rgb.mul(0.7), base.mul(0.11), brows.mul(0.6)), brow.mul(mix(0.74, 0.98, brows))));
       // Eyes
       const eye = eyeAt(p, face, seed), inside = edge(eye.above).mul(edge(eye.below.negate())).mul(smoothstep(1.03, 0.97, eye.u.abs())).mul(ahead).toVar();
       const far = eye.middle.length().toVar();
@@ -286,6 +286,14 @@ const colours = (people: DataTexture) => Fn(() => {
       out.mulAssign(sin(p.y.add(ax).mul(2600)).mul(near(0.0012, pixel)).mul(pattern).mul(0.12).add(1));
       // Folds rub pale on their ridges.
       If(bentOf.greaterThan(0.004), () => { out.mulAssign(folds(p).sub(0.45).mul(bentOf).mul(0.34).add(1)); });
+      // Follow the pointed patch pockets on the back of the jeans.
+      If(pattern.greaterThan(0.5).and(p.z.greaterThan(0.03)), () => {
+        const side = ax.sub(0.082).abs();
+        const pocket = side.sub(0.052).max(p.y.sub(0.955)).max(side.mul(0.36).add(0.844).sub(p.y));
+        const thread = spot(as<F>(pocket.add(0.006)), 0.0015).mul(near(0.006, pixel));
+        out.mulAssign(float(1).sub(spot(as<F>(pocket), 0.002).mul(0.28)));
+        out.addAssign(vec3(0.15, 0.105, 0.06).mul(thread));
+      });
       // Fly, front pockets and the turned-up hem.
       const stitch = spot(as<F>(p.y.sub(0.076)), 0.0011).add(spot(as<F>(p.x.sub(0.021)), 0.0011).mul(smoothstep(0.9, 0.92, p.y)).mul(front)).add(spot(as<F>(p.y.sub(0.972).add(ax.sub(0.075).mul(0.9))), 0.0013).mul(smoothstep(0.07, 0.078, ax)).mul(front));
       out.mulAssign(float(1).sub(stitch.mul(near(0.004, pixel)).mul(0.3)));
@@ -324,7 +332,7 @@ const colours = (people: DataTexture) => Fn(() => {
       out.mulAssign(float(1).sub(rib.band.mul(ribs(p).mul(near(0.003, pixel)).mul(0.13).add(0.05))));
       // Seams: the edge of a neckband, a stitched hem, the shoulder.
       const tee = item.equal(worn("tee")), hem = p.y.sub(hemOf(item)).sub(select(tee, 0.02, 0.047));
-      const seam = spot(as<F>(pastNeck(p, item).sub(0.0185)), 0.0011).mul(smoothstep(1.36, 1.37, p.y)).mul(select(tee.or(item.equal(worn("sweater"))), 1, 0)).add(spot(as<F>(hem), 0.0011).mul(arm.oneMinus())).add(spot(as<F>(side.sub(select(tee, 0.166, 0.504))), 0.0011).mul(arm));
+      const seam = spot(as<F>(pastNeck(p, item).sub(0.0185)), 0.0011).mul(smoothstep(1.36, 1.37, p.y)).mul(select(tee.or(item.equal(worn("sweater"))), 1, 0)).add(spot(as<F>(hem), 0.0011).mul(arm.oneMinus())).add(spot(as<F>(side.sub(select(tee, teeCuff - 0.012, 0.504))), 0.0011).mul(arm));
       out.mulAssign(float(1).sub(seam.mul(near(0.005, pixel)).mul(0.32)));
       If(bentOf.greaterThan(0.004), () => { out.mulAssign(folds(p).sub(0.5).mul(bentOf).mul(0.4).add(1)); });
       If(item.equal(worn("hoodie")).and(p.z.lessThan(-0.04)).and(ax.lessThan(0.15)), () => {
@@ -355,7 +363,7 @@ const colours = (people: DataTexture) => Fn(() => {
     .ElseIf(is(z, "shoe"), () => {
       // A low trainer: knit over the toes, smooth panels round the foot, a slanted flash on each side and a heel piece.
       const across = as<F>(ax.sub(0.107).abs().toVar()), inside = (d: F) => as<F>(smoothstep(pixel, pixel.negate(), d));
-      const second = against(base, as<V3>(base.mul(0.5).add(0.3)), as<V3>(base.mul(0.16))).toVar();
+      const second = against(base, as<V3>(base.mul(0.5).add(0.3)), as<V3>(base.mul(0.56))).toVar();
       // Metres outside each panel.
       const guard = as<F>(p.y.sub(0.049).sub(smoothstep(-0.13, -0.18, p.z).mul(0.008)).toVar());
       const heel = as<F>(float(0.036).sub(p.z).add(p.y.sub(0.07).mul(0.55)).toVar());
@@ -474,9 +482,9 @@ const kept = () => Fn(() => {
     });
   }).ElseIf(is(z, "top").and(about.w.greaterThan(0.5)), () => {
     const item = as<F>(about.w.add(0.5).floor()), tee = item.equal(worn("tee")), plain = tee.or(item.equal(worn("sweater")));
-    const arm = onArm(p), hem = p.y.greaterThan(hemOf(item)).or(arm.greaterThan(0.5)), sleeve = tee.not().or(arm.lessThan(0.5)).or(alongArm(p).lessThan(0.186));
+    const arm = onArm(p), hem = p.y.greaterThan(hemOf(item)).or(arm.greaterThan(0.5));
     const neck = plain.not().or(p.y.lessThan(1.36)).or(pastNeck(p, item).greaterThan(0));
-    keep.assign(hem.and(sleeve).and(neck).or(item.lessThan(worn("tee"))).or(item.greaterThan(worn("jacket"))));
+    keep.assign(hem.and(neck).or(item.lessThan(worn("tee"))).or(item.greaterThan(worn("jacket"))));
   });
   return keep;
 })();
