@@ -5,6 +5,12 @@ type Point = readonly [x: number, z: number];
 export type HouseWalk = { house: string; path: readonly Point[]; half: number };
 
 export const houseWalks: readonly HouseWalk[] = [
+  // Red flagstones on a slant to the front terrace, from the laser survey. The house draws its own slabs.
+  { house: "Alpha Phi", path: [[-258.7, 304.1], [-266, 308.4], [-275.64, 313.83], [-277.85, 315.01]], half: 1.05 },
+  // Its terrace, in two strips, and the short path from the terrace round to the bay.
+  { house: "Alpha Phi", path: [[-282.3, 311.7], [-282.3, 320.5]], half: 1.9 },
+  { house: "Alpha Phi", path: [[-281, 319.4], [-276.2, 319.4]], half: 1.6 },
+  { house: "Alpha Phi", path: [[-275, 319.5], [-272.9, 320.6], [-272.3, 323.4]], half: 0.7 },
 ];
 
 const strips = houseWalks.map(({ path, half }) => {
