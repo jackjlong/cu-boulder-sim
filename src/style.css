@@ -589,6 +589,9 @@ body:not(.playing) #chat {
 
 /* Panel */
 dialog {
+  /* The letters and the gold of the title screen. */
+  --gold: #e3c67f;
+  font-family: Archivo, system-ui;
   width: min(400px, 94vw);
   max-height: 92dvh;
   padding: 24px 26px 26px;
@@ -628,8 +631,9 @@ dialog::backdrop {
   width: 17px;
   height: 17px;
 }
-h2 {
-  font-size: 36px;
+dialog h2 {
+  font: 900 30px / 1.1 Archivo, system-ui;
+  letter-spacing: -0.01em;
 }
 .panelHead h2 {
   flex: 1;
@@ -1157,7 +1161,7 @@ dialog[data-screen="destinations"]:not([open]) {
     padding: 0 4px;
     font-size: 12.5px;
   }
-  h2 {
+  dialog h2 {
     font-size: 28px;
   }
   .panelHead {
