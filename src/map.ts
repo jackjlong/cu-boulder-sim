@@ -130,7 +130,7 @@ export const sites: Landmark[] = [
   {
     name: sigmaNu.name,
     ring: districts.find(({ id }) => id === sigmaNuId)!.ring,
-    aliases: "Gamma Kappa 1043 Pleasant Street University Hill",
+    aliases: "Gamma Kappa 1043 Pleasant Street University Hill chapter room sword",
     entrances: sigmaNuApproaches,
   },
   lodgeLocation,

@@ -3,6 +3,7 @@ import {
   row, serviceDoor, shed, steps, turnedShaft, woodDoors,
   type Edges, type Finish, type Mass, type Part, type Pt, type Sink,
 } from "../kit/index.ts";
+import { westDoor } from "../sigmaNuWalks.ts";
 import { letters } from "./parts/south.ts";
 
 // City of Boulder footprint 94316. Square off the half-degree turn from Pleasant Street.
@@ -65,7 +66,11 @@ const main: Mass = {
     ] },
     { on: "w", rows: [
       row(-1.23, middle(3.04), cellar), row(0.94, middle(3.04), sash(1.52, 1.16, 2)),
-      row(-1.69, middle(-0.7), serviceDoor({ surround: trim })), row(deck + 0.08, middle(), sash(1.65, 1.19, 2, [2, 3])),
+      // The interior supplies the moving leaf. Keep a closed door at street-map distances.
+      { ...row(westDoor.y - floor, beside([west, westDoor.z]), {
+        w: 1, h: westDoor.head - westDoor.y, deep: 0.02, surround: trim, sill: null, fill: { kind: "void" },
+      }), far: serviceDoor({ h: westDoor.head - westDoor.y, surround: trim }) },
+      row(deck + 0.08, middle(), sash(1.65, 1.19, 2, [2, 3])),
       row(3.95, middle(-4.59, 4.55), single),
       row(6.82, middle(-2.89), pair), row(6.82, middle(2.86), single),
       row(5.88, middle(), pair), row(7.59, middle(), sash(1.66, 0.68, 2, [2, 2])),

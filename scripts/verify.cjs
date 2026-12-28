@@ -265,6 +265,18 @@ async function verify(browser, url, output) {
         await page.keyboard.press("q");
         await page.waitForFunction(() => window.campusParts.world.scene.getObjectByName("Ceremonial sword")?.position.y > 1.4);
         await save(page, "salute");
+        await page.click("#map");
+        await page.click('#groups [data-group="far"]');
+        await page.click('#stops [data-id="sigma-nu"]');
+        await page.click("#goInside");
+        await drawn(page);
+        standing(await state(page), -695.2, -115.09);
+        await page.keyboard.down("w");
+        await page.waitForFunction(() => window.campusSnapshot().x > -694);
+        await page.keyboard.up("w");
+        await page.keyboard.press("f");
+        await page.waitForFunction(() => document.querySelector("#hint").innerText.includes("crowd goes wild"));
+        await save(page, "chapter-room");
       }
     }
     for (const [name, x, z, yaw, pitch] of [

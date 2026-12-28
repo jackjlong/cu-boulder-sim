@@ -14,6 +14,7 @@ import { skinRow } from "../../src/interiors/skins.ts";
 
 /** Where each building's rooms and pictures are. */
 const BUILDINGS = {
+  sigmaNu: { rooms: "../../src/interiors/sigmaNu/room.ts", out: "src/interiors/sigmaNu/tex/sigma-nu" },
   rec: { rooms: "../../src/interiors/rec/room.ts", out: "src/interiors/rec/tex/rec" },
   hellems: { rooms: "../../src/interiors/hellems/room.ts", out: "src/interiors/hellems/tex/hellems" },
   c4c: { rooms: "../../src/interiors/c4c/index.ts", out: "src/interiors/c4c/tex/c4c" },
