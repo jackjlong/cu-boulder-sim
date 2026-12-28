@@ -7,6 +7,7 @@ import {
 import { frontWalk } from "./parts/frontWalk.ts";
 import { bigChimney } from "./parts/piBetaPhiChimney.ts";
 import { DOOR, eaves, fence, gableStones, lantern, porchFront, soldiers, stone, type Side } from "./parts/piBetaPhiFront.ts";
+import { shrubs } from "./parts/piBetaPhiShrubs.ts";
 
 // 890 11th Street. Walls, roofs, dormers and chimneys come from the May 2020 laser scan. The front openings are read from a
 // winter street view solved to a camera against that scan, and the big chimney from the alumni magazine's picture of it.
@@ -200,11 +201,12 @@ export const piBetaPhi = hallSite({
     soldiers({ brick, x: X.stack, heads: [[588, 50.4, 0.41], [591.5, 50.4, 0.41], [587.55, 47.6, 0.95], [592.05, 47.6, 0.95]] }),
     bigChimney({ brick, ...bigStack, back: -640.5 }),
     porchFront({ brick, x: X.porch, floor, ...porch, head: 45.08, key: 48.66, stairX: X.stair, stairZ: 584.06 }),
-    ...[577.4, 581.3].map((z) => lantern({ x: X.porch, z, y: 44.42 })), lantern({ x: X.porch, z: doorway, y: 44.62, ceiling: 45.08, into: 0.8 }),
+    ...[577.4, 581.3].map((z) => lantern({ x: X.porch, z, y: 44.42 })), lantern({ x: X.porch, z: doorway, y: 44.67, ceiling: 45.08, into: 0.8 }),
     lantern({ x: X.stair, z: 585.93, y: 45.5 }), ...[608.5, 610.7].map((z) => lantern({ x: X.main, z, y: 44.35 })),
     steps({ at: [X.porch, doorway], faces: "w", wide: porch.to - porch.from, top: floor, landing: 0.12, tread: 0.34, finish: stone, cheeks: null, rails: null }),
     steps({ at: [X.main, 609.6], faces: "w", wide: 2, top: 42.82, landing: 0.9, finish: "concrete", cheeks: null, rails: null }),
     ...walks.map((walk) => frontWalk(walk)),
+    shrubs([[-643.7, 589.5, 0.82, 1.1], [-643.9, 593.3, 0.7, 0.9]]),
     // A low wall with a stone cap closes the bed under the stair window.
     wall({ from: [-641.5, 581.9], to: [-641.5, 586.1], thick: 0.3, top: 42.92, finish: brick, cap: stone }),
     // The street view shows the fence unbroken from z 576 to 593. The laser has a walk on each side of that. Its ends are a guess.
@@ -217,8 +219,7 @@ export const piBetaPhi = hallSite({
   clear: [{ x: -639.8, z: 602.2, r: 1 }],
   trees: [
     { x: -640.6, z: 602.2, height: 10.6, crown: 2.6, form: "conifer" },
-    // Round clipped shrubs under the two gables, placed from the street view.
-    { x: -643.6, z: 584.3, height: 2.3, crown: 1.45, species: "lilac" }, { x: -643.6, z: 587, height: 1.6, crown: 1, species: "lilac" },
-    { x: -643.7, z: 589.4, height: 1.05, crown: 0.8, species: "lilac" }, { x: -644.4, z: 592.9, height: 0.8, crown: 0.65, species: "lilac" },
+    // Round shrubs under the two gables, placed from the street view.
+    { x: -643.6, z: 585.6, height: 2.3, crown: 1.45, species: "lilac" }, { x: -643.6, z: 587.7, height: 1.65, crown: 1, species: "lilac" },
   ],
 });

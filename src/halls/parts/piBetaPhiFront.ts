@@ -15,7 +15,7 @@ export const onWall = (side: Side, at: number) =>
   side === "w" ? new Frame([at, 0, 0], -1, 0) : side === "e" ? new Frame([at, 0, 0], 1, 0) : side === "n" ? new Frame([0, 0, at], 0, -1) : new Frame([0, 0, at], 0, 1);
 
 /** A steady number from 0 to 1 for the nth piece. */
-const chance = (n: number) => Math.abs(Math.sin(n * 127.1 + 3.7) * 43758.5453) % 1;
+export const chance = (n: number) => Math.abs(Math.sin(n * 127.1 + 3.7) * 43758.5453) % 1;
 export const toned = (sink: Sink, n: number, spread = 0.2) => {
   const k = 1 + (chance(n) - 0.5) * 2 * spread, warm = 1 + (chance(n + 0.37) - 0.5) * 0.12;
   sink.tone = [k * warm, k, k / warm];
@@ -102,6 +102,9 @@ export const porchFront = ({ x, floor, north, south, from, to, deep, head, key, 
     block(sink, stone, f, [a, b], [ground(x, a) - 0.3, floor + 0.02], [-0.3, 0.12]);
   }
   if (sink.far) return;
+  // The opening's brick sill lies level with the porch floor. A stone edge and a skim of concrete cover it.
+  block(sink, stone, f, [from, to], [floor - 0.02, floor + 0.008], [-0.14, 0.125], { back: true });
+  block(sink, "concrete", f, [from, to], [floor - 0.02, floor + 0.006], [-0.47, -0.14], { front: false, back: true, bottom: false });
   // The head of the opening curves down into both sides.
   const rx = 0.5, ry = 0.36;
   for (const s of [-1, 1]) {
@@ -131,20 +134,23 @@ export const porchFront = ({ x, floor, north, south, from, to, deep, head, key, 
   plate(sink, stone, onWall("w", stairX), [[stairZ - 0.11, key + 0.02], [stairZ + 0.11, key + 0.02], [stairZ + 0.15, key + 0.55], [stairZ - 0.15, key + 0.55]], 0.06);
   sink.tone = [1, 1, 1];
   sink.quiet = true;
-  const inner = onWall("w", x + deep), high = 0.15;
+  const inner = onWall("w", x + deep), high = 0.14;
   // The plain red door has a small barred window high up and a metal plate at its foot.
-  const leaf = -DOOR.deep + 0.02, [u0, u1, v0, v1] = [middle - 0.27, middle + 0.27, floor + 1.4, floor + 1.86];
+  const leaf = -DOOR.deep + 0.02, [u0, u1, v0, v1] = [middle - 0.27, middle + 0.27, floor + 1.27, floor + 1.71];
   block(sink, "black", inner, [u0 - 0.03, u1 + 0.03], [v0 - 0.03, v1 + 0.03], [leaf, leaf + 0.012]);
   sink.face("glass", [inner.at(u0, v0, leaf + 0.016), inner.at(u1, v0, leaf + 0.016), inner.at(u1, v1, leaf + 0.016), inner.at(u0, v1, leaf + 0.016)], inner.out);
   for (const u of [middle - 0.09, middle + 0.09]) block(sink, "black", inner, [u - 0.008, u + 0.008], [v0, v1], [leaf + 0.016, leaf + 0.026]);
   block(sink, "black", inner, [u0, u1], [(v0 + v1) / 2 - 0.008, (v0 + v1) / 2 + 0.008], [leaf + 0.016, leaf + 0.025]);
   block(sink, "steel", inner, [middle - 0.38, middle + 0.38], [floor + 0.05, floor + 0.27], [leaf, leaf + 0.008]);
+  // The house number shines on the door, over its window.
+  sink.tone = [1, 0.8, 0.48];
   "890".split("").forEach((digit, i) => {
     for (const line of digits[digit]) for (let k = 1; k < line.length; k++) {
-      const p = ([u, v]: Pt): Pt => [middle - 0.19 + i * 0.14 + u * high, floor + 2.26 + v * high];
-      stroke(sink, "whitePaint", inner, p(line[k - 1]), p(line[k]), 0.024, 0.02 + (k % 2) * 0.001);
+      const p = ([u, v]: Pt): Pt => [middle - 0.22 + i * 0.17 + u * high, floor + 1.8 + v * high];
+      stroke(sink, "whitePaint", inner, p(line[k - 1]), p(line[k]), 0.024, leaf + 0.012 + (k % 2) * 0.001, leaf);
     }
   });
+  sink.tone = [1, 1, 1];
   sink.quiet = false;
 };
 

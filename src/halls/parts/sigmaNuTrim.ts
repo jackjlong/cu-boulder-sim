@@ -1,18 +1,13 @@
-import { block, blocks, facing, turnedShaft, type Finish, type Frame, type Part, type Pt, type Sink, type Vec } from "../../kit/index.ts";
+import { block, asphaltShingles, stucco, facing, turnedShaft, type Finish, type Frame, type Part, type Pt, type Sink, type Vec } from "../../kit/index.ts";
 
 // White carpentry on the Sigma Nu house: raised boards, bargeboards, bell-cast gable eaves and finials.
 // Every size comes from the chapter's photographs with their cameras solved, and roof heights from the 2020 scan.
 
 export const white = "whitePaint";
-// The kit is getting real plaster: stucco([0.262, 0.293, 0.303]) takes the place of these plain blocks once it is on main.
-export const plaster = blocks({
-  high: 30, long: 30, rough: 0.02, gap: 0, vary: 0,
-  joint: [0.262, 0.293, 0.303], mix: [{ color: [0.262, 0.293, 0.303], share: 1 }],
-});
-/** Purple-red asphalt shingles with pale patches, on the four gables only. The kit's own come later: asphaltShingles([0.235, 0.135, 0.13]). */
-export const shingles = blocks({
-  high: 0.14, long: 0.32, gap: 0.008, rough: 0.02, vary: 0.12, joint: [0.09, 0.035, 0.04],
-  mix: [{ color: [0.205, 0.072, 0.078], share: 5 }, { color: [0.27, 0.12, 0.12], share: 2 }, { color: [0.38, 0.25, 0.235], share: 1 }, { color: [0.15, 0.052, 0.06], share: 2 }],
+export const plaster = stucco([0.262, 0.293, 0.303]);
+/** Purple-red asphalt shingles with pale patches, on the four gables only. */
+export const shingles = asphaltShingles([0.235, 0.135, 0.13], {
+  mix: [{ color: [0.235, 0.135, 0.13], share: 5 }, { color: [0.17, 0.1, 0.1], share: 2 }, { color: [0.33, 0.24, 0.235], share: 2 }],
 });
 export const gold: Vec = [0.95, 0.6, 0.12];
 

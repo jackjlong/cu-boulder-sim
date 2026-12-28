@@ -40,7 +40,7 @@ export type LitterOptions = {
 
 /** The leaves under one tree. The same tree always drops the same ones. */
 export function fallen(tree: Planting, { height, cover, roofed }: Omit<LitterOptions, "trees">) {
-  if (!["ash", "maple", "locust"].includes(tree.species)) return new Float32Array(0);
+  if (!["ash", "maple", "locust", "elm", "oak", "linden"].includes(tree.species)) return new Float32Array(0);
   const random = randomFrom(Math.abs(Math.round(tree.x * 31 + tree.z * 1709)) + 11);
   const crown = tree.radius ?? tree.height * 0.36;
   const turned = tree.turned ?? 0;
@@ -54,7 +54,7 @@ export function fallen(tree: Planting, { height, cover, roofed }: Omit<LitterOpt
     const x = tree.x + Math.cos(angle) * away + random() * 1.2;
     const z = tree.z + Math.sin(angle) * away;
     const [turn, dry, light] = [random() * Math.PI * 2, random(), 0.65 + random() * 0.5];
-    const size = (tree.species === "maple" ? 0.085 : 0.066) * (0.7 + random() * 0.6);
+    const size = (tree.species === "maple" || tree.species === "oak" ? 0.085 : 0.066) * (0.7 + random() * 0.6);
     if (roofed?.(x, z)) continue;
     // Some fall green, most gold, and those that have lain a while are brown.
     const tone = [0, 1, 2].map((k) => light * (dry < 0.12 ? summer[k] * 1.6 : dry < 0.6 ? autumn[k] * 0.8 : [0.21, 0.115, 0.05][k]));

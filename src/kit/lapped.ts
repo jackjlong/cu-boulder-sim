@@ -3,6 +3,7 @@ import type { Texture } from "three/webgpu";
 import { SHARP, cellHash, near, slope, sunDirection, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
 import { shared, tint } from "../surfaces/material.ts";
 import { apart, colourOf, either, own1, own3, stripe } from "./courses.ts";
+import { splash } from "../surfaces/weather.ts";
 
 /**
  * Courses that overlap, each with its lower edge standing out over the one below: clapboard, wall shingles and roof
@@ -42,7 +43,7 @@ export const lappedNodes = (grain: Texture) =>
     const size = vec2(own1("grainWide"), own1("grainHigh")), close = near(f, 0.006);
     const by = vec2(cellHash(id, 31), cellHash(id, 32));
     const g = texture(grain, f.uv.div(size).add(by)).grad(f.dx.div(size).mul(SHARP), f.dy.div(size).mul(SHARP)).toVar();
-    const drift = texture(grain, f.uv.div(vec2(5.3, 3.7))).b.sub(0.5).mul(own1("drift"));
+    const patches = texture(grain, f.uv.div(vec2(5.3, 3.7))).b.toVar() as F, drift = patches.sub(0.5).mul(own1("drift"));
     // The paint wears off the edge first, and shade gathers under it.
     const worn = smoothstep(0.014, 0.003, v.sub(edge)).mul(near(f, 0.012)).mul(own1("worn"));
     const corner = mix(float(0.01).div(high), smoothstep(0.022, 0, high.sub(v)), near(f, 0.02));
@@ -51,7 +52,7 @@ export const lappedNodes = (grain: Texture) =>
     const across = vec2(size.y.div(size.x).min(1), size.x.div(size.y).min(1));
     const lean = vec2(cellHash(id, 33).sub(0.5).mul(own1("warp")).mul(near(f, 0.03)), butt.div(high));
     return {
-      colorNode: colour.mul(tint()),
+      colorNode: colour.mul(splash(f, patches)).mul(tint()),
       roughnessNode: own1("sheen"),
       normalNode: tilted(f, slope(g, close.mul(own1("relief"))).mul(across).add(lean) as V2),
       aoNode: corner.mul(0.4).oneMinus(),

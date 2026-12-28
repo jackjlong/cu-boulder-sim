@@ -36,7 +36,7 @@ export const bigChimney = ({ brick, x, z, back }: { brick: Finish; x: number; z:
     shaft(neck[0], top - course * 4, 0, false);
     shaft(band, band + course, 0.022, true);
     [0.014, 0.03, 0.046, 0.068].forEach((out, i) => shaft(top - course * (4 - i), top - course * (3 - i), out, i === 3));
-    const mid = (s * (slot + half)) / 2, high = s < 0 ? 0.23 : 0.15;
+    const mid = (s * (slot + half)) / 2, high = s < 0 ? 0.65 : 0.5; // read from the street, allowing for what the cap hides
     {
       const w = (face - deep) / 2;
       block(sink, pot, f, [mid - 0.135, mid + 0.135], [top, top + high], [w - 0.135, w + 0.135], { back: true, bottom: false });

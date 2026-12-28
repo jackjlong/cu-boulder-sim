@@ -1,7 +1,7 @@
 import { block, type Finish, type Frame, type Pt, type Sink } from "../../kit/index.ts";
 
 // White woodwork that runs round the Chi Psi lodge: both cornices, the pipes and the small things under windows.
-// The 2020 scan gives the lips of the cornices, and the oblique photographs give their mouldings.
+// The 2020 scan gives the heights of the cornice lips, and the oblique photographs give the rest.
 
 const white: Finish = "whitePaint";
 /** [out from the wall, up] */
@@ -25,17 +25,20 @@ export function sweep(sink: Sink, finish: Finish, f: Frame, path: readonly Pt[],
     sink.face(finish, [at(i - 1, outline[k - 1]), at(i, outline[k - 1]), at(i, outline[k]), at(i - 1, outline[k])]);
 }
 
-// Heights above the main floor, 15.23. The top boards slope back to the brick.
+// Heights above the main floor, 15.23. The corners of both cornices were read in two photographs taken from opposite sides.
+// Both put the lips about half a metre out. The scan reads wider, because its beam is half a metre across.
+// Each has a thin lip, a moulding that curves back under it, a small upright face and a short underside.
+// The lower one stands on a tall plain frieze. The top boards slope back to the brick.
 const lower: Outline = [
-  [0, 6.36], [0.05, 6.36], [0.05, 6.43], [0.065, 6.43], [0.065, 6.51], [0.1, 6.525], [0.1, 6.55], [0.045, 6.555], [0.045, 6.66],
-  [0.09, 6.68], [0.15, 6.7], [0.6, 6.705], [0.6, 6.75], [0.68, 6.76], [0.74, 6.785], [0.8, 6.79], [0.8, 6.815], [0, 7.12],
+  [0, 6.19], [0.05, 6.19], [0.05, 6.265], [0.065, 6.27], [0.065, 6.345], [0.095, 6.36], [0.095, 6.385], [0.05, 6.395], [0.05, 6.64],
+  [0.07, 6.67], [0.12, 6.69], [0.13, 6.71], [0.27, 6.715], [0.27, 6.775], [0.29, 6.78], [0.315, 6.825], [0.38, 6.85], [0.45, 6.865], [0.48, 6.87], [0.48, 6.89], [0, 7.12],
 ];
 const upper: Outline = [
-  [0, 9.2], [0.06, 9.2], [0.06, 9.25], [0.08, 9.25], [0.08, 9.335], [0.15, 9.345], [0.2, 9.37], [0.74, 9.375], [0.74, 9.42],
-  [0.84, 9.43], [0.88, 9.46], [0.93, 9.465], [0.93, 9.49], [0, 9.83],
+  [0, 9.18], [0.06, 9.18], [0.06, 9.255], [0.08, 9.26], [0.08, 9.34], [0.16, 9.345], [0.19, 9.37], [0.36, 9.375], [0.36, 9.435],
+  [0.38, 9.44], [0.4, 9.485], [0.46, 9.51], [0.53, 9.525], [0.55, 9.53], [0.55, 9.55], [0, 9.83],
 ];
-const farLower: Outline = [[0, 6.36], [0.06, 6.62], [0.72, 6.705], [0.8, 6.815], [0, 7.12]];
-const farUpper: Outline = [[0, 9.2], [0.12, 9.34], [0.8, 9.375], [0.93, 9.49], [0, 9.83]];
+const farLower: Outline = [[0, 6.19], [0.05, 6.67], [0.27, 6.715], [0.48, 6.88], [0, 7.12]];
+const farUpper: Outline = [[0, 9.18], [0.1, 9.34], [0.36, 9.375], [0.55, 9.54], [0, 9.83]];
 export const lowerCornice = (sink: Sink, f: Frame, path: readonly Pt[]) => sweep(sink, white, f, path, sink.far ? farLower : lower);
 export const upperCornice = (sink: Sink, f: Frame, path: readonly Pt[]) => sweep(sink, white, f, path, sink.far ? farUpper : upper);
 
@@ -46,7 +49,7 @@ export function dentils(sink: Sink, f: Frame, long: number) {
   const count = Math.round(long / 0.13);
   for (let i = 0; i < count; i++) {
     const u = ((i + 0.5) * long) / count;
-    block(sink, white, f, [u - 0.038, u + 0.038], [9.255, 9.337], [0.08, 0.15], { top: false });
+    block(sink, white, f, [u - 0.038, u + 0.038], [9.263, 9.343], [0.08, 0.15], { top: false });
   }
   sink.quiet = false;
 }
@@ -56,7 +59,7 @@ export function downpipe(sink: Sink, f: Frame) {
   if (sink.far) { block(sink, white, f, [-0.07, 0.07], [-1.1, 9.1], [0.03, 0.1], { top: false, bottom: false }); return; }
   const box = (half: number, v0: number, v1: number, out: number) => block(sink, white, f, [-half, half], [v0, v1], [0, out]);
   block(sink, white, f, [-0.058, 0.058], [-1.1, 8.72], [0.03, 0.145], { back: true, top: false, bottom: false });
-  block(sink, white, f, [-0.058, 0.058], [9.05, 9.36], [0.03, 0.145], { back: true, top: false, bottom: false });
+  block(sink, white, f, [-0.058, 0.058], [9.05, 9.35], [0.03, 0.145], { back: true, top: false, bottom: false });
   block(sink, white, f, [-0.058, 0.058], [9.7, 10.2], [0.01, 0.13], { bottom: false });
   // The foot turns out over the bed.
   block(sink, white, f, [-0.058, 0.058], [-1.16, -1.05], [0.03, 0.3], { back: true });
