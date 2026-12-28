@@ -21,9 +21,13 @@ const turned = (uv: V2, angle: number) => {
   const s = Math.sin(angle);
   return vec2(uv.x.mul(c).sub(uv.y.mul(s)), uv.x.mul(s).add(uv.y.mul(c))) as V2;
 };
-const drift = (f: Frame) => {
+/** Slow changes of tone across the ground. Every kind of ground shares one node, so a shader that mixes them reads it once. */
+let drifting: F | undefined;
+const drift = () => {
+  if (drifting) return drifting;
   const grain = grainAndCracks();
-  return texture(grain, turned(f.uv, 0.5).div(37)).b.sub(0.5).add(texture(grain, turned(f.uv, 1.3).div(11)).b.sub(0.5).mul(0.6)) as F;
+  const { uv } = groundFrame();
+  return (drifting = texture(grain, turned(uv, 0.5).div(37)).b.sub(0.5).add(texture(grain, turned(uv, 1.3).div(11)).b.sub(0.5).mul(0.6)).toVar() as F);
 };
 /** Jagged cracks and tar seals of old paving, drawn by scripts/surfaces/cracks.py. */
 const cracks = (f: Frame, size: number, angle: number) => {
@@ -54,7 +58,7 @@ export function walkNodes(joints: F, angle: number) {
   const a = texture(map, turned(p, 0).div(2).add(cellHash(id, 1))).grad(f.dx.div(2), f.dy.div(2)).toVar();
   // Slabs were poured in different years and from different loads.
   const slab = cellHash(id, 2).sub(0.5).mul(0.2).mul(near(f, joints.mul(2.4)));
-  const shade = a.b.mul(2).sub(1).mul(border.mul(0.5).oneMinus()).mul(0.62).add(1).add(slab).add(drift(f).mul(0.45)).add(border.mul(0.03));
+  const shade = a.b.mul(2).sub(1).mul(border.mul(0.5).oneMinus()).mul(0.62).add(1).add(slab).add(drift().mul(0.45)).add(border.mul(0.03));
   // Years of rain, boots and spilled coffee: broad stains, and trodden gum in dark spots the size of a coin.
   const grime = texture(grainAndCracks(), turned(p, 0.7).div(4.3)).b.toVar();
   const stain = smoothstep(0.49, 0.40, grime).mul(0.28).add(smoothstep(0.49, 0.56, texture(grainAndCracks(), turned(p, 2.2).div(9.1)).b).mul(0.2));
@@ -80,7 +84,7 @@ export function asphaltNodes() {
   const f = groundFrame();
   const a = texture(map, f.uv.div(2)).toVar();
   const b = texture(map, turned(f.uv, 0.9).div(3.1)).b;
-  const wear = drift(f).toVar();
+  const wear = drift();
   const crack = cracks(f, 16, 0.35);
   const colorNode = vec3(0.235, 0.222, 0.226)
     .mul(tint())
@@ -141,6 +145,6 @@ export function mulchNodes() {
   const swap = smoothstep(-0.1, 0.1, mx_noise_float(f.uv.div(0.7)));
   const a = mix(texture(map, f.uv.div(1.5)), texture(map, turned(f.uv, 1.9).div(1.62)), swap).toVar();
   const own = a.b.mul(1.5).clamp(0, 1);
-  const colorNode = mix(vec3(0.030, 0.017, 0.012), vec3(0.30, 0.185, 0.130), own.mul(own).mul(0.55).add(own.mul(0.45))).mul(drift(f).mul(0.8).add(1)).mul(tint());
+  const colorNode = mix(vec3(0.030, 0.017, 0.012), vec3(0.30, 0.185, 0.130), own.mul(own).mul(0.55).add(own.mul(0.45))).mul(drift().mul(0.8).add(1)).mul(tint());
   return { colorNode, roughnessNode: float(1), normalNode: tilted(f, slope(a as never, near(f, 0.02).mul(0.9).add(0.1))) };
 }
