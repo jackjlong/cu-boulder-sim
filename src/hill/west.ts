@@ -1,6 +1,6 @@
 import type { Site } from "../site.ts";
-import { arc, arched, balcony, beside, block, box, chimney, dormer, facing, gable, glassDoors, hallSite, hip, middle, plant, punched, railing, row, scanned, serviceDoor, shed, storefront, turnedShaft, type Sink, type Finish, type Frame, type Mass, type Part, type Pt } from "../kit/index.ts";
-import { awning, band, boxOf, brick, brown, buffBrick, charcoal, creamBrick, crest, level, on, orange, piers, plain, red, redPaint, shopfront, stucco, tan, white, windows, type Wall } from "./kit.ts";
+import { arc, arched, balcony, beside, block, box, chimney, dormer, facing, gable, glassDoors, hallSite, hip, middle, paintedRail, plant, punched, railing, row, scanned, serviceDoor, shed, storefront, turnedShaft, type Sink, type Finish, type Frame, type Mass, type Part, type Pt } from "../kit/index.ts";
+import { awning, band, boxOf, brick, brown, buffBrick, charcoal, creamBrick, crest, level, on, orange, piers, plain, red, shopfront, stucco, tan, white, windows, type Wall } from "./kit.ts";
 import { claim, ringOf } from "./plan.ts";
 import { shopSigns, type Sign } from "./signs.ts";
 
@@ -129,7 +129,9 @@ function terrace(x: number, z: number, bearing: number, length: number, seats?: 
             block(sink, "black", g, [d - 0.014, d + 0.014], [-0.04, 0.44], [0.15, 0.18], { back: true });
             block(sink, "black", g, [d - 0.014, d + 0.014], [-0.04, 0.8], [-0.18, -0.15], { back: true });
           }
-          for (const h of [0.68, 0.78]) block(sink, "black", g, [-0.18, 0.18], [h, h + 0.04], [-0.18, -0.15], { back: true });
+          for (let j = -3; j <= 3; j++)
+            block(sink, "black", g, [j * 0.04 - 0.006, j * 0.04 + 0.006], [0.54, 0.8], [-0.177, -0.162], { back: true });
+          for (const h of [0.54, 0.62, 0.7, 0.78]) block(sink, "black", g, [-0.18, 0.18], [h, h + 0.019], [-0.18, -0.15], { back: true });
         }
       }
     }
@@ -138,11 +140,12 @@ function terrace(x: number, z: number, bearing: number, length: number, seats?: 
 
 // The Sink wraps a tan brick house. Only the faceted base of the old turret survives.
 const bays = [-493.7, -490, -486.3, -482.6, -478.9];
+const enamel = paintedRail(0xc62f40), rose = paintedRail(0x864547);
 const sinkMasses: Mass[] = [
-  boxOf("Sink shop", [[-477, 7.11], [-472.89, 7.07], [-470.53, 9.5], [-470.52, 15.21], [-477, 15.21]], 14.85, painted, [
-    { on: 2, rows: shopfront(street, { from: 10.05, to: 14.63, sill: 0.89, head: 2.98, frame: "black" }) },
-    { on: 0, rows: shopfront(penn, { from: -476.77, to: -473.21, sill: 0.89, head: 2.98, frame: "black" }) },
-    { on: 1, rows: [row(level(["n", 8.2], -471.6), middle(), glassDoors({ w: 1.5, h: 3.05, deep: 0.22, surround: { finish: redPaint, wide: 0.1 }, doors: { finish: "black", leaves: 1, leaf: 2.15 } }))] },
+  boxOf("Sink shop", [[-477, 7.11], [-472.89, 7.07], [-470.53, 9.5], [-470.52, 15.21], [-477, 15.21]], 14.55, painted, [
+    { on: 2, rows: shopfront(street, { from: 10.05, to: 14.63, sill: 0.59, head: 3.02, frame: "black", transom: 0.26 }) },
+    { on: 0, rows: shopfront(penn, { from: -476.77, to: -473.21, sill: 0.59, head: 3.02, frame: "black", transom: 0.26 }) },
+    { on: 1, rows: [row(level(["n", 8.2], -471.6), middle(), glassDoors({ w: 1.5, h: 3.05, deep: 0.22, surround: { finish: enamel, wide: 0.105 }, doors: { finish: "black", leaves: 1, leaf: 2.15 } }))] },
   ]),
   boxOf("1163 13th", box(-477, -470.52, 15.21, 28.65), 14.95, brown, [
     { on: "e", rows: shopfront(street, { from: 15.68, to: 28.15, doors: [19.65, 25.85], head: 2.8, frame: "black" }) },
@@ -157,40 +160,76 @@ const sinkMasses: Mass[] = [
     { on: "n", rows: [-505.3, -499.25].flatMap(x => shopfront(penn, { from: x - 2.68, to: x + 2.68, doors: [x], frame: "wood" })) },
     { on: "w", rows: [back(["w", -508.55], 20)] },
   ]),
-  { name: "Sink house", outline: box(-495, -480.6, 11.3, 23.8), foot: 15, walls: tan, roof: hip({ ...oldRoof, eave: 18.66, flatAt: 22.45 }), faces: [
-    { on: "e", rows: [windows(["e", -480.6], 16.37, [15.3, 18.6, 21.4], 1.1, 1.65)] },
-    { on: ["n", "s"], rows: [windows(["n", 11.3], 16.37, [-492, -488, -484.7], 1.1, 1.65)] },
-  ] },
-  { name: "Sink turret", outline: arc(-480.99, 11.84, 1.62, 22.5, 337.5, 7), foot: 15.2, walls: tan,
-    roof: hip({ ...oldRoof, over: 0.36, eave: 18.65, pitch: 28 }),
-    faces: [{ on: [0, 1, 7], rows: [row(16.45, middle(), punched({ w: 0.79, h: 1.48, surround: null, sash: { hung: true, finish: "whitePaint" } }))] }] },
-  chimney({ at: [-482.3, 22.4], size: [0.8, 0.86], top: 21.7, foot: 18, style: "plain", walls: tan }),
+  // Two pitches meet at the flare. The clipped corner carries a sash
+  // under the common eave, with a narrow balcony door just south of it.
+  { name: "Sink house", outline: [[-495.94, 13.08], [-479.43, 13.08], [-478.43, 14.08], [-478.43, 23.58], [-495.94, 23.58]],
+    foot: 15.36, walls: tan, roof: hip({ ...oldRoof, eave: 18.81, over: 0.73, pitch: 20, edge: rose, soffit: rose }),
+    faces: [
+      { on: 0, rows: [windows(["n", 13.08], 16.34, [-493, -489.74, -486.61, -483.48, -480.64], 1.01, 1.75)] },
+      { on: 1, rows: [row(16.34, middle(), punched({ w: 0.91, h: 1.78, surround: null, sash: { hung: true, finish: "whitePaint" } }))] },
+      { on: 2, rows: [
+        windows(["e", -478.43], 16.34, [14.89], 0.84, 1.75),
+        row(15.73, beside([-478.43, 16.57]), glassDoors({ w: 1.02, h: 2.38, surround: null, doors: { leaves: 1, finish: "wood" } })),
+      ] },
+      { on: 3, rows: [windows(["s", 23.58], 16.34, [-493, -490.14, -480.52], 1.06, 1.75)] },
+    ] },
+  { name: "Sink upper hip", outline: box(-495.18, -479.21, 13.86, 22.8), foot: 18.92, walls: tan,
+    roof: hip({ ...oldRoof, eave: 19.1, over: 0.04, pitch: 37.6, thick: 0.06 }) },
+  { name: "Sink east bay", outline: box(-479.44, -477.84, 18.05, 22.96), foot: 15.38, walls: tan,
+    roof: hip({ ...oldRoof, eave: 18.78, pitch: 19, over: 0.61, edge: rose, soffit: rose }),
+    faces: [{ on: "e", rows: [row(16.42, middle(), storefront({ w: 2.48, h: 1.67, cols: 1, sash: { finish: "whitePaint", transom: 0.32 } }))] }] },
+  { name: "Sink south bay", outline: box(-487.53, -482.11, 22.9, 24.29), foot: 15.38, walls: tan,
+    roof: hip({ ...oldRoof, eave: 18.78, pitch: 19, over: 0.66, edge: rose, soffit: rose }),
+    faces: [{ on: "s", rows: [windows(["s", 24.29], 16.39, [-486.49, -484.82, -483.15], 0.96, 1.7)] }] },
+  chimney({ at: [-478.55, 22.35], size: [0.65, 0.58], top: 21.74, foot: 17.9, style: "plain", walls: tan }),
 ];
+
+// Each section of the red roof skirt laps the one below. Keep the three
+// runs level even as the pavement rises past the south end of the patio.
+function sinkSkirt(f: Frame, width: number): Part {
+  return ({ sink }) => {
+    const r = width / 2;
+    for (let i = 0; i < 4; i++) {
+      const h = i * 0.15, out = 0.56 - i * 0.13;
+      sink.face(enamel, [f.at(-r, h, out), f.at(r, h, out), f.at(r, h + 0.15, out - 0.13), f.at(-r, h + 0.15, out - 0.13)], [0, 1, 0]);
+      block(sink, enamel, f, [-r, r], [h - 0.038, h], [0, out + 0.038]);
+      for (const sign of [-1, 1]) {
+        const u = r * sign;
+        sink.face(enamel, [f.at(u, h), f.at(u, h, out), f.at(u, h + 0.15, out - 0.13), f.at(u, h + 0.15)],
+          [sign * f.right[0], 0, sign * f.right[2]]);
+      }
+    }
+    block(sink, enamel, f, [-r, r], [0.6, 0.675], [-0.26, 0.09], { back: true });
+  };
+}
+
 const sinkParts: Part[] = [
   // The umbrella masts pass through the first and last tables.
   ({ sink, ground }) => {
     for (const z of [11.875, 14.455]) {
       const p = [-468.53, ground(-468.53, z), z] as const;
       turnedShaft(sink, "metal", p, [[0.75, 0.025], [2.56, 0.025]], 8, true);
-      turnedShaft(sink, redPaint, p, [[2.05, 1.08], [2.14, 1.08], [2.47, 0.14], [2.52, 0.046]], 8, true);
-      if (!sink.far) turnedShaft(sink, redPaint, p, [[2.44, 0.025], [2.11, 1.08]], 8);
+      turnedShaft(sink, enamel, p, [[2.05, 1.08], [2.14, 1.08], [2.47, 0.14], [2.52, 0.046]], 8, true);
+      if (!sink.far) turnedShaft(sink, enamel, p, [[2.44, 0.025], [2.11, 1.08]], 8);
     }
   },
   terrace(-467.98, 15.1, 90, 3.87, "cafe"),
   terrace(-470.24, 15.1, 180, 2.26),
+  terrace(-467.98, 11.23, 24, 0.78),
   terrace(-473.38, 4.69, 0, 3.57, "cafe"),
   terrace(-476.95, 4.69, 270, 2.27),
-  ...[9.77, 14.94].flatMap(z => [
-    piers(street, [z], 0.48, 4.57, 0.18, painted), band(street, z - 0.28, z + 0.28, 4.57, 4.7, 0.23, redPaint),
-  ]),
-  ...[-476.94, -473.05].flatMap(x => [
-    piers(penn, [x], 0.5, 4.57, 0.3, painted), band(penn, x - 0.28, x + 0.28, 4.57, 4.7, 0.34, redPaint),
-  ]),
+  terrace(-472.79, 4.95, 24, 0.646),
+  ...[facing(-470.52, 0, 9.77, 90), facing(-470.52, 0, 14.94, 90),
+    facing(-476.94, 0, 7.1, 0), facing(-473.05, 0, 7.1, 0)].map((f): Part => ({ sink }) => {
+    block(sink, painted, f, [-0.25, 0.25], [10, 14.92], [-0.28, 0.21], { back: true });
+    block(sink, enamel, f, [-0.28, 0.28], [14.92, 15.06], [-0.31, 0.25], { back: true });
+  }),
   hood(facing(-471.71, 13.96, 8.285, 45.85), 1.12, 1.42, 1),
   hood(facing(-475, 13.94, 7.09, 0), 1.76, 1.74, 2),
   hood(facing(-470.52, 13.95, 12.34, 90), 2.44, 2.24, 2),
-  awning(street, 9.99, 14.69, { up: 4.07, drop: 0.39, out: 0.28, cloth: redPaint }),
-  awning(["n", 7.08], -476.8, -473.22, { up: 4.26, drop: 0.4, out: 0.28, cloth: redPaint }),
+  sinkSkirt(facing(-470.52, 14, 12.355, 90), 4.72),
+  sinkSkirt(facing(-475, 14, 7.08, 0), 3.44),
+  sinkSkirt(facing(-471.71, 14, 8.285, 45.85), 2.49),
   // The slate over 1163 returns to the north beside the painted pier.
   awning(street, 15.46, 28.42, { up: 4.01, drop: 0.86, out: 1.19, cloth: "slate" }),
   band(street, 16.53, 21.33, 3.15, 3.77, 1.21, charcoal),
@@ -199,21 +238,33 @@ const sinkParts: Part[] = [
   railing({ path: [[-496, 16.1, 7.47], [-477.27, 16.1, 7.47], [-477.27, 16.1, 28.43]], high: 0.93, finish: "black", stops: false }),
   ({ sink }) => {
     const corner = facing(-471.71, 10.33, 8.285, 45.85);
-    block(sink, redPaint, corner, [-1.59, 1.59], [3.9, 4.08], [-0.1, 0.13]);
+    const stack = facing(-478.55, 21.74, 22.35, 90);
+    block(sink, "metal", stack, [-0.32, 0.32], [0, 0.08], [-0.35, 0.35], { back: true });
+    turnedShaft(sink, "black", stack.origin, [[0.08, 0.3], [0.22, 0.115], [0.33, 0.115]], 6, true);
+    block(sink, enamel, corner, [-0.846, 0.846], [2.15, 2.33], [-0.18, 0.018]);
+    block(sink, "steel", corner, [-0.77, 0.77], [-0.045, 0.028], [-0.22, 0.045]);
+    for (const [f, r] of [[facing(-470.52, 0, 12.34, 90), 2.24], [facing(-475, 0, 7.1, 0), 1.73]] as const) {
+      block(sink, enamel, f, [-r, r], [13.27, 13.345], [-0.12, 0.054]);
+      block(sink, "metal", f, [-r, r], [10.9, 10.97], [-0.09, 0.09]);
+      block(sink, "wood", f, [-r, r], [11.38, 11.44], [-0.16, 0.14], { back: true });
+      if (!sink.far) for (const u of [0.09 - r, r - 0.09])
+        strip(sink, "black", f.shift(u).turned(90), [[-0.05, 10.89], [0.096, 11.37], [-0.09, 11.37]], 0.022);
+    }
     block(sink, "black", corner, [-0.74, 0.74], [2.3, 3.04], [-0.15, 0.02]);
     // The two corners continue the projecting black brick piers around the diagonal.
     for (const side of [-1, 1]) {
       const g = corner.shift(side * 1.45);
       block(sink, painted, g, [-0.23, 0.23], [-0.4, 4.67], [-0.19, 0.21], { back: true });
-      block(sink, redPaint, g, [-0.26, 0.26], [4.67, 4.78], [-0.22, 0.24], { back: true });
+      block(sink, enamel, g, [-0.26, 0.26], [4.67, 4.81], [-0.22, 0.24], { back: true });
     }
     block(sink, "black", corner, [-0.65, 0.65], [1, 1.08], [-0.23, -0.15]);
     // Bell shades fixed to the two corner piers.
     if (!sink.far) for (const u of [-1.44, 1.44]) {
       const arm = corner.shift(u, 3.58).turned(90);
-      strip(sink, "steel", arm, [[0.2, 0], [0.28, 0.09], [0.4, 0.15], [0.52, 0.11], [0.56, 0]], 0.018);
-      turnedShaft(sink, "whitePaint", corner.at(u, 3.32, 0.56), [[0, 0.16], [0.13, 0.056], [0.3, 0.028]], 10);
-      turnedShaft(sink, "limestone", corner.at(u, 3.21, 0.56), [[0, 0.03], [0.05, 0.079], [0.13, 0.079]], 10);
+      block(sink, "steel", corner, [u - 0.046, u + 0.046], [3.525, 3.635], [0.206, 0.249]);
+      strip(sink, "steel", arm, [[0.22, 0], [0.29, 0.015], [0.37, 0.16], [0.52, 0.23], [0.66, 0.2], [0.77, 0.12], [0.8, 0]], 0.018);
+      turnedShaft(sink, "whitePaint", corner.at(u, 3.31, 0.8), [[0, 0.196], [0.028, 0.196], [0.14, 0.064], [0.29, 0.028]], 10);
+      turnedShaft(sink, "limestone", corner.at(u, 3.2, 0.8), [[0, 0.03], [0.05, 0.079], [0.13, 0.079]], 10);
     }
     for (const x of bays) {
       const f = facing(x, 0, 7.2, 0);
@@ -699,8 +750,8 @@ const flatironsBlock = hallSite(
 const west = (text: string, z: number, w: number, o: Partial<Sign> = {}): Sign =>
   ({ text, at: [-470.5, z], up: 3.65, w, h: 0.66, faces: "e", out: 0.14, ...o });
 // Rotate a name round its own centre to follow a diagonal wall or reader board.
-function angledName(name: string, text: string, x: number, z: number, h: number, w: number, angle: number, height: number, ink: string, ground: string): Site {
-  const sign = shopSigns(name, [west(text, z, w, { at: [x, z], up: h - level(["e", x], z), out: 0.045, h: height, ink, ground })]);
+function angledName(name: string, text: string, x: number, z: number, h: number, w: number, angle: number, height: number, ink: string, ground: string, below: Sign[] = []): Site {
+  const sign = shopSigns(name, [west(text, z, w, { at: [x, z], up: h - level(["e", x], z), out: 0.045, h: height, ink, ground }), ...below]);
   return { name, build(base, buildings) {
     const model = sign.build!(base, buildings);
     model.group.rotation.y = angle;
@@ -708,7 +759,9 @@ function angledName(name: string, text: string, x: number, z: number, h: number,
     return model;
   } };
 }
-const cornerName = angledName("The Sink corner entrance", "THE SINK", -471.71, 8.285, 13, 1.41, Math.atan2(2.36, 2.43), 0.68, "#f4ede3", "#231f23");
+const cornerName = angledName("The Sink corner entrance", "THE SINK", -471.71, 8.285, 13, 1.41, Math.atan2(2.36, 2.43), 0.68, "#f4ede3", "#231f23", [
+  west("1165", 8.285, 0.59, { at: [-471.71, 8.285], up: 12.57 - level(["e", -471.71], 8.285), out: 0.045, h: 0.153, ink: "#fff4df", ground: "#b32631" }),
+]);
 function boardNames(board: Marquee, name: string, text: string, width: number, ink: string) {
   const { x, z, end, nose, foot, span } = board;
   return [-1, 1].map(side => angledName(name + side, text, x + (nose + end) / 2, z - side * span / 2,

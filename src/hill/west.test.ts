@@ -69,3 +69,16 @@ test("a walker can round the College counter and stand at the corner door", () =
     assert(!blocked(-473.5 - d, 140.73, BODY_RADIUS));
   }
 });
+
+test("the curved ends of The Sink patios leave a direct route to the diagonal door", () => {
+  const p = { x: -467.9, z: 4.58 }, speed = { x: 0, z: 0 };
+  const forward = { x: -WALK / Math.SQRT2, z: WALK / Math.SQRT2 };
+  for (let i = 0; i < 84; i++) advance(p, speed, forward, 1 / 30, world);
+  const distance = Math.hypot(p.x + 471.71, p.z - 8.285);
+  assert(Math.abs(distance - BODY_RADIUS) < 0.07, `stopped ${distance} m from the door`);
+  const blocked = ringSet(walker);
+  for (const [x, z] of [[-468.57, 10.97], [-472.93, 4.89]]) {
+    assert(blocked(x, z));
+    assert(!ringSet(camera)(x, z));
+  }
+});
