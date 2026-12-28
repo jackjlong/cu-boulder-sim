@@ -15,15 +15,14 @@ let ready = false;
 let live = false;
 /** An inspection took the film away. */
 let lifted = false;
-/** Where the camera's way round was, and when. */
-let round = { part: 0, at: 0, seconds: ROUND };
+/** The live campus stands in for the film, with a slow camera of its own since this moment. */
+let since: number | undefined;
 const filmed = () => film.hasAttribute("src") && !film.error && !film.paused;
-const clock = () => (round.part + (performance.now() - round.at) / 1000 / round.seconds) % 1;
 
 function showCampus() {
   if (live) return;
   live = true;
-  round.at = performance.now();
+  since = performance.now();
   root.dataset.live = "";
 }
 
@@ -31,12 +30,13 @@ export const title = {
   get live() {
     return live;
   },
-  get lifted() {
-    return lifted;
+  /** The live campus is the picture behind the title. Behind the film the camera already waits where the game begins. */
+  get drifting() {
+    return since !== undefined && !lifted;
   },
-  /** How much of the camera's way round has passed, from 0 to 1. */
+  /** How much of the slow camera's way round has passed, from 0 to 1. */
   get part() {
-    return live ? clock() : film.duration ? film.currentTime / film.duration : 0;
+    return since === undefined ? 0 : ((performance.now() - since) / 1000 / ROUND) % 1;
   },
   /** How much of the campus is here, from 0 to 1. */
   progress(part: number) {
@@ -67,7 +67,6 @@ export const title = {
   },
   /** Fade into the live campus. It is drawn from this frame on. */
   leave() {
-    round = { part: this.part, at: performance.now(), seconds: film.duration || ROUND };
     // The film runs on under the fade. Its memory is freed afterwards.
     setTimeout(() => {
       film.removeAttribute("src");

@@ -38,9 +38,9 @@
       :where(#hud[inert], #view[inert]) { visibility: hidden; }
       :where(#loading) {
         position: fixed; inset: 0; overflow: auto; padding: 12vh 8vw;
-        background: #10170f; color: white; font: 16px/1.5 system-ui;
+        background: #10170f; color: white; text-align: center; font: 16px/1.5 system-ui;
       }
-      :where(#retry) { padding: 12px 24px; background: #fff; color: #141c12; border-radius: 24px; }
+      :where(#retry) { padding: 12px 24px; background: #e3c67f; color: #12100a; border-radius: 6px; }
     </style>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/opening.css" />
@@ -262,7 +262,7 @@
         <p>Tree bark from <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven</a>, CC0: <a href="https://polyhaven.com/a/pine_bark" target="_blank" rel="noopener">Pine Bark</a> by Dimitrios Savva and <a href="https://polyhaven.com/a/tree_bark_03" target="_blank" rel="noopener">Tree Bark 03</a> by Rob Tuytel. Other textures are made by this project.</p>
         <p>Walking and running use data obtained from <a href="http://mocap.cs.cmu.edu/" target="_blank" rel="noopener">mocap.cs.cmu.edu</a>, the CMU Graphics Lab Motion Capture Database. The database was created with funding from NSF EIA-0196217.</p>
         <h3>Lettering</h3>
-        <p>The name is drawn from <a href="https://fonts.google.com/specimen/Cantora+One" target="_blank" rel="noopener">Cantora One</a> by Pablo Impallari and Rodrigo Fuenzalida, <a href="https://openfontlicense.org" target="_blank" rel="noopener">SIL Open Font License 1.1</a>.</p>
+        <p>The name is drawn from <a href="https://github.com/xotypeco/big_shoulders" target="_blank" rel="noopener">Big Shoulders</a>, and the words on the title screen are set in <a href="https://github.com/Omnibus-Type/Archivo" target="_blank" rel="noopener">Archivo</a>, both <a href="https://openfontlicense.org" target="_blank" rel="noopener">SIL Open Font License 1.1</a>. The buffalo is a registered trademark of the University of Colorado.</p>
         <h3>Software</h3>
         <p><a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener">three.js</a> and <a href="https://github.com/gkjohnson/three-mesh-bvh" target="_blank" rel="noopener">three-mesh-bvh</a>, MIT License. The full notices are at the top of the game's script file.</p>
       </div>
@@ -273,12 +273,15 @@
       <video id="film" muted loop playsinline disablepictureinpicture tabindex="-1"></video>
     </div>
     <main id="title">
-      <h1><img src="./wordmark.svg" alt="CU Boulder Sim" /></h1>
+      <h1><img src="./logo.svg" alt="CU Boulder Sim" /></h1>
+      <p class="says">Walk, ride and fly around campus with your friends</p>
       <div id="start">
         <button id="walk" autofocus><i id="playFill" aria-hidden="true"></i><span id="playLabel">Play</span></button>
-        <button id="friends" class="quiet" hidden>Play with friends</button>
-        <button id="designStudent" class="quiet">Your student</button>
-        <span id="onCampus" hidden></span>
+        <div class="more">
+          <button id="friends" class="quiet" hidden>Play with friends</button>
+          <button id="designStudent" class="quiet">Your student</button>
+          <span id="onCampus" hidden></span>
+        </div>
       </div>
       <p id="slow" role="status" hidden>
         <span id="slowMessage">Loading is taking longer than usual. You can wait or try again.</span>
@@ -287,6 +290,7 @@
       <noscript><p>Enable JavaScript and reopen this page to explore campus.</p></noscript>
       <footer>
         <span>Unofficial fan project by Jack Long</span>
+        <span aria-hidden="true">·</span>
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
       </footer>
     </main>
