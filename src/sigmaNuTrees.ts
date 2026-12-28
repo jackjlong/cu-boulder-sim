@@ -134,22 +134,22 @@ export function solids() {
         for (const p of [a, b, c, a, c, d]) corner(p, n, hex, 0.72 + 0.28 * steps[i]);
       }
     },
-    /** A weathered stone, half sunk. Flat faces take the light like broken rock. */
-    rock(x: number, y: number, z: number, [w, h, d]: readonly [number, number, number], hexes: readonly number[], seed: number, detail = 2) {
+    /** A weathered stone. `block` runs from 0 for a round one to 1 for a squared one. Its faces are part flat, part worn. */
+    rock(x: number, y: number, z: number, [w, h, d]: readonly [number, number, number], hexes: readonly number[], seed: number, detail = 2, block = 0.35) {
       const roll = dice(seed), shape = new IcosahedronGeometry(0.5, detail).getAttribute("position");
       const [a, b, c] = [roll() * 6, roll() * 6, roll() * 6];
       const point = (i: number) => {
         const p = new Vector3().fromBufferAttribute(shape, i);
         const rough = 1 + 0.17 * Math.sin(p.x * 7 + a + 2 * p.y) * Math.sin(p.z * 6 + b) + 0.09 * Math.sin(p.y * 17 + c + p.x * 9) + 0.05 * Math.sin(p.z * 31 + p.x * 23 + a);
-        p.multiplyScalar(rough);
+        p.multiplyScalar(rough * (1 - block + block * 0.42 / Math.max(Math.abs(p.x), Math.abs(p.y), Math.abs(p.z))));
         // Broken off flat in places.
         p.y = Math.min(p.y, 0.4 + 0.2 * p.x);
         return p.set(x + p.x * w, y + p.y * h, z + p.z * d);
       };
       for (let i = 0; i < shape.count; i += 3) {
         const p = [point(i), point(i + 1), point(i + 2)], n = p[1].clone().sub(p[0]).cross(p[2].clone().sub(p[0])).normalize();
-        const hex = hexes[Math.floor(roll() * hexes.length)], light = 0.86 + roll() * 0.28;
-        for (const q of p) corner(q, n, hex, light);
+        const hex = hexes[Math.floor(roll() * hexes.length)], light = 0.92 + roll() * 0.16;
+        for (const q of p) corner(q, n.clone().add(new Vector3((q.x - x) / w, (q.y - y) / h, (q.z - z) / d).normalize().multiplyScalar(0.9)).normalize(), hex, light);
       }
     },
     mesh(name: string) {

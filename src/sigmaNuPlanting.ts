@@ -149,9 +149,9 @@ export function plant(ground: Elevation) {
   // Striped grass and stones at the foot of the junipers and the aspens.
   for (const x of [-709.6, -709.2, -708.75, -715.4]) clump(x, soil(x, -109.1), -109.12, 40, 0.5, [0x8f9f45, 0xa9b25a, 0x748a3a, 0xb9bb6c]);
   rock(-707.35, soil(-707.3, -109) + 0.2, -109.05, [0.26, 0.66, 0.2], warm);
-  // A red slab stands on end behind the sign, among low shrubs.
+  // A sandstone slab stands on end behind the sign, among low shrubs.
   const slab = soil(cornerBed.x, cornerBed.z);
-  for (const [i, solid] of both.entries()) solid.rock(-682.4, slab + 0.95, -102.2, [1.1, 3, 0.46], [0xa36a4c, 0x94593f, 0xb07b5a], 88, i ? 0 : 2);
+  for (const [i, solid] of both.entries()) solid.rock(-682.4, slab + 0.95, -102.2, [0.95, 2.7, 0.42], [0x9c7a64, 0x927059, 0xa88870], 88, i ? 1 : 3, 0.72);
   for (const [x, z] of [[-678.6, -100.5], [-680.9, -98.7], [-682.9, -100.1]]) clump(x, slab, z, 34, 0.5, lily);
   const bush = (x: number, y: number, z: number, r: number, h: number, sprays: number, season: Season) => {
     for (let i = 0; i < sprays; i++) {
@@ -217,8 +217,11 @@ function hedge(ground: Elevation, [x0, z0, x1, z1]: typeof fence[number], near: 
   const steps = Math.round(length / 0.9), sprays = Math.round(length * 125);
   for (let i = 0; i < steps; i++) {
     const s = a + length * i / steps, t = a + length * (i + 1) / steps;
-    // A green heart keeps the lawn behind from shining through the top.
-    for (const { solid } of [near, far]) solid.stem([place(s, 0, foot(s) + 0.92), place(t, 0, foot(t) + 0.92)], [0.13, 0.13], solid === near.solid ? 4 : 3, () => 0x26341a);
+    // An uneven green heart keeps the lawn behind from shining through the top. It closes short of both ends.
+    if (i && i < steps - 1) {
+      const heart = (u: number, k: number) => k < 2 || k > steps - 2 ? 0.005 : 0.08 + 0.03 * Math.sin(u * 5.3);
+      for (const { solid } of [near, far]) solid.stem([place(s, 0, foot(s) + 0.96), place(t, 0, foot(t) + 0.96)], [heart(s, i), heart(t, i + 1)], solid === near.solid ? 4 : 3, () => 0x33451f);
+    }
     for (let k = 0; k < 3; k++) {
       const u = s + roll() * (t - s), across = (roll() - 0.5) * 0.34;
       near.solid.stem([place(u, across, foot(u) - 0.02), place(u + (roll() - 0.5) * 0.4, across, foot(u) + 0.8)], [0.012, 0.007], 3, () => 0x5a5140);
