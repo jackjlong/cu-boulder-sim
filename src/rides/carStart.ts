@@ -3,6 +3,8 @@ import type { RoadLine } from "./roads.ts";
 import type { Point } from "./route.ts";
 
 type Start = Point & { yaw: number };
+/** Eastbound on Colorado Avenue by Folsom Field. */
+export const coloradoAvenue = { x: 255, z: 50, yaw: -Math.PI / 2 };
 type Street = {
   rings: Point[][];
   trunks: (Point & { r: number })[];

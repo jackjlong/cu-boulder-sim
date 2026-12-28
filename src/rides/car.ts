@@ -2,7 +2,7 @@ import { resolve, WALK_LIMITS } from "../motion.ts";
 import type { RideInput, RideWorld } from "./hoverboard.ts";
 import type { Point } from "./route.ts";
 
-// Driving experiment. The wheels point where the body is going only when the tyres have grip.
+// The wheels point where the body is going only when the tyres have grip.
 type Roads = Pick<RideWorld, "elevationAt" | "rings" | "nearTrunks"> & { streetAt(x: number, z: number): number };
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const approach = (x: number, target: number, step: number) => x + clamp(target - x, -step, step);
@@ -12,42 +12,42 @@ export const wheelbase = 2.857;
 const cruise = 26.8, sprint = 47;
 const half = wheelbase / 2;
 
-export function createCar(world: Roads, crowd: Point[]) {
+export function createCar(world: Roads) {
   const s = {
     x: 0, z: 0, y: 0, yaw: 0, pitch: 0, lean: 0, speed: 0, turn: 0, steer: 0,
     // Slip is the angle between the bonnet and the velocity. Drift is the direction the rear broke loose.
-    slip: 0, drift: 0, roll: 0, braking: false, asphalt: true, arcade: false, pace: 0,
+    slip: 0, drift: 0, roll: 0, braking: false, asphalt: true, pace: 0,
     bodyPitch: 0, bodyRoll: 0,
   };
   let reverseDelay = 0, rack = 0, slipRate = 0, pressure = 0, thrust = 0;
   const at = (x: number, z: number) => world.elevationAt(
     s.x + x * Math.cos(s.yaw) + z * Math.sin(s.yaw), s.z - x * Math.sin(s.yaw) + z * Math.cos(s.yaw),
   );
-  function settle(dt: number) {
+  function settle(dt?: number) {
     const fl = at(-0.8085, -half), fr = at(0.8085, -half), rl = at(-0.8025, half), rr = at(0.8025, half);
-    const ease = 1 - Math.exp(-18 * dt);
-    s.pitch += (Math.atan((fl + fr - rl - rr) / (2 * wheelbase)) - s.pitch) * ease;
-    s.lean += (Math.atan((fr + rr - fl - rl) / 3.222) - s.lean) * ease;
+    // A new start has no previous slope to ease out of.
+    const pitch = Math.atan((fl + fr - rl - rr) / (2 * wheelbase));
+    const lean = Math.atan((fr + rr - fl - rl) / 3.222);
+    const keep = dt === undefined ? 0 : Math.exp(-18 * dt);
+    s.pitch = pitch + (s.pitch - pitch) * keep;
+    s.lean = lean + (s.lean - lean) * keep;
     s.y = Math.max((fl + fr + rl + rr) * 0.25, at(0, 0) - 0.08);
   }
   function place({ x, z, yaw }: Point & { yaw: number }) {
     Object.assign(s, { x, z, yaw, speed: 0, turn: 0, steer: 0, slip: 0, drift: 0, roll: 0, braking: false });
     reverseDelay = rack = slipRate = pressure = thrust = s.pace = 0;
     s.bodyPitch = s.bodyRoll = 0;
-    settle(1);
+    s.asphalt = world.streetAt(x, z) > -0.45;
+    settle();
   }
 
-  // Ease down before occupied crossings. Keep the contact check below for
-  // someone stepping directly in front of the car or into the side of a slide.
-  function crossingSpeed() {
-    const heading = s.yaw - s.slip, a = Math.sin(heading), b = Math.cos(heading);
-    let nearest = Infinity;
-    for (const person of crowd) {
-      const x = person.x - s.x, z = person.z - s.z;
-      const ahead = -x * a - z * b;
-      if (ahead > 0 && ahead < nearest && Math.abs(x * b - z * a) < 1.36) nearest = ahead;
-    }
-    return Math.sqrt(2 * 9 * Math.max(0, nearest - 3.2));
+  // Crossings never take control away from the driver. Only hide someone
+  // while their body would show through the roof or a window.
+  function covers(p: Point) {
+    const dx = p.x - s.x, dz = p.z - s.z;
+    if (Math.abs(dx) > 3 || Math.abs(dz) > 3) return false;
+    const sin = Math.sin(s.yaw), cos = Math.cos(s.yaw);
+    return Math.abs(dx * cos - dz * sin) < 1.2 && Math.abs(dx * sin + dz * cos) < 2.65;
   }
 
   // A row of overlapping discs from bumper to bumper. Push along a glancing contact.
@@ -60,13 +60,6 @@ export function createCar(world: Roads, crowd: Point[]) {
       const a = x + Math.sin(s.yaw) * along, b = z + Math.cos(s.yaw) * along;
       const p = { x: a, z: b };
       resolve(p, world, 0.97);
-      for (const person of crowd) {
-        if (Math.abs(person.x - a) < 1.36 && Math.hypot(person.x - a, person.z - b) < 1.36 &&
-          (person.x - a) * dx + (person.z - b) * dz > 0) {
-          s.speed = s.turn = s.slip = s.drift = slipRate = 0;
-          return;
-        }
-      }
       x += p.x - a;
       z += p.z - b;
     }
@@ -87,9 +80,8 @@ export function createCar(world: Roads, crowd: Point[]) {
     const braking = go * s.speed < 0, into = -steer;
     const loose = s.speed > 5.5 && s.asphalt && !braking;
     const catching = Math.abs(s.slip) > 0.1 && into * s.slip < 0;
-    // Space starts the slide. In Throttle, the rear stays loose under power even
-    // with the steering centred. In Arcade, releasing the steering catches it.
-    if (!loose || catching || (s.arcade ? !into : !handbrake && go <= 0)) s.drift = 0;
+    // Space starts the slide. Throttle holds it even with the steering centred.
+    if (!loose || catching || (!handbrake && go <= 0)) s.drift = 0;
     else if (handbrake && into) s.drift = into;
 
     // Load the brakes progressively on S. The handbrake still reacts on the first step.
@@ -99,7 +91,7 @@ export function createCar(world: Roads, crowd: Point[]) {
     if (braking || handbrake) {
       thrust = 0;
       const brake = (13 + Math.max(0, v - 21) * 0.2) * (0.4 + 0.6 * pressure);
-      const decel = braking ? brake : s.drift && go > 0 ? (s.arcade ? 2.5 : 4.5) : 10;
+      const decel = braking ? brake : s.drift && go > 0 ? 4.5 : 10;
       s.speed = approach(s.speed, 0, dt * decel);
       if (braking && !s.speed && go < 0) reverseDelay = 0.24;
     } else if (go < 0 && reverseDelay > 0) reverseDelay -= dt;
@@ -120,14 +112,7 @@ export function createCar(world: Roads, crowd: Point[]) {
       }
     }
     if (Math.abs(s.speed) > 0.5) s.speed -= Math.sin(s.pitch) * 5 * dt;
-    if (s.speed > 0 && crowd.length) {
-      const safe = crossingSpeed();
-      if (s.speed > safe) {
-        s.speed = Math.max(safe, v - 18 * dt);
-        s.braking = true;
-      }
-    }
-    const scrub = Math.abs(s.slip) * (s.arcade ? 2.6 : 5.4);
+    const scrub = Math.abs(s.slip) * 5.4;
     s.speed = approach(s.speed, 0, dt * (scrub + (!s.asphalt && v > 6 ? 9 : 0)));
 
     // A bicycle model under grip. Limit lateral acceleration so tapping a key at
@@ -143,14 +128,14 @@ export function createCar(world: Roads, crowd: Point[]) {
     const roadTurn = s.speed * Math.tan(rack * lock) / wheelbase;
     // The car rotates into a slide before its momentum comes around. Throttle
     // sustains a wider arc. Turning in tightens it. Countersteering unwinds the rear.
-    const arc = s.arcade ? 31 : into ? 22 : 11;
+    const arc = into ? 22 : 11;
     const rate = s.drift ? s.drift * Math.min(1.85, arc / Math.max(8, v)) : catching ? 0 : roadTurn;
     // Unwind promptly on release or countersteer. Let a sustained slide
     // follow its own arc even when the front wheels have centred.
     const response = s.drift ? 11 : catching || reversing || !into ? 22 : 14;
     s.turn += (rate - s.turn) * (1 - Math.exp(-response * dt));
     if (Math.abs(s.speed) < 0.01) s.turn = 0;
-    const angle = s.arcade ? 0.97 : into ? 0.64 : 0.36;
+    const angle = into ? 0.64 : 0.36;
     // Grip turns already steer the path. Adding slip there makes the nose
     // keep swinging and then spring back after even a small correction.
     const desired = s.drift * angle;
@@ -175,7 +160,7 @@ export function createCar(world: Roads, crowd: Point[]) {
     s.pace += (Math.min(1, Math.abs(s.speed) / 35) - s.pace) * (1 - Math.exp(-6 * dt));
   }
   return {
-    state: s, place,
+    state: s, place, covers,
     update(dt: number, input: RideInput, handbrake: boolean) {
       const n = Math.ceil(dt * 120);
       for (let i = 0; i < n; i++) step(dt / n, input, handbrake);

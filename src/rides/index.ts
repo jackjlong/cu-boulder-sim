@@ -20,7 +20,7 @@ import { floorAt, seats } from "./busModel.ts";
 import { createRideCamera } from "./camera.ts";
 import { createCar } from "./car.ts";
 import { createCarModel } from "./carModel.ts";
-import { nearestCarStart } from "./carStart.ts";
+import { coloradoAvenue, nearestCarStart } from "./carStart.ts";
 import { courtesy, createStillness } from "./courtesy.ts";
 import { createDownwash } from "./downwash.ts";
 import { type Coach, createFleet, doorway } from "./fleet.ts";
@@ -51,7 +51,7 @@ const REACH = 2.4;
 const SLICE = 3.5,
   IDLE_SLICE = 12;
 
-type Key = readonly [key: string, does: string];
+type Key = readonly [key: string, does: string, run?: () => void];
 
 export async function createRides(world: CampusWorld, walker: Walker, figure: ReturnType<typeof createStudent>, canvas: HTMLCanvasElement, people: Pick<ReturnType<typeof createPeople>, "places">) {
   const { scene } = world;
@@ -95,12 +95,12 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
   const ground = { rings: world.rings, nearTrunks: world.nearTrunks, elevationAt: height, roofs: { topAt }, crowns, pavedAt };
 
   const lots = pavedDepth([], [...surfaces.parking, ...perimeter.parking.map(p => p.ring)]);
-  const car = createCar({ ...ground, streetAt: (x, z) => Math.max(streets(x, z), lots(x, z)) }, crowd);
+  const car = createCar({ ...ground, streetAt: (x, z) => Math.max(streets(x, z), lots(x, z)) });
   const sedan = await createCarModel(height);
   const parked = [-1.47, 0, 1.47].map(back => ({ x: 1e9, z: 1e9, r: 0.95, back }));
   const besideCar = () => parked.some(p => Math.hypot(p.x - walker.position.x, p.z - walker.position.z) < 2.3);
   const dash = document.getElementById("driveMeter")!;
-  const dial = dash.querySelector("b")!, handling = dash.querySelector("span")!, readout = dash.querySelector("small")!;
+  const dial = dash.querySelector("b")!, readout = dash.querySelector("small")!;
   scene.add(sedan.group, sedan.tracks);
 
   // Hoverboard
@@ -242,22 +242,17 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     else if (mode) stepOff();
     return !mode;
   }
-  type CarStart = "nearest" | "lot" | "road" | "parked" | "straight";
-  function startPoint(startAt: CarStart) {
-    if (startAt === "parked") return car.state;
-    // The long straight follows the mapped diagonal southeast of campus.
-    if (startAt === "straight") return { x: 1215.51, z: 1074.93, yaw: Math.atan2(-294.15, -221.73) };
-    if (startAt === "road") return fleet.route.at(fleet.route.nearest(255, 50).distance);
-    if (startAt === "lot") return { x: 802, z: 1036, yaw: Math.PI / 2 };
+  function drive(startAt: "nearest" | "colorado" | "parked" = "nearest") {
+    if (walker.inside) return say("Go outside to drive");
+    if (mode === "bus") return say("Get off the bus to drive");
+    if (mode !== "car" && !swap()) return;
     const { x, z } = walker.position;
-    return nearestCarStart({ x, z, yaw: walker.yaw }, roadMap.values(), {
+    // Use the same clearance checks on Colorado Avenue in case a bus is passing.
+    const from = startAt === "colorado" ? coloradoAvenue : { x, z, yaw: walker.yaw };
+    const start = startAt === "parked" ? car.state : nearestCarStart(from, roadMap.values(), {
       rings: world.rings, streetAt: streets, elevationAt: height,
       trunks: [...world.trunks, ...fleet.guard, ...crowd.map(p => ({ x: p.x, z: p.z, r: 0.4 }))],
     });
-  }
-  function drive(startAt: CarStart = "nearest") {
-    if (!swap()) return;
-    const start = startPoint(startAt);
     if (!start) return say("No clear road found");
     for (const p of parked) p.x = p.z = 1e9;
     walker.teleport(start.x, start.z, start.yaw, -0.016);
@@ -274,10 +269,8 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
         last.set(x, y, z);
         const angle = Math.round(Math.abs(slip) * 180 / Math.PI);
         const mph = String(Math.round(Math.abs(speed) * 2.23694));
-        const tuning = car.state.arcade ? "Arcade" : "Throttle";
         const label = angle >= 9 ? "Drift " + angle + "°" : speed < 0 ? "Reverse" : !car.state.asphalt ? "Off road" : "M3 Competition";
         if (dial.textContent !== mph) dial.textContent = mph;
-        if (handling.textContent !== tuning) handling.textContent = tuning;
         if (readout.textContent !== label) readout.textContent = label;
         // Follow the direction of travel through a slide, with a small bias
         // toward the bonnet so catching the rear barely swings the camera.
@@ -726,12 +719,8 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
   }
   const pop = (n: number, trick?: Trick) => () => {
     if (picking) pick(n);
-    else if (mode === "car" && n < 2) drive(n === 1 ? "lot" : "road");
-    else if (mode === "car" && n === 3) drive("straight");
-    else if (mode === "car" && n === 2) {
-      car.state.arcade = !car.state.arcade;
-      say(car.state.arcade ? "Arcade · Release steering to straighten" : "Throttle · Hold W to slide, steer opposite to catch", 2.6);
-    } else if (trick && mode === "skateboard") skateboard.hop(trick);
+    else if (mode === "car" && n === 0) drive("colorado");
+    else if (trick && mode === "skateboard") skateboard.hop(trick);
   };
   const keys: Record<string, () => void> = {
     Digit1: pop(0, "ollie"),
@@ -801,11 +790,10 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
       else return hints.put("ride", "notice", { keys: [...choices.map(([does], n) => ({ key: String(n + 1), does, run: () => pick(n) })), { key: "Z", does: "Close", run: keys.KeyZ }] });
     }
     if (mode === "car") {
-      const directions: Key[] = early ? [["W A S D", "Drive"], ["Shift", "Faster"]] : [["1", "Colorado Ave"], ["2", "Lot"], ["4", "Long straight"]];
-      list = words ? [] : [
-        ...directions,
-        ["Space", "Drift"], ["3", car.state.arcade ? "Try Throttle" : "Try Arcade"], ["E", "Park"],
-      ];
+      if (!words) {
+        if (early) list.push(["W A S D", "Drive"], ["Shift", "Faster"]);
+        list.push(["Space", "Drift"], ["1", "Colorado Ave", keys.Digit1], ["E", "Park"]);
+      }
     } else if (mode === "jetpack") {
       const { on, landing, low } = jetpack.state;
       // Beside the key of game day, not under it.
@@ -857,7 +845,7 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
         }
       }
     }
-    hints.put("ride", rank, { words, keys: list.map(([key, does]) => ({ key, does, run: key === "E" ? act : undefined })) });
+    hints.put("ride", rank, { words, keys: list.map(([key, does, run]) => ({ key, does, run: key === "E" ? act : run })) });
   }
 
   const facing = new Matrix4(),
@@ -867,6 +855,9 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     eye = new Vector3();
 
   return {
+    get coveredByCar() {
+      return sedan.group.visible ? car.covers : undefined;
+    },
     get on() {
       return !!mode;
     },
@@ -941,8 +932,9 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
       fleet.still = reduced.matches;
       const obstacles = mode === "bus" || !low ? crowd : [...crowd, position];
       fleet.update(dt, parked[0].x < 1e9 ? [...obstacles, ...parked] : obstacles, position, coach, mode === "bus" && !outside);
-      // Buses and people are obstacles, in the list that already holds the trees.
-      const riding = !!mode && mode !== "bus" && low;
+      // Stationary pedestrians block the smaller rides. Keep them out of
+      // the car's collisions even after switching directly from another ride.
+      const riding = !!mode && mode !== "bus" && mode !== "car" && low;
       let used = 0;
       if (riding)
         for (const p of crowd) {

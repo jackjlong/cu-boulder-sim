@@ -29,13 +29,6 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
     rows: [
       row("Pick a ride, or step off", "Z", "KeyZ"),
       row("Take one from the strip", ["1", "to", "6"], "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6"),
-      row("Car · accelerate, steer, brake and reverse", ["W", "A", "D", "S"], "KeyW", "KeyA", "KeyD", "KeyS"),
-      row("Handbrake to drift", "Space", "Space"),
-      row("Drive faster", "Shift", "ShiftLeft", "ShiftRight"),
-      row("Colorado Avenue or practice lot", ["1", "2"], "Digit1", "Digit2"),
-      row("Switch between Throttle and Arcade", "3", "Digit3"),
-      row("Long straight", "4", "Digit4"),
-      row("Park or get back in", "E", "KeyE"),
       row("Bike: sprint", "Shift", "ShiftLeft", "ShiftRight"),
       row("Bike: hop", "Space", "Space"),
       row("Jetpack: climb", ["Hold", "Space"], "Space"),
@@ -54,6 +47,19 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
       row("Bus: get on or off", "E", "KeyE"),
       row("Bus: sit or stand", "F", "KeyF"),
       row("Bus: look from outside", "V", "KeyV"),
+    ],
+  },
+  {
+    title: "Driving",
+    rows: [
+      row("Call the M3 on the nearest street", ["Z", "then", "6"], "KeyZ", "Digit6"),
+      row("Accelerate", "W", "KeyW"),
+      row("Steer", ["A", "D"], "KeyA", "KeyD"),
+      row("Brake, then reverse", "S", "KeyS"),
+      row("Drive faster", "Shift", "ShiftLeft", "ShiftRight"),
+      row("Tap while turning to drift, hold W to keep sliding", "Space", "Space"),
+      row("Restart on Colorado Avenue", "1", "Digit1"),
+      row("Park or get back in", "E", "KeyE"),
     ],
   },
   {

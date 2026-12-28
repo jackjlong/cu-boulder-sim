@@ -6,7 +6,7 @@ function driver(hz = 60, wall = false) {
   const car = createCar({
     rings: wall ? [[{ x: -20, z: -60 }, { x: 20, z: -60 }, { x: 20, z: -61 }, { x: -20, z: -61 }]] : [],
     nearTrunks: [], streetAt: () => 5, elevationAt: () => 0,
-  }, []);
+  });
   const hold = (seconds: number, go: number, steer = 0, handbrake = false, fast = false) => {
     for (let i = 0; i < Math.round(seconds * hz); i++) car.update(1 / hz, { go, steer, fast, lift: 0 }, handbrake);
   };
@@ -22,20 +22,20 @@ test("the handbrake still slows the car when the throttle is down", () => {
   assert.equal(s.slip, 0);
 });
 
-test("the car eases to a stop before an occupied crossing and pulls away once clear", () => {
+test("crossing pedestrians pass through the car without braking or showing through the roof", () => {
+  const car = createCar({ rings: [], nearTrunks: [], streetAt: () => 5, elevationAt: () => 0 });
   const person = { x: 0, z: -50 };
-  const car = createCar({ rings: [], nearTrunks: [], streetAt: () => 5, elevationAt: () => 0 }, [person]);
-  const drive = () => car.update(1 / 60, { go: 1, steer: 0, fast: false, lift: 0 }, false);
+  let hidden = false;
   for (let frame = 0; frame < 360; frame++) {
-    const previous = car.state.speed;
-    drive();
-    assert(previous - car.state.speed < 0.31);
+    car.update(1 / 60, { go: 1, steer: 0, fast: false, lift: 0 }, false);
+    hidden ||= car.covers(person);
+    assert(!car.state.braking);
+    assert(!car.covers({ ...person, x: 2 }));
   }
-  assert.equal(car.state.speed, 0);
-  assert(car.state.z > -47 && car.state.z < -46);
-  person.x = 3;
-  drive();
-  assert(car.state.speed > 0);
+  assert(hidden && !car.covers(person) && car.state.z < -80);
+  car.place({ x: 0, z: 0, yaw: Math.PI / 2 });
+  assert(car.covers({ x: 2, z: 0 }));
+  assert(!car.covers({ x: 0, z: 2 }));
 });
 
 test("braking leaves a moment at rest before reverse, and steering needs rolling wheels", () => {
@@ -137,46 +137,52 @@ test("body movement under braking and cornering settles independently of the gro
   assert(Math.abs(s.bodyPitch) + Math.abs(s.bodyRoll) < 0.0001);
 });
 
-for (const arcade of [false, true]) {
-  test((arcade ? "Arcade" : "Throttle") + " eases into and out of a drift without snapping the body", () => {
-    const { s, hold } = driver();
-    s.arcade = arcade;
-    hold(2, 1);
-    const frame = 1 / 60;
-    let previous = 0;
-    for (let i = 0; i < 64; i++) {
-      const heading = s.yaw;
-      hold(frame, 1, i < 27 ? 1 : arcade ? 0 : -1, i < 6);
-      const change = s.yaw - heading;
-      assert(Math.abs(change - previous) < 0.045, "sudden change in yaw rate");
-      assert(Math.abs(change) < 0.105, "too much rotation in a single frame");
-      if (i === 0) assert(Math.abs(s.slip) < 0.025);
-      if (i === 26) assert(Math.abs(s.slip) > (arcade ? 0.88 : 0.55));
-      previous = change;
-    }
-    assert(Math.abs(s.slip) < 0.07);
-  });
+test("the car eases into and out of a drift without snapping the body", () => {
+  const { s, hold } = driver();
+  hold(2, 1);
+  const frame = 1 / 60;
+  let previous = 0;
+  for (let i = 0; i < 64; i++) {
+    const heading = s.yaw;
+    hold(frame, 1, i < 27 ? 1 : -1, i < 6);
+    const change = s.yaw - heading;
+    assert(Math.abs(change - previous) < 0.045, "sudden change in yaw rate");
+    assert(Math.abs(change) < 0.105, "too much rotation in a single frame");
+    if (i === 0) assert(Math.abs(s.slip) < 0.025);
+    if (i === 26) assert(Math.abs(s.slip) > 0.55);
+    previous = change;
+  }
+  assert(Math.abs(s.slip) < 0.07);
+});
 
-  test((arcade ? "Arcade" : "Throttle") + " starts a slide on a tap and recovers under control at different frame rates", () => {
-    const samples = [30, 60, 144].map(hz => {
-      const { s, hold } = driver(hz);
-      s.arcade = arcade;
-      hold(2, 1);
-      hold(1/6, 1, 1, true);
-      hold(1/3, 1, 1);
-      assert(-s.slip > (arcade ? 0.79 : 0.41));
-      hold(1, 1);
-      if (arcade) assert(Math.abs(s.slip) < 0.04);
-      else {
-        assert(-s.slip > 0.26);
-        hold(1/3, 1, -1);
-        assert(Math.abs(s.slip) < 0.07);
-      }
-      return s;
-    });
-    for (const s of samples) {
-      assert(Math.hypot(s.x - samples[0].x, s.z - samples[0].z) < 0.4);
-      assert(s.speed > 9 && s.yaw < -0.35 && s.yaw > -2.4);
-    }
+test("the car starts a slide on a tap and recovers under control at different frame rates", () => {
+  const samples = [30, 60, 144].map(hz => {
+    const { s, hold } = driver(hz);
+    hold(2, 1);
+    hold(1 / 6, 1, 1, true);
+    hold(1 / 3, 1, 1);
+    assert(-s.slip > 0.41);
+    hold(1, 1);
+    assert(-s.slip > 0.26);
+    hold(1 / 3, 1, -1);
+    assert(Math.abs(s.slip) < 0.07);
+    return s;
   });
-}
+  for (const s of samples) {
+    assert(Math.hypot(s.x - samples[0].x, s.z - samples[0].z) < 0.4);
+    assert(s.speed > 9 && s.yaw < -0.35 && s.yaw > -2.4);
+  }
+});
+
+test("parking and restarting on a slope settles the car before the first frame", () => {
+  const car = createCar({
+    rings: [], nearTrunks: [], elevationAt: (x, z) => x * 0.06 - z * 0.08, streetAt: x => x,
+  });
+  for (const x of [8, -12, 17]) {
+    car.place({ x, z: 4, yaw: x / 8 });
+    const parked = { ...car.state };
+    assert.equal(parked.asphalt, x > 0);
+    for (let i = 0; i < 30; i++) car.update(1 / 60, { go: 0, steer: 0, fast: false, lift: 0 }, false);
+    assert.deepEqual(car.state, parked);
+  }
+});

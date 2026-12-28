@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { nearestCarStart } from "./carStart.ts";
+import { coloradoAvenue, nearestCarStart } from "./carStart.ts";
 import { pavedDepth } from "./ground.ts";
 import type { RoadLine } from "./roads.ts";
 import { testGround, testRoads } from "./testRoads.ts";
@@ -48,4 +48,14 @@ test("Norlin starts west on Pleasant Street and other districts use their own st
   assert(Math.abs(hill.x + 666) < 3 && Math.abs(hill.z + 233) < 1);
   const basemar = drive(802, 1036);
   assert(basemar.z < 955 && basemar.z > 920, "Baseline Road, outside the practice lot");
+});
+
+test("the Colorado Avenue shortcut keeps the whole car clear of a passing bus", () => {
+  const ground = { ...world, streetAt: pavedDepth(testRoads.values()), elevationAt: testGround };
+  const start = nearestCarStart(coloradoAvenue, testRoads.values(), ground);
+  assert(start && Math.sin(start.yaw) < -0.99);
+  const bus = Array.from({ length: 7 }, (_, i) => ({ x: start.x - 6 + 2 * i, z: start.z, r: 1.29 }));
+  const clear = nearestCarStart(coloradoAvenue, testRoads.values(), { ...ground, trunks: bus });
+  assert(clear && Math.hypot(clear.x - start.x, clear.z - start.z) < 18);
+  for (const p of bus) assert(Math.hypot(clear.x - p.x, clear.z - p.z) > p.r + 1);
 });
