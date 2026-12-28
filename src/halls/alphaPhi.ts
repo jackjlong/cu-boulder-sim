@@ -3,13 +3,13 @@ import {
   type Band, type Edges, type Finish, type Mass, type Opening, type Part, type Pt, type Sash,
 } from "../kit/index.ts";
 import { back, carport } from "./parts/alphaPhiBack.ts";
-import { front } from "./parts/alphaPhiFront.ts";
+import { door, front } from "./parts/alphaPhiFront.ts";
 import { grounds, planting, underTerrace } from "./parts/alphaPhiGrounds.ts";
 import { skirts } from "./parts/alphaPhiRoof.ts";
 import { brick, brickOnEdge, cheek, lead, roofing, timber } from "./parts/alphaPhiTrim.ts";
 
 // 1015 15th Street. Walls, roofs, dormers and chimneys follow the 2020 laser survey. Windows on the street side were placed from two
-// photographs with solved cameras, and those at the back from the 2024 aerials. The lead's list of current chapters agrees with the
+// photographs with solved cameras, and those at the back from the 2024 aerials. The entrance photographs show the
 // letters on the gable. A comment marks every wall that no photograph shows.
 
 const floor = 14.38;
@@ -79,7 +79,7 @@ const wing: Mass = {
   name: "bay wing", outline: box(-288.6, -276.11, 320.92, 327.5), roof: gable({ ...roof, eave: 20.93, ridge: 25.33, along: 90, overRake: 0.46 }),
   faces: [
     { on: "n", rows: [
-      row(y(18.28), n(-277.51), casement(0.97, 1.28, 1, [4, 4])), row(y(18.21), n(-281.15), casement(0.95, 1.19, 1, [4, 4])),
+      row(y(18.28), n(-277.51), casement(0.97, 1.28, 1, [4, 4])), row(y(18.21), n(-281.15), casement(0.95, 1.19, 1, [3, 4])),
       row(y(15.56), n(-277.76), casement(1.4, 0.99, 2, [2, 3])),
       row(y(14.22), n(-281.16), woodDoors({ w: 1.64, h: 2.22, deep: 0.12, surround: { finish: timber, wide: 0.07, out: 0.012 }, fill: { kind: "sash", finish: timber, frame: 0.1, lights: [4, 5], bar: 0.025 } })),
     ] },
@@ -108,9 +108,9 @@ const entry: Mass = {
   name: "entrance gable", outline: box(-287.5, -283.13, 315.25, 321.3),
   roof: scanned([[-283, 24.48, 318.54, 51.4, 0], [-283, 24.48, 318.54, 51.4, 180]], { ...roof, over: 0.5, overRake: 0.48 }),
   faces: [{ on: "e", rows: [
-    row(0, e(318.62), serviceDoor({ w: 1.12, h: 2.15, head: "segment", rise: 0.3, deep: 0.35, doors: { finish: oak } })),
+    row(0, e(door.z), serviceDoor({ w: door.width, h: door.height, head: "segment", rise: door.rise, deep: 0.35, doors: { finish: oak } })),
     row(y(15.45), beside([0, 320.35], [0, 316.97]), casement(0.42, 1, 1, [2, 4])),
-    row(y(18.15), beside([0, 319.84], [0, 317.42]), casement(0.9, 1.37, 1, [4, 4])),
+    row(y(18.15), beside([0, 319.84], [0, 317.42]), casement(0.9, 1.37, 1, [3, 4])),
     row(y(20.92), e(318.64), casement(1.36, 1.42, 2, [2, 4])),
   ] }],
 };

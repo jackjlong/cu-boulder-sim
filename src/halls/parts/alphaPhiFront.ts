@@ -4,7 +4,7 @@ import { brickTone, chance, cream, herringbone, ivy, lead, strip, timber, tint, 
 // What stands on the entrance front of Alpha Phi. Timbers, panels, letters and lights were placed from the 2023 photograph
 // of the door, which fits the laser survey of the gable to about 5 cm.
 
-export const door = { x: -283.13, z: 318.62 };
+export const door = { x: -283.13, z: 318.62, width: 1.12, height: 2.15, rise: 0.14 };
 const floor = 14.38;
 /** The gable over the door: `u` runs north from the middle of the door. */
 const gable = facing(door.x, 0, door.z, 90);
@@ -37,9 +37,9 @@ function halfTimber(sink: Sink) {
 
 /** The door's arch: a ring of bricks on end, and a second ring that stands out over it as a hood. */
 function hood(sink: Sink) {
-  const half = 0.56, rise = 0.3, r = (half * half + rise * rise) / (2 * rise), centre = floor + 2.15 - r;
+  const half = door.width / 2, rise = door.rise, r = (half * half + rise * rise) / (2 * rise), centre = floor + door.height - r;
   const f = gable.shift(0, centre);
-  for (const [inner, outer, spread, out, n] of [[r, r + 0.2, 1.02, 0.03, 19], [r + 0.2, r + 0.31, 1.12, 0.1, 23]]) {
+  for (const [inner, outer, spread, out, n] of [[r, r + 0.14, 1.02, 0.03, 19], [r + 0.14, r + 0.24, 1.12, 0.1, 23]]) {
     const most = Math.asin(half / r) * spread;
     const p = (i: number, k: number, w: number) => { const a = -most + (2 * most * i) / n; return f.at(Math.sin(a) * k, Math.cos(a) * k, w); };
     tint(sink, [0.38, 0.31, 0.24]);
@@ -182,7 +182,11 @@ export const front: Part = (site) => {
   lantern(sink);
   plate(sink);
   planks(sink);
-  // Diamond panes in the top lights of the bay's tall windows, and lead over the glass of the side door.
+  // The door below the balcony has a solid lower panel and three bands of glass.
+  const side = facing(-284.25, 14.23, 312.78, 90);
+  for (const [bottom, top] of [[0.14, 0.69], [1.07, 1.13], [1.49, 1.55]])
+    block(sink, timber, side, [-0.41, 0.41], [bottom, top], [-0.11, -0.07], { back: false });
+  // Diamond panes in the top lights of the bay's tall windows.
   const bay = facing(-275.05, 0, 324.27, 90);
   for (let i = 0; i < 3; i++) {
     const u = -0.62 + i * 0.62;

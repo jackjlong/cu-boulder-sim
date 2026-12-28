@@ -76,7 +76,7 @@ async function start() {
   const turn = createTurn();
   world.scene.add(student.group);
   const people = createPeople(world);
-  const rides = createRides(world, walker, student, canvas, people);
+  const rides = await createRides(world, walker, student, canvas, people);
   const picture = createPipeline(renderer, world.scene, camera);
   const view = quadView(world, picture.drawTo);
   // Game day at Folsom Field. It does nothing until the player starts it.
@@ -239,11 +239,11 @@ async function start() {
     if (!startup.ready || seenAt !== sunDirection.value.y) {
       // Uploads the trees and people that the library windows look at. They see another quad at another hour.
       seenAt = sunDirection.value.y;
-      people.cull(world.cull(view.probe));
+      people.cull(world.cull(view.probe), rides.coveredByCar);
       light.hold(view.capture);
     }
     const inView = world.cull(camera, pinned?.clear);
-    people.cull(inView);
+    people.cull(inView, rides.coveredByCar);
     together?.cull(inView, camera);
     light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
     picture.render();

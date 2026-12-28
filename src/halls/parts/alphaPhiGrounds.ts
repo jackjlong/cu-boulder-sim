@@ -1,5 +1,5 @@
 import { houseWalks } from "../../houseWalks.ts";
-import { hedges } from "../../hedge.ts";
+import { houseHedges } from "./houseHedges.ts";
 import { block, box, facing, Frame, steps, type Part, type Pt, type Sink, type Vec } from "../../kit/index.ts";
 import type { Elevation, Props } from "../../site.ts";
 import { brick, brickOnEdge, chance, flags, tint, tinted } from "./alphaPhiTrim.ts";
@@ -18,11 +18,24 @@ const way = new Frame([-279.475, 0, 315.875], 0.8826, -0.4701);
 
 /** Irregular red slabs laid on the ground along a line, a little darker between. */
 function slabs(sink: Sink, path: readonly Pt[], half: number, ground: Elevation, seed: number) {
+  // At a bend both runs share the same cut across the path, including the outside corner.
+  const cuts = path.map((_, i) => {
+    const normal = (k: number): Pt => {
+      const dx = path[k][0] - path[k - 1][0], dz = path[k][1] - path[k - 1][1], length = Math.hypot(dx, dz);
+      return [-dz / length, dx / length];
+    };
+    const a = normal(Math.max(1, i)), b = normal(Math.min(path.length - 1, i + 1));
+    const scale = 1 + a[0] * b[0] + a[1] * b[1];
+    return [(a[0] + b[0]) / scale, (a[1] + b[1]) / scale] as const;
+  });
   let run = 0;
   for (let i = 1; i < path.length; i++) {
-    const [ax, az] = path[i - 1], [bx, bz] = path[i], long = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / long, dz = (bz - az) / long;
+    const [ax, az] = path[i - 1], [bx, bz] = path[i], long = Math.hypot(bx - ax, bz - az);
+    const [nx, nz] = cuts[i - 1], [mx, mz] = cuts[i];
     const put = (along: number, across: number, up: number): Vec => {
-      const x = ax + dx * along - dz * across, z = az + dz * along + dx * across;
+      const t = along / long;
+      const x = (ax + nx * across) * (1 - t) + (bx + mx * across) * t;
+      const z = (az + nz * across) * (1 - t) + (bz + mz * across) * t;
       return [x, ground(x, z) + up, z];
     };
     const rows = Math.max(1, Math.round(long / (sink.far ? 3 : 0.62))), cols = sink.far ? 1 : 3;
@@ -150,12 +163,17 @@ export const grounds: Part = (site) => {
 
 /** Clipped hedges in front of the stone banks, and round shrubs at the foot of the wing. */
 export function planting(ground: Elevation): Props {
-  const boxes: Parameters<typeof hedges>[0][number][] = [];
-  const put = (x: number, z: number, r: number, high: number) => boxes.push({ west: x - r, east: x + r, north: z - r, south: z + r, foot: ground(x, z) - 0.1, top: ground(x, z) + high });
+  const boxes: Parameters<typeof houseHedges>[1][number][] = [];
+  // From a distance the clipped outlines run parallel to the stone banks.
+  const yaw = Math.atan2(-way.nz, way.nx);
+  const put = (x: number, z: number, r: number, high: number, rounded = false) => boxes.push({
+    west: x - r, east: x + r, north: z - r, south: z + r, foot: ground(x, z) - 0.1, top: ground(x, z) + high,
+    rounded, yaw: rounded ? 0 : yaw,
+  });
   for (const [from, to] of banks) {
     const long = Math.hypot(to[0] - from[0], to[1] - from[1]), n = Math.round(long / 0.62);
     for (let i = 0; i <= n; i++) put(from[0] + ((to[0] - from[0]) * i) / n + way.nx * 0.72, from[1] + ((to[1] - from[1]) * i) / n + way.nz * 0.72, 0.42, 0.62);
   }
-  for (const [x, z, r, high] of [[-274.35, 322.1, 0.5, 0.8], [-274.2, 326.6, 0.45, 0.7], [-279.6, 312.6, 0.4, 0.6], [-277.4, 317, 0.38, 0.5]]) put(x, z, r, high);
-  return { group: hedges(boxes) };
+  for (const [x, z, r, high] of [[-274.35, 322.1, 0.5, 0.8], [-274.2, 326.6, 0.45, 0.7], [-279.6, 312.6, 0.4, 0.6], [-277.4, 317, 0.38, 0.5]]) put(x, z, r, high, true);
+  return { group: houseHedges(boxes, boxes, 42) };
 }

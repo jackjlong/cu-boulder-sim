@@ -2,10 +2,10 @@ import { BoxGeometry, BufferGeometry, Float32BufferAttribute, Group, Mesh, Vecto
 import { leaves, plain } from "./surfaces/index.ts";
 
 /** Clipped hedges: a dark core under sprays of leaves that lie on its five open sides. `top` is a scene height. */
-export function hedges(boxes: readonly { west: number; east: number; north: number; south: number; top: number; foot: number }[]) {
+export function hedges(boxes: readonly { west: number; east: number; north: number; south: number; top: number; foot: number }[], spraysPerSquareMetre = 42) {
   let seed = 2781;
   const random = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
-  const list = { position: [] as number[], normal: [] as number[], uv: [] as number[], across: [] as number[], leaf: [] as number[], season: [] as number[] };
+  const list = { position: [] as number[], normal: [] as number[], uv: [] as number[], tangent: [] as number[], leaf: [] as number[], season: [] as number[] };
   const index: number[] = [];
   const spray = (at: Vector3, out: Vector3) => {
     const face = new Vector3(random() - 0.5, random() - 0.4, random() - 0.5).multiplyScalar(1.1).add(out).normalize();
@@ -17,7 +17,7 @@ export function hedges(boxes: readonly { west: number; east: number; north: numb
       const p = at.clone().addScaledVector(side, c * size).addScaledVector(along, (v - 0.4) * size);
       list.position.push(p.x, p.y, p.z);
       list.normal.push(face.x, face.y, face.z);
-      list.across.push(side.x, side.y, side.z);
+      list.tangent.push(side.x, side.y, side.z, 1);
       list.uv.push(u + (c + 0.5) / 4, v / 4);
       list.leaf.push(0.75 + random() * 0.25, tone, 0, v);
       list.season.push(0, -0.1, 0.8, 1);
@@ -33,7 +33,7 @@ export function hedges(boxes: readonly { west: number; east: number; north: numb
     core.receiveShadow = true;
     group.add(core);
     const cover = (out: Vector3, area: number, place: () => Vector3) => {
-      for (let i = 0; i < area * 42; i++) spray(place().addScaledVector(out, random() * 0.08 - 0.12), out);
+      for (let i = 0; i < area * spraysPerSquareMetre; i++) spray(place().addScaledVector(out, random() * 0.08 - 0.12), out);
     };
     const x = () => west + random() * w, y = () => foot + random() * h, z = () => north + random() * d;
     cover(new Vector3(0, 1, 0), w * d, () => new Vector3(x(), top, z()));
@@ -43,7 +43,7 @@ export function hedges(boxes: readonly { west: number; east: number; north: numb
     }
   }
   const geometry = new BufferGeometry();
-  for (const [name, values] of Object.entries(list)) geometry.setAttribute(name, new Float32BufferAttribute(values, name === "uv" ? 2 : name === "leaf" || name === "season" ? 4 : 3));
+  for (const [name, values] of Object.entries(list)) geometry.setAttribute(name, new Float32BufferAttribute(values, name === "uv" ? 2 : name === "normal" || name === "position" ? 3 : 4));
   geometry.setIndex(index);
   const mesh = new Mesh(geometry, leaves("lilac"));
   mesh.castShadow = mesh.receiveShadow = true;

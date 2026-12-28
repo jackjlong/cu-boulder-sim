@@ -52,8 +52,9 @@ import { sunDirection, type F, type V2, type V3 } from "../frame.ts";
 import { SurfaceMaterial } from "../material.ts";
 import { drawOnce } from "../once.ts";
 import { cutoutMap, surfaceMap } from "../textures.ts";
-import { barkTone, leafGlow, leafLight, leafTone, leafTurn, ticking, treeLook } from "./foliage.ts";
-import type { Species, TreeModel } from "./grow.ts";
+import { barkTone, leafGlow, leafLight, leafOpen, leafShade, leafTone, leafTurn, ticking, treeLook } from "./foliage.ts";
+import { stance, type Species, type TreeModel } from "./grow.ts";
+import { opened, type Lift } from "./lift.ts";
 
 const leavesUrl = new URL("../tex/leaves.webp", import.meta.url).href;
 const pineBarkUrl = new URL("../tex/bark-pine.jpg", import.meta.url).href;
@@ -69,7 +70,7 @@ const SINK = 0.3;
 /** Where the walker's camera is. Shadow cameras draw the cards too, so `cameraPosition` will not do. */
 export const treeEye = uniform(new Vector3()).setGroup(renderGroup);
 
-export type Portrait = { x: number; y: number; z: number; yaw: number; wide: number; tall: number; season: [number, number, number]; species: Species; model: TreeModel };
+export type Portrait = { x: number; y: number; z: number; yaw: number; wide: number; tall: number; season: [number, number, number]; lift: Lift; species: Species; model: TreeModel };
 
 const reachOf = (model: TreeModel) => {
   let wide = 0;
@@ -89,8 +90,9 @@ const reachOf = (model: TreeModel) => {
   return { half: wide * 1.02, high, base: Math.min(0.9, Math.max(0, (low + SINK) / high)) };
 };
 
-/** Cards for every tree. They come in leaf by leaf and are whole from `from` metres on, and throw shadows out to `shadowRange`. */
-export function createPortraits(trees: Portrait[], { from, band, until, shadowRange, shadeLayer }: { from: number; band: number; until: number; shadowRange: number; shadeLayer: number }) {
+/** Cards for every tree. Over `band` metres they take over leaf by leaf from the models, which are gone at `from`, and they keep
+ * `lead` metres ahead of them. They throw shadows from there out to `shadowRange`. */
+export function createPortraits(trees: Portrait[], { from, band, lead, until, shadowRange, shadeLayer }: { from: number; band: number; lead: number; until: number; shadowRange: number; shadeLayer: number }) {
   const group = new Group();
   group.name = "far-trees";
   const models = [...new Set(trees.map((tree) => tree.model))];
@@ -99,9 +101,10 @@ export function createPortraits(trees: Portrait[], { from, band, until, shadowRa
   const atlas = new RenderTarget(SIDES * CELL, rows * CELL, { count: 2, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, anisotropy: 4 });
 
   const card = new BufferGeometry();
-  card.setAttribute("position", new Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3));
-  card.setAttribute("normal", new Float32BufferAttribute([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], 3));
-  card.setIndex([0, 1, 2, 0, 2, 3]);
+  // The middle row lies at the foot of the crown, which a tree can raise. Its height is a half here and the tree's own in the shader.
+  card.setAttribute("position", new Float32BufferAttribute([0, 0.5, 1].flatMap((y) => [-1, y, 0, 1, y, 0]), 3));
+  card.setAttribute("normal", new Float32BufferAttribute([0, 1, 2, 3, 4, 5].flatMap(() => [0, 0, 1]), 3));
+  card.setIndex([0, 2].flatMap((i) => [i, i + 1, i + 3, i, i + 3, i + 2]));
 
   for (const species of new Set(trees.map((tree) => tree.species))) {
     const own = trees.filter((tree) => tree.species === species);
@@ -111,18 +114,22 @@ export function createPortraits(trees: Portrait[], { from, band, until, shadowRa
     const root = new Float32Array(own.length * 4);
     const shape = new Float32Array(own.length * 4);
     const season = new Float32Array(own.length * 3);
+    const lift = new Float32Array(own.length * 4);
     own.forEach((tree, i) => {
       const { row, half, high, base } = sizes.get(tree.model)!;
       root.set([tree.x, tree.y - SINK * tree.tall, tree.z, tree.yaw], i * 4);
       shape.set([half * tree.wide, high * tree.tall, row, base], i * 4);
       season.set(tree.season, i * 3);
+      const { height, foot } = stance[tree.species];
+      lift.set([tree.lift.all, tree.lift.more, tree.lift.toward, (foot * height + SINK) / high], i * 4);
     });
     geometry.setAttribute("root", new InstancedBufferAttribute(root, 4));
     geometry.setAttribute("shape", new InstancedBufferAttribute(shape, 4));
     geometry.setAttribute("season", new InstancedBufferAttribute(season, 3));
+    geometry.setAttribute("lift", new InstancedBufferAttribute(lift, 4));
     geometry.instanceCount = own.length;
     for (const shade of [false, true]) {
-      const mesh = new Mesh(geometry, cardMaterial(species, atlas, rows, shade, from, band, shade ? shadowRange : until));
+      const mesh = new Mesh(geometry, cardMaterial(species, atlas, rows, shade, from, band, lead, shade ? shadowRange : until));
       mesh.name = `${species}-far${shade ? "-shade" : ""}`;
       mesh.frustumCulled = false;
       mesh.castShadow = shade;
@@ -195,7 +202,7 @@ function sitting(species: Species, leafy: boolean, row: number, rows: number, ha
   return material;
 }
 
-function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade: boolean, from: number, band: number, until: number) {
+function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade: boolean, from: number, band: number, lead: number, until: number) {
   const root = attribute<"vec4">("root", "vec4");
   const shape = attribute<"vec4">("shape", "vec4");
   const season = varying(attribute<"vec3">("season", "vec3"));
@@ -205,12 +212,18 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   const right = vec3(toward.z, 0, toward.x.negate()) as V3;
   const shown = (shade
     ? away.greaterThan(from).and(away.lessThan(until)).select(float(1), float(0))
-    : smoothstep(from - band, from, away).mul(smoothstep(until, until * 0.93, away))) as F;
+    : smoothstep(from - band - lead, from - lead, away).mul(smoothstep(until, until * 0.93, away))) as F;
+  const lift = attribute<"vec4">("lift", "vec4");
+  const atFoot = positionGeometry.y.sub(0.5).abs().lessThan(0.25);
+  const up = atFoot.select(lift.w, positionGeometry.y).toVar() as F;
   const positionNode = Fn(() => {
     const size = shown.greaterThan(0).select(float(1), float(0));
     // The side of a crown that faces the eye is nearer than its middle, so it looks larger than a flat picture there.
     const nearer = shade ? float(1) : away.div(away.mul(away).sub(shape.x.mul(shape.x)).max(1).sqrt()).clamp(1, 1.1);
-    const at = root.xyz.add(right.mul(positionGeometry.x.mul(shape.x).mul(size).mul(nearer))).add(vec3(0, positionGeometry.y.mul(shape.y).mul(size).mul(nearer), 0));
+    // Seen from its open side a crown still shows the low leaves behind, so only what lies to the left or right goes up.
+    const beside = positionGeometry.x.mul(dot(right, vec3(lift.z.sin(), 0, lift.z.cos()))) as F;
+    const foot = atFoot.select(lift.x.add(lift.y.mul(opened(beside))), float(0));
+    const at = root.xyz.add(right.mul(positionGeometry.x.mul(shape.x).mul(size).mul(nearer))).add(vec3(0, up.mul(shape.y).add(foot).mul(size).mul(nearer), 0));
     positionPrevious.assign(at);
     return at;
   })();
@@ -218,7 +231,7 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   // pixels, the edge that only one of them has would show as a pale ghost against the sky. Each side stands alone for half
   // of the way. The sun does not walk round, so a shadow keeps to its nearest side.
   const turn = fract(atan(toward.x, toward.z).sub(root.w).div(Math.PI * 2)).mul(SIDES);
-  const spot = varying(vec4(turn, shape.z, positionGeometry.x.mul(0.5).add(0.5), positionGeometry.y));
+  const spot = varying(vec4(turn, shape.z, positionGeometry.x.mul(0.5).add(0.5), up));
   const side = floor(spot.x);
   const base = vec2(spot.z.div(SIDES), spot.w.div(rows).negate()) as V2;
   const read = (map: typeof atlas.texture, column: F) => {
@@ -261,7 +274,7 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   const bulge = float(1).sub(dot(inside, inside)).max(0).sqrt();
   // Leaves the sun crosses before it gets here, in crown radii.
   const crossed = dot(vec3(inside, bulge), sun).negate().max(0).mul(2);
-  const reached = mix(0.18, 1, exp(crossed.mul(-1.3)));
+  const reached = mix(0.05, 0.82, exp(crossed.mul(-2)));
   return new SurfaceMaterial("leaves", look, {
     colorNode: vec4(colour, shownCover),
     alphaTestNode,
@@ -270,11 +283,13 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
     throughNode: leafGlow(species, colour, open).mul(wood.oneMinus()) as V3,
     glareNode: float(0.3) as F,
     normalNode: normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz),
-    aoNode: mix(0.35, 1, open.mul(open)),
+    aoNode: leafOpen(open),
+    emissiveNode: leafShade(species, colour, open).mul(wood.oneMinus()) as V3,
     // Leaves deep in the crown stand in its own shade.
-    bumpShadeNode: mix(0.42, 1, smoothstep(0.1, 0.9, open)).mul(reached) as F,
+    bumpShadeNode: mix(0.34, 1, smoothstep(0.1, 0.9, open)).mul(reached) as F,
     // At the far end a pixel holds a whole bough, so there the smoothing pass mixes instead. Below zero stands for that end.
-    maskNode: share.abs().greaterThan(share.lessThan(0).select(ticking(37), leafTurn(tone.b as F).mul(0.999))),
+    // At the near end each leaf waits for the model's own to go, and wood goes by the pixels that the model's wood uses.
+    maskNode: share.abs().greaterThan(share.lessThan(0).or(wood.greaterThan(0.5)).select(ticking(37), leafTurn(tone.b as F).mul(0.999))),
     maskShadowNode: bool(true),
     // A card lies in the middle of its crown. Look for shade in front of it, or it would stand in its own.
     receivedShadowPositionNode: positionWorld.add(sunDirection.mul(varying(shape.x).mul(1.3))),

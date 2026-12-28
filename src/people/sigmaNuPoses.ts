@@ -5,7 +5,7 @@ import { bone, mul, turn, type Pose } from "./skeleton.ts";
 // The board projects 19 cm past the rail. Sit just in front of its spindles,
 // keeping clear of the square posts 2.48 m either side of the middle.
 export const bearer = { x: -691.07, z: -99.13, yaw: Math.PI - 0.71 };
-export const seated = [-1.82, -1.05, -0.05, 1.78];
+export const seated = [-2.05, -1.42, -0.6, 1.3];
 export const standing = [-3.23, -2.05, -1.27, -0.54, 0.23, 1.04, 1.92, 3.19];
 export const deck = { center: -692.34, edge: -105.94, y: 13.6 };
 

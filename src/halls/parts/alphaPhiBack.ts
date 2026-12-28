@@ -81,6 +81,8 @@ export const carport = { west: -293.45, east: -289.6, north: 330, south: 338.95,
 export const back: Part = (site) => {
   const { sink, wall, step } = site;
   northStair(sink);
+  // The lower flights and posts fill the space below the north landings.
+  wall(box(-292.7, -288.3, 300.95, 303.15));
   recess(sink, (path) => railing({ path, high: 1.15, gap: 0.13, finish: "black", stops: false })(site));
   yard(sink);
   for (const [x, z] of posts) {

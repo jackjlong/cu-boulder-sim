@@ -50,7 +50,7 @@ export function courtesy(ride: Ride, people: Iterable<Point>, steer: number, blo
   return { steer, most };
 }
 
-/** Finds the people who sit or stand still. They cannot step aside, so a ride must not pass through them. */
+/** Finds the people who sit or stand still. They cannot step aside for boards, bikes and scooters. */
 export function createStillness() {
   const seen = new Map<Point, { x: number; z: number; time: number }>();
   return (person: Point, dt: number) => {

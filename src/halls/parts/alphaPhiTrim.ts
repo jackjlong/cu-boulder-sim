@@ -1,4 +1,4 @@
-import { blocks, paintedWood, stucco, wallShingles, type Finish, type Frame, type Pt, type Sink, type Vec } from "../../kit/index.ts";
+import { asphaltShingles, blocks, paintedWood, stucco, wallShingles, type Finish, type Frame, type Pt, type Sink, type Vec } from "../../kit/index.ts";
 
 // Finishes of the Alpha Phi house and the small shapes its parts share. Colours were read from the daylight photographs.
 
@@ -13,13 +13,11 @@ export const brick = blocks({
 /** Bricks on edge: sills, copings and the ledges of the chimneys. */
 export const brickOnEdge = blocks({ ...brick, high: 0.085, long: 0.075, mix: brick.mix.slice(0, 3) });
 /** Asphalt shingles in several browns, with a few that read red or grey. */
-export const roofing = blocks({
-  lay: "lapped", high: 0.143, long: 0.24, gap: 0.006, rough: 0, vary: 0.17, joint: [0.028, 0.022, 0.02],
+export const roofing = asphaltShingles([0.089, 0.066, 0.059], {
   mix: [
     { color: [0.085, 0.062, 0.054], share: 5 }, { color: [0.125, 0.077, 0.062], share: 3 },
     { color: [0.105, 0.095, 0.092], share: 2 }, { color: [0.05, 0.041, 0.039], share: 3 },
   ],
-  butt: 0.009, ragged: 0.003, sheen: 0.93, grain: 0.4, relief: 0.5, grainWide: 0.35, grainHigh: 0.35, drift: 0.16, warp: 0.03,
 });
 export const timber = paintedWood([0.052, 0.034, 0.029]);
 /** Pale lead between the panes. */
