@@ -4,7 +4,7 @@ import { lodgeStop } from "./chiPsiWalk.ts";
 // Use chapter and council listings for wayfinding. The stops do not establish current tenancy.
 export const chapterHouses = [
   { name: "Alpha Epsilon Pi", kind: "fraternity", address: "1012 14th St", id: "way/215705867", x: -340.87, z: 318.17, yaw: -1.8619 },
-  { name: "Alpha Sigma Phi", kind: "fraternity", address: "1019 14th St", id: "way/215333059", x: -363.19, z: 309.22, yaw: 1.5469 },
+  { name: "Alpha Sigma Phi", kind: "fraternity", address: "1019 14th St", id: "way/215333059", x: -363.5, z: 306.5, yaw: 1.505 },
   { name: "Chi Psi", kind: "fraternity", address: "1080 14th St", id: "way/215335317", ...lodgeStop },
   { name: "Phi Gamma Delta", kind: "fraternity", address: "1114 12th St", id: 329232018, x: -551.14, z: 116.42, yaw: -1.5715 },
   { name: "Phi Kappa Psi", kind: "fraternity", address: "1131 University Ave", id: -2000947830, x: -607.51, z: -215.76, yaw: -0.0044 },
