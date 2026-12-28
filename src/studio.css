@@ -147,9 +147,9 @@ body:has(#panel[open][data-screen="studio"]) #hud {
 }
 #basketballScore {
   position: fixed;
-  inset: var(--top) 0 auto;
+  top: calc(var(--top) + 172px);
+  left: var(--gutter);
   z-index: 12;
-  text-align: center;
   pointer-events: none;
   text-shadow: 0 1px 6px #000a;
 }
@@ -166,9 +166,11 @@ body:has(#panel[open][data-screen="studio"]) #hud {
   font-variant-numeric: tabular-nums;
 }
 #basketballScore p {
-  min-height: 1.3em;
-  margin: 8px 0;
-  font-size: 22px;
+  position: fixed;
+  top: 45vh;
+  left: calc(50% + 17vh);
+  margin: 0;
+  font-size: 24px;
   font-weight: 700;
 }
 #basketballScore p.good {
