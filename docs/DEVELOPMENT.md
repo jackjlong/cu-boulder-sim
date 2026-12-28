@@ -139,9 +139,11 @@ The player's side is the rest of `src/together/`. `index.ts` joins it to the wal
 - `post.ts` decides when to send a place: ten times a second while something changes, and every five seconds otherwise or when alone.
 - `track.ts` works out where somebody is between two places. It draws them about 150 ms in the past, waits longer on a slow network, carries on for a moment when nothing arrives and then lets them stand.
 - `crowd.ts` draws them with the figures the campus already has. Indoors the height they send picks the floor.
+- `acting.ts` is what the player does toward others: the eight phrases on Enter, the dances on 1 to 3 and the dap on F. The keys work only while somebody else is in the room. `moving.ts` has the moves for both sides, and everyone dances to the server's clock.
+- `names.ts` writes names and words over people's heads as part of the page, so they are not in photos. `sight.ts` hides them behind halls. A roof over either end does not count, because people stand under porches.
 - `mounts.ts` has one row for each ride another player can be on. A new ride needs a shared model and a row there. Until then its rider is drawn on foot.
 
-`track.test.ts` and `line.test.ts` run without a page. For the rest, open two windows with the address above.
+The tests in `src/together/` run without a page. For the rest, open two windows with the address above.
 
 ### Walking destinations
 
