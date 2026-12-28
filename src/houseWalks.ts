@@ -5,6 +5,12 @@ type Point = readonly [x: number, z: number];
 export type HouseWalk = { house: string; path: readonly Point[]; half: number };
 
 export const houseWalks: readonly HouseWalk[] = [
+  // The steps rise almost straight from the sidewalk. The brick anchor lies in the lawn at the corner, and the court is paved.
+  { house: "Delta Gamma", path: [[-593.35, 8], [-593.35, 9]], half: 1.35 },
+  { house: "Delta Gamma", path: [[-579.9, 12.4], [-575.5, 9.5]], half: 0.42 },
+  { house: "Delta Gamma", path: [[-579.77, 11.29], [-578.83, 12.71]], half: 0.42 },
+  { house: "Delta Gamma", path: [[-577.19, 8.73], [-576.23, 8.87], [-575.47, 9.5], [-575.21, 10.43], [-575.46, 11.36]], half: 0.42 },
+  { house: "Delta Gamma", path: [[-596.5, 29], [-584.6, 29]], half: 2.95 },
 ];
 
 const strips = houseWalks.map(({ path, half }) => {
