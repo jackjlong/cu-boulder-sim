@@ -13,7 +13,7 @@ export function roofSurvey(solids: Object3D[]) {
   const [ground, ...rest] = solids;
   const visit = (object: Object3D) => {
     // The bare terrain has nothing on it to clear, and is the largest mesh by far.
-    if (object.name === "core-ground") return;
+    if (object.name === "core-ground" || object.name === "hill-ground") return;
     if (object instanceof InstancedMesh) jobs.push(instances(object));
     else if (object instanceof Mesh) jobs.push(triangles(object));
   };

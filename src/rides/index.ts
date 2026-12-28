@@ -3,7 +3,7 @@ import perimeter from "../../data/processed/boulder/main-campus/core/perimeter.j
 import plazasRaw from "../../data/processed/boulder/main-campus/grounds/plazas.geojson?raw";
 import { type CampusWorld, roads } from "../campus.ts";
 import { surfaces } from "../districts.ts";
-import { CHASE, landingPoint, travelTarget } from "../motion.ts";
+import { CHASE, landingPoint, travelTarget, WALK_REACH } from "../motion.ts";
 import type { createPeople } from "../people.ts";
 import type { createStudent } from "../student.ts";
 import { hints } from "../screens/hintArea.ts";
@@ -21,6 +21,7 @@ import { type Crown, createRoofs, crownOf, pavedDepth } from "./ground.ts";
 import { board as pace, createHoverboard, type RideInput } from "./hoverboard.ts";
 import { parkingSpots } from "./parked.ts";
 import { atRail, footing, onBoard, onScooter, onSeat, onSkateboard } from "./pose.ts";
+import { hillCrossings, hillPaths, hillRoads } from "../hill/ways.ts";
 import { mappedRoads } from "./roads.ts";
 import { roofSurvey } from "./roofs.ts";
 import type { Point } from "./route.ts";
@@ -50,7 +51,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   const reduced = reducedMotion;
 
   // Ground
-  const streets = pavedDepth(mappedRoads(perimeter.roads, roads, surfaces.streets).values());
+  const streets = pavedDepth([...mappedRoads(perimeter.roads, roads, surfaces.streets).values(), ...hillRoads]);
   const plazas = JSON.parse(plazasRaw) as GeoCollection<PlazaProps>;
   const walks = pavedDepth(
     [
@@ -58,12 +59,14 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         .filter(({ properties: p }) => !p.tunnel && (p.class === "path" || p.class === "cycle"))
         .map(({ geometry, properties }) => ({ line: geometry.coordinates as number[][], width: properties.width_m })),
       ...surfaces.streets.filter((s) => s.kind !== "road"),
+      ...hillPaths,
+      ...hillCrossings,
     ],
     plazas.features.map(({ geometry }) => (geometry.coordinates as number[][][])[0]),
   );
   const pavedAt = (x: number, z: number) => Math.max(streets(x, z), walks(x, z));
   const height = (x: number, z: number) => world.elevationAt(x, z);
-  const roofs = createRoofs({ left: -505, top: -1100, right: 2720, bottom: 1740 });
+  const roofs = createRoofs(WALK_REACH);
   const survey = roofSurvey(world.solids)(roofs, walker.outdoorHeight);
   let surveyed = false;
 

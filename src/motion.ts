@@ -1,4 +1,5 @@
 import type { CampusWorld } from "./campus.ts";
+import { hillWalk, onHillWalk } from "./hill/box.ts";
 
 type Point = { x: number; z: number };
 type Ground = Pick<CampusWorld, "rings" | "nearTrunks"> & { cameraRings?: Point[][]; indoors?: Indoors };
@@ -31,6 +32,10 @@ const HEIGHT = 1.76;
 const LEDGE = 0.5;
 // Keep the camera and the moving grass patch on the surveyed mesh.
 export const WALK_LIMITS = { left: -505, right: 2720, top: -1100, bottom: 1740 } as const;
+/** Past the left side, University Hill can be walked as well. These are the outer sides of both together. */
+export const WALK_REACH = { ...WALK_LIMITS, left: hillWalk.left } as const;
+export const walkable = ({ x, z }: Point) =>
+  (x >= WALK_LIMITS.left && x <= WALK_LIMITS.right && z >= WALK_LIMITS.top && z <= WALK_LIMITS.bottom) || onHillWalk(x, z);
 
 export function stepLength(speed: number): number {
   return 0.91 + 0.94 * Math.max(0, Math.min(1, (speed - WALK) / (RUN - WALK)));
@@ -165,6 +170,14 @@ function resolve(p: Point, world: Ground, radius: number, rings = world.rings) {
 }
 
 function clampToGround(p: Point) {
+  if (walkable(p)) return;
+  // Beside the Hill, back to whichever part is nearer: campus or the Hill.
+  const z = Math.max(hillWalk.top, Math.min(hillWalk.bottom, p.z));
+  if (p.x < WALK_LIMITS.left && Math.hypot(Math.max(0, hillWalk.left - p.x), z - p.z) < WALK_LIMITS.left - p.x) {
+    p.x = Math.max(hillWalk.left, p.x);
+    p.z = z;
+    return;
+  }
   p.x = Math.max(WALK_LIMITS.left, Math.min(WALK_LIMITS.right, p.x));
   p.z = Math.max(WALK_LIMITS.top, Math.min(WALK_LIMITS.bottom, p.z));
 }

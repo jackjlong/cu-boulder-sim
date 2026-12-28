@@ -1,4 +1,4 @@
-import { BODY_RADIUS, WALK_LIMITS } from "../motion.ts";
+import { BODY_RADIUS, walkable, WALK_REACH } from "../motion.ts";
 
 type Point = { x: number; z: number };
 type Grounds = { rings: Point[][]; trunks: (Point & { r: number })[]; walks: number[][][] };
@@ -38,7 +38,7 @@ function frontier() {
 }
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.z - b.z);
-const { left, right, top, bottom } = WALK_LIMITS;
+const { left, right, top, bottom } = WALK_REACH;
 const width = right - left + 1;
 const index = (x: number, z: number) => (z - top) * width + x - left;
 const path = 1,
@@ -154,7 +154,7 @@ export function walkingGrid(ground: Grounds) {
     const queue = frontier();
     const costs = new Map<number, number>();
     function visit(x: number, z: number, cost: number, previous?: Step) {
-      if (x < left || x > right || z < top || z > bottom) return;
+      if (!walkable({ x, z })) return;
       const i = index(x, z);
       const cell = cells[i];
       if (cell === blocked) return;

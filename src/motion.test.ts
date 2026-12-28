@@ -21,7 +21,9 @@ import {
   MAX_ZOOM,
   travelTarget,
   WALK,
+  walkable,
 } from "./motion.ts";
+import { hillBox, hillWalk } from "./hill/box.ts";
 
 const empty = { rings: [], nearTrunks: [] };
 const zero = () => ({ x: 0, z: 0 });
@@ -161,16 +163,21 @@ test("camera and player remain on terrain around buildings crossing every map ed
       [x, limits.bottom, 0],
       [limits.left, z, -Math.PI / 2],
       [limits.right, z, Math.PI / 2],
+      // The outer sides of University Hill, which can be walked past the left side.
+      [hillWalk.left, hillWalk.top + ((hillWalk.bottom - hillWalk.top) * i) / 80, -Math.PI / 2],
+      [hillWalk.left + ((limits.left - hillWalk.left) * i) / 80, hillWalk.top, -Math.PI],
+      [hillWalk.left + ((limits.left - hillWalk.left) * i) / 80, hillWalk.bottom, 0],
     ]) {
       const p = landingPoint(px, pz, buildings);
       const v = travelTarget(yaw, -1, 0, RUN);
       advance(p, { ...v }, v, 0.35, buildings);
-      assert(p.x >= limits.left && p.x <= limits.right && p.z >= limits.top && p.z <= limits.bottom);
+      assert(walkable(p), JSON.stringify(p));
       const d = cameraReach(p, yaw, buildings, MAX_ZOOM);
       assert(d > 0.1);
       const cx = p.x + Math.sin(yaw) * d,
         cz = p.z + Math.cos(yaw) * d;
-      assert(cx>extent.left&&cx<extent.right&&cz>extent.top&&cz<extent.bottom);
+      const onCampus = cx > extent.left && cx < extent.right && cz > extent.top && cz < extent.bottom;
+      assert(onCampus || (cx > hillBox.x0 && cx < hillBox.x1 && cz > hillBox.z0 && cz < hillBox.z1), `${cx}, ${cz}`);
     }
   }
 });

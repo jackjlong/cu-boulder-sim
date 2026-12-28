@@ -1,6 +1,7 @@
 import { drawIndoorRoutes, indoorFrame } from "./indoorMap.ts";
 import { codeOf, placeName, sites, stops } from "../map.ts";
-import { extent, width, depth } from "../districts.ts";
+import { hillWalk } from "../hill/box.ts";
+import { mapArea, mapDeep, mapWide } from "../hill/ways.ts";
 import { WALK_LIMITS } from "../motion.ts";
 import type { CampusWorld } from "../campus.ts";
 import loop from "../rides/loop.json" with { type: "json" };
@@ -110,8 +111,8 @@ export function createMap(options: {
   }
   function pan(dx: number, dy: number) {
     centre = {
-      x: Math.min(extent.right, Math.max(extent.left, centre.x - dx / scale)),
-      z: Math.min(extent.bottom, Math.max(extent.top, centre.z - dy / scale)),
+      x: Math.min(mapArea.right, Math.max(mapArea.left, centre.x - dx / scale)),
+      z: Math.min(mapArea.bottom, Math.max(mapArea.top, centre.z - dy / scale)),
     };
     draw();
   }
@@ -147,7 +148,11 @@ export function createMap(options: {
     ctx.setLineDash([]);
     const { left, right, top, bottom } = WALK_LIMITS;
     ctx.strokeStyle = "#dfe9e13d";
-    ctx.strokeRect(left, top, right - left, bottom - top);
+    // The walkable land, with the Hill on its west side.
+    ctx.beginPath();
+    for (const [x, z] of [[left, top], [right, top], [right, bottom], [left, bottom], [left, hillWalk.bottom], [hillWalk.left, hillWalk.bottom], [hillWalk.left, hillWalk.top], [left, hillWalk.top]]) ctx.lineTo(x, z);
+    ctx.closePath();
+    ctx.stroke();
     const active = landmarks.find((l) => l.site === selected?.landmark);
     if (active) {
       ctx.fillStyle = GOLD;
@@ -339,7 +344,7 @@ export function createMap(options: {
       c = radar.width / 2;
     ctx.fillStyle = ink.land;
     ctx.fillRect(0, 0, radar.width, radar.height);
-    ctx.drawImage(picture, c + (extent.left - x) * s, c + (extent.top - z) * s, width * s, depth * s);
+    ctx.drawImage(picture, c + (mapArea.left - x) * s, c + (mapArea.top - z) * s, mapWide * s, mapDeep * s);
     if (room?.paths) {
       ctx.save();
       ctx.translate(c - x * s, c - z * s);

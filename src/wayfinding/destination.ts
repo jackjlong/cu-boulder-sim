@@ -1,5 +1,5 @@
 import { bridgePoint } from "../varsitySite.ts";
-import { WALK_LIMITS } from "../motion.ts";
+import { WALK_REACH, walkable } from "../motion.ts";
 
 type Point = { x: number; z: number };
 export type Place = {
@@ -47,22 +47,17 @@ const approaches = new Map<string, Point>([
   ["955 Broadway", { x: 15.59, z: 450.06 }],
 ]);
 
-function inBounds({ x, z }: Point) {
-  const { left, right, top, bottom } = WALK_LIMITS;
-  return x >= left && x <= right && z >= top && z <= bottom;
-}
-
 // Resolve once when selecting the place. Switching to a different door as
 // the walker goes around a building would move the goal underneath them.
 export function destination(place: Place, from: Point): Destination | undefined {
   const { name, ring } = place;
   const approach = approaches.get(name);
-  if (approach && inBounds(approach)) return { name, ...approach, target: "approach" };
+  if (approach && walkable(approach)) return { name, ...approach, target: "approach" };
   let closest: Destination | undefined;
   let best = Infinity;
   function consider(point: Point, target: Destination["target"]) {
     const d = Math.hypot(point.x - from.x, point.z - from.z);
-    if (d < best && inBounds(point)) {
+    if (d < best && walkable(point)) {
       best = d;
       closest = { name, x: point.x, z: point.z, target };
     }
@@ -76,7 +71,7 @@ export function destination(place: Place, from: Point): Destination | undefined 
 
   // Project onto the closest in-bounds part of each edge. A footprint
   // completely outside the playable area stays searchable but cannot be pinned.
-  const { left, right, top, bottom } = WALK_LIMITS;
+  const { left, right, top, bottom } = WALK_REACH;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
     const [x, z] = ring[j];
     const dx = ring[i][0] - x,

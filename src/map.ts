@@ -2,6 +2,8 @@ import { lodgeLocation, lodgeView } from "./lodge.ts";
 import { poolYard } from "./halls/recCenter.ts";
 import buildingCodes from "../data/processed/boulder/codes.json" with { type: "json" };
 import { sites as districts } from "./districts.ts";
+import { houseArrival } from "./chapterHouse.ts";
+import { chapter } from "./hill/chapter.ts";
 import { basinRing } from "./trumbo.ts";
 import { historicRings } from "./historic.ts";
 import { northRings } from "./north.ts";
@@ -42,6 +44,7 @@ export const stops: readonly Stop[] = [
   { id: "cinc", title: "CINC", of: "Center for Innovation and Creativity", x: 2045, z: -940, yaw: 0, pitch: 0.13 },
   { id: "leeds", title: "Leeds School of Business", of: "Koelbel Building/Leeds School of Business", x: 632, z: 408, yaw: 0, pitch: 0.18 },
   { id: "lodge", title: "The Lodge", of: "The Lodge", ...lodgeView },
+  { id: "party", title: chapter.place, of: chapter.place, ...houseArrival },
   { id: "fiske", title: "Fiske Planetarium", of: "Fiske Planetarium", x: 588, z: 567, yaw: -Math.PI / 2, pitch: 0.14 },
 ];
 
@@ -66,6 +69,12 @@ export const sites: Landmark[] = [
     extra: theater.slice(1),
     aliases: "outdoor theater shakespeare",
     entrances: [{ x: -162.57, z: 167 }],
+  },
+  {
+    name: chapter.place,
+    ring: [[-700.5, -120.5], [-683.65, -120.5], [-683.65, -119.3], [-681.04, -119.3], [-681.04, -111.2], [-683.65, -111.2], [-683.65, -106.3], [-700.5, -106.3]],
+    aliases: chapter.aliases,
+    entrances: [{ x: -698, z: -103.4 }],
   },
   { name: "Buff Pool", ring: poolYard, entrances: [{ x: 77, z: -107.6 }] },
   { name: "Monarch of the Plains", aliases: "buffalo bison bronze", ring: bronze },

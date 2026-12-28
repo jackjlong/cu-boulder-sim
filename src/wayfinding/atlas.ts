@@ -1,5 +1,6 @@
 import { buffPool } from "../halls/recCenter.ts";
-import { sites as districts, surfaces, works, extent, width, depth, continuationTails, osmNumber, pathLength } from "../districts.ts";
+import { sites as districts, surfaces, works, continuationTails, osmNumber, pathLength } from "../districts.ts";
+import { hillCrossings, hillPaths, hillRings, hillRoads, mapArea, mapDeep, mapWide } from "../hill/ways.ts";
 import { basinRing } from "../trumbo.ts";
 import { historicRings } from "../historic.ts";
 import { northRings } from "../north.ts";
@@ -151,6 +152,10 @@ function strokes() {
     if (kind !== "crossing") continue;
     strokeCrossing(line, width);
   }
+  for (const { line, width } of hillRoads) strokeLine(line, width, streetInk);
+  for (const { line, width } of hillPaths) strokeLine(line, width, pathInk);
+  for (const { line, width } of hillCrossings) strokeCrossing(line, width);
+  for (const ring of hillRings) fillArea(ring, ink.other);
   // Match the walkable paving that OSM centerlines leave short of a door.
   for (const [x, z, w, d] of [
     [-89, 135, 45, 36],
@@ -231,12 +236,12 @@ export function paintCampus(ctx: CanvasRenderingContext2D) {
 /** One picture of the whole area, a pixel for each metre. */
 export function campusPicture() {
   const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = depth;
+  canvas.width = mapWide;
+  canvas.height = mapDeep;
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = ink.land;
-  ctx.fillRect(0, 0, width, depth);
-  ctx.translate(-extent.left, -extent.top);
+  ctx.fillRect(0, 0, mapWide, mapDeep);
+  ctx.translate(-mapArea.left, -mapArea.top);
   paintCampus(ctx);
   return canvas;
 }
