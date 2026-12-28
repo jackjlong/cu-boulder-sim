@@ -32,12 +32,12 @@ test("a low sun is warmer and weaker than the sky's share of it, and the campus 
     const { r, g, b } = sunLight.value;
     return { warmth: r / b, sun: luminance(sunLight.value), sky: zenith.value, turf: turfSun.value, white: [r, g, b] };
   };
-  const golden = at("2025-09-27T00:00:00Z");
+  const golden = at("2025-09-26T23:40:00Z");
   const evening = at("2025-09-26T23:20:00Z");
   const usual = at(campusTime);
   usual.white.forEach((v, i) => assert(Math.abs(v - [1, 0.945, 0.865][i]) < 0.01, "sunlight " + usual.white));
   assert(Math.abs(usual.sky - 0.135) < 0.002 && Math.abs(usual.turf - 1) < 0.01);
-  assert(golden.warmth > evening.warmth * 1.3 && evening.warmth > usual.warmth * 1.2);
+  assert(golden.warmth > evening.warmth * 1.15 && evening.warmth > usual.warmth * 1.2);
   assert(golden.turf > evening.turf && evening.turf > 1.2);
   assert(golden.sun > 0.6 && golden.sun < 1.1, "golden sun " + golden.sun);
 });

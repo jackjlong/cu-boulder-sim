@@ -52,7 +52,7 @@ import { sunDirection, type F, type V2, type V3 } from "../frame.ts";
 import { SurfaceMaterial } from "../material.ts";
 import { drawOnce } from "../once.ts";
 import { cutoutMap, surfaceMap } from "../textures.ts";
-import { barkTone, leafGlow, leafLight, leafTone, swapped, ticking, treeLook } from "./foliage.ts";
+import { barkTone, leafGlow, leafLight, leafTone, leafTurn, ticking, treeLook } from "./foliage.ts";
 import type { Species, TreeModel } from "./grow.ts";
 
 const leavesUrl = new URL("../tex/leaves.webp", import.meta.url).href;
@@ -89,7 +89,7 @@ const reachOf = (model: TreeModel) => {
   return { half: wide * 1.02, high, base: Math.min(0.9, Math.max(0, (low + SINK) / high)) };
 };
 
-/** Cards for every tree. They show from `from` metres on, and throw shadows out to `shadowRange`. */
+/** Cards for every tree. They come in leaf by leaf and are whole from `from` metres on, and throw shadows out to `shadowRange`. */
 export function createPortraits(trees: Portrait[], { from, band, until, shadowRange, shadeLayer }: { from: number; band: number; until: number; shadowRange: number; shadeLayer: number }) {
   const group = new Group();
   group.name = "far-trees";
@@ -205,10 +205,12 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   const right = vec3(toward.z, 0, toward.x.negate()) as V3;
   const shown = (shade
     ? away.greaterThan(from).and(away.lessThan(until)).select(float(1), float(0))
-    : smoothstep(from - band, from + band, away).mul(smoothstep(until, until * 0.93, away))) as F;
+    : smoothstep(from - band, from, away).mul(smoothstep(until, until * 0.93, away))) as F;
   const positionNode = Fn(() => {
     const size = shown.greaterThan(0).select(float(1), float(0));
-    const at = root.xyz.add(right.mul(positionGeometry.x.mul(shape.x).mul(size))).add(vec3(0, positionGeometry.y.mul(shape.y).mul(size), 0));
+    // The side of a crown that faces the eye is nearer than its middle, so it looks larger than a flat picture there.
+    const nearer = shade ? float(1) : away.div(away.mul(away).sub(shape.x.mul(shape.x)).max(1).sqrt()).clamp(1, 1.1);
+    const at = root.xyz.add(right.mul(positionGeometry.x.mul(shape.x).mul(size).mul(nearer))).add(vec3(0, positionGeometry.y.mul(shape.y).mul(size).mul(nearer), 0));
     positionPrevious.assign(at);
     return at;
   })();
@@ -260,7 +262,8 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
     aoNode: mix(0.35, 1, open.mul(open)),
     // Leaves deep in the crown stand in its own shade.
     bumpShadeNode: mix(0.42, 1, smoothstep(0.1, 0.9, open)).mul(reached) as F,
-    maskNode: swapped(varying(shown) as F),
+    // At the far end a pixel holds a whole bough, so there the smoothing pass mixes instead.
+    maskNode: varying(shown).greaterThan(varying(away).greaterThan(from * 2).select(ticking(37), leafTurn(tone.b as F).mul(0.999))),
     maskShadowNode: bool(true),
     // A card lies in the middle of its crown. Look for shade in front of it, or it would stand in its own.
     receivedShadowPositionNode: positionWorld.add(sunDirection.mul(varying(shape.x).mul(1.3))),

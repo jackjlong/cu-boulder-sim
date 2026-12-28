@@ -41,7 +41,7 @@ type Batch = { meshes: InstancedMesh[]; season: InstancedBufferAttribute; count:
 export const SHADE = { near: 1, middle: 2, far: 3 };
 /** Every shadow map draws this layer and the eye does not. For buildings whose shadow has a simpler shape of its own. */
 export const SHADE_LAYER = 4;
-/** Trees nearer than this can shade the first 16 m, even with the sun low. */
+/** Trees nearer than this can shade the first 16 m while the sun is well up. Under a low sun light.ts takes them all. */
 const NEAR_SHADE = 40;
 
 export type ForestOptions = {
@@ -151,9 +151,10 @@ export function createForest(
     for (const mesh of batch.meshes) tree.matrix.toArray(mesh.instanceMatrix.array, batch.count * 16);
     batch.season.setXYZW(batch.count++, ...tree.season, share);
   };
-  /** 0 before a change of model, 1 after it. */
+  /** 0 before a change of model, 1 after it. The flat picture is whole by `middle`, and only then does the model go. */
   const past = (away: number, step: number) => {
-    const t = Math.min(1, Math.max(0, (away - steps[step] + bands[step]) / (2 * bands[step])));
+    const from = step ? middle : close - bands[0];
+    const t = Math.min(1, Math.max(0, (away - from) / (step ? bands[1] : 2 * bands[0])));
     return t * t * (3 - 2 * t);
   };
   const own: Sight = {
@@ -186,7 +187,7 @@ export function createForest(
         if (sight.sphere(bound)) {
           const first = past(away, 0);
           const second = past(away, 1);
-          // Two neighbors share a tree while it changes, one taking the pixels the other leaves.
+          // Two models share a tree while it changes, one taking the leaves the other drops.
           if (first < 1) add(seen[0], tree, first ? -first : 1);
           if (first > 0 && second < 1) add(seen[1], tree, first < 1 ? first : second ? -second : 1);
         }

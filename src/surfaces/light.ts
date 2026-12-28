@@ -91,6 +91,13 @@ class SteadyCascades extends CSMShadowNode {
 const LENSES = [24, 40, 60, 90, 120];
 /** The tree shadows that can fall in each shadow map. */
 const CASTERS = [[SHADE.near], [SHADE.near, SHADE.middle, SHADE.far], [SHADE.middle, SHADE.far]];
+/** Below this sine of its height the sun throws the shadow of a tall tree farther than `NEAR_SHADE`, so the nearest map needs
+ * the far trees too. */
+const LOW_SUN = 0.57;
+/** Metres toward the sun from the view in which a shadow map looks for what casts. At golden hour a tall hall shades the
+ * ground 200 m away. */
+const TOWARD_SUN = 270;
+const DEPTH = 800;
 
 export type LightOptions = {
   when?: Date;
@@ -109,16 +116,16 @@ export function createLight(
   const sun = new DirectionalLight(0xffffff, Math.PI);
   sun.castShadow = true;
   sun.shadow.mapSize.set(shadowSize, shadowSize);
-  sun.shadow.bias = -0.00012;
+  sun.shadow.bias = -0.084 / DEPTH;
   sun.shadow.normalBias = 0.03;
   sun.shadow.radius = 2.4;
   sun.shadow.camera.near = 1;
-  sun.shadow.camera.far = 700;
+  sun.shadow.camera.far = DEPTH;
   const cascades = new SteadyCascades(sun, {
     cascades: 3,
     maxFar: shadowRange,
     mode: "custom",
-    lightMargin: 180,
+    lightMargin: TOWARD_SUN,
     customSplitsCallback: (_count: number, _near: number, far: number, breaks: number[]) => {
       breaks.push(16 / far, 70 / far, 1);
     },
@@ -199,7 +206,7 @@ export function createLight(
       cascades.lights.forEach(({ shadow }, i) => {
         shadow!.camera.layers.mask = 1;
         shadow!.camera.layers.enable(SHADE_LAYER);
-        for (const layer of CASTERS[i]) shadow!.camera.layers.enable(layer);
+        for (const layer of i === 0 && sunDirection.value.y < LOW_SUN ? CASTERS[1] : CASTERS[i]) shadow!.camera.layers.enable(layer);
         shadow!.autoUpdate = i === 0;
         if (jumped || frameTick.value % 2 === i % 2) shadow!.needsUpdate = true;
       });
