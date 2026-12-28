@@ -2,7 +2,8 @@
 // The hedge break and memorial are located from the 2020 3DEP returns.
 // The fork between the sidewalk and the two stair feet is estimated.
 export const gate = -692.15, memorial = -692.27;
-export const gateView = { x: -691.54, z: -94.6, yaw: 0.395, pitch: 0.27 };
+export const westDoor = { x: -700.5, y: 8.64, z: -115.09, wide: 0.98, head: 10.69 };
+export const gateView = { x: -692.75, z: -96.28, yaw: -0.165, pitch: 0.32 };
 export const pavingRise = 0.025;
 export const sidewalk = -94.7, stairs = -104.35;
 const fork = [

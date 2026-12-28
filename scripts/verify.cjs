@@ -185,7 +185,7 @@ async function verify(browser, url, output) {
     ["fiske-stop", "Fiske Planetarium", 588, 567],
     ["lodge", "The Lodge", 1408.4, 598.85],
     ["hill", "University Hill", -824, 154],
-    ["sigma-nu", "Sigma Nu", -691.54, -94.6],
+    ["sigma-nu", "Sigma Nu", -692.75, -96.28],
   ];
   const farther = new Set(["creek", "east", "seec", "village", "cinc", "hill", "sigma-nu"]);
   // The map lists the stops of the other campuses on a tab of their own.
@@ -261,6 +261,11 @@ async function verify(browser, url, output) {
       const pose = await goToStop(page, i);
       console.log(id, pose.x, pose.z, pose.y, pose.triangles);
       await save(page, id);
+      if (id === "sigma-nu") {
+        await page.keyboard.press("q");
+        await page.waitForFunction(() => window.campusParts.world.scene.getObjectByName("Ceremonial sword")?.position.y > 1.4);
+        await save(page, "salute");
+      }
     }
     for (const [name, x, z, yaw, pitch] of [
       ["engineering-passage", 796, 156, 1.57, 0.17],
