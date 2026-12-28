@@ -82,6 +82,10 @@ test("the keys do nothing alone, and speak, dance and dap in company", () => {
   assert.deepEqual([said.pop(), own.pop()], [{ type: "say", phrase: 7 }, 7]);
   assert.equal(acting.key("Digit8"), false, "the phrases are closed again");
 
+  hints.put("ride", "notice", { keys: [{ key: "1", does: "Jetpack" }] });
+  assert.equal(acting.key("Digit1"), false, "the strip of rides has the digits");
+  hints.put("ride", "notice");
+
   assert(acting.key("Digit2"));
   acting.update(0.1, true);
   assert.deepEqual([acting.doing, acting.facing], ["step", 1]);
