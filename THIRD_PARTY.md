@@ -66,3 +66,7 @@ height grid. See [district data and reconstruction](docs/DISTRICTS.md).
 Building search uses selected public identifiers from the University of
 Colorado Boulder [July 2026 Master Building List](https://www.colorado.edu/space-optimization/media/150).
 The links to modeled places are interpretive. CU does not endorse the simulation.
+
+## Chat filter
+
+`server/blocked.ts` is made in part from the [List of Dirty, Naughty, Obscene, and Otherwise Bad Words](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words), CC BY 4.0. Ordinary swear words were taken out, others were added, and the words are stored as numbers.

@@ -121,7 +121,11 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 - `room.ts` is one room as plain logic. `room.test.ts` fills it without a network, as part of `npm run check`.
 - `worker.ts` joins it to Cloudflare. A `Room` holds up to 24 people and sends who moved ten times a second. The `Lobby` seats newcomers in the fullest open room. A link with `?room=` and six letters opens a room of its own, where typed names show.
 - `npm run check --prefix server` runs all of it on this computer with 27 pretend players. `npm run dev --prefix server` keeps it running on port 8787, and `npm run bots --prefix server -- http://127.0.0.1:8787 24 60` fills a room for a minute.
-- Nothing is kept: no accounts, no names, no places. A room is gone when the last person leaves.
+- Nothing is kept: no accounts, no names, no places, no messages. A room is gone when the last person leaves.
+
+People type to one another in an open chat. `words.ts` decides what may be sent. Ordinary swearing may. Slurs, threats, sexual messages, links and phone numbers may not, and the writer hears why. `blocked.ts` holds the words as numbers, because this repository is public. Add more with `node --experimental-strip-types block.mjs < words.txt` in `server/`, one on each line. Several people who report the same player take that player out of the room. The rule is in `room.ts`.
+
+What people play together goes through `Shared` in `src/together/shared.ts`: a clock that everyone shares, who is here, `tell` and `hear`. The server passes the news on and knows nothing about the games, so a new game needs only a name at the end of `games` in `wire.ts`. Send what starts something and when, and let every computer work out the rest. `alone()` gives the same thing with nobody else in it, and `testRoom()` in `testShared.ts` puts several players into one test.
 
 ### Walking destinations
 
