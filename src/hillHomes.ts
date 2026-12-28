@@ -1,4 +1,5 @@
 import { ShapeUtils, Vector2 } from "three";
+import fits from "../data/processed/boulder/districts/hillRoofs.json" with { type: "json" };
 import { boulderRoads } from "./ground/boulderRoads.ts";
 import { inside } from "./kit/plan.ts";
 import { palette } from "./palette.ts";
@@ -71,8 +72,20 @@ function under(points: Vector2[], plane: Plane, roof: Plane[], closed: boolean) 
   return points;
 }
 
-// Inferred finishes and openings. Keep the City outlines, grade and peak
-// height independent of the arrangement of bays and the choice of roof.
+// The scan locates the actual ridge, including peaks offset from the centre
+// of the plan. Only hips have a finite half-length and two sloping ends.
+const measured: Record<string, number[]> = fits;
+function planes([top, pitch, bearing, x, z, half]: number[]): Plane[] {
+  if (!pitch) return [() => top];
+  const angle = bearing * Math.PI / 180, c = Math.cos(angle), s = Math.sin(angle);
+  const across = (p: Vector2) => (p.y - z) * c - (p.x - x) * s;
+  const along = (p: Vector2) => (p.x - x) * c + (p.y - z) * s;
+  const roof: Plane[] = [p => top - pitch * across(p), p => top + pitch * across(p)];
+  if (half !== undefined) roof.push(p => top - pitch * (along(p) - half), p => top + pitch * (along(p) + half));
+  return roof;
+}
+
+// Keep the City outlines independent of the inferred finishes and openings.
 export function hillHome(site: House, ground: Elevation, face: Face) {
   const { id, ring } = site, plan = university.get(id);
   const outline = ring.map(([x, z]) => new Vector2(x, z));
@@ -109,7 +122,7 @@ function block(site: House, outline: Vector2[], ground: Elevation, face: Face, g
   const area = ShapeUtils.area(outline);
   const garage = !plan && levels === 1 && area < 66;
   // On smaller lots a steep roof can hold the third storey.
-  const floors = plan?.floors ?? (levels === 3 && height < 11.2 && area < 260 ? 2 : levels);
+  const estimated = plan?.floors ?? (levels === 3 && height < 11.2 && area < 260 ? 2 : levels);
   const seed = Math.imul(Math.floor(-id / 10), 0x9e3779b1) >>> 0;
   const wall = plan?.wall ?? [palette.brick, 0x9b5943, 0xede6d4, 0xb69778, 0xd1b694, 0x8d9e96, 0x9daab2, 0xb5785b, 0xd6cbb9][seed % 9];
   const brick = plan ? id === -2000945370 : seed % 9 < 2 || seed % 9 === 7;
@@ -141,14 +154,17 @@ function block(site: House, outline: Vector2[], ground: Elevation, face: Face, g
   const width = sides[0].span;
   const center = new Vector2();
   for (const { min, max, n } of sides) center.addScaledVector(n, (min + max) / 2);
-  const hip = !!plan || (((seed >>> 7) % 3 === 0 || area > 340) && inside(site.ring as [number, number][], center.x, center.y));
-  const rise = plan ? plan.rise : levels > 3 || area > 650 ? 0 :
-    Math.max(0, Math.min(width * (garage ? 0.25 : 0.32), height - floors * 2.68 - 0.22, 4.2));
-  const eave = peak - rise, story = (eave - grade) / floors;
-  const roof: Plane[] = rise ? sides.slice(0, hip ? 2 : 1).flatMap(({ n, min, max }) => [
-    (p: Vector2) => eave + (p.dot(n) - min) * 2 * rise / width,
-    (p: Vector2) => eave + (max - p.dot(n)) * 2 * rise / width,
+  const fit = plan ? undefined : measured[id];
+  const hip = fit ? fit.length === 6 : !!plan || (((seed >>> 7) % 3 === 0 || area > 340) && inside(site.ring as [number, number][], center.x, center.y));
+  const guess = plan ? plan.rise : levels > 3 || area > 650 ? 0 :
+    Math.max(0, Math.min(width * (garage ? 0.25 : 0.32), height - estimated * 2.68 - 0.22, 4.2));
+  const roof: Plane[] = fit ? planes(fit) : guess ? sides.slice(0, hip ? 2 : 1).flatMap(({ n, min, max }) => [
+    (p: Vector2) => peak - guess + (p.dot(n) - min) * 2 * guess / width,
+    (p: Vector2) => peak - guess + (max - p.dot(n)) * 2 * guess / width,
   ]) : [() => peak];
+  const eave = fit ? Math.min(...outline.flatMap(p => roof.map(plane => plane(p)))) : peak - guess;
+  const floors = fit ? Math.max(1, Math.round((eave - grade) / 3.1)) : estimated;
+  const story = (eave - grade) / floors;
   const triangles = ShapeUtils.triangulateShape(outline, []);
   for (const plane of roof) {
     const top = (p: Vector2): Point => [p.x, plane(p), p.y];
@@ -164,7 +180,7 @@ function block(site: House, outline: Vector2[], ground: Elevation, face: Face, g
   // The survey trims buildings back 10 cm at the kerb. Shorten the
   // overhang at tight corners and along alleys. The walls stay on the ring.
   const street = boulderRoads[0].survey.depthAt;
-  const overhang = rise > 0 && !garage && outline.length <= 20;
+  const overhang = roof.length > 1 && !garage && outline.length <= 20;
   const rim = outline.map((a, i) => {
     if (!overhang) return a;
     const prev = a.clone().sub(outline[(i + outline.length - 1) % outline.length]);
@@ -227,8 +243,12 @@ function block(site: House, outline: Vector2[], ground: Elevation, face: Face, g
       const u = spacing * (bay + 0.5);
       const opening = (entry && bay === Math.floor((bays - ((seed >>> 3) % 2)) / 2)) || (back && bay === 0);
       if (opening) {
-        const y = here(u), h = Math.min(2.24, eave - y - 0.35);
+        const y = here(u);
         const w = garage ? Math.min(length - 0.6, length > 5.8 ? 4.8 : 2.65) : 1.06;
+        const lintel = Math.min(...[u - w / 2, u + w / 2].flatMap(t =>
+          roof.map(plane => plane(a.clone().lerp(b, t / length)))));
+        const h = Math.min(2.24, lintel - y - 0.35);
+        if (h < 1.55) continue;
         panel(trim, u, w + 0.26, y - 0.45, h + 0.57, 0.035);
         panel(garage ? 0xb6af9e : door, u, w, y - 0.45, h + 0.45, 0.056);
         if (garage) {
@@ -263,7 +283,7 @@ function block(site: House, outline: Vector2[], ground: Elevation, face: Face, g
         }
         const y = grade + story * level + (garage ? 1.27 : 0.9);
         const h = garage ? 0.64 : Math.min(1.63, story - 1.38);
-        if (y < here(u) + 0.15) continue;
+        if (h < 0.55 || y < here(u) + 0.15 || y + h + 0.23 > eave) continue;
         const pair = !garage && spacing > 2.78 && (entry ? seed % 3 !== 1 || level === 0 : (seed + bay + i) % 5 === 0);
         const w = pair ? 1.86 : 1.08 + (seed % 3) * 0.08;
         const light = Math.imul(seed + bay + i * 37 + level * 91, 0x9e3779b1) >>> 30;
@@ -280,7 +300,7 @@ function block(site: House, outline: Vector2[], ground: Elevation, face: Face, g
     // Small attic light where the ridge clears the top storey on a gable end.
     const mid = a.clone().lerp(b, 0.5);
     const clearance = Math.min(...roof.map(plane => plane(mid))) - eave;
-    if (!hip && clearance > 1.55) {
+    if (!hip && clearance > 1.55 && Math.abs(roof[0](a) - roof[0](b)) > 1.5) {
       const pair = length > 5 && clearance > 2.34;
       const w = pair ? 1.68 : 0.78, h = pair ? 1.18 : 0.7;
       panel(trim, length / 2, w + 0.17, eave + 0.1, h + 0.18, 0.03);

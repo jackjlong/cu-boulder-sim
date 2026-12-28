@@ -3,7 +3,7 @@ import hill from "../data/processed/boulder/districts/hill.json" with { type: "j
 import existing from "../data/processed/boulder/districts/sites.json" with { type: "json" };
 import survey from "../data/processed/boulder/districts/surfaces.json" with { type: "json" };
 
-// Surveyed Hill building envelopes. Window layout, floor count and roof pitch are inferred.
+// Surveyed Hill building envelopes. Window layout and floor count are inferred. See hillHomes.ts for roof measurements.
 export const sites = [
   ...existing,
   ...hill.map(({ id, ring, height }) => ({

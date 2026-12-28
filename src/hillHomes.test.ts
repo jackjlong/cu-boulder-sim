@@ -32,3 +32,26 @@ test("the roofline across the alley follows the five houses on University", () =
     assert(Math.abs(peak - top) < 0.2, "roof height of " + id);
   }
 });
+
+test("flat, gabled and hipped roofs follow the laser scan at the ridge and eaves", () => {
+  for (const [id, top, pitch, angle, x, z, half] of [
+    [-2000724110, 1.64, 0, 0, 0, 0, Infinity],
+    [-2000723200, 43.45, 0.93, 0.3, -831.01, 460.45, Infinity],
+    [-2000890260, 78.22, 0.32, 179.5, -852.7, 915.87, 0],
+  ]) {
+    const site = sites.find(s => s.id === id);
+    assert(site && "height" in site);
+    const c = Math.cos(angle * Math.PI / 180), s = Math.sin(angle * Math.PI / 180);
+    let peak = -Infinity;
+    hillHome(site, measured, (_, a, b, d, quad) => {
+      if (quad) return;
+      for (const [u, y, v] of [a, b, d]) {
+        const across = Math.abs((v - z) * c - (u - x) * s);
+        const along = Math.abs((u - x) * c + (v - z) * s);
+        assert(Math.abs(top - pitch * Math.max(across, along - half) - y) < 1e-5);
+        peak = Math.max(peak, y);
+      }
+    });
+    assert(Math.abs(peak - top) < 1e-5);
+  }
+});
