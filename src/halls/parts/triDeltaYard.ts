@@ -86,9 +86,10 @@ export function terrace(o: { front: number; door: number; floor: number; bed: nu
     sink.tone = [0.72, 0.6, 0.55];
     for (const row of [court, walk]) frontWalk(row)(site);
     sink.tone = [1, 1, 1];
-    const on = (x: number, z: number) => ground(x, z) + 0.042;
+    // The walk stays level across where the ground dips beside it.
+    const level = (x: number, z: number) => Math.max(ground(x, z), ground(-261.3, z)), on = (x: number, z: number) => ground(x, z) + 0.042;
     flags(sink, ground3(court.path as readonly Pt[], court.half), 3, 6, on, 11);
-    flags(sink, ground3(walk.path as readonly Pt[], walk.half), 3, 16, on, 29);
+    flags(sink, ground3(walk.path as readonly Pt[], walk.half), 3, 16, (x, z) => level(x, z) + 0.042, 29);
     flags(sink, (s, t) => [front + 0.01 + s * (landing.deep - 0.02), door + (t - 0.5) * (landing.half * 2 - 0.02)], 3, 6, () => floor + 0.006, 5);
     // The floor of the doorway.
     sink.face(flagstone, [[front, floor, door - 0.94], [front - 0.5, floor, door - 0.6], [front - 0.5, floor, door + 0.6], [front, floor, door + 0.94]], [0, 1, 0]);
@@ -100,16 +101,17 @@ export function terrace(o: { front: number; door: number; floor: number; bed: nu
       block(sink, stone, f, [-half - 0.03, half + 0.03], [coping - 0.09, coping], [-0.2, 0.2], { back: true });
       // The stop ends a hand short of the gap, so that a walker can turn in from the sidewalk.
       low(box(wallX - 0.1, wallX + 0.1, from + (from === gap.south ? 0.12 : 0), to - (to === gap.north ? 0.12 : 0)));
-      const n = Math.round((to - from) / (sink.far ? 6 : 1.2)), top = (z: number) => Math.max(ground(-260.3, z) + 0.02, Math.min(coping - 0.16, ground(-260.3, z) + 0.12));
+      const n = Math.round((to - from) / (sink.far ? 6 : 1.2)), edge = -260.56, foot = (z: number) => level(edge, z) + 0.02;
+      const top = (z: number) => Math.max(foot(z), Math.min(coping - 0.16, foot(z) + 0.1));
       const start = from < gap.north ? 271.1 : 276.35;
       const [a, b] = from < gap.north ? [from, start] : [start, to];
       for (let i = 0; i < n; i++) {
         const [p, q] = [a + ((b - a) * i) / n, a + ((b - a) * (i + 1)) / n];
-        sink.face(soil, [[-260.3, ground(-260.3, p), p], [wallX - 0.15, top(p), p], [wallX - 0.15, top(q), q], [-260.3, ground(-260.3, q), q]], [0, 1, 0]);
+        sink.face(soil, [[edge, foot(p), p], [wallX - 0.15, top(p), p], [wallX - 0.15, top(q), q], [edge, foot(q), q]], [0, 1, 0]);
       }
-      step(box(-260.3, wallX - 0.15, a, b), (x, z) => ground(-260.3, z) + ((top(z) - ground(-260.3, z)) * (x + 260.3)) / 1.45);
+      step(box(edge, wallX - 0.15, a, b), (x, z) => foot(z) + ((top(z) - foot(z)) * (x - edge)) / (wallX - 0.15 - edge));
       foliage(sink, Math.round((b - a) * 85), 71 + n, 0.055, [0.085, 0.15, 0.05], (s, t, r) => {
-        const x = -260.2 + s * 1.3, z = a + t * (b - a);
+        const x = edge + 0.1 + s * 1.55, z = a + t * (b - a);
         return { at: [x, top(z) + 0.01 + r * 0.12, z], out: [s > 0.5 ? 1 : -1, 0, r - 0.5] };
       });
     }

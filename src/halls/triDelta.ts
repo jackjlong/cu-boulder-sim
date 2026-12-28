@@ -232,8 +232,10 @@ export const triDelta = hallSite({
   grade: (base) => (x, z) => {
     const y = base(x, z);
     if (x > -262.4 && x < -258.5 && z > 271.6 && z < 275.6) return Math.min(y, 11.14);
-    if (x > -261.4 && x < -259.5 && z > 275.6 && z < 276.4) return Math.min(y, 11.85);
-    // Some corners of the net are missing on the sidewalk, so take the lowest of three places along it.
+    if (x > -261.4 && x < -259.5 && z > 275.6 && z < 276.4) return Math.min(y, 11.5);
+    // Three corners just behind the wall are missing, so the next row reaches through it there. The bed covers the dip.
+    if (x > -260.5 && x < -259.5 && [268, 286, 292].some((at) => Math.abs(z - at) < 0.5)) return Math.min(y, base(-258, z) + 0.22);
+    // Others are missing on the sidewalk, so take the lowest of three places along it.
     return x > -259.5 && x < -258.5 && z > 262.5 && z < 297.5 ? Math.min(y, ...[-1, 0, 1].map((d) => base(-258, z + d) + 0.02)) : y;
   },
   clear: [[-262, -247, 262, 290]],
