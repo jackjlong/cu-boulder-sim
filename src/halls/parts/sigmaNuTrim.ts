@@ -4,10 +4,10 @@ import { block, blocks, facing, turnedShaft, type Finish, type Frame, type Part,
 // Every size comes from the chapter's photographs with their cameras solved, and roof heights from the 2020 scan.
 
 export const white = "whitePaint";
-// The kit is getting real plaster: stucco([0.265, 0.293, 0.29]) takes the place of these plain blocks once it is on main.
+// The kit is getting real plaster: stucco([0.262, 0.293, 0.303]) takes the place of these plain blocks once it is on main.
 export const plaster = blocks({
   high: 30, long: 30, rough: 0.02, gap: 0, vary: 0,
-  joint: [0.265, 0.293, 0.29], mix: [{ color: [0.265, 0.293, 0.29], share: 1 }],
+  joint: [0.262, 0.293, 0.303], mix: [{ color: [0.262, 0.293, 0.303], share: 1 }],
 });
 /** Purple-red asphalt shingles with pale patches, on the four gables only. Use the kit's asphalt finish when it has one. */
 export const shingles = blocks({
