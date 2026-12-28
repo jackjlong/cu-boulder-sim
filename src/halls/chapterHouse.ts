@@ -2,7 +2,7 @@ import {
   balcony, beside, block, blocks, box, chimney, facing, Frame, gable, hallSite, hip, middle, open, punched, railing, row, serviceDoor, steps, woodDoors,
   type Edges, type FaceSpec, type Finish, type Mass, type Opening, type Part, type Pt, type Sink, type Vec,
 } from "../kit/index.ts";
-import { coat, leaves, paint, toned, yardParts } from "./parts/houseYard.ts";
+import { coat, paint, toned, underLeaves, yardParts } from "./parts/houseYard.ts";
 import { chapter } from "../hill/chapter.ts";
 import { greekStrokes, greekWidth, type Stroke } from "../hill/greek.ts";
 import { letters } from "./parts/south.ts";
@@ -22,7 +22,7 @@ const wing = 5.92, half = 2.2;
 const deckAt = 3.3, brickTop = 6.02, eave = 7.75, ridge = 11.2;
 
 const brick = blocks({ high: 0.07, long: 0.21, gap: 0.01, rough: 0.35, vary: 0.22, joint: [0.25, 0.19, 0.15], mix: [{ color: [0.25, 0.066, 0.036], share: 4 }, { color: [0.19, 0.048, 0.03], share: 3 }, { color: [0.31, 0.095, 0.05], share: 2 }] });
-const rubble = blocks({ high: 0.3, long: 0.46, gap: 0.025, rough: 1, vary: 0.25, broken: true, joint: [0.2, 0.15, 0.11], mix: [{ color: [0.42, 0.25, 0.16], share: 4 }, { color: [0.34, 0.165, 0.11], share: 3 }, { color: [0.48, 0.34, 0.23], share: 2 }] });
+const rubble = blocks({ high: 0.12, long: 0.25, gap: 0.03, rough: 1.1, vary: 0.26, broken: true, joint: [0.2, 0.15, 0.11], mix: [{ color: [0.42, 0.25, 0.16], share: 4 }, { color: [0.34, 0.165, 0.11], share: 3 }, { color: [0.48, 0.34, 0.23], share: 2 }] });
 const roseShingle = blocks({ high: 0.14, long: 0.3, gap: 0.006, rough: 0.3, vary: 0.2, joint: [0.12, 0.06, 0.05], mix: [{ color: [0.4, 0.19, 0.14], share: 3 }, { color: [0.31, 0.14, 0.11], share: 2 }, { color: [0.45, 0.26, 0.19], share: 2 }] });
 const stucco = paint(0.27, 0.31, 0.32), white = paint(0.74, 0.735, 0.7);
 const ink: Vec = [0.04, 0.04, 0.045], gold: Vec = [1.27, 0.76, 0.16], grey: Vec = [0.54, 0.62, 0.64];
@@ -74,7 +74,7 @@ const cross = (x: number, south: boolean): Mass => ({
   name: south ? "front gable" : "back gable", walls: stucco,
   outline: south ? box(x - half, x + half, -114, front) : box(x - half, x + half, N - 0.1, -116),
   foot: F + (south ? deckAt : brickTop - 0.1), soffit: white,
-  roof: gable({ eave: F + 7.62, pitch: 43, along: 0, cover: roseShingle, caps: null, over: 0.4, overRake: 0.65, ...edges }),
+  roof: gable({ eave: F + 7.62, pitch: 43, along: 0, cover: roseShingle, caps: null, over: 0.18, overRake: 0.65, ...edges, gutter: null }),
   faces: [
     south ? { on: "s", rows: [row(deckAt + 0.14, middle(), sash(1.5, 1.85, [2, 4], 2)), row(brickTop + 0.12, middle(), sash(1.6, 1.35, [3, 4], 2))] }
       : { on: "n", rows: [row(brickTop + 0.12, middle(), sash(2.4, 1.35, [2, 2], 3))] },
@@ -197,35 +197,26 @@ const signs: Part = ({ sink }) => {
   sink.quiet = false;
 };
 const names: readonly Part[] = [
-  letters({ text: chapter.name, at: [X - wing + 0.2, porch + 0.3], faces: "s", y: F + 2.84, high: Math.min(0.26, 4.4 / chapter.name.length), stroke: 0.2, finish: coat, tone: ink }),
+  letters({ text: chapter.name, at: [X - wing + 0.2, porch + 0.3], faces: "s", y: F + 2.735, high: Math.min(0.19, 4.4 / chapter.name.length), stroke: 0.2, finish: coat, tone: ink }),
   letters({ text: chapter.name, at: [-697.9, -126.75], faces: "n", y: F + 2.81, high: Math.min(0.24, 5.4 / chapter.name.length), stroke: 0.2, finish: coat, tone: ink, out: 0.045 }),
   letters({ text: "FRATERNITY", at: [-697.9, -126.75], faces: "n", y: F + 2.31, high: 0.24, stroke: 0.2, finish: coat, tone: ink, out: 0.045 }),
 ];
 
-/** Virginia creeper, in patches with a stepped edge that miss the windows. */
-const ivy: Part = ({ sink }) => {
-  const patch = (f: Frame, u0: number, u1: number, v0: number, v1: number, out = 0.1) => {
-    const n = sink.far ? 1 : Math.max(1, Math.round((u1 - u0) / 0.45));
-    for (let i = 0; i < n; i++) {
-      const wave = sink.far ? 0 : Math.sin(i * 2.4 + u0 * 5) * 0.16, a = u0 + ((u1 - u0) * i) / n, b = u0 + ((u1 - u0) * (i + 1)) / n;
-      block(sink, leaves, f, [a, b], [v0 - wave, v1 + wave], [0, out + Math.abs(wave) * 0.25], { bottom: true });
-    }
-  };
+/** Virginia creeper in patches that miss the windows: a frame, metres along and up, and how far it stands out. */
+const pier = facing(X - 3.75, F, porch - 0.35, 180);
+export const ivyPatches: readonly (readonly [f: Frame, u0: number, u1: number, v0: number, v1: number, out: number])[] = (() => {
   const east = facing(-681.04, F, -115.25, 90), north = facing(X, F, N, 0), eastWall = facing(E, F, -115.05, 90);
-  patch(east, -4, 4, -0.35, 0.4);
-  for (const u of [-2.2, -0.72, 0.72, 2.2]) patch(east, u - 0.18, u + 0.18, 0.45, 2.85);
-  patch(east, -4, 4, 2.98, 3.12);
-  patch(east, 3.5, 4, 0.45, 2.95);
-  patch(eastWall, -5.4, -3, brickTop - 0.3, 7.6);
-  patch(eastWall, 3, 5.4, brickTop - 0.3, 7.6);
-  // On the north wall u runs west from the middle. Every gap is a window.
-  for (const [a, b] of [[-8.3, -7.25], [-4.9, -3.15], [-1.75, 0.1], [2.3, 3]]) patch(north, a, b, -2, 5.7);
-  patch(north, -4.9, -3.15, 5.7, 7.3);
-  patch(north, -0.9, 0.7, 5.6, 7.3);
-  // Around the pier beside the west stairs and along the fascia.
-  const pier = facing(X - 3.75, F, porch - 0.35, 180);
-  patch(pier, -0.42, 0.42, -0.6, 2.6, 0.45);
-  patch(facing(X, F, porch + 0.3, 180), -3.3, -0.6, 2.55, 2.78, 0.06);
+  return [
+    [east, -4, 4, -0.35, 0.4, 0.1], ...[-2.2, -0.72, 0.72, 2.2].map((u) => [east, u - 0.18, u + 0.18, 0.45, 2.85, 0.1] as const), [east, -4, 4, 2.98, 3.12, 0.1], [east, 3.5, 4, 0.45, 2.95, 0.1],
+    [eastWall, -5.4, -3, brickTop - 0.3, 7.6, 0.1], [eastWall, 3, 5.4, brickTop - 0.3, 7.6, 0.1],
+    // On the north wall u runs west from the middle. Every gap is a window.
+    ...([[-8.3, -7.25], [-4.9, -3.15], [-1.75, 0.1], [2.3, 3]] as const).map(([a, b]) => [north, a, b, -2, 5.7, 0.1] as const), [north, -4.9, -3.15, 5.7, 7.3, 0.1], [north, -0.9, 0.7, 5.6, 7.3, 0.1],
+    // Around the pier beside the west stairs, and hanging from the beam next to it.
+    [pier, -0.36, 0.36, 0.95, 2.7, 0.32], [facing(X, F, porch + 0.3, 180), -3.6, -0.6, 2.5, 2.72, 0.06],
+  ];
+})();
+const ivy: Part = ({ sink }) => {
+  for (const [f, u0, u1, v0, v1, out] of ivyPatches) if (v1 - v0 > 0.3) toned(sink, underLeaves, () => block(sink, coat, f, [u0 + 0.1, u1 - 0.1], [v0 + 0.1, v1 - 0.1], [0, out * 0.4], { bottom: true }));
 };
 
 // ---- Porch and decks ----
@@ -257,7 +248,17 @@ const balustrade = (path: readonly Pt[], y: number, posts: readonly (readonly nu
 const platform = ([w, e, n, s]: readonly [number, number, number, number], y: number, edge = 0.34): Part => ({ sink }) => {
   const f = facing((w + e) / 2, y, (n + s) / 2, 180), a = (e - w) / 2, b = (s - n) / 2;
   block(sink, white, f, [-a, a], [-edge, -0.05], [-b, b], { back: true, top: false });
-  toned(sink, [0.62, 0.55, 0.52], () => block(sink, coat, f, [-a, a], [-0.05, 0], [-b, b], { back: true, bottom: false }));
+  // Planks along the longer side, with dark gaps between them.
+  toned(sink, sink.far ? [0.5, 0.29, 0.23] : [0.06, 0.04, 0.035], () => block(sink, coat, f, [-a, a], [-0.05, 0], [-b, b], { back: true, bottom: false }));
+  if (sink.far) return;
+  sink.quiet = true;
+  const across = a < b, [half, long] = across ? [a, b] : [b, a], planks = Math.round((half * 2) / 0.14);
+  for (let i = 0; i < planks; i++) {
+    const p = -half + (i * half * 2) / planks + 0.005, q = -half + ((i + 1) * half * 2) / planks - 0.005, age = 0.86 + ((i * 7) % 5) * 0.07;
+    const at = (u: number, w: number) => (across ? f.at(u, 0.004, w) : f.at(w, 0.004, u));
+    toned(sink, [0.5 * age, 0.29 * age, 0.23 * age], () => sink.face(coat, [at(p, -long), at(q, -long), at(q, long), at(p, long)], [0, 1, 0]));
+  }
+  sink.quiet = false;
 };
 const railLine = porch + 0.1;
 const westDeck = [-704.7, W, -120.4, -114.4] as const;

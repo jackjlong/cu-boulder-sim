@@ -12,7 +12,7 @@ const kind = (file) => kinds[extname(file)] ?? assert.fail("No media type for " 
 const interiorTextures = readdirSync("src/interiors", { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name === "tex")
   .map((entry) => join(entry.parentPath, entry.name));
-const IMPORTED = ["src/surfaces/tex", "src/leeds/interior/tex", "src/ground/tex", ...interiorTextures];
+const IMPORTED = ["src/surfaces/tex", "src/leeds/interior/tex", "src/ground/tex", "src/hill/tex", ...interiorTextures];
 // Files the game loads by a fixed address.
 const media = [];
 

@@ -19,10 +19,8 @@ export const paint = (r: number, g: number, b: number) => blocks({ high: 40, lon
 // Tones instead of finishes of their own keep the number of draws down.
 export const coat = paint(0.5, 0.5, 0.5);
 const redTimber: Vec = [0.36, 0.1, 0.075], darkTimber: Vec = [0.13, 0.062, 0.045], pipe: Vec = [1.3, 1.32, 1.34], bronze: Vec = [0.17, 0.12, 0.085], iron: Vec = [0.05, 0.05, 0.055];
-export const leaves = blocks({
-  high: 0.13, long: 0.16, gap: 0.02, rough: 1, vary: 0.3, broken: true, joint: [0.018, 0.035, 0.012],
-  mix: [{ color: [0.05, 0.105, 0.028], share: 4 }, { color: [0.075, 0.15, 0.036], share: 3 }, { color: [0.035, 0.075, 0.024], share: 3 }],
-});
+/** Under leaves it is dark. The leaves themselves are drawn by src/chapterHouse.ts. */
+export const underLeaves: Vec = [0.024, 0.046, 0.014];
 
 export function toned(sink: Sink, tone: Vec, draw: () => void) {
   sink.tone = tone;
@@ -57,7 +55,7 @@ const bed: Part = ({ sink, ground, low }) => {
   toned(sink, [0.16, 0.1, 0.07], () => block(sink, coat, f, [-half + 0.2, half - 0.2], [y, y + 0.36], [n - s, -0.2], { left: false, right: false, front: false, bottom: false }));
   if (sink.far) return;
   for (const [u, r, h] of [[-1.75, 0.42, 0.55], [1.2, 0.5, 0.5]]) toned(sink, [0.95, 0.86, 0.74], () => turnedShaft(sink, "concrete", f.at(u, y + 0.3, -1.1), [[0, r], [h * 0.6, r * 0.86], [h, r * 0.35]], 7, true));
-  for (const [u, r] of [[-2.6, 0.3], [-0.5, 0.42], [0.35, 0.28], [2.5, 0.34]]) turnedShaft(sink, leaves, f.at(u, y + 0.32, -0.85), [[0, r * 0.7], [r * 0.7, r], [r * 1.5, r * 0.45]], 7, true);
+  for (const [u, r] of [[-2.6, 0.3], [-0.5, 0.42], [0.35, 0.28], [2.5, 0.34]]) toned(sink, [0.1, 0.2, 0.06], () => turnedShaft(sink, coat, f.at(u, y + 0.32, -0.85), [[0, r * 0.7], [r * 0.7, r], [r * 1.5, r * 0.45]], 7, true));
 };
 
 /** Colorado, United States and chapter flags hang still. Plain fields, because the devices are too small to read. */
@@ -173,11 +171,21 @@ const FENCE = -96.1, SIDE = -675.1;
 const runs: readonly (readonly [from: Pt, to: Pt])[] = [
   [[-719.2, FENCE], [-699.7, FENCE]], [[-696.7, FENCE], [-684.6, FENCE]], [[-681.8, FENCE], [SIDE, FENCE]], [[SIDE, FENCE], [SIDE, -121.5]],
 ];
+/** Looks at the street, which is south or east. */
+const runFrame = ([a]: (typeof runs)[number], r: number) => new Frame([a[0], 0, a[1]], r === 3 ? 1 : 0, r === 3 ? 0 : 1);
+/** The hedge behind the fence, from its foot to its cut top, in pieces that step with the ground. */
+export const hedge = (ground: (x: number, z: number) => number, piece = 0.8) => runs.flatMap((run, r) => {
+  const f = runFrame(run, r), long = Math.hypot(run[1][0] - run[0][0], run[1][1] - run[0][1]), parts = Math.max(1, Math.round(long / piece));
+  return Array.from({ length: parts }, (_, i) => {
+    const u: [number, number] = [(long * i) / parts, (long * (i + 1)) / parts], [x, , z] = f.at((u[0] + u[1]) / 2, 0, -0.5), foot = ground(x, z);
+    return { f, u, v: [foot, foot + 0.98 + Math.sin(i * 2.3 + r) * 0.05] as [number, number], w: [-0.86, -0.14] as [number, number] };
+  });
+});
 const fence: Part = ({ sink, ground, low }) => {
+  for (const { f, u, v, w } of hedge(ground, sink.far ? 5 : 0.8)) toned(sink, underLeaves, () => block(sink, coat, f, u, [v[0] - 0.15, v[1] - 0.1], [w[0] + 0.12, w[1] - 0.12], { back: true, bottom: false }));
   runs.forEach(([a, b], r) => {
-    const long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(long / 2.45));
-    // The frame looks at the street, which is south or east.
-    const f = new Frame([a[0], 0, a[1]], r === 3 ? 1 : 0, r === 3 ? 0 : 1), sign = 1;
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(long / (sink.far ? 7 : 2.45)));
+    const f = runFrame([a, b], r), sign = 1;
     const at = (u: number, w = 0): Pt => { const p = f.at(u * sign, 0, w); return [p[0], p[2]]; };
     low([at(0, -0.08), at(long, -0.08), at(long, 0.08), at(0, 0.08)]);
     const foot = (u: number, w = 0) => ground(...at(u, w));
@@ -189,20 +197,8 @@ const fence: Part = ({ sink, ground, low }) => {
       const v = (long * (i + 1)) / n, y1 = foot(v);
       toned(sink, pipe, () => { for (const h of sink.far ? [0.95] : [0.3, 0.68, 1.06]) pole(sink, f.at(u, y + h), f.at(v, y1 + h), 0.056, sink.far ? 4 : 8); });
     }
-    // The hedge grows through the fence from behind, cut level a little under the top rail.
-    const parts = Math.max(1, Math.round(long / 0.62));
-    for (let i = 0; i < parts; i++) {
-      const [u, v] = [(long * i) / parts, (long * (i + 1)) / parts], y = foot((u + v) / 2, -0.4);
-      const wave = Math.sin(i * 2.3 + r) * 0.05, deep = Math.sin(i * 1.7 + r * 2) * 0.06;
-      block(sink, leaves, f, [u, v], [y - 0.1, y + 0.95 + wave], [-0.85 - deep, -0.12 + deep], { back: true, bottom: false });
-      if (sink.far) continue;
-      sink.quiet = true;
-      for (let k = 0; k < 5; k++) sprig(sink, f.at(u + ((v - u) * (k + 0.5)) / 5, y + 0.95 + wave, -0.5 + Math.sin(i * 7 + k * 3) * 0.3), 0.09 + Math.abs(Math.sin(i * 3 + k)) * 0.07);
-      for (let k = 0; k < 3; k++) sprig(sink, f.at(u + ((v - u) * (k + 0.5)) / 3, y + 0.35 + Math.abs(Math.sin(i * 5 + k * 2)) * 0.45, -0.1 + deep), 0.1, f.out);
-      sink.quiet = false;
-    }
     // Two courses of red timber along the walk, and bark up to the fence.
-    const beams = Math.max(1, Math.round(long / 2.44));
+    const beams = Math.max(1, Math.round(long / (sink.far ? 7 : 2.44)));
     for (let i = 0; i < beams; i++) {
       const [u, v] = [(long * i) / beams, (long * (i + 1)) / beams], top = Math.max(foot(u, 0.6), foot(v, 0.6));
       toned(sink, i % 2 ? redTimber : [0.42, 0.13, 0.1], () => block(sink, coat, f, [u, v - 0.015], [top - 0.3, top + 0.16], [0.5, 0.7], { back: true, bottom: false }));
@@ -218,13 +214,6 @@ function pole(sink: Sink, a: Vec, b: Vec, r: number, sides = 8) {
   const out = Array.from({ length: sides + 1 }, (_, i): Vec => { const t = (i / sides) * Math.PI * 2, [c, s] = [Math.cos(t), Math.sin(t)]; return [p[0] * c + q[0] * s, q[1] * s, p[2] * c + q[2] * s]; });
   sink.skin(coat, [ring(a), ring(b)], [out, out]);
 }
-/** A few leaves that break the cut face of a hedge. */
-function sprig(sink: Sink, [x, y, z]: Vec, r: number, out: Vec = [0, 1, 0]) {
-  const turn = (x * 7.3 + z * 11.1) % 3.14, [c, s] = [Math.cos(turn) * r, Math.sin(turn) * r];
-  const up = out[1] ? r * 1.5 : r * 0.7, lean = out[1] ? 0 : r * 0.8;
-  for (const [a, b] of [[c, s], [-s, c]]) sink.face(leaves, [[x - a, y - 0.02, z - b], [x + a, y - 0.02, z + b], [x + a * 0.5 + out[0] * lean, y + up, z + b * 0.5 + out[2] * lean], [x - a * 0.6 + out[0] * lean, y + up * 0.8, z - b * 0.6 + out[2] * lean]], [out[0] * 0.5, 0.85, out[2] * 0.5]);
-}
-
 /** The arched board on the corner, cream with a dark rim and gold line, on two stone feet. Photographs, 2005. */
 const board: Part = ({ sink, ground, low }) => {
   const [x, z] = [-677.4, -98.4], y = ground(x, z), f = facing(x, y, z, 157), half = 1.12;
@@ -349,6 +338,6 @@ export const yardTrees: readonly Specimen[] = [
 ];
 
 /** The sidewalk of Pleasant Street, at the walk to the front steps. Looks north at the house. */
-export const houseArrival = { x: -697.9, z: -94.3, yaw: -0.2, pitch: 0.14 };
+export const houseArrival = { x: -698, z: -97.6, yaw: -0.2, pitch: 0.14 };
 /** The west lawn, with nothing standing in it. */
 export const westLawn: Box = [-718, -706.5, -109.4, -97.6];
