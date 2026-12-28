@@ -97,7 +97,7 @@ export function createMenu(walker: Walker, closed: () => void, changed: () => vo
     forms[key] = () => (input.checked = settings[key]);
     input.onchange = () => change(key, input.checked);
   }
-  for (const key of ["motion", "hour"] as const) {
+  for (const key of ["motion", "hour", "picture"] as const) {
     const input = el<HTMLSelectElement>("set-" + key);
     forms[key] = () => (input.value = settings[key]);
     input.onchange = () => change(key, input.value as never);

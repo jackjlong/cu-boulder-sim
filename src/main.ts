@@ -26,9 +26,8 @@ import { hints } from "./screens/hintArea.ts";
 import { onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
 import { createGameDay } from "./gameday/index.ts";
 import { createTogether } from "./together/index.ts";
-
-/** The most pixels drawn for one frame. A dense display shows them scaled up, which the smoothing pass hides well. */
-const MAX_PIXELS = 2.4e6;
+import { createFit, DOTS, SMOOTHEST } from "./fit.ts";
+import { store } from "./screens/store.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
 const startup = startupScreen(canvas);
@@ -88,11 +87,20 @@ async function start() {
   const together = shot ? undefined : createTogether({ world, walker, student, rides, prepare: () => picture.main.compileAsync(renderer) });
   const lake = world.scene.getObjectByName("varsity-lake")!;
 
+  // Stills and measurements always get the sharpest picture. `?inspect&fit` measures the fitting itself.
+  const fitting = !shot && (!query.has("inspect") || query.has("fit"));
+  const fit = createFit(store.get("dots"), (level) => {
+    store.set("dots", level);
+    resize();
+  });
+  const dots = () => DOTS[!fitting || settings.picture === "sharp" ? 0 : settings.picture === "smooth" ? SMOOTHEST : fit.level];
+  onSetting((key) => key === "picture" && resize());
+
   function resize() {
     if (startup.failed) return;
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(MAX_PIXELS / (innerWidth * innerHeight))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(dots() / (innerWidth * innerHeight))));
     renderer.setSize(innerWidth, innerHeight);
   }
   window.addEventListener("resize", resize);
@@ -248,8 +256,10 @@ async function start() {
     if (startup.failed) return;
     try {
       const now = performance.now();
-      const dt = Math.min((now - (lastFrame ?? now)) / 1000, 0.1);
+      const gap = now - (lastFrame ?? now),
+        dt = Math.min(gap / 1000, 0.1);
       lastFrame = now;
+      if (fitting && settings.picture === "fit") fit.frame(gap, !navigation.opening && !navigation.panel.open && !navigation.aerial?.active);
       // Nobody sees the campus behind the film, so leave the graphics chip to the film.
       const covered = startup.ready && navigation.opening && !title.live && warm-- <= 0;
       if (!studio(dt) && !covered) {
