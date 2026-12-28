@@ -180,7 +180,9 @@ esac
   chmodSync(join(home, "bin/npx"), 0o755);
   const web = spawn("python3", ["-u", "-m", "http.server", "0", "--bind", "127.0.0.1", "--directory", live], { stdio: ["ignore", "pipe", "ignore"] });
   t.after(() => web.kill());
-  const address = `http://127.0.0.1:${await new Promise((done) => web.stdout.on("data", (line) => done(String(line).match(/port (\d+)/)[1])))}`;
+  // Its first line names the port. The end of that line can arrive by itself.
+  const port = await new Promise((done) => web.stdout.on("data", (text) => /port \d+/.test(text) && done(String(text).match(/port (\d+)/)[1])));
+  const address = `http://127.0.0.1:${port}`;
   const python = (...args) => refused("env", [`PATH=${home}/bin:${env.PATH}`, `LIVE=${live}`, `ADDRESS=${address}`, "python3", ...args]);
   const release = (...args) => python("scripts/release.py", ...args);
   const pack = () => python("-c", "import sys; sys.path.insert(0, 'scripts'); import release; release.package()");
