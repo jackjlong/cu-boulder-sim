@@ -1,6 +1,7 @@
 // Bakes the land round campus, from the plains to the Flatirons and Green Mountain, into src/ground/country.json and
 // src/ground/tex/country.png.
 //   node --experimental-strip-types scripts/ground/country.ts <folder>
+// With --heights-only, keep the existing ground cover and pines.
 // The folder holds raw downloads made by scripts/ground/country.py: bare-earth heights of the USGS 3D Elevation
 // Program and the public-domain NAIP aerial, which only serves to tell rock, trees and grass apart.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -171,6 +172,13 @@ const flats = net(shapes.east);
 const far = net(shapes.far, under);
 console.log("nets", Math.round(performance.now() - began), "ms");
 
+const file = new URL("../../src/ground/country.json", import.meta.url);
+if (process.argv.includes("--heights-only")) {
+  const { sheet, pines } = JSON.parse(readFileSync(file, "utf8"));
+  writeFileSync(file, JSON.stringify({ west: hills.baked, east: flats.baked, far: far.baked, sheet, pines }) + "\n");
+  process.exit(0);
+}
+
 // ---- Rock, trees and grass -----------------------------------------------------------
 const S = 6;
 const sheet = { x0: -6000, z0: -3000, w: 904, h: 2000 };
@@ -233,7 +241,6 @@ for (let r = 0; r < grid.h; r++)
     count += on;
   }
 put();
-const file = new URL("../../src/ground/country.json", import.meta.url);
 const text = JSON.stringify({ west: hills.baked, east: flats.baked, far: far.baked, sheet: { ...sheet, step: S }, pines: { ...grid, runs: Buffer.from(runs).toString("base64") } }) + "\n";
 writeFileSync(file, text);
 console.log(count, "pines;", Math.round(text.length / 1024), "KB", Math.round(performance.now() - began), "ms");

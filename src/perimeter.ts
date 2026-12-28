@@ -1,5 +1,6 @@
 import { vertexNormals } from "./normals.ts";
 import { entranceFront } from "./districtFronts.ts";
+import { districtParts } from "./ground/boulderRoads.ts";
 import { claims } from "./sites.ts";
 import { sites, works, eastRails } from "./districts.ts";
 import {
@@ -36,7 +37,7 @@ import perimeter from "../data/processed/boulder/main-campus/core/perimeter.json
 // Negative IDs denote inferred door links or the two sidewalks of
 // Wardenburg Drive. Way 477227318 has sidewalk=both. Offset its line to
 // connect five residence walks and meet the mapped walks at both ends.
-export const perimeterRoads = [...perimeter.roads, ...perimeter.walks];
+export const perimeterRoads = [...perimeter.roads, ...perimeter.walks].flatMap(districtParts);
 export const franklinField = perimeter.field;
 
 // Campus districts and surrounding city blocks share one draw. Use
@@ -207,7 +208,9 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
     }
   }
 
-  for (const { id, ring, levels, district, entrances, name } of sites) {
+  for (const site of sites) {
+    const { id, ring, levels, district, entrances, name } = site;
+    const hillHeight = "height" in site ? site.height : undefined;
     if (modeled.has(id)) continue;
     const mainCampus = district === 46226108;
     const dorm = /Hall|Stearns|Darley|Court/.test(name);
@@ -278,7 +281,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
                                 : 3.28;
     const stage = id === 878376684;
     const seec = id === 99613171;
-    const eave = seec
+    let eave = seec
       ? grade + 10.5
       : stage
         ? max + 0.6
@@ -293,7 +296,9 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
                 : chap
                   ? grade + 16.8
                   : grade + floors * story + 1.1;
-    const stone = chap
+    const stone = hillHeight
+      ? [0x864d3b, 0xaba99e, 0xcfb697, 0x8c9794, 0xaf7862, 0xcfc7b4][Math.floor(Math.abs(id) / 10) % 6]
+      : chap
       ? 0xc4a06a
       : autopark
         ? 0xc4beb2
@@ -363,12 +368,13 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
       ehs ||
       (ring.length > 26 && !campusPitch) ||
       id === 431976854 ||
-      (highX < -469 && lowZ < 290);
+      (!hillHeight && highX < -469 && lowZ < 290);
     const rise = flat
       ? 0
       : campusPitch
         ? campusPitch.rise
         : Math.min(housingCourt ? 2.15 : slhs ? 2.8 : 4.4, distance * (housingCourt ? 0.16 : slhs ? 0.15 : 0.14));
+    if (hillHeight) eave = Math.max(max + 2.1, grade + 2.65 * floors, grade + hillHeight - rise);
     const cap = education || slhs || housingCourt || observatory || police
       ? 0x994d38
       : chap
@@ -523,6 +529,23 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
       if (district && length > 4) {
         const b = grade + 0.43;
         face(0xb19c85, point(0, b - 1.8), point(1, b - 1.8), point(1, b), point(0, b));
+      }
+      if (hillHeight) {
+        // Residential double-hung windows. Keep sills and heads within the measured envelope.
+        const pitch = (eave - grade) / floors;
+        for (let level = 0; level < floors; level++) {
+          const y = grade + level * pitch + 0.8;
+          const h = Math.min(1.5, pitch - 1.28);
+          for (let k = 0; k < bays; k++) {
+            const u = (k + 0.5) / bays, left = u - 0.57 / length, right = u + 0.57 / length;
+            const band = (color: number, low: number, high: number) =>
+              face(color, point(left, low), point(right, low), point(right, high), point(left, high));
+            band(0xe1d3bb, y - 0.1, y);
+            band(0x364850, y, y + h / 2);
+            band(0x617682, y + h / 2, y + h);
+          }
+        }
+        continue;
       }
       if (!district && !near) {
         if (length > 5)

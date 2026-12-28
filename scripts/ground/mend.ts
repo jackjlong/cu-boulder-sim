@@ -21,19 +21,29 @@ const levels: { ring: Line; y: number }[] = [
 
 export function mend(scan: Scan, ways: Way[]) {
   const { x0, z0, columns, rows, heights } = scan;
+  // College Avenue's pedestrian underpass cuts both carriageways of Broadway.
+  // Interpolate just the span, using the scanned approaches on either side.
+  const college = [
+    [[-347.06, 133.08], [-342.92, 139.58], [-338.27, 145.96]],
+    [[-338.47, 126.06], [-335.73, 130.55], [-333.06, 134.56], [-326.07, 143.32]],
+  ];
   for (const { id, before = 2, after = 2 } of decks) {
     const way = ways.find((w) => w.id === id);
     if (!way) throw new Error("No way " + id);
-    const long = lengthOf(way.line);
+    span(way.line, way.width, before, after);
+  }
+  for (const line of college) span(line, 7.5, 2, 2);
+  function span(line: Line, width: number, before: number, after: number) {
+    const long = lengthOf(line);
     const at = sample({ ...scan, heights: heights.slice() });
-    const [a, b] = [way.line[0], way.line[way.line.length - 1]];
+    const [a, b] = [line[0], line[line.length - 1]];
     const out = (p: number[], q: number[], by: number) => {
       const d = Math.hypot(p[0] - q[0], p[1] - q[1]);
       return at(p[0] + ((p[0] - q[0]) / d) * by, p[1] + ((p[1] - q[1]) / d) * by);
     };
-    const [ya, yb] = [out(a, way.line[1], before), out(b, way.line[way.line.length - 2], after)];
-    const half = way.width / 2 + 0.8;
-    nearLine(way.line, half + 2.5, (x, z, away, along) => {
+    const [ya, yb] = [out(a, line[1], before), out(b, line[line.length - 2], after)];
+    const half = width / 2 + 0.8;
+    nearLine(line, half + 2.5, (x, z, away, along) => {
       const c = x - x0,
         r = z - z0;
       if (c < 0 || r < 0 || c >= columns || r >= rows) return;

@@ -26,7 +26,7 @@ export type Choice = {
   inside?: View;
 };
 
-const FAR = new Set(["creek", "east", "seec", "village", "cinc"]);
+const FAR = new Set(["creek", "east", "seec", "village", "cinc", "hill"]);
 /** The first things to see, best first. The rest follow in the order of the list. */
 const FIRST = ["leeds", "quad", "folsom", "portico", "old-main", "umc", "varsity"];
 const named = new Map(sites.map((site) => [site.name, site]));

@@ -1,3 +1,4 @@
+import { streetOutlines } from "../ground/boulderRoads.ts";
 import { buffPool } from "../halls/recCenter.ts";
 import { sites as districts, surfaces, works, extent, width, depth, continuationTails, osmNumber, pathLength } from "../districts.ts";
 import { basinRing } from "../trumbo.ts";
@@ -59,8 +60,9 @@ function strokes() {
   }
   function strokeLine(line: number[][], widthM: number, color: string, dash?: number[]) {
     const path = outline(line);
+    const clipped = line[0][0] === -546 || line.at(-1)![0] === -546;
     steps.push((ctx) => {
-      ctx.lineCap = dash ? "butt" : "round";
+      ctx.lineCap = dash || clipped ? "butt" : "round";
       ctx.setLineDash(dash ?? []);
       ctx.strokeStyle = color;
       ctx.lineWidth = widthM;
@@ -78,6 +80,14 @@ function strokes() {
     fillArea((geometry.coordinates as number[][][])[0], ink.lawn);
   }
   for (const ring of [farrand.ring, sewallField, folsomPitch, franklinField.ring]) fillArea(ring, ink.lawn);
+  for (const polygon of streetOutlines) {
+    const path = new Path2D();
+    for (const ring of polygon) path.addPath(outline(ring));
+    steps.push((ctx) => {
+      ctx.fillStyle = ink.street;
+      ctx.fill(path, "evenodd");
+    });
+  }
   const extended = new Set(perimeterRoads.map((r) => "way/" + r.id));
   // Grounds is the Main Campus survey. District streets keep a way only when
   // they continue past the campus clip, so the same OSM id is not stroked twice.

@@ -14,6 +14,9 @@ import { Field, simplify, type Line } from "./field.ts";
 import { inRing, json, lengthOf, ways, type Way } from "./land.ts";
 import { boxes, lines as padLines, rings as padRings } from "./pads.ts";
 import { png, Sheet } from "./pixels.ts";
+import { hillMarks } from "./hillMarks.ts";
+import paving from "./hillPaving.json" with { type: "json" };
+import blocks from "../../src/ground/boulder.json" with { type: "json" };
 import { chooseTrees } from "./trees.ts";
 
 const began = performance.now();
@@ -151,6 +154,28 @@ const near = lay(main.x0, main.z0, M.step, M.w, M.h, 3, true);
 const width = extent.right - extent.left,
   depth = extent.bottom - extent.top;
 const far = lay(extent.left, extent.top, 1, width, depth, 3, false);
+// The measured islands and sidewalk gaps belong to their polygon only. Do not
+// punch them through a different surface, especially an existing approach.
+function cover(field: Field, polygons: number[][][][]) {
+  const patch = new Field(-1110, -680, 1, 580, 1680, field.reach);
+  for (const [outer, ...holes] of polygons) {
+    patch.ring(outer);
+    for (const hole of holes) patch.cut(hole);
+  }
+  for (let i = 0; i < patch.at.length; i++) {
+    const k = (Math.floor(i / patch.w) + patch.z0 - field.z0) * field.w + (i % patch.w) + patch.x0 - field.x0;
+    const x = patch.x0 + i % patch.w + 0.5, z = patch.z0 + Math.floor(i / patch.w) + 0.5;
+    field.at[k] = polygons === blocks.asphalt && inRing(blocks.area, x, z)
+      ? patch.at[i]
+      : Math.min(field.at[k], patch.at[i]);
+  }
+}
+cover(far.street, blocks.asphalt);
+cover(far.street, paving.parking);
+cover(far.walk, paving.walks);
+cover(far.walk, paving.drives);
+const westernKerbs = far.street.like(1);
+for (const line of paving.curbs) westernKerbs.line(line, 1.35);
 console.log("paving", Math.round(performance.now() - began), "ms");
 
 // ---- Trees -------------------------------------------------------------------
@@ -301,7 +326,8 @@ const files: [string, Uint8Array, number, number][] = [];
     }
     a[i * 3] = code(far.street.at[i], 42);
     a[i * 3 + 1] = code(Math.min(far.walk.at[i], farWater.at[i]), 42);
-    a[i * 3 + 2] = coarse(farShade[i]);
+    // The western strip packs the gutter flag and shade into the blue channel.
+    a[i * 3 + 2] = x < -543 ? coarse(farShade[i] * 0.4 + (westernKerbs.at[i] > 0 ? 0.6 : 0)) : coarse(farShade[i]);
   }
   for (let r = 0; r < M.h; r++)
     for (let c = 0; c < M.w; c++) {
@@ -484,6 +510,9 @@ for (const [name, rgb, w, h] of files) {
   writeFileSync(new URL("tex/" + name, out), data);
   console.log(name, w + " x " + h, Math.round(data.length / 1024), "KB");
 }
+const addition = hillMarks(far.street);
+kerbs.push(...addition.kerbs);
+stripes.push(...addition.stripes);
 const flat = kerbs.map(({ line, low }) => {
   let [px, pz] = [0, 0];
   return line.flatMap(([x, z], i) => {

@@ -3,7 +3,7 @@ import packed from "./trees.json" with { type: "json" };
 import type { TreeInstance } from "../worlds/boulder/main-campus/landscape/types.ts";
 
 // The trees of the map, chosen by scripts/ground/trees.ts. On campus they stand where the laser scan of 2020 saw them,
-// with its height and crown. `mapped` is false for those beyond the scan, which are invented.
+// with its height and crown. `mapped` is false for those beyond the scan, including City inventory trees on the Hill.
 
 const kinds = ["broadleaf", "conifer", "ash", "maple", "locust", "pine", "spruce", "lilac"] as const;
 

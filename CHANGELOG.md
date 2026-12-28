@@ -1,5 +1,9 @@
 # CU Boulder Sim history
 
+## December 27, 2026 · University Hill
+
+- Search for University Hill on the map to start on College Avenue. The streets between Arapahoe and Baseline now run west to 9th. [Survey and route checks](docs/BOULDER_STREETS.md) cover the new streets, alleys and their connections to campus.
+
 ## December 27, 2026 · Rides
 
 - **Jetpack.** Hold Space to climb, let go to hover, C to come down, and Shift for a burst of 30 m/s. The engines take a moment to build, bend the grass and blow leaves and dust about. It climbs to 120 m and lands on lawns, roofs and the field at Folsom. Walls and trees turn it aside. Taking it off in the air or on a roof brings you down to open ground first.
