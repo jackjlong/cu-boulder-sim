@@ -554,59 +554,62 @@ dialog small {
   background: #ffffff26;
 }
 
-/* The menu stands on the picture itself, where the words of the title screen stood. */
+/* The menu stands on the picture itself, in the middle, like the title screen. */
 dialog[data-screen="pause"] {
-  --edge: clamp(24px, 4.6vw, 132px);
+  --m: min(1vw, 1.62vh);
   width: fit-content;
-  max-width: calc(100vw - 2 * var(--edge));
-  max-height: 96dvh;
-  margin: auto auto var(--edge) var(--edge);
-  padding: 8px;
+  max-width: 100vw;
+  max-height: 100dvh;
+  padding: 12px 24px;
   border: 0;
   border-radius: 0;
   background: none;
   box-shadow: none;
-  font-size: clamp(15px, 0.55vw + 0.5vh, 22px);
+  font: 700 clamp(15px, calc(1.28 * var(--m)), 30px) / 1.2 Archivo, system-ui;
 }
 dialog[data-screen="pause"]::backdrop {
-  background:
-    linear-gradient(90deg, #0a1008a6 48em, #0a100826 96em),
-    linear-gradient(#0a100800 20%, #0a100866);
+  background: radial-gradient(ellipse 62% 74% at 50% 50%, #060804c4, #060804a8 62%, #06080459);
   backdrop-filter: none;
 }
 body:has([data-screen="pause"][open]) :is(#hud, #basketballScore, #gameday) {
   visibility: hidden;
 }
+/* The logo is the heading. The word is there for a screen reader. */
 [data-screen="pause"] .panelHead {
-  margin-bottom: 1.5em;
-}
-[data-screen="pause"] h2 {
-  font: 650 2.1em/1.1 system-ui;
-  letter-spacing: -0.02em;
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
 }
 [data-screen="pause"] #close {
   display: none;
 }
 #pause {
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  gap: 0 5em;
+  justify-items: center;
 }
-#pause > div {
+#pause img {
+  width: calc(25 * var(--m));
+  filter: drop-shadow(0 0.25vh 1.4vh #0608048c);
+}
+#pause .groups {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 0 4.4em;
+}
+#pause .groups > div {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
 }
 #pause button {
   justify-content: flex-start;
-  height: 2.5em;
+  height: 2.35em;
   padding: 0;
   border: 0;
   border-radius: 4px;
   background: none;
   backdrop-filter: none;
   font: inherit;
-  font-weight: 550;
   text-decoration: underline transparent;
   text-underline-offset: 0.35em;
   transition: text-decoration-color 0.18s;
@@ -614,39 +617,36 @@ body:has([data-screen="pause"][open]) :is(#hud, #basketballScore, #gameday) {
 #pause button:hover {
   text-decoration-color: currentColor;
 }
-#pause .first {
-  font-size: 1.2em;
-}
 #pause #continue {
   justify-content: center;
-  min-width: 8.1em;
-  height: 3em;
-  margin-bottom: 0.7em;
-  border-radius: 99px;
-  background: white;
-  color: #141c12;
-  font-weight: 650;
+  min-width: 9.6em;
+  height: 2.55em;
+  margin: 1.1em 0 1.2em;
+  padding: 0 1.4em;
+  border-radius: 0.36em;
+  background: #e3c67f;
+  color: #12100a;
+  font: 900 1.72em/1 Archivo, system-ui;
+  text-transform: uppercase;
 }
 #pause #continue:hover {
-  background: #fff3d2;
+  background: #f2dba0;
   text-decoration-color: transparent;
 }
 #pause h3 {
-  padding: 0.75em 0 0.6em;
-  color: #ffffffd9;
+  padding: 0.4em 0;
+  color: #e3c67f;
   font-size: 0.87em;
-  font-weight: 550;
 }
 #pause kbd {
   padding: 0.3em 0.5em;
   color: inherit;
   font-size: 0.72em;
 }
-#pause > button {
-  width: fit-content;
+#pause > button:last-child {
   margin-top: 1.4em;
-  font-size: max(12px, 0.8em);
-  font-weight: 450;
+  font-size: max(12px, 0.74em);
+  font-weight: 500;
 }
 #save {
   font-weight: 650;
@@ -1061,21 +1061,13 @@ dialog[data-screen="destinations"]:not([open]) {
   }
 }
 @media (max-width: 760px) {
-  #pause {
-    grid-template-columns: repeat(2, auto);
-    gap: 0 3em;
-  }
-  #pause .first {
-    grid-row: span 2;
+  #pause .groups {
+    gap: 0 2em;
   }
 }
 @media (max-height: 600px) {
-  dialog[data-screen="pause"] {
-    margin-bottom: 8px;
-    font-size: 14px;
-  }
   #pause button {
-    height: 2.2em;
+    height: 2em;
   }
   dialog[data-screen="destinations"] {
     height: 96dvh;

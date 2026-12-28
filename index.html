@@ -123,26 +123,30 @@
         </button>
       </div>
       <div id="pause" hidden>
-        <div class="first">
-          <button id="continue">Resume</button>
-          <button data-screen="destinations">Campus map<kbd>M</kbd></button>
-          <button data-screen="studio">Your student</button>
-          <button data-screen="settings">Settings</button>
-          <button data-screen="instructions">Controls</button>
-        </div>
-        <div role="group" aria-labelledby="menuDo">
-          <h3 id="menuDo">Things to do</h3>
-          <button id="menuOverview">Fly over campus</button>
-          <button id="menuSkate">Skateboard<kbd>X</kbd></button>
-          <button id="menuHoops">Basketball<kbd>O</kbd></button>
-          <button id="menuSocial">Quad social<kbd>U</kbd></button>
-          <button data-visit="game">Game day at Folsom</button>
-        </div>
-        <div role="group" aria-labelledby="menuWalk">
-          <h3 id="menuWalk">Places to walk</h3>
-          <button id="historicTour">Historic campus</button>
-          <button id="southTour">South campus</button>
-          <button data-visit="leeds">Leeds School of Business</button>
+        <img src="./logo.svg" alt="" />
+        <button id="continue">Resume</button>
+        <div class="groups">
+          <div role="group" aria-labelledby="menuFirst">
+            <h3 id="menuFirst">Your visit</h3>
+            <button data-screen="destinations">Campus map<kbd>M</kbd></button>
+            <button data-screen="studio">Your student</button>
+            <button data-screen="settings">Settings</button>
+            <button data-screen="instructions">Controls</button>
+          </div>
+          <div role="group" aria-labelledby="menuDo">
+            <h3 id="menuDo">Things to do</h3>
+            <button id="menuOverview">Fly over campus</button>
+            <button id="menuSkate">Skateboard<kbd>X</kbd></button>
+            <button id="menuHoops">Basketball<kbd>O</kbd></button>
+            <button id="menuSocial">Quad social<kbd>U</kbd></button>
+            <button data-visit="game">Game day at Folsom</button>
+          </div>
+          <div role="group" aria-labelledby="menuWalk">
+            <h3 id="menuWalk">Places to walk</h3>
+            <button id="historicTour">Historic campus</button>
+            <button id="southTour">South campus</button>
+            <button data-visit="leeds">Leeds School of Business</button>
+          </div>
         </div>
         <button data-screen="credits">Credits</button>
       </div>
