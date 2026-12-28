@@ -58,7 +58,7 @@ export function startupScreen(canvas: HTMLCanvasElement) {
     },
     progress(loaded: number, total: number) {
       // The script itself was the first part of the wait. Building the shaders and the first picture are the last.
-      if (!screen.dataset.failure) title.progress(0.3 + (0.5 * loaded) / total);
+      if (!screen.dataset.failure) title.progress(0.3 + (0.6 * loaded) / total);
     },
     reveal() {
       if (screen.dataset.failure) return;

@@ -41,8 +41,8 @@ export const title = {
   /** How much of the campus is here, from 0 to 1. */
   progress(part: number) {
     fill.style.transform = `scaleX(${part})`;
-    if (root.dataset.wanted) label.textContent = `Loading ${Math.round(part * 100)}%`;
-    else label.dataset.part = String(part);
+    label.dataset.part = String(part);
+    if (root.dataset.wanted) label.textContent = Math.round(part * 100) + "%";
   },
   /** The campus can be drawn. Do what was pressed while it was loading. */
   ready() {
@@ -52,11 +52,14 @@ export const title = {
     film.addEventListener("error", () => !reducedMotion.matches && showCampus());
     if (!filmed() && !reducedMotion.matches) showCampus();
     const wanted = root.dataset.wanted;
+    if (!wanted) return;
+    // Let the button fill to its end. "Your student" comes back to this screen, so it reads Play again.
     setTimeout(() => {
+      el(wanted).click();
+      if (wanted === "walk") return;
       delete root.dataset.wanted;
       label.textContent = "Play";
-      if (wanted) el(wanted).click();
-    }, wanted ? 160 : 0);
+    }, 200);
   },
   /** Fade into the live campus. It is drawn from this frame on. */
   leave() {

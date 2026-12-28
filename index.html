@@ -356,6 +356,18 @@
         // Play has the focus from the start, and shows it only to somebody who moves with the keyboard.
         addEventListener("keydown", ({ key }) => key === "Tab" && (root.dataset.keys = ""));
 
+        // Building the campus keeps the page busy for seconds, with nothing on the line. A worker fetches the pictures
+        // into the browser's cache in that time. src/early.ts starts it once the game has arrived, and stops it when
+        // the game asks for them itself. The build fills in the names.
+        const pictures = [/* pictures */];
+        if (!offline && pictures.length) {
+          const work = `let open = true, list = [];
+            const next = async () => { while (open && list.length) await fetch(list.shift()).then((r) => r.arrayBuffer()).catch(() => {}); };
+            onmessage = ({ data }) => { if (data) { list = data; for (let i = 0; i < 4; i++) next(); } else open = false; };`;
+          const worker = new Worker(URL.createObjectURL(new Blob([work], { type: "text/javascript" })));
+          window.earlyPictures = (go) => worker.postMessage(go && pictures.map((name) => new URL(name, document.baseURI).href));
+        }
+
         // Keep a press until the campus is ready. src/title.ts carries it out.
         let late = false;
         const slow = () => (el("slow").hidden = !late || !root.dataset.wanted || window.__campusReady || !!failed.dataset.failure);
@@ -365,7 +377,9 @@
           event.stopPropagation();
           root.dataset.wanted = button.id;
           const { part } = el("playLabel").dataset;
-          el("playLabel").textContent = part ? `Loading ${Math.round(part * 100)}%` : "Loading";
+          el("playLabel").textContent = part ? Math.round(part * 100) + "%" : "Loading";
+          // Until the game can say how far it is, creep toward its first number.
+          if (!part) el("playFill").style.transform = "scaleX(0.28)";
           slow();
         }, true);
         // A slow load can still succeed. Leave it running until the player chooses to retry.

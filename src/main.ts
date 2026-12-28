@@ -1,3 +1,4 @@
+import { picturesAsked } from "./early.ts";
 import { canopyFocus } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 import { breezeTime } from "./breeze.ts";
 import { addSwifts } from "./air.ts";
@@ -64,6 +65,7 @@ async function start() {
   }
   const camera = new PerspectiveCamera(settings.view, 1, 0.1, 14500);
   const world = createCampus(renderer, manager, camera);
+  picturesAsked();
   const walker = createWalker(canvas, world);
   const student = createStudent(world.elevationAt, walker.treads);
   const studio = createStudio(student, renderer);
