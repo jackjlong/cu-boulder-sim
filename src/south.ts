@@ -1,4 +1,5 @@
 import { BoxGeometry, Group, IcosahedronGeometry, MeshStandardMaterial } from "three";
+import { lit } from "./kit/lit.ts";
 import { tintedBatch } from "./landmarkMesh.ts";
 import type { Site } from "./site.ts";
 
@@ -111,6 +112,7 @@ export function createSouth(grade: Grade): Group {
     const x = 258.5 + side * 3.55,
       z = 223.4,
       y = grade(x, z);
+    lit.lamps.push({ x, y: y + 4.1, z, style: "pole" });
     box(x, y + 1.84, z, 0.082, 3.85, 0.082, metal);
     box(x, y + 3.8, z, 0.28, 0.15, 0.28, metal);
     box(x, y + 4.1, z, 0.31, 0.48, 0.31, gold);

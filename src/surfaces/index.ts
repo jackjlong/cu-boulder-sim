@@ -13,7 +13,7 @@ export { plain } from "./plain.ts";
 export { isGlass, isPainted, SurfaceMaterial, withNodes, type Kind, type Look, type Nodes } from "./material.ts";
 export { loadSurfaces, surfacesReady } from "./textures.ts";
 
-export { clearSky, cloudiness, fullSky, groundGlow, haze, hazeRange, daylight, hazeShare, inHaze, night, openSky, UNLIT, skyGain, skyLevel, skyline, sunColour, turfSun, zenith } from "./sky.ts";
+export { clearSky, cloudiness, fullSky, groundGlow, haze, hazeRange, daylight, dimmed, hazeShare, inHaze, night, openSky, UNLIT, skyGain, skyLevel, skyline, sunColour, turfSun, zenith } from "./sky.ts";
 export { campusTime, createLight, fillStrength, sunAt } from "./light.ts";
 export { sunDirection } from "./frame.ts";
 export { addLight, type LightOptions, type LocalLight } from "./lamps.ts";

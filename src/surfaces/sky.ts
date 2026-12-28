@@ -8,6 +8,7 @@ import {
   fract,
   If,
   luminance,
+  materialColor,
   normalize,
   mix,
   mx_fractal_noise_float,
@@ -22,7 +23,7 @@ import {
   vec3,
   vec4,
 } from "three/tsl";
-import { Color, type Node } from "three/webgpu";
+import { Color, type MeshBasicMaterial, type Node } from "three/webgpu";
 import { sunDirection, type F, type V3 } from "./frame.ts";
 
 // One sky serves the backdrop, the soft fill light, the reflections in glass and the distant haze.
@@ -49,7 +50,9 @@ export const overhead = uniform(1).setGroup(renderGroup);
 /** 1 at night and 0 by day. */
 export const night = uniform(0).setGroup(renderGroup);
 /** What is left at night of the brightness of a thing that is drawn without light. */
-export const daylight = mix(1, 0.05, night) as unknown as F;
+export const daylight = mix(1, 0.12, night) as unknown as F;
+/** For a printed sign that is drawn without light, so that it does not shine at night. */
+export const dimmed = <M extends MeshBasicMaterial>(material: M) => Object.assign(material, { colorNode: vec4((materialColor as unknown as Node<"vec4">).rgb.mul(daylight), (materialColor as unknown as Node<"vec4">).a) });
 /** Light thrown back by lawns, walks and walls, seen from below the horizon. */
 export const groundGlow = uniform(new Color(0.215, 0.19, 0.15)).setGroup(renderGroup);
 

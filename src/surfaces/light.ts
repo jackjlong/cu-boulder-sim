@@ -82,17 +82,17 @@ export function setHour({ y }: { y: number }) {
 }
 
 /** On the campus date the real moon had set by now, so this one is placed by hand: in the southeast, where it lights the
- * fronts of Norlin and Old Main from the side. */
+ * Flatirons and leaves the west front of Norlin to its lamps. */
 export const moonAt = new Vector3(0.44, 0.62, 0.65).normalize();
-/** Eyes that have got used to the dark, or a camera left open for them: moonlight is a twelfth of the sun and lamps win over it. */
+/** Eyes that have got used to the dark, or a camera left open for them: moonlight is a fifth of the sun and lamps win over it. */
 function setNight() {
-  sunLight.value.setRGB(0.062, 0.076, 0.105);
-  skyLevel.value = 0.05;
-  zenith.value = 0.006;
+  sunLight.value.setRGB(0.155, 0.18, 0.23);
+  skyLevel.value = 0.14;
+  zenith.value = 0.017;
   turfSun.value = 1;
   overhead.value = 1;
   dusk.value = 0;
-  groundGlow.value.setRGB(0.012, 0.012, 0.013);
+  groundGlow.value.setRGB(0.031, 0.031, 0.033);
 }
 
 /** Cascades fitted to a lens of our own. The game widens its view a little at a run, and refitting the shadow maps

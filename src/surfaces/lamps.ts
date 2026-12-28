@@ -4,8 +4,8 @@ import type { F, V3 } from "./frame.ts";
 import { isLeafy } from "./material.ts";
 import { night } from "./sky.ts";
 
-// Lamps, headlights, string lights and floodlights. Every light is one row of a table. A map of the ground in squares of four
-// metres lists the lights that reach each square, so a pixel looks at the few near it and hundreds cost no more than eight.
+// Lamps, headlights, string lights and floodlights. Every light is one row of a table. A map of the ground in squares of eight
+// metres lists the lights that reach each square, so a pixel looks at the few near it, and thousands cost no more than those.
 // They reach whatever takes sunlight: ground, walls, trees and people. They throw no shadows, and shine only at night.
 
 export type LocalLight = {
@@ -36,7 +36,10 @@ export const SQUARE = 8;
 export const SIDE = 96;
 /** Lights that one square can hold. */
 export const SLOTS = 16;
-const MOST = 1536;
+/** One less than this fit. Two numbers below 4096 fill what a float holds exactly. */
+const MOST = 4096;
+/** Metres that a light may drift before the map is drawn again. */
+const DRIFT = 2;
 const ROW = 4;
 
 /** Which lights reach each square of ground, strongest first. */
@@ -82,7 +85,8 @@ const map = lightMap();
 const corner = uniform(new Vector2(1e6, 1e6)).setGroup(renderGroup);
 const read = (at: Node<"int">) => textureLoad(book, ivec2(at.mod(WIDE) as never, at.div(WIDE) as never)) as unknown as Node<"vec4">;
 
-type Row = { id: number; x: number; z: number; reach: number; strength: number };
+/** x0 and z0 are where the map has it. */
+type Row = { id: number; x: number; z: number; x0: number; z0: number; moves: boolean; reach: number; strength: number };
 const lights = new Map<number, Row>();
 const free = Array.from({ length: MOST - 1 }, (_, i) => MOST - 1 - i);
 let stale = true, changed = true, highest = 0;
@@ -91,7 +95,7 @@ let stale = true, changed = true, highest = 0;
 export function addLight({ at, color = 0xffd9a8, strength, reach, aim, spread = 30, shine = 0 }: LightOptions): LocalLight {
   const id = free.pop();
   if (id === undefined) throw new Error("No room for another light");
-  const row: Row = { id, x: at[0], z: at[2], reach, strength };
+  const row: Row = { id, x: at[0], z: at[2], x0: 0, z0: 0, moves: false, reach, strength };
   const tone = new Color();
   const o = id * ROW * 4;
   const place = (x: number, y: number, z: number, way?: readonly [number, number, number]) => {
@@ -102,7 +106,7 @@ export function addLight({ at, color = 0xffd9a8, strength, reach, aim, spread = 
       const long = Math.hypot(...way);
       table.set(way.map((v) => v / long), o + 8);
     }
-    stale = true;
+    changed = true;
   };
   const set = (hex: number, power: number) => {
     tone.set(hex).multiplyScalar(power);
@@ -115,10 +119,15 @@ export function addLight({ at, color = 0xffd9a8, strength, reach, aim, spread = 
   table[o + 12] = shine;
   place(...at, aim);
   set(color, strength);
+  stale = true;
   lights.set(id, row);
   highest = Math.max(highest, id);
   return {
-    move: place,
+    move(x, y, z, way) {
+      place(x, y, z, way);
+      if (row.moves && Math.hypot(x - row.x0, z - row.z0) < DRIFT) return;
+      row.moves = stale = true;
+    },
     set,
     remove() {
       if (!lights.delete(id)) return;
@@ -141,7 +150,7 @@ const lampLight = Fn(([at, n, wrap]: [V3, V3, F]) => {
     Loop({ start: int(0), end: int(SLOTS), type: "int", condition: "<" }, ({ i }: { i: Node<"int"> }) => {
       If(i.mod(8).equal(0), () => void eight.assign(read(first.add(i.div(8)) as Node<"int">) as never));
       const two = (eight as unknown as { element(i: Node<"int">): F }).element(i.mod(8).div(2) as Node<"int">);
-      const id = int(i.mod(2).equal(0).select(two.mod(2048), two.div(2048).floor()).add(0.5)).toVar() as Node<"int">;
+      const id = int(i.mod(2).equal(0).select(two.mod(MOST), two.div(MOST).floor()).add(0.5)).toVar() as Node<"int">;
       If(id.equal(0), () => void Break());
       const place = row(id, 0).toVar();
       const way = place.xyz.sub(at).toVar();
@@ -222,8 +231,12 @@ export function createLamps() {
       }
       if (stale) {
         map.clear();
-        for (const l of lights.values()) map.add(l.id, l.x - c.x, l.z - c.y, l.reach, l.strength);
-        for (let i = 0; i < START * 4; i++) data[i] = map.ids[i * 2] + map.ids[i * 2 + 1] * 2048;
+        for (const l of lights.values()) {
+          map.add(l.id, l.x - c.x, l.z - c.y, l.reach + (l.moves ? DRIFT : 0), l.strength);
+          l.x0 = l.x;
+          l.z0 = l.z;
+        };
+        for (let i = 0; i < START * 4; i++) data[i] = map.ids[i * 2] + map.ids[i * 2 + 1] * MOST;
       }
       if (stale || changed) book.needsUpdate = true;
       stale = changed = false;

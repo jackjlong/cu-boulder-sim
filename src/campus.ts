@@ -115,7 +115,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const models: Model[] = [...props, ...landmarks];
   const groups = models.map(({ group }) => group);
   scene.add(buildings, ...groups, finishSamples());
-  const lamps = campusLamps(elevationAt, collision.walker, trees);
+  const lamps = campusLamps(elevationAt, roads, collision.walker, [...trees, { ...SPAWN, clear: 11 }]);
   scene.add(...lamps.meshes);
   // Before the visibility filters copy any instance colors.
   applyLook(buildings, field, ...groups);

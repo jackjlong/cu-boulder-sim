@@ -9,7 +9,7 @@ import { drawMirror } from "./mirror.ts";
 import { linkPrograms, showAll } from "./programs.ts";
 import { quadView } from "./reflections.ts";
 import { LoadingManager, PerspectiveCamera } from "three";
-import { campusTime, createPipeline, exposure, hazeRange } from "./surfaces/index.ts";
+import { campusTime, createPipeline, exposure, hazeRange, sunDirection } from "./surfaces/index.ts";
 import { WebGPURenderer } from "three/webgpu";
 import { createCampus } from "./campus.ts";
 import { RUN, WALK } from "./motion.ts";
@@ -101,7 +101,7 @@ async function start() {
 
   let lastFrame: number | undefined;
   /** Totals of the last frame, shadows included. The renderer clears its own before the next one. */
-  let drawn = { triangles: 0, draws: 0 };
+  let drawn = { triangles: 0, draws: 0 }, seenAt = 0;
   const flight = addSwifts(world.scene);
   let strideZoom = 0;
   // Leave the left side clear for the title. Bring the student to centre on play.
@@ -222,8 +222,9 @@ async function start() {
     navigation.aerial?.draw(camera);
     hazeRange.value = pinned?.clear ? 1e7 : clearAir * (1 + 2.5 * (navigation.aerial?.clarity ?? 0));
     light.update();
-    if (!startup.ready) {
-      // Uploads the trees and people that the library windows look at.
+    if (!startup.ready || seenAt !== sunDirection.value.y) {
+      // Uploads the trees and people that the library windows look at. They see another quad at another hour.
+      seenAt = sunDirection.value.y;
       people.cull(world.cull(view.probe));
       light.hold(view.capture);
     }

@@ -1,9 +1,12 @@
 import { BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { surfaces } from "../districts.ts";
+import { osmNumber, surfaces } from "../districts.ts";
 import { lit } from "../kit/lit.ts";
+import { perimeterRoads } from "../perimeter.ts";
+import { clearOfBuses } from "../rides/route.ts";
 import type { Elevation, Ring } from "../site.ts";
 import { addLight } from "../surfaces/index.ts";
+import type { GeoCollection, LineProps } from "../worlds/boulder/main-campus/grounds/types.ts";
 
 // Lamp posts along the walks and streets of campus, and the light of every lamp and doorway outdoors. No survey of the posts
 // is public, so their places are a guess: a post every 26 m beside a walk, where nothing else stands.
@@ -14,12 +17,14 @@ const WALK = { every: 26, apart: 19, high: 4.4 };
 const STREET = { every: 42, apart: 24, high: 7.2 };
 
 type Line = { kind: string; width: number; line: number[][] };
+/** Something a post keeps away from, by `clear` metres. */
+type Trunk = { x: number; z: number; clear?: number };
 export type Post = { x: number; z: number; yaw: number; street: boolean };
 
 /** Sorts things into squares of 24 m, to find those near a place. */
 function near<T>() {
-  const squares = new Map<string, T[]>();
-  const key = (x: number, z: number) => Math.floor(x / 24) + "," + Math.floor(z / 24);
+  const squares = new Map<number, T[]>();
+  const key = (x: number, z: number) => Math.floor(x / 24) * 4096 + Math.floor(z / 24);
   return {
     put(x: number, z: number, thing: T) {
       const k = key(x, z), list = squares.get(k);
@@ -36,9 +41,22 @@ const toLine = (x: number, z: number, [a, b, c, d]: number[]) => {
   return Math.hypot(x - a - dx * t, z - b - dz * t);
 };
 
+/** Every walk and street, each once: the survey of Main Campus, its rim, and the districts round them. */
+export function lines(roads: GeoCollection<LineProps>): Line[] {
+  const survey = roads.features.filter(({ properties: p }) => !p.tunnel).map(({ properties: p, geometry }) => ({
+    id: osmNumber(p.osm_id),
+    kind: p.footway === "crossing" || p.highway === "steps" ? "crossing" : p.class === "path" || p.class === "cycle" ? "path" : "road",
+    width: p.width_m,
+    line: geometry.coordinates as number[][],
+  }));
+  const rim = perimeterRoads.map(({ id, kind, width, line }) => ({ id, kind: kind === "street" || kind === "broadway" ? "road" : kind === "crossing" ? kind : "path", width, line }));
+  const known = new Set([...survey, ...rim].map(({ id }) => id));
+  return [...survey, ...rim, ...(surfaces.streets as (Line & { id: number })[]).filter(({ id }) => !known.has(id))];
+}
+
 /** Where posts stand: beside each walk, first on one side and then on the other, clear of paving, walls and trunks. */
-export function lampPosts(lines: readonly Line[], walls: readonly Ring[], trunks: readonly { x: number; z: number }[]): Post[] {
-  const paving = near<number[]>(), solid = near<number[]>(), trees = near<{ x: number; z: number }>(), posts = near<Post>();
+export function lampPosts(lines: readonly Line[], walls: readonly Ring[], trunks: readonly Trunk[]): Post[] {
+  const paving = near<number[]>(), solid = near<number[]>(), trees = near<Trunk>(), posts = near<Post>();
   // Cut long pieces short, so that each lies in the squares round its middle.
   const pieces = (points: readonly number[][], put: (x: number, z: number, piece: number[]) => void) => {
     for (let i = 1; i < points.length; i++) {
@@ -50,7 +68,8 @@ export function lampPosts(lines: readonly Line[], walls: readonly Ring[], trunks
       }
     }
   };
-  for (const { line, width } of lines) pieces(line, (x, z, piece) => paving.put(x, z, [...piece, width / 2]));
+  const ways = lines.filter(({ line }) => line.some(([x, z]) => x > area.west - 30 && x < area.east + 30 && z > area.north - 30 && z < area.south + 30));
+  for (const { line, width } of ways) pieces(line, (x, z, piece) => paving.put(x, z, [...piece, width / 2]));
   const halls = walls.map((ring) => ({ ring, box: [Math.min(...ring.map((p) => p.x)), Math.max(...ring.map((p) => p.x)), Math.min(...ring.map((p) => p.z)), Math.max(...ring.map((p) => p.z))] }));
   for (const { ring } of halls) pieces([...ring, ring[0]].map(({ x, z }) => [x, z]), (x, z, piece) => solid.put(x, z, piece));
   for (const tree of trunks) trees.put(tree.x, tree.z, tree);
@@ -69,7 +88,7 @@ export function lampPosts(lines: readonly Line[], walls: readonly Ring[], trunks
     for (const other of posts.at(x, z)) if (Math.hypot(other.x - x, other.z - z) < apart) return false;
     for (const piece of paving.at(x, z)) if (toLine(x, z, piece) < piece[4] + 0.45) return false;
     for (const piece of solid.at(x, z)) if (toLine(x, z, piece) < 1.2) return false;
-    for (const tree of trees.at(x, z)) if (Math.hypot(tree.x - x, tree.z - z) < 1.9) return false;
+    for (const tree of trees.at(x, z)) if (Math.hypot(tree.x - x, tree.z - z) < (tree.clear ?? 1.9)) return false;
     if (inside(x, z)) return false;
     const post = { x, z, yaw, street };
     posts.put(x, z, post);
@@ -77,7 +96,7 @@ export function lampPosts(lines: readonly Line[], walls: readonly Ring[], trunks
     return true;
   };
   // Wide walks choose first. Streets come last and fill what is still dark.
-  const order = [...lines].filter(({ kind, width }) => kind === "path" || (kind === "road" && width >= 7)).sort((a, b) => (a.kind === b.kind ? b.width - a.width : a.kind === "path" ? -1 : 1));
+  const order = ways.filter(({ kind, width }) => kind === "path" || (kind === "road" && width >= 7)).sort((a, b) => (a.kind === b.kind ? b.width - a.width : a.kind === "path" ? -1 : 1));
   for (const { kind, line, width } of order) {
     const street = kind === "road", every = street ? STREET.every : WALK.every;
     let left = every / 2, side = 1;
@@ -118,9 +137,9 @@ function postShape(high: number, arm: number) {
 }
 
 /** Posts to add to the scene. Call it after the halls are built, because they say where their own lamps and doors are. */
-export function campusLamps(ground: Elevation, walls: readonly Ring[], trunks: readonly { x: number; z: number }[]) {
+export function campusLamps(ground: Elevation, roads: GeoCollection<LineProps>, walls: readonly Ring[], trunks: readonly Trunk[]) {
   const taken = near<{ x: number; z: number }>();
-  const posts = lampPosts(surfaces.streets as Line[], walls, [...trunks, ...lit.lamps.filter(({ style }) => style !== "wall")]);
+  const posts = lampPosts(lines(roads), walls, [...trunks, ...lit.lamps.filter(({ style }) => style !== "wall")]).filter(clearOfBuses);
   const material = new MeshStandardMaterial({ name: "lamp-post", vertexColors: true, roughness: 0.6, metalness: 0.2 });
   const meshes = [WALK, STREET].map(({ high }, i) => {
     const arm = i ? 1.3 : 0.42;
@@ -134,21 +153,21 @@ export function campusLamps(ground: Elevation, walls: readonly Ring[], trunks: r
       const [hx, hz] = [x + Math.sin(yaw) * arm, z + Math.cos(yaw) * arm];
       taken.put(hx, hz, { x: hx, z: hz });
       addLight(i
-        ? { at: [hx, y + high + 0.1, hz], color: 0xffd3a1, strength: 21, reach: 27, shine: 1.5 }
-        : { at: [hx, y + high + 0.12, hz], color: 0xffcf98, strength: 8.5, reach: 19, shine: 1.1 });
+        ? { at: [hx, y + high + 0.22, hz], color: 0xffdcb4, strength: 34, reach: 29, shine: 1.5 }
+        : { at: [hx, y + high + 0.22, hz], color: 0xffd6a8, strength: 14, reach: 21, shine: 1.1 });
     });
     mesh.computeBoundingSphere();
     return mesh;
   });
   for (const { x, y, z, style } of lit.lamps) {
-    addLight({ at: [x, y, z], color: 0xffc98a, strength: style === "wall" ? 2.2 : 7, reach: style === "wall" ? 9 : 17, shine: style === "wall" ? 0.7 : 1.1 });
+    addLight({ at: [x, y, z], color: 0xffc98a, strength: style === "wall" ? 3 : 10, reach: style === "wall" ? 9 : 17, shine: style === "wall" ? 0.7 : 1.1 });
     taken.put(x, z, { x, z });
   }
   // A light in the ceiling over each entrance, unless a lamp hangs there. Doors side by side share one.
   for (const { x, y, z, wide } of [...lit.doors].sort((a, b) => b.wide - a.wide)) {
     if ([...taken.at(x, z)].some((other) => Math.hypot(other.x - x, other.z - z) < 7)) continue;
     taken.put(x, z, { x, z });
-    addLight({ at: [x, y, z], color: 0xffd8a8, strength: 4.5, reach: 12 });
+    addLight({ at: [x, y, z], color: 0xffdcb0, strength: 6, reach: 13 });
   }
   return { meshes, posts };
 }
