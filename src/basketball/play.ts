@@ -13,7 +13,8 @@ export type News =
   | { type: "loose"; flight: Flight; arena: Arena; kind: Kind; points: 2 | 3; made: boolean; green: boolean; error: number }
   | { type: "scored" | "missed"; points: 2 | 3; clean: boolean; kind: Kind }
   | { type: "hit"; hit: Hit; at: V; arena: Arena }
-  | { type: "dribble" | "caught" | "jump" | "land" | "slam" | "called" };
+  | { type: "dribble" | "caught" | "jump" | "land" | "slam" | "called" | "dropped" }
+  | { type: "begun"; act: Act };
 
 /** Half of the time in which a release counts as perfect. */
 export const GREEN = 0.055;
@@ -24,7 +25,7 @@ const G = 9.81;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 
-type Act = {
+export type Act = {
   kind: Kind; arena: Arena; t: number; yaw: number;
   /** World speed on the ground and in the air. */
   run: readonly [number, number]; air: readonly [number, number];
@@ -35,7 +36,7 @@ type Act = {
   hung: number; dropped?: number; top: number;
 };
 
-export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck = Math.random }: { tall?: () => number; luck?: () => number } = {}) {
+export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck = Math.random, guest = false }: { tall?: () => number; luck?: () => number; guest?: boolean } = {}) {
   const dribble = createDribble();
   let has = true, act: Act | undefined, holding = false;
   let flight: Flight | undefined, flown: Extract<News, { type: "loose" }> | undefined;
@@ -80,6 +81,7 @@ export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck 
       const rise = kind === "dunk" ? (RIM.y + 0.19 - 2.05 * tall() + hoop.floor - body.y + (G / 2) * flies ** 2) / flies : LAY.rise;
       act = { ...common, kind, points: 2, t: -steps, run: [ux * pace, uz * pace], air: [ux * air, uz * air], rise, green: 1 };
     }
+    tell({ type: "begun", act });
   }
   function release() {
     holding = false;
@@ -144,7 +146,9 @@ export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck 
     if (a.dropped === undefined) {
       a.hung = s;
       a.top += (hold - a.top) * (1 - Math.exp(-dt * 12));
-      if (s > DUNK.hang && (!holding || s > 1.5)) a.dropped = 0;
+      if (!guest && s > DUNK.hang && (!holding || s > 1.5)) { a.dropped = 0; tell({ type: "dropped" }); }
+      // News of the drop can get lost.
+      if (guest && s > 2) a.dropped = 0;
       return { vx: 0, vz: 0, lift: a.top };
     }
     const was = a.dropped, lands = Math.sqrt((2 * a.top) / G);
@@ -181,7 +185,7 @@ export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck 
           const b = shown.ball, share = ease((t - from) / 0.2), h = held;
           held = h.map((v, i) => v + (b[i] - v) * share) as Vec;
           const due = kind === "dunk" ? DUNK.slam - dt : kind === "lay" ? LAY.go : Math.max(JUMP.best, a.let ?? LATEST);
-          if (t >= due) {
+          if (t >= due && !guest) {
             if (kind === "dunk") tell({ type: "slam" });
             let_go(a, body, where(body, held));
             held = undefined;
@@ -204,7 +208,7 @@ export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck 
       for (const hit of flight.hits) tell({ type: "hit", hit, at: ball, arena: flown.arena });
       if (!was && flight.result) tell({ type: flight.result === "made" ? "scored" : "missed", points: flown.points, clean: !flight.touched, kind: flown.kind });
       const near = Math.hypot(ball[0] - body.x, ball[2] - body.z), up = ball[1] - body.y;
-      if (!act && flight.result && near < 1 && up < 1.9 && up > -0.8) caught();
+      if (!act && !guest && flight.result && near < 1 && up < 1.9 && up > -0.8) caught();
     }
     if (pass) {
       const to = where(body, [0.05, 1.15, -0.4]), far = Math.hypot(to[0] - pass.from[0], to[2] - pass.from[2]);
@@ -219,6 +223,7 @@ export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck 
     return pose;
   }
   function caught() {
+    if (has) return;
     has = true;
     reach = { from: [...ball], t: 0 };
     flight = flown = pass = undefined;
@@ -226,7 +231,27 @@ export function createPlayer(tell: (news: News) => void, { tall = () => 1, luck 
     tell({ type: "caught" });
   }
 
+  /** What a friend's computer says this player did, instead of the keys. */
+  const told = {
+    act(a: Pick<Act, "kind" | "arena" | "t" | "yaw" | "run" | "air" | "rise">) {
+      act = { ...a, points: 2, green: 0, gone: false, hung: 0, top: 0 };
+      pass = undefined;
+      if (!has) caught();
+    },
+    loose(news: Extract<News, { type: "loose" }>) {
+      if (act) act.gone = true;
+      if (news.kind === "dunk") tell({ type: "slam" });
+      ({ flight } = (flown = news));
+      has = false;
+      pass = reach = undefined;
+    },
+    drop() { if (act?.kind === "dunk" && act.gone) act.dropped ??= 0; },
+    caught,
+    called() { if (!has && !pass) { pass = { from: [...ball], t: 0, takes: 0 }; flight = undefined; } },
+  };
+
   return {
+    guest: told,
     press, release, drive, animate, call,
     /** Forget a shot that was only begun. */
     settle() { if (act && !act.gone && act.kind === "shot" && act.t < JUMP.up) act = undefined; holding = false; },
