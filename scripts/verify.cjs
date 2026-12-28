@@ -71,8 +71,15 @@ async function verify(browser, url, output) {
       assert.match(await page.innerText("#loadingTitle"), /CU Boulder Sim/);
       assert.doesNotMatch(await page.innerText("body"), /Norlin Quad|Norland Quad/i);
       await page.click("#designStudent");
+      await page.selectOption("#style-frame", "Narrow");
+      await page.selectOption("#style-cut", "Tail");
       await page.selectOption("#style-eyes", "Green");
       await page.click('[data-section="outfit"]');
+      assert.equal(await page.inputValue("#style-preset"), "Campus casual");
+      await page.selectOption("#style-preset", "Cool morning");
+      assert.equal(await page.inputValue("#style-top"), "Hoodie");
+      assert.equal(await page.inputValue("#style-fit"), "Jeans");
+      assert.equal(await page.getAttribute('[aria-label="Top color Clay"]', "aria-pressed"), "true");
       await page.selectOption("#style-preset", "Coffee run");
       assert.equal(await page.inputValue("#style-fit"), "Slim pants");
       await page.selectOption("#style-top", "Hoodie");
@@ -81,6 +88,8 @@ async function verify(browser, url, output) {
       await page.click("#studioSave");
       await navigate(page, url);
       await page.click("#designStudent");
+      assert.equal(await page.inputValue("#style-frame"), "Narrow");
+      assert.equal(await page.inputValue("#style-cut"), "Tail");
       assert.equal(await page.inputValue("#style-eyes"), "Green");
       await page.click('[data-section="outfit"]');
       assert.equal(await page.inputValue("#style-top"), "Hoodie");
