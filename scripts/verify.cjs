@@ -38,6 +38,7 @@ async function together(jobs, most = 4) {
 }
 
 async function verify(browser, url, output) {
+  if (process.env.FIRST_VISIT) return require("./firstVisit.cjs")(browser, url, output);
   if (process.env.RECOVERY_ONLY) return require("./recovery.cjs")(browser, url, output, snapshot, together);
   const errors = [];
   const ready = async (page, location, backend) => {
@@ -505,7 +506,13 @@ async function verify(browser, url, output) {
   // Each part of the desktop check gets its own page. `share` is one quarter of a long list.
   async function desktop(part, share) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await ready(page, url);
+    // Even an old room link with a saved preference must stay solo in the production build.
+    const sockets = [];
+    if (part === "avenue") {
+      page.on("websocket", socket => sockets.push(socket.url()));
+      await page.addInitScript(() => localStorage.setItem("cu-boulder-sim", JSON.stringify({ settings: { together: true, chat: "everyone" } })));
+    }
+    await ready(page, url, part === "avenue" ? "room=abc234&together=" + encodeURIComponent(url.replace(/^http/, "ws")) : undefined);
     const mine = (_, i) => i % 4 === share;
     async function closeCamera() {
       await page.keyboard.press("v");
@@ -813,6 +820,11 @@ async function verify(browser, url, output) {
     if (part === "avenue") {
       await closeCamera();
       await avenueRun();
+      assert.deepEqual(sockets, []);
+      assert(await page.evaluate(() => !window.campusTogether && window.campusShared.me === 0));
+      assert.equal(await page.locator("#set-together, #set-chat, #chat").count(), 0);
+      assert.doesNotMatch(await page.textContent("#keys"), /other players|say a phrase/);
+      console.log("Solo play, saved settings and old room links passed.");
       await page.goto(url + "?shot=west");
       await page.waitForFunction(() => window.__campusReady);
       await save(page, "west");

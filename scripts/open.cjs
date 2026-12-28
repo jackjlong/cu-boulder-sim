@@ -139,11 +139,16 @@ function prepare() {
     page.on("pageerror", (error) => problems.add(error.message));
     page.on("console", (message) => message.type() === "error" && problems.add(message.text().slice(0, 1500)));
     await page.addInitScript(prepare);
-    await page.goto(server.resolvedUrls.local[0] + "?inspect");
+    // A room link must never activate the development client in a release.
+    const origin = server.resolvedUrls.local[0];
+    page.on("websocket", () => problems.add("The solo build opened a socket"));
+    await page.goto(origin + "?inspect&room=abc234&together=" + encodeURIComponent(origin.replace(/^http/, "ws")));
     const ended = () => window.__campusReady || window.graphicsLost || document.querySelector("#loading")?.dataset.failure;
     await page.waitForFunction(ended, null, { timeout: 150000, polling: 100 });
     const state = await page.evaluate(() => [window.__campusReady ? "ready" : document.querySelector("#loadingTitle").textContent, window.campusSnapshot?.().backend]);
     say("Opened:", ...state);
+    if (await page.evaluate(() => !!window.campusTogether || !!document.querySelector("#set-together, #set-chat, #chat")))
+      problems.add("The solo build exposed rooms or chat");
     if (state[0] !== "ready") problems.add("The game stopped at its own error screen: " + state[0]);
     if (state[1] !== "WebGPU") {
       const possible = await page.evaluate(async () => !!(await navigator.gpu?.requestAdapter()));

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { choose, createCoach, lessons, REST, STAY, type Entry, type Scene } from "./hints.ts";
-import { controls } from "./controls.ts";
+import { controlsFor } from "./controls.ts";
 import { createStore } from "./store.ts";
 import { defaults, tidy } from "./settings.ts";
 
@@ -59,11 +59,16 @@ test("a tip waits while something more important is on screen, and the doors of 
 });
 
 test("the controls sheet lists the keys that the game listens for, and no others", () => {
-  const files = ["src/walk.ts", "src/navigation.ts", "src/rides/index.ts", "src/gameday/index.ts", "src/gameday/play.ts", "src/screens/photo.ts", "src/together/acting.ts"];
-  const code = files.map((file) => readFileSync(file, "utf8")).join("\n");
-  const used = new Set(code.match(/\b(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Escape|Enter)\b/g));
-  const listed = new Set(controls.flatMap(({ rows }) => rows.flatMap(({ codes }) => codes)));
-  assert.deepEqual([...listed].sort(), [...used].sort());
+  const files = ["src/walk.ts", "src/navigation.ts", "src/rides/index.ts", "src/gameday/index.ts", "src/gameday/play.ts", "src/screens/photo.ts"];
+  for (const rooms of [false, true]) {
+    const active = rooms ? [...files, "src/together/acting.ts"] : files;
+    const code = active.map((file) => readFileSync(file, "utf8")).join("\n");
+    const used = new Set(code.match(/\b(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Escape|Enter)\b/g));
+    const controls = controlsFor(rooms);
+    const listed = new Set(controls.flatMap(({ rows }) => rows.flatMap(({ codes }) => codes)));
+    assert.deepEqual([...listed].sort(), [...used].sort());
+    assert.equal(JSON.stringify(controls).includes("other players"), rooms);
+  }
 });
 
 test("tips and settings survive storage that is blocked, damaged or full", () => {

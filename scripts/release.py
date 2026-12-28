@@ -2,7 +2,7 @@
 
 npm run candidate                                     build this clean checkout and package it in dist/
 npm run verify:release                                check dist/ against its own list and this revision
-python3 scripts/release.py --stage                    lay the verified build out in server/site, to try it with the rooms
+python3 scripts/release.py --stage                    lay the verified build out in server/site, for local testing
 python3 scripts/release.py --live [--all]             which version the public address serves, or compare every file
 python3 scripts/release.py --publish [--approved]     what publishing dist/ would change, then do it
 python3 scripts/release.py --rollback [--approved]    go back to the version before the one that is live
@@ -20,11 +20,10 @@ import subprocess
 import sys
 import tempfile
 import time
-import zipfile
 
 root = Path("dist")
 game = "CU Boulder Sim.html"
-archive = "CU-Boulder-Sim.zip"
+limit = 25 * 1024 * 1024
 manifest = root / "version.json"
 staged = Path("server/site")
 # The one public address. The page's share card uses the same line.
@@ -47,20 +46,16 @@ def verify():
     stamp = f'<meta name="version" content="{info["source"]}">'
     if any(stamp not in (root / page).read_text() for page in ("index.html", game)):
         sys.exit("A page does not carry the version it was built from")
-    with zipfile.ZipFile(root / archive) as z:
-        if z.namelist() != [game] or z.read(game) != (root / game).read_bytes():
-            sys.exit("Unexpected ZIP contents")
-    print("Verified", info["source"], info["sha256"][archive])
+    for path in info["sha256"]:
+        if path.lower().endswith(".zip"):
+            sys.exit(f"Unexpected ZIP in browser release: {path}")
+        if path != game and (root / path).stat().st_size > limit:
+            sys.exit(f"Cloudflare file exceeds 25 MiB: {path}")
+    print("Verified", info["source"], info["sha256"]["index.html"])
     return info
 
 
 def package():
-    with zipfile.ZipFile(root / archive, "w") as z:
-        # Fixed DOS epoch, permissions and compression. No local metadata.
-        entry = zipfile.ZipInfo(game)
-        entry.create_system = 3
-        entry.external_attr = 0o100644 << 16
-        z.writestr(entry, (root / game).read_bytes(), zipfile.ZIP_DEFLATED, 9)
     info = {"source": command("git", "rev-parse", "HEAD"),
             "node": command("node", "--version"), "sha256": inventory()}
     manifest.write_text(json.dumps(info, indent=2) + "\n")
@@ -68,10 +63,14 @@ def package():
 
 
 def stage():
-    """The verified build as Cloudflare serves it. The standalone page is over its size limit, and the ZIP holds it anyway."""
+    """Keep the standalone browser test fixture and its checksum out of the public site."""
     info = verify()
     shutil.rmtree(staged, ignore_errors=True)
-    shutil.copytree(root, staged, ignore=shutil.ignore_patterns(game))
+    del info["sha256"][game]
+    for path in info["sha256"]:
+        (staged / path).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / path, staged / path)
+    (staged / manifest.name).write_text(json.dumps(info, indent=2) + "\n")
     # Names in assets/ change with their contents, so a browser never has to ask for one twice.
     (staged / "_headers").write_text("/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n"
                                      "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n")

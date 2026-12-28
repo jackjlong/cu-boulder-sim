@@ -1,5 +1,7 @@
 import type { Walker } from "../walk.ts";
-import { controls } from "./controls.ts";
+import { controlsFor } from "./controls.ts";
+import { serverFor } from "../together/address.ts";
+import roomSettings from "../together/settings.html?raw";
 import { change, limits, onSetting, settings, type Settings } from "./settings.ts";
 
 // The panel over the game and everything in it. Escape goes back one step: to the menu, and from there to the campus.
@@ -58,8 +60,9 @@ export function createMenu(walker: Walker, closed: () => void, changed: () => vo
   });
 
   // Controls
+  const rooms = import.meta.env.DEV && !!serverFor(location.href);
   el("keys").append(
-    ...controls.map(({ title, rows }) => {
+    ...controlsFor(rooms).map(({ title, rows }) => {
       const group = document.createElement("section");
       const list = document.createElement("dl");
       group.append(Object.assign(document.createElement("h3"), { textContent: title }), list);
@@ -92,12 +95,15 @@ export function createMenu(walker: Walker, closed: () => void, changed: () => vo
   slider("mouse", percent);
   slider("view", (value) => Math.round(value) + "°");
   slider("volume", percent);
+  if (rooms) el("set-tips").closest("label")!.insertAdjacentHTML("beforebegin", roomSettings);
   for (const key of ["invert", "capture", "labels", "tips", "together"] as const) {
+    if (key === "together" && !rooms) continue;
     const input = el<HTMLInputElement>("set-" + key);
     forms[key] = () => (input.checked = settings[key]);
     input.onchange = () => change(key, input.checked);
   }
   for (const key of ["motion", "hour", "picture", "chat"] as const) {
+    if (key === "chat" && !rooms) continue;
     const input = el<HTMLSelectElement>("set-" + key);
     forms[key] = () => (input.value = settings[key]);
     input.onchange = () => change(key, input.value as never);

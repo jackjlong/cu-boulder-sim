@@ -127,15 +127,17 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 - The flying board and the jetpack keep above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and neither can climb until it is done.
 - `pose.ts` fits the poses in `src/people/postures.ts` to the rides. `people.places` lists the people near the player. Buses stop for them, and `courtesy.ts` steers boards and scooters around them.
 
-### Playing together
+### Playing together in development
+
+Built copies always run solo. The room client and its chat controls are available in Vite development. To try them locally, run `npm run rooms --prefix server` and open the Vite development URL with `?together=ws://127.0.0.1:8787`. The room tests use the same separate `wrangler.rooms.jsonc` configuration.
 
 `src/together/wire.ts` is everything players tell one another: where they are, what they ride, what they wear, a wave or a phrase. The game and the server both read it. It touches no page and no scene, and it rebuilds every message from the parts that are allowed. Add new rides, dances and phrases at the end of their list, because only the place in the list is sent.
 
 `server/` runs the rooms on Cloudflare and has its own packages, so the game does not need them: `npm ci --prefix server` once.
 
 - `room.ts` is one room as plain logic. `room.test.ts` fills it without a network, as part of `npm run check`.
-- `worker.ts` joins it to Cloudflare. A `Room` holds up to 24 people and sends who moved ten times a second. The `Lobby` seats newcomers in the fullest open room. A link with `?room=` and six letters opens a room of its own, where typed names show.
-- `npm run check --prefix server` runs all of it on this computer with 27 pretend players. `npm run dev --prefix server` keeps it running on port 8787, and `npm run bots --prefix server -- http://127.0.0.1:8787 24 60` fills a room for a minute.
+- `worker.ts` joins it to Cloudflare. A `Room` holds up to 24 people and sends who moved ten times a second. The `Lobby` seats newcomers in the fullest open room. The server supports invited rooms through a six-character code on the WebSocket URL. The game does not yet offer an invite flow.
+- `npm run check --prefix server` runs all of it on this computer with 27 pretend players. `npm run rooms --prefix server` keeps it running on port 8787, and `npm run bots --prefix server -- http://127.0.0.1:8787 24 60` fills a room for a minute.
 - Nothing is kept: no accounts, no names, no places, no messages. A room is gone when the last person leaves.
 
 People type to one another in an open chat. `words.ts` decides what may be sent. Ordinary swearing may. Slurs, threats, sexual messages, links and phone numbers may not, and the writer hears why. `blocked.ts` holds the words as numbers, because this repository is public. Add more with `node --experimental-strip-types block.mjs < words.txt` in `server/`, one on each line. Several people who report the same player take that player out of the room. The rule is in `room.ts`.
@@ -287,6 +289,12 @@ BENCHMARK=districts npm run check:browser -- "$PWD/checks.local/timing" "dist/CU
 ```
 
 The district run captures two map scales, every numbered stop and seven extra views at 1440 × 900. For timings, the runner drives one eastbound sprint in each of four districts, with a 10 m warmup followed by 32 m of sampling. Keep timing runs separate from other graphics workloads. Use multiple matched rounds in both orders for comparisons.
+
+### Timing a first visit
+
+After building, use `FIRST_VISIT=1 npm run check:browser -- "$PWD/checks.local/visits"` with the Chromium setup below. The runner measures the browser build over HTTP at 1440 × 900 with automatic resolution scaling. It records the time until the controls unlock, first movement, transferred files, frame intervals, canvas sizes and JavaScript heap use in `visits.json`. The repeat visit uses the local preview server's cache policy.
+
+Run several rounds in sequence. The slower connection and CPU profiles are Chrome simulations on the same GPU. A new browser context clears the HTTP cache, while the OS and driver may reuse work. Frame intervals measure animation callbacks. JavaScript heap size excludes video memory.
 
 ### Comparing Norlin Quad rendering
 
