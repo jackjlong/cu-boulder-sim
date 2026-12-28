@@ -29,18 +29,26 @@ export function plantCampus(sites: readonly Site[], walls: Ring[]) {
   const blocked = treeBlocker(sites);
   // Around Leeds the traced trees take over from the scanned ones.
   const { x0, z0, x1, z1 } = leedsPatch;
+  const replaced = new Map(sites.flatMap((site) => (site.replant ?? []).map(([x, z]) => [x + "," + z, site] as const)));
+  const taker = ({ x, z }: TreeInstance) => replaced.get(x + "," + z);
   const trees = [...groundTrees(), ...groundShrubs()].filter(
-    (tree) => (tree.x < x0 || tree.z < z0 || tree.x > x1 || tree.z > z1) && !built(tree.x, tree.z) && !onPitch(tree.x, tree.z) && !blocked(tree),
+    (tree) => taker(tree) || ((tree.x < x0 || tree.z < z0 || tree.x > x1 || tree.z > z1) && !built(tree.x, tree.z) && !onPitch(tree.x, tree.z) && !blocked(tree)),
   );
   trees.push(...leedsTrees().filter(({ x, z }) => !built(x, z)));
+  // Places in the list that a site fills with trees of its own.
+  const places = new Map<Site, number[]>();
+  trees.forEach((tree, i) => { const site = taker(tree); if (site) places.set(site, [...(places.get(site) ?? []), i]); });
   // A tree a site puts by hand stands back where the scan has the real one.
-  const standing = nearSet(trees);
+  const standing = nearSet(trees.filter((tree) => !taker(tree)));
   const detailed = new Set<TreeInstance>();
-  for (const { detailed: always, form = "broadleaf", ...tree } of sites.flatMap((site) => site.trees ?? [])) {
-    if (standing.near(tree.x, tree.z, 16)) continue;
-    const specimen: TreeInstance = { ...tree, form, trunk: tree.crown * 0.058, mapped: false };
-    trees.push(specimen);
-    if (always) detailed.add(specimen);
+  for (const site of sites) {
+    const free = places.get(site)?.values();
+    for (const { detailed: always, form = "broadleaf", ...tree } of site.trees ?? []) {
+      if (standing.near(tree.x, tree.z, 16)) continue;
+      const specimen: TreeInstance = { ...tree, form, trunk: tree.crown * 0.058, mapped: false };
+      trees[free?.next().value ?? trees.length] = specimen;
+      if (always) detailed.add(specimen);
+    }
   }
   return { trees, detailed };
 }

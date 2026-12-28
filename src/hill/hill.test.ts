@@ -8,7 +8,10 @@ import { inside } from "../kit/plan.ts";
 import { landingPoint, walkable, WALK_LIMITS } from "../motion.ts";
 import { gradedGround } from "../sites.ts";
 import { houseArrival, westLawn } from "../chapterHouse.ts";
+import { groundShrubs, groundTrees } from "../ground/trees.ts";
+import { plantCampus } from "../planting.ts";
 import { hillBox, hillWalk } from "./box.ts";
+import { hillSites } from "./index.ts";
 import { chapter } from "./chapter.ts";
 import { greekStrokes } from "./greek.ts";
 import { houses, patches } from "./houses.ts";
@@ -56,6 +59,17 @@ test("people can walk from campus to the house and back, and no farther than the
     const p = landingPoint(x, z, open);
     assert(walkable(p) && Math.hypot(p.x - x, p.z - z) < 2.1, JSON.stringify(p));
   }
+});
+
+test("trees on campus keep their place in the list, and so their shape", () => {
+  const before = plantCampus([], []).trees, { trees } = plantCampus(hillSites, []);
+  const onHill = ({ x, z }: { x: number; z: number }) => x < WALK_LIMITS.left && x > hillBox.x0 && z > hillBox.z0 && z < hillBox.z1;
+  const replant = hillSites.flatMap((site) => site.replant ?? []);
+  const old = [...groundTrees(), ...groundShrubs()];
+  for (const [x, z] of replant) assert(old.some((tree) => tree.x === x && tree.z === z), `no tree at ${x}, ${z} any more, so take it out of replant`);
+  // Trees that a wall removes were never in the list. Leave them out here as well.
+  const listed = before.filter((tree) => !onHill(tree) || replant.some(([x, z]) => tree.x === x && tree.z === z));
+  listed.forEach((tree, i) => assert(onHill(tree) || (trees[i].x === tree.x && trees[i].z === tree.z), `tree ${i} moved`));
 });
 
 test("the lawn stays open and level enough to dance on", () => {

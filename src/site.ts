@@ -85,6 +85,9 @@ export interface Site extends Outlines {
   /** No tree at all may stand here. */
   clear?: readonly Area[];
   /** No invented tree may stand here. Surveyed trees stay. */
+  /** Usual trees, by where they stand, whose places in the list the site's own `trees` take over. The shape of a tree depends
+   * on its number, so all other trees keep theirs. */
+  replant?: readonly (readonly [x: number, z: number])[];
   clearPlanted?: readonly Area[];
   trees?: readonly Specimen[];
   /** Outdoor pieces that need only the ground. Built before the trees are placed. */

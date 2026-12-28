@@ -14,6 +14,10 @@ const streetSite: Site = {
   name: "Hill streets",
   // These take the place of the invented trees that the district map had here.
   clear: [(x, z) => x < HILL_EDGE && inHill(x, z)],
+  replant: [
+    [-565.1, -212.6], [-568.9, 171.7], [-547.9, -227.9], [-549.9, -75.1], [-545.3, -54.6], [-546.7, -37.8], [-548.3, 112.5], [-522.3, 81.7],
+    [-525, 92.2], [-525.4, 133.8], [-508, 112.1],
+  ],
   trees: hillTrees,
   props: (ground) => {
     const group = new Group(), [things, cars] = [createFurniture(ground), createCars(ground)];
