@@ -1,0 +1,22 @@
+// Cloudflare settings. The game is plain files, served without running any code. Only /together wakes the worker.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // The first word of the address: <name>.<account>.workers.dev
+  "name": "sim",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "send_metrics": false,
+  // scripts/release.py fills this folder from a verified build.
+  "assets": { "directory": "site", "run_worker_first": ["/together"], "not_found_handling": "404-page" },
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "LOBBY", "class_name": "Lobby" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Lobby"] }],
+  // One address may join this often. A whole dormitory can share one address, so it is generous.
+  "ratelimits": [{ "name": "JOINS", "namespace_id": "2612", "simple": { "limit": 60, "period": 60 } }]
+}

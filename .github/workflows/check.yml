@@ -81,10 +81,27 @@ jobs:
           path: pictures/
           if-no-files-found: ignore
 
+  # The rooms people play together in, run as Cloudflare would run them.
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+      - run: npm run check
+
   # The one result main waits for. The rule for main on GitHub asks for a job with this name, so keep the name.
   ready:
     if: always()
-    needs: [check, build, open]
+    needs: [check, build, open, server]
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ join(needs.*.result, ' ') }}" = "success success success"
+      - run: test "${{ join(needs.*.result, ' ') }}" = "success success success success"

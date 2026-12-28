@@ -44,9 +44,9 @@ function push(lines) {
       return [`${name} stays on this Mac. Only ordinary branches are sent`];
     if (commits.some((commit) => commit === checkpoint || archived.has(commit)))
       return [`${name} contains archived or private work. Start a new branch from main and bring over what you need`];
-    // The published game. scripts/release.py names the one commit it made after approval.
+    // The old public copy. After approval, name the one commit that may replace it: PUBLISH=<commit> git push ...
     const site = name === "refs/heads/gh-pages";
-    if (site && process.env.PUBLISH !== tip) return ["The published game changes only through scripts/release.py, after approval"];
+    if (site && process.env.PUBLISH !== tip) return ["The copy on GitHub Pages is public. It changes only after approval"];
     const emails = new Set(rows("log", "--format=%ae%n%ce", ...unsent));
     return [
       ...[...emails].filter((email) => !/@users\.noreply\.github\.com$|^noreply@github\.com$/.test(email)).map((email) => `${email} would become public`),
