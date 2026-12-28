@@ -1,3 +1,4 @@
+import { sigmaNu } from "./halls/sigmaNu.ts";
 import { visualArts } from "./halls/visualArts.ts";
 import { south } from "./halls/lists/south.ts";
 import { west } from "./halls/lists/west.ts";
@@ -11,4 +12,4 @@ import { quad } from "./halls/lists/quad.ts";
 import { science } from "./halls/lists/science.ts";
 
 /** Halls built with the kit. A hall listed here takes its footprint over from the older builders. */
-export const halls: readonly Site[] = [hale, baker, ...engineering, ...kittredge, ...housing, ...science, ...quad, ...west, visualArts, ...south];
+export const halls: readonly Site[] = [hale, baker, ...engineering, ...kittredge, ...housing, ...science, ...quad, ...west, visualArts, ...south, sigmaNu];
