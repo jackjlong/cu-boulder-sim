@@ -20,8 +20,8 @@ export const tan = blocks({ ...laid, joint: [0.47, 0.4, 0.32], mix: tans });
 export const soiled = blocks({ ...laid, joint: [0.36, 0.3, 0.235], mix: tans.map(({ color: [r, g, b], share }) => ({ color: [r * 0.78, g * 0.74, b * 0.7], share })) });
 /** Bricks on end. The height puts a joint at the floor line, scene height 15.25. */
 export const tanUpright = blocks({ ...laid, high: 15.25 / 70, long: 0.073, joint: [0.47, 0.4, 0.32], mix: tans });
-/** Its joints fall at 22.79 and 24.27, the feet of the two upright courses on the third floor. */
-export const redUpright = blocks({ ...laid, high: 0.211, long: 0.073, joint: [0.45, 0.385, 0.31], mix: reds });
+/** Its joints fall at 22.643 and 24.219, the feet of the two upright courses on the third floor. */
+export const redUpright = blocks({ ...laid, high: 0.1969, long: 0.073, joint: [0.45, 0.385, 0.31], mix: reds });
 
 /** One plain colour for bricks drawn singly. `tone` makes it red, charcoal or mortar. */
 const LEVEL = 0.36;
