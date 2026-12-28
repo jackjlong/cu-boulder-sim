@@ -45,6 +45,22 @@ test("the porch is open but its columns and the side bays stop the player and ca
   for (const z of [185.7, 218.6]) assert.notEqual(landingPoint(-320, z, campusWorld).z, z);
 });
 
+test("the door porch stands on columns that stop the player and leave the door open", () => {
+  // Beside the front pair, 1.34 m out from the brick, and through the middle to the door.
+  const aside = { x: -327.54, z: 202.35 }, velocity = { x: 0, z: 0 };
+  for (let i = 0; i < 30; i++) advance(aside, velocity, { x: 0, z: WALK }, 1 / 30, campusWorld);
+  close(aside.z, 202.35 + 1.24 - 0.18 - BODY_RADIUS);
+  const door = { x: -329.05, z: 202.35 }, still = { x: 0, z: 0 };
+  for (let i = 0; i < 60; i++) advance(door, still, { x: WALK, z: 0 }, 1 / 30, campusWorld);
+  close(door.x, -326.2 - BODY_RADIUS);
+});
+
+test("the bed runs from both bays to the steps without grass and leaves the lawn alone", () => {
+  const turf = turfMap();
+  for (const z of [187.5, 193, 199, 205.7, 211.7, 217.2]) assert.equal(turf(-329.6, z), 0, `grass in the bed at ${z}`);
+  for (const z of [187.5, 193, 211.7, 217.2]) assert.notEqual(turf(-333.5, z), 0, `no lawn at ${z}`);
+});
+
 // Compare the tops actually drawn inside the survey boxes in both versions of the hall.
 for (const far of [false, true]) test(`Chi Psi keeps both ridges, the portico rail and five chimney heights ${far ? "far" : "near"}`, () => {
   const { sink } = drawHall(chiPsi.plan, new Sink(far), () => 14);

@@ -7,7 +7,7 @@ const white: Finish = "whitePaint";
 const HALF = 6.025; // photo estimate of half the frieze span
 const LIP = 0.375; // scan: 12.8 m across the cornice
 const ENTABLATURE = 1.22;
-const PEDESTAL = { half: 0.345, high: 0.46 };
+const PEDESTAL = { half: 0.345, high: 0.74, cut: 0.1 };
 const CAPITAL = 0.62;
 
 /** Middles of the eight front columns, left to right. */
@@ -77,10 +77,22 @@ function capital(sink: Sink, f: Frame) {
   sink.sheet(white, [f.at(0, 0.54), ...low], low.flatMap((_, i) => [0, i + 1, ((i + 1) % 12) + 1]), [0, -1, 0]);
 }
 
+/** A square block with its corners cut off. */
+function chamfered(sink: Sink, f: Frame, half: number, cut: number, v0: number, v1: number) {
+  const side = half - cut, ring = [[-side, half], [side, half], [half, side], [half, -side], [side, -half], [-side, -half], [-half, -side], [-half, side]];
+  ring.forEach(([u, w], i) => { const [x, y] = ring[(i + 1) % 8]; sink.face(white, [f.at(u, v0, w), f.at(x, v0, y), f.at(x, v1, y), f.at(u, v1, w)]); });
+  sink.face(white, ring.map(([u, w]) => f.at(u, v1, w)), [0, 1, 0]);
+}
+
 function column(sink: Sink, f: Frame, high: number, front: boolean) {
-  const { half, high: foot } = PEDESTAL;
+  const { half, high: foot, cut } = PEDESTAL;
   const neck = high - CAPITAL;
-  block(sink, white, f, [-half, half], [0, foot], [-half, half], { back: true, bottom: false });
+  if (sink.far) block(sink, white, f, [-half, half], [0, foot], [-half, half], { back: true, bottom: false });
+  else {
+    chamfered(sink, f, half, cut, 0, 0.1);
+    chamfered(sink, f, half - 0.025, cut, 0.1, foot - 0.06);
+    chamfered(sink, f, half, cut, foot - 0.06, foot);
+  }
   if (sink.far) {
     turned(sink, f, [[foot, 0.275], [neck, 0.229], [high, 0.35]], 6);
     return;
@@ -164,4 +176,27 @@ export function portico(sink: Sink, f: Frame, depth: number, top: number) {
   balustrade(sink, front.shift(0, rail), -HALF, HALF, columnOffsets.filter((u) => Math.abs(u) !== 4.96));
   balustrade(sink, left.shift(0, rail), 0, frieze, []);
   balustrade(sink, right.shift(0, rail), -frieze, 0, []);
+}
+
+/** A white rail between two pedestals, in crossed panels about half a metre wide. The frame runs along the line of the rail. */
+export function crossRail(sink: Sink, f: Frame, from: number, to: number) {
+  if (sink.far) return;
+  const high = 0.7, foot = 0.08, count = Math.max(1, Math.round((to - from) / 0.5)), wide = (to - from) / count;
+  const bar = (u0: number, v0: number, u1: number, v1: number, t: number, deep: number) => {
+    const l = Math.hypot(u1 - u0, v1 - v0), x = (-(v1 - v0) / l) * t, y = ((u1 - u0) / l) * t;
+    const edge = (s: number, w: number) => [f.at(u0 + x * s, v0 + y * s, w), f.at(u1 + x * s, v1 + y * s, w)] as const;
+    const [a, b] = edge(-1, deep), [c, d] = edge(1, deep), [p, q] = edge(-1, -deep), [r, s] = edge(1, -deep);
+    sink.face(white, [a, b, d, c]);
+    sink.face(white, [q, p, r, s]);
+    sink.face(white, [c, d, s, r]);
+    sink.face(white, [b, a, p, q]);
+  };
+  for (const [v, t] of [[foot, 0.014], [high, 0.022]]) bar(from, v, to, v, t, t);
+  for (let i = 0; i <= count; i++) bar(from + i * wide, i % count ? foot : 0, from + i * wide, high, 0.013, 0.013);
+  for (let i = 0; i < count; i++) {
+    const a = from + i * wide, b = a + wide;
+    bar(a, foot, b, high, 0.01, 0.008);
+    bar(a, high, b, foot, 0.01, 0.0095);
+    bar(a, (foot + high) / 2, b, (foot + high) / 2, 0.009, 0.007);
+  }
 }

@@ -35,6 +35,19 @@ fullest example.
 - Small masses, for `masses`: `chimney` (dovecote or plain), `cupola`, `dormer`.
 - Parts, for `parts`: `steps`, `ramp`, `railing`, `columns`, `pier`, `balcony`, `lamp`, `plant`, `vents`, `wall`. `steps` have
   rails unless `rails: null`, and `at` is where the landing meets the wall, not the top step. A part is a function, so you can write your own with `block`, `Frame` and `facing`.
+- Houses: `clapboard`, `wallShingles`, `stucco` and `paintedWood` are names for the usual white, and makers for any other
+  colour: `clapboard(0x59655a)`, `wallShingles(0x8a6d50, { stain: true })`. A colour is a paint chart's 0xrrggbb or linear
+  `[r, g, b]`. Every colour shares the same shaders. Laps and shingles draw their own edges and shade, so build a flat wall.
+  `fieldstone` is a base of round stones in mortar, and `fieldstone({ size, gap, joint, mix })` another mix of them.
+- Roofs: `"asphalt"` is a shingle roof some years old, `asphaltShingles(0x5a5d61)` one of another colour, and `"tileQuiet"` the
+  clay tile of the houses on University Hill, duller than on campus. The ridge follows the cover unless `caps` says otherwise.
+- `paintedRail(colour)` is gloss paint on iron, for `railing({ finish })` and fire stairs. `"metal"` is dark bronze.
+- Weather comes by itself: splashed dirt at the foot of brick, boards, plaster, fieldstone, limestone and smooth concrete, and
+  faint runs under the ends of some sills. Walls under a porch stay clean. `sandstone` and rough blocks have none.
+- Windows show a room, a blind or curtains of their own size. A painted sash with `hung` gets a bedroom, `"glassHome"`, and all
+  others a study, `"glass"`. Set `glass: "glassHome"` or `glass: "glass"` in the fill to choose. Each pane keeps its place in
+  the window in its vertex colours, so a tone does nothing on glass.
+- Blocks of the size of a brick are drawn as brick, flat with sunk mortar, whatever their `rough` says.
 - Finishes: names in `finish.ts`, or your own with `blocks({ ... })` of up to 8 colours. All `blocks` share the same shaders, so
   they cost nothing at load. `boarding` is red-brown stained wood, `whitePaint` painted wood. A flat roof's deck is its `cover`, and
   `scanned(planes, { flatCover: "gravel" })` gives level planes a finish of their own. `tileMixed` is the roof of many colours on Aden, Brackett and Crosman. `sandstone` is the wall of the older halls,

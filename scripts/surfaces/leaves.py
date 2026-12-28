@@ -3,8 +3,8 @@
 leaves.webp: red = brightness, green and blue = which way the leaf faces, alpha = leaf. Season and species colours are
 added in the shader, so one picture serves summer and autumn.
 
-Row 0: ash (leaflets 6 to 9 cm). Row 1: maple, maple, honey locust, honey locust. Row 2: ponderosa tuft x2, blue spruce x2.
-Row 3: lilac x2, broadleaf mass and conifer mass for far trees."""
+Row 0: ash, ash (leaflets 6 to 9 cm), elm, oak. Row 1: maple, maple, honey locust, honey locust. Row 2: ponderosa tuft x2, blue spruce x2.
+Row 3: lilac x2 (linden wears it larger), broadleaf mass and conifer mass for far trees."""
 import os
 import numpy as np
 from PIL import Image, ImageDraw
@@ -51,6 +51,10 @@ def leaf(card, rng, at, angle, length, width, value, shape="ovate"):
         # Five pointed lobes, as half widths along the leaf.
         t = np.array([0, 0.06, 0.02, 0.16, 0.25, 0.30, 0.42, 0.58, 0.62, 0.55, 0.70, 0.72, 0.86, 1.0])
         half = np.array([0, 0.30, 0.62, 0.55, 0.60, 0.46, 0.80, 1.0, 0.74, 0.36, 0.42, 0.26, 0.14, 0])
+    elif shape == "oak":
+        # Round lobes with bays between them, widest past the middle.
+        t = np.linspace(0, 1, 25)
+        half = np.sin(np.pi * t**1.25) ** 0.7 * (0.78 + 0.24 * np.sin(t * 6.28 * 3.6 - 1.2))
     else:
         half = np.sin(np.pi * t) ** 0.6
     curl = rng.normal(0, 0.10)
@@ -118,6 +122,52 @@ def shrub(rng, shape="heart", long=0.082, wide=0.060, gap=0.25):
                 at = twig[p] + rng.normal(0, 0.018, 2)
                 leaf(card, rng, at, spread + s * rng.uniform(0.5, 1.4), long * rng.uniform(0.7, 1.15), wide * rng.uniform(0.8, 1.15),
                      np.clip(0.34 + 0.40 * layer + rng.normal(0, 0.17), 0.12, 0.98), shape)
+    return card
+
+
+def elm(rng):
+    """Elm and hackberry: small toothed leaves in two flat rows along fine twigs that fork like a fishbone."""
+    card = Card()
+    parts = []
+    for i in range(6):
+        spread = (i - 2.5) * 0.33 + rng.normal(0, 0.10)
+        parts.append((rng.random(), spread, rng.uniform(0.56, 0.90) * (1 - 0.09 * abs(i - 2.5))))
+    for layer, spread, reach in sorted(parts):
+        twig = curve((0.5, 0), spread, reach, rng.normal(0, 0.45), 28)
+        card.line(twig, 0.006, 0.28)
+        rows = [(twig[6:], spread)]
+        for p in (9, 15, 21):
+            side = spread + rng.choice((-1, 1)) * rng.uniform(0.6, 1.0)
+            fork = curve(twig[p], side, rng.uniform(0.14, 0.24), rng.normal(0, 0.4), 12)
+            card.line(fork, 0.0035, 0.32)
+            rows.append((fork, side))
+        for row, lean in rows:
+            shade = np.clip(0.36 + 0.38 * layer + rng.normal(0, 0.10), 0.15, 0.95)
+            for q in range(1, len(row), 2):
+                if rng.random() < 0.14:
+                    continue
+                side = 1 if q % 4 == 1 else -1
+                leaf(card, rng, row[q], lean + side * rng.uniform(0.7, 1.15), 0.074 * rng.uniform(0.75, 1.15), 0.040 * rng.uniform(0.85, 1.15),
+                     np.clip(shade + rng.normal(0, 0.11), 0.12, 0.98), "ovate")
+    return card
+
+
+def oak(rng):
+    """Oak: long lobed leaves in bunches at the ends of stout twigs, with bare wood between the bunches."""
+    card = Card()
+    parts = []
+    for i in range(6):
+        spread = (i - 2.5) * 0.35 + rng.normal(0, 0.10)
+        parts.append((rng.random(), spread, rng.uniform(0.44, 0.78) * (1 - 0.06 * abs(i - 2.5))))
+    for layer, spread, reach in sorted(parts):
+        twig = curve((0.5, 0), spread, reach, rng.normal(0, 0.35), 24)
+        card.line(twig, 0.010, 0.28)
+        for p in (11, 17, 23):
+            shade = np.clip(0.36 + 0.38 * layer + rng.normal(0, 0.12), 0.15, 0.95)
+            for q in range(5 if p < 23 else 7):
+                turned = spread + (rng.uniform(-1.5, 1.5) if p < 23 else (q - 3) * 0.42 + rng.normal(0, 0.12))
+                leaf(card, rng, twig[p] + rng.normal(0, 0.008, 2), turned, 0.142 * rng.uniform(0.75, 1.12), 0.076 * rng.uniform(0.85, 1.12),
+                     np.clip(shade + rng.normal(0, 0.10), 0.12, 0.98), "oak")
     return card
 
 
@@ -264,6 +314,8 @@ def finish(card):
 def build(seed=11):
     rng = np.random.default_rng(seed)
     cells = [ash(rng) for _ in range(4)]
+    # Drawn with numbers of their own, so that every other cell stays as it was.
+    cells[2:] = [elm(np.random.default_rng(seed + 1)), oak(np.random.default_rng(seed + 2))]
     cells += [shrub(rng, "maple", 0.100, 0.108, 0.3) for _ in range(2)]
     cells += [locust(rng) for _ in range(2)]
     cells += [ponderosa(rng), ponderosa(rng, False)] + [spruce(rng) for _ in range(2)]

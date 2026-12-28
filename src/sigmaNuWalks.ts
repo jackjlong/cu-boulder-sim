@@ -6,18 +6,29 @@ export const westDoor = { x: -700.5, y: 8.64, z: -115.09, wide: 0.98, head: 10.6
 export const gateView = { x: -692.75, z: -96.28, yaw: -0.165, pitch: 0.32 };
 export const pavingRise = 0.025;
 export const sidewalk = -94.7, stairs = -104.35;
+/** Where the front of the house meets the garden, from the 2020 scan and the chapter's photographs. `side` is the middle of
+ * each stair and `wall` the middle of a stair's own side walls, both measured out from `center`. */
+export const porch = { center: -692.2, front: -105.76, side: 5.9, wall: 1.42, wallTop: 10, sill: 11, pier: 4.32 };
+/** The rail fence as straight runs: past the annexes, along the west lawn, from the gate to the corner, and up 11th Street.
+ * The scan and the 2008 photographs show one more way in, beside the west lawn. */
+export const fence = [
+  [-764.6, -95.08, -712.35, -95.08],
+  [-710.7, -95.08, gate - 1.13, -95.08],
+  [gate + 1.13, -95.08, -673.48, -95.08],
+  [-673.48, -95.08, -673.48, -129.1],
+] as const;
 const fork = [
   // z, centre of the entrance, inner and outer distances from that centre
   [sidewalk, gate, 0, 1.02],
   [-96.25, gate, 0, 1.02],
   [-96.8, gate, 0, 1.38],
   [-97.45, -692.2, 0, 2.64],
-  [-98.3, memorial, 0.78, 4.42],
-  [-99.1, -692.34, 2.45, 5.57],
-  [-100.05, -692.34, 3.88, 6.05],
-  [-100.9, -692.34, 4.29, 6.11],
-  [-102.85, -692.34, 4.29, 6.11],
-  [stairs, -692.34, 3.98, 6.42],
+  [-98.3, memorial, 0.78, 4.6],
+  [-99.1, porch.center, 2.55, 5.9],
+  [-100.05, porch.center, 4.05, 6.55],
+  [-100.9, porch.center, 4.5, 6.85],
+  [-102.85, porch.center, 4.6, 7.0],
+  [stairs, porch.center, 4.25, 7.06],
 ];
 
 export function walkEdges(z: number) {
