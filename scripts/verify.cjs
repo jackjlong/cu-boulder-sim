@@ -185,9 +185,10 @@ async function verify(browser, url, output) {
     ["fiske-stop", "Fiske Planetarium", 588, 567],
     ["lodge", "The Lodge", 1408.4, 598.85],
     ["hill", "University Hill", -824, 154],
+    ["sink", "The Sink · 13th Street", -448.2, 10.4],
     ["sigma-nu", "Sigma Nu", -692.75, -96.28],
   ];
-  const farther = new Set(["creek", "east", "seec", "village", "cinc", "hill", "sigma-nu"]);
+  const farther = new Set(["creek", "east", "seec", "village", "cinc", "hill", "sink", "sigma-nu"]);
   // The map lists the stops of the other campuses on a tab of their own.
   async function countStops(page) {
     assert.match(await page.locator('#panel [data-visit="game"]').textContent(), /game day/i);
