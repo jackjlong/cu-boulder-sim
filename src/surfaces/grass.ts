@@ -1,4 +1,4 @@
-import { attribute, cameraPosition, float, floor, hash, instanceIndex, mix, sin, smoothstep, texture, uniform, varying, vec2, vec3, cos, Fn, cameraViewMatrix, vec4, positionPrevious } from "three/tsl";
+import { attribute, cameraPosition, float, floor, hash, instanceIndex, mix, sin, smoothstep, texture, uniform, varying, vec2, vec3, cos, Fn, cameraViewMatrix, vec4, positionPrevious, time } from "three/tsl";
 import {
   BufferGeometry,
   ClampToEdgeWrapping,
@@ -13,6 +13,7 @@ import {
   RGFormat,
   Vector2,
   Vector3,
+  Vector4,
   type PerspectiveCamera,
 } from "three/webgpu";
 import { lawnTint } from "./ground.ts";
@@ -21,6 +22,9 @@ import { turfSun } from "./sky.ts";
 import type { F, V2, V3 } from "./frame.ts";
 import { randomFrom } from "./trees/grow.ts";
 import { windNow, windStrength } from "./trees/wind.ts";
+
+/** Air blown down onto the lawn at a place: east, south, strength from 0 to 1. The jetpack sets it. */
+export const grassWash = uniform(new Vector4());
 
 const SPAN = 64;
 const CELLS = 256;
@@ -119,7 +123,11 @@ export function createGrass({ height, cover }: GrassOptions) {
     const sway = sin(windNow.mul(2.3).add(at.x.mul(0.9)).add(at.y.mul(1.3))).mul(windStrength).mul(0.006);
     const positionNode = Fn(() => {
       const flat = spun(local.x as F, local.z as F).mul(size.max(0.0001));
-      const p = vec3(at.x.add(flat.x).add(sway.mul(shape.x)), level.add(local.y.mul(size).mul(tall)).sub(0.004), at.y.add(flat.y));
+      const off = at.sub(grassWash.xy).toVar();
+      const far = off.length().max(0.05).toVar();
+      const push = smoothstep(4.2, 0.4, far).mul(grassWash.z).mul(sin(far.mul(7).sub(time.mul(34)).add(seed)).mul(0.25).add(0.75)).mul(shape.x).toVar();
+      const blown = off.div(far).mul(push).mul(size).mul(0.055);
+      const p = vec3(at.x.add(flat.x).add(sway.mul(shape.x)).add(blown.x), level.add(local.y.mul(size).mul(tall).mul(push.mul(-0.6).add(1))).sub(0.004), at.y.add(flat.y).add(blown.y));
       positionPrevious.assign(p);
       return p;
     })();

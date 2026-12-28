@@ -52,7 +52,7 @@ export function createTips(walker: Walker) {
         if (speed > 3.5) seen.ran += dt;
       }
       seen.ride = mode;
-      seen.rode ||= mode === "board" || mode === "scooter";
+      seen.rode ||= !!mode && mode !== "bus";
       seen.bused ||= mode === "bus";
       seen.game ||= gameday?.day.now === "game";
       seen.inside = walker.inside?.name;
