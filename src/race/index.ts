@@ -198,7 +198,7 @@ export function createRace({ world, walker, rides, gameday, canvas, shared, prep
     const course = courses[race.course],
       { size } = race.others;
     if (time < -3000) return hud.word("", size || !own ? `${course.name}. ${size ? size + 1 + " racers. " : ""}Starts in ${Math.ceil(-time / 1000)}` : course.name);
-    hud.word(time < 0 ? String(Math.ceil(-time / 1000)) : time < 900 ? "GO" : "", time < 0 ? course.name : "");
+    hud.word(time < 0 ? String(Math.ceil(-time / 1000)) : time < 900 ? "GO" : "");
   }
 
   function run(race: Race, dt: number) {

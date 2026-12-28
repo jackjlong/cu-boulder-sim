@@ -1,6 +1,7 @@
 import { AdditiveBlending, BufferAttribute, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshBasicNodeMaterial, MeshStandardNodeMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, TorusGeometry, Vector3, type BufferGeometry, type Node } from "three/webgpu";
-import { attribute, normalView, positionViewDirection, smoothstep, uniform, uv, vec3 } from "three/tsl";
+import { attribute, bool, normalView, positionViewDirection, smoothstep, uniform, uv, vec3 } from "three/tsl";
 import { createShapes, type XYZ } from "../rides/shapes.ts";
+import { clearView } from "../worlds/boulder/main-campus/landscape/clearView.ts";
 import { ARCH, RING, type Course } from "./courses.ts";
 
 // What a race puts on campus: blown-up arches over the paths and rings in the air, a banner at the start and the finish,
@@ -10,7 +11,7 @@ const MOST = 16;
 /** Height of an arch at the middle of its tube, and how thick that is. */
 const TOP = 4.9,
   TUBE = 0.36;
-const paint = { next: 0xf2b632, later: 0xdedcd4, dark: 0x1b1c1f };
+const paint = { next: 0xf2b632, later: 0xdedcd4 };
 
 function archShape() {
   const s = createShapes();
@@ -79,6 +80,8 @@ export function createGates(height: (x: number, z: number) => number) {
     // Sun comes through the cloth a little, and the next gate is lit from inside.
     const material = new MeshStandardNodeMaterial({ name, vertexColors: true, roughness: 0.5 });
     material.emissiveNode = vec3(1, 0.62, 0.12).mul(attribute<"float">("glow", "float") as Node<"float">) as never;
+    // Never between the camera and the rider, as with the trees.
+    Object.assign(material, { maskNode: clearView, maskShadowNode: bool(true) });
     const mesh = new InstancedMesh(geometry, material, MOST);
     mesh.setColorAt(0, new Color(0xffffff));
     mesh.castShadow = mesh.receiveShadow = true;
@@ -137,16 +140,15 @@ export function createGates(height: (x: number, z: number) => number) {
       for (let i = gates.length - 1; i >= Math.max(0, passed); i--) {
         const gate = gates[i],
           round = gates[gates.length - 1];
-        // On a loop the start line is where the finish will be.
-        if (!i && passed >= 0 && gate.x === round.x && gate.z === round.z) continue;
-        if (i === gates.length - 1 && passed < 0 && gate.x === gates[0].x && gate.z === gates[0].z) continue;
+        // On a loop the finish takes the place of the start line after the first gate.
+        if (i && passed < 1 && gate === round && gate.x === gates[0].x && gate.z === gates[0].z) continue;
         const kind = gate.y === undefined ? arches : rings,
           n = count.get(kind)!;
         count.set(kind, n + 1);
         const next = i === passed + 1;
         place.set(gate.x, gate.y ?? floorAt(gate), gate.z);
         kind.mesh.setMatrixAt(n, at.compose(place, turn.setFromAxisAngle(up, gate.yaw), one));
-        kind.mesh.setColorAt(n, tint.setHex(next ? paint.next : i === passed ? paint.dark : paint.later));
+        kind.mesh.setColorAt(n, tint.setHex(next ? paint.next : paint.later));
         kind.glow.array[n] = next ? 0.35 : 0;
         const board = !i ? boards[0] : i === gates.length - 1 ? boards[1] : undefined;
         if (board) {

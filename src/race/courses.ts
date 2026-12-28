@@ -20,9 +20,9 @@ type Plan = { id: string; name: string; air?: boolean; spots: readonly Spot[] };
 
 // Every leg between two gates on the ground can be ridden in a straight line or along a path, without steps.
 const plans: readonly Plan[] = [
-  { id: "quad", name: "Quad loop", spots: [[-100, -1], [-62, -34], [-42, -12], [-45, 27], [-97, 29], [-187, 30], [-190, -2], [-152, -28], [-100, -1]] },
+  { id: "quad", name: "Quad loop", spots: [[-100, -1], [-62, -34], [-42, -12], [-45, 27], [-97, 29], [-187, 30], [-191, -1], [-152, -28], [-100, -1]] },
   { id: "lake", name: "Varsity Lake", spots: [[-100, -1], [-200, 18], [-300, 0], [-358, -22], [-387, -55], [-346, -91], [-309, -114], [-279, -102], [-235, -88], [-193, -68], [-187, -9], [-153, -27], [-100, -1]] },
-  { id: "leeds", name: "Down to Leeds", spots: [[-70, 265], [-42, 274], [11, 292], [55, 297], [103, 315], [140, 345], [213, 345], [297, 345], [374, 344], [434, 363], [494, 366], [549, 371], [554, 402], [626, 408]] },
+  { id: "leeds", name: "Down to Leeds", spots: [[-58, 281], [-22, 286], [11, 292], [55, 297], [103, 315], [140, 345], [213, 345], [297, 345], [374, 344], [434, 363], [494, 366], [549, 371], [554, 402], [626, 408]] },
   { id: "roofs", name: "Over the roofs", air: true, spots: [[-75, -1], [-150, -30, 22], [-212, -60, 42], [-294, -108, 13], [-163, -148, 38], [15, -2, 27], [156, -163, 18], [250, -170, 22], [336, -90, -11], [336, 12, 25], [212, 83, 25], [0, 30, 34], [-75, -1]] },
 ];
 
@@ -39,7 +39,10 @@ export const courses: readonly Course[] = plans.map(({ id, name, air = false, sp
       after = spots[i + 1] ?? spot;
     // Halfway between the way in and the way out, so that a corner can be cut from either side.
     const [a, b] = [heading(before, spot), heading(spot, after)];
-    const yaw = !i ? b : i === spots.length - 1 ? a : Math.atan2(Math.sin(a) + Math.sin(b), Math.cos(a) + Math.cos(b));
+    const [first, second] = spots,
+      end = i === spots.length - 1;
+    // A loop ends at the arch it began at.
+    const yaw = !i ? b : end && spot[0] === first[0] && spot[1] === first[1] ? heading(first, second) : end ? a : Math.atan2(Math.sin(a) + Math.sin(b), Math.cos(a) + Math.cos(b));
     return { x: spot[0], z: spot[1], y: spot[2], yaw };
   }),
   length: spots.slice(1).reduce((sum, [x, z], i) => sum + Math.hypot(x - spots[i][0], z - spots[i][1]), 0),

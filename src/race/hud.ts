@@ -11,9 +11,9 @@ const style = `
 #race .split { position: absolute; left: 50%; top: 82px; transform: translateX(-50%); padding: 4px 14px; border-radius: 14px; background: var(--glass); font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #race .split.good { color: #7fe0a4; }
 #race .split.bad { color: #ffab8f; }
-#race .mark { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 2px; color: var(--gold); font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px #000c; will-change: transform; }
-#race .mark svg { width: 30px; height: 30px; fill: var(--gold); stroke: #18201e; stroke-width: 1.4; filter: drop-shadow(0 1px 3px #0009); }
-#race .word { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-size: clamp(64px, 12vw, 150px); font-weight: 850; line-height: 1; letter-spacing: -3px; color: var(--gold); text-shadow: 0 3px 22px #000b; font-variant-numeric: tabular-nums; }
+#race .mark { position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 2px; color: var(--gold); font-size: 16px; font-weight: 750; font-variant-numeric: tabular-nums; text-shadow: 0 1px 4px #000c; will-change: transform; }
+#race .mark svg { width: 40px; height: 40px; fill: var(--gold); stroke: #18201e; stroke-width: 1.4; filter: drop-shadow(0 1px 3px #0009); }
+#race .word { position: absolute; left: 0; right: 0; top: 34%; text-align: center; font-size: clamp(64px, 12vw, 150px); font-weight: 850; line-height: 1; letter-spacing: -3px; color: var(--gold); text-shadow: 0 3px 22px #000b; font-variant-numeric: tabular-nums; }
 #race .word small { display: block; margin-bottom: 10px; color: #fff; font-size: 24px; font-weight: 700; letter-spacing: 0; }
 #race .end { position: absolute; left: 50%; top: 88px; transform: translateX(-50%); width: min(380px, 90vw); padding: 20px 26px 18px; border-radius: 20px; background: var(--glass); text-align: center; }
 #race .end h2 { margin: 2px 0 10px; color: var(--gold); font-size: 42px; line-height: 1.1; font-variant-numeric: tabular-nums; }

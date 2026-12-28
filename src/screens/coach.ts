@@ -59,7 +59,7 @@ export function createTips(walker: Walker) {
       seen.leeds = Math.min(...doors.map((d) => Math.hypot(d.x - x, d.z - z)));
       seen.capture = settings.capture;
       // Nobody needs tips in the middle of a game.
-      const quiet = !settings.tips || gameday?.day.now === "game";
+      const quiet = !settings.tips || gameday?.day.now === "game" || document.body.classList.contains("racing");
       const line: Line | undefined = coach.update(dt, seen, !quiet && !hints.busy);
       hints.put("tip", "tip", quiet ? undefined : line);
     },
