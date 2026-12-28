@@ -1,4 +1,4 @@
-import { block, blocks, Frame, type Finish, type Part, type Pt, type Sink, type Vec } from "../../kit/index.ts";
+import { block, blocks, Frame, paintedWood, type Finish, type Part, type Pt, type Sink, type Vec } from "../../kit/index.ts";
 import { lit } from "../../kit/lit.ts";
 
 // The stone doorway, sign and brick patterns of Kappa Alpha Theta, 1333 University Avenue. Positions are scene metres read
@@ -10,6 +10,8 @@ export const tan = single([0.46, 0.25, 0.135]);
 /** Split rose sandstone, laid in a few rough pieces wherever a wall ends or an opening starts. */
 export const rock = single([0.4, 0.25, 0.195], 1.1);
 export const orange = single([0.38, 0.125, 0.065]);
+/** The pale green-white paint of the sign. */
+const board = paintedWood([0.6, 0.68, 0.56]);
 
 /** Looks at a wall that faces the street. Across is x and up is the scene height. */
 export const south = (z: number) => new Frame([0, 0, z], 0, 1);
@@ -100,12 +102,12 @@ function sign(sink: Sink, f: Frame, west: number, east: number, foot: number, to
     sink.tone = tone;
     sink.face(finish, ([[a + c, e], [b - c, e], [b, e + c], [b, g - c], [b - c, g], [a + c, g], [a, g - c], [a, e + c]] as Pt[]).map(([u, v]) => f.at(u, v, w)), f.out);
   };
-  sink.tone = [0.7, 0.78, 0.68];
-  block(sink, "whitePaint", f, [west + 0.01, east - 0.01], [foot + 0.01, top - 0.01], [0, 0.05], { front: false });
-  plate(0, 0.052, [0.76, 0.86, 0.75], "whitePaint");
+  sink.tone = [0.92, 0.92, 0.92];
+  block(sink, board, f, [west + 0.01, east - 0.01], [foot + 0.01, top - 0.01], [0, 0.05], { front: false });
+  plate(0, 0.052, [1, 1, 1], board);
   if (sink.far) return plain(sink);
   plate(d, 0.0535, [1, 1, 1], "black");
-  plate(d + 0.009, 0.055, [0.76, 0.86, 0.75], "whitePaint");
+  plate(d + 0.009, 0.055, [1, 1, 1], board);
   plain(sink);
   const high = 0.385, base = foot + 0.105;
   sink.quiet = true;

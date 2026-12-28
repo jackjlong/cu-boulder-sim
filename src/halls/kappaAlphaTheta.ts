@@ -1,7 +1,7 @@
 import { chapterHouses } from "../chapterHouses.ts";
 import { houseWalks } from "../houseWalks.ts";
 import {
-  beside, blocks, box, chimney, flat, gable, hallSite, even, punched, row, scanned, shed, woodDoors,
+  beside, blocks, box, chimney, flat, gable, hallSite, even, punched, row, scanned, shed, wallShingles, woodDoors,
   type Edges, type Mass, type Pt, type Row,
 } from "../kit/index.ts";
 import { frontWalk } from "./parts/frontWalk.ts";
@@ -26,10 +26,7 @@ const roofing = blocks({
   mix: [{ color: [0.215, 0.126, 0.095], share: 5 }, { color: [0.245, 0.147, 0.111], share: 3 }, { color: [0.18, 0.103, 0.078], share: 2 }],
 });
 /** The dark shakes beside the dormer windows. */
-const shakes = blocks({
-  high: 0.2, long: 0.17, gap: 0.012, rough: 0.2, vary: 0.25, joint: [0.012, 0.01, 0.01],
-  mix: [{ color: [0.05, 0.043, 0.04], share: 3 }, { color: [0.034, 0.03, 0.028], share: 2 }],
-});
+const shakes = wallShingles([0.045, 0.039, 0.036], { stain: true, exposure: 0.19 });
 const edges: Edges = { cover: roofing, caps: roofing, thick: 0.15, edge: "metal", soffit: "metal", gutter: "metal" };
 const rake: Edges = { ...edges, overRake: 0.17, over: 0.3 };
 
