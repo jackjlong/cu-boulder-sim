@@ -69,6 +69,8 @@ During a slow start you can wait for the remaining images. After 15 seconds the 
 | Dance off | Press N at the Quad social. Match six calls with 1 (Bounce), 2 (Heel step) or 3 (Hands up). Only the first move in each round counts. Press N again for a rematch. |
 | Hoverboard | B on or off. Space hops, holding it climbs, C comes down |
 | Scooter | T brings one. E rides a parked one, or steps off |
+| Jetpack, bike and the other rides | Z opens a strip. Press a number or click one. Z again steps off |
+| Race | G opens four courses. R goes back to the last gate, G twice leaves |
 | Campus bus | E gets on at a stop, or off at the next one. F sits or stands, V looks from outside |
 | Map | M or click the minimap |
 | Hide or restore minimap and location | H while walking |

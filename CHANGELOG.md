@@ -4,6 +4,7 @@
 
 - **Jetpack.** Hold Space to climb, let go to hover, C to come down, and Shift for a burst of 30 m/s. The engines take a moment to build, bend the grass and blow leaves and dust about. It climbs to 120 m and lands on lawns, roofs and the field at Folsom. Walls and trees turn it aside. Taking it off in the air or on a roof brings you down to open ground first.
 - **Bike.** W pedals at 8 m/s and Shift sprints at 12, standing on the pedals. It coasts, gains speed down hills, slows on grass, leans into turns and hops with Space. At a stop the rider puts a foot down.
+- **Races.** G opens four courses: round Norlin Quad, round Varsity Lake, down to Leeds, and over the roofs and through Folsom for whatever flies. Arches and rings mark the way, with a beam and an arrow at the next one. Your best run on each course rides with you, and the difference shows at every gate. R goes back to the last gate. Bikes race scooters, and each other ride races its own kind.
 - **Pick a ride.** Z opens a strip of the rides. Press a number or click one. Z again steps off. The old keys still work.
 - **Faster.** The hoverboard cruises at 16 m/s and boosts to 24, or 15 and 22 in the air. It climbs faster too. Scooters cruise at 9 m/s and reach 13. Both brake within the same few metres as before and look farther ahead for people, trees and roofs.
 

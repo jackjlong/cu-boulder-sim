@@ -118,6 +118,16 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 - The flying board and the jetpack keep above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and neither can climb until it is done.
 - `pose.ts` fits the poses in `src/people/postures.ts` to the rides. `people.places` lists the people near the player. Buses stop for them, and `courtesy.ts` steers boards and scooters around them.
 
+### Races
+
+`src/race/` holds the races that G opens. `index.ts` joins them to the keys, the rides and the picture.
+
+- `courses.ts` lists the courses and which rides race each other. A spot is `[x, z]` for an arch on the ground and `[x, z, y]` for a ring in the air, with `y` its middle. The first spot is the start and the last is the finish. An arch needs 4 m of open ground on both sides. `race.test.ts` checks its middle against the walls, and only the game shows whether a tree stands in the way.
+- `rules.ts` knows who races whom. It has no page and no scene, and takes a `Shared`, so the tests race three players in one process. Each computer times its own player and tells the others at each gate. Nobody is in charge, and a race goes on when the one who started it leaves.
+- `crossing` finds the instant between two frames at which somebody went through a gate, so a time does not depend on the frame rate.
+- `runs.ts` keeps the best run on each course for each kind of ride, five places a second, in the storage of the browser. `ghost.ts` draws it when nobody else is in the race. `gates.ts` draws the arches, rings, banners and the beam over the next gate.
+- `rides.start` puts the player on a ride at a place, and `rides.held` keeps it still until GO. `body.racing` is set from the start line to the finish. `R` and `G` belong to the race while it is.
+
 ### Playing together
 
 `src/together/wire.ts` is everything players tell one another: where they are, what they ride, what they wear, a wave or a phrase. The game and the server both read it. It touches no page and no scene, and it rebuilds every message from the parts that are allowed. Add new rides, dances and phrases at the end of their list, because only the place in the list is sent.
@@ -227,6 +237,7 @@ Rules:
 | Rooms and doors | `src/interiors/` and `src/leeds/interior/`. See [Walking inside a building](#walking-inside-a-building). |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
 | Environment | `src/surfaces/`, `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
+| Races | `src/race/`. See [Races](#races). |
 | Playing together | `src/together/` and `server/`. See [Playing together](#playing-together). |
 | Browser and offline builds | `vite.config.ts`, `scripts/offline.mjs`, `public/` and `THIRD_PARTY.md` |
 
