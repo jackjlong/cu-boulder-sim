@@ -28,6 +28,7 @@ export const houseWalks: readonly HouseWalk[] = [
   { house: "Alpha Phi", path: [[-282.3, 311.7], [-282.3, 320.5]], half: 1.9 },
   { house: "Alpha Phi", path: [[-281, 319.4], [-276.2, 319.4]], half: 1.6 },
   { house: "Alpha Phi", path: [[-275, 319.5], [-272.9, 320.6], [-272.3, 323.4]], half: 0.7 },
+  { house: "Phi Gamma Delta", path: [[-550.8, 115.42], [-545.9, 115.42]], half: 0.9 },
 ];
 
 const strips = houseWalks.map(({ path, half }) => {
