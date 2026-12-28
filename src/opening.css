@@ -207,6 +207,7 @@ body:not(.playing) #hud {
 }
 #loading h2 {
   font: 900 clamp(28px, 2.9vw, 60px) / 1.1 Archivo, system-ui;
+  letter-spacing: -0.01em;
   text-wrap: balance;
 }
 #loading p {
