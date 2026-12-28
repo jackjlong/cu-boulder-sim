@@ -1,7 +1,8 @@
 // Cloudflare settings. The game is plain files, served without running any code. Only /together wakes the worker.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "cu-boulder-sim",
+  // The first word of the address: <name>.<account>.workers.dev
+  "name": "sim",
   "main": "worker.ts",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
