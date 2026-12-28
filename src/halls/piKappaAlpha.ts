@@ -5,7 +5,7 @@ import { flag } from "./parts/flag.ts";
 import { ivy, services } from "./parts/piKappaAlphaBack.ts";
 import { grounds, plotGrade, plotTrees } from "./parts/piKappaAlphaGrounds.ts";
 import { stairMasses, stairParts, type Stair } from "./parts/piKappaAlphaTower.ts";
-import { capRibs, casement, chapterLetters, COURSE, jambs, lower, salmon, SILLS, thin, upper, white } from "./parts/piKappaAlphaWalls.ts";
+import { capRibs, casement, chapterLetters, COURSE, jambs, lower, plinth, salmon, SILLS, thin, upper, white } from "./parts/piKappaAlphaWalls.ts";
 
 // 1010 12th Street: a flat-roofed L around a court that opens to the west, with three glazed stairs. The laser gives the
 // outline, the roofs and the chimneys. Windows are read from the rear and courtyard photographs and checked on the laser
@@ -48,7 +48,7 @@ const basement: Row[] = [
   row(-1.95, beside(rear(309.55)), { w: 1.15, h: 2.2, deep: 0.08, surround: null, fill: { kind: "doors", style: "flush", leaves: 1, finish: white } }),
   row(-0.7, beside(rear(320.2)), { ...casement(0.9, 1, 2), h: 0.9 }),
 ];
-const base = (foundation: number) => [{ to: foundation, finish: white } as const, { to: 195 * COURSE - floor, finish: thin }, { to: 207 * COURSE - floor, finish: lower }];
+const base = (foundation: number) => [{ to: foundation, finish: plinth }, { to: 195 * COURSE - floor, finish: thin }, { to: 207 * COURSE - floor, finish: lower }];
 const main: Mass = {
   name: "house", outline, walls: upper, bases: base(0.31),
   roof: flat({ y: 31.08, parapet: 0.72, coping: white, copingHigh: 0.1, copingOut: 0.05 }),

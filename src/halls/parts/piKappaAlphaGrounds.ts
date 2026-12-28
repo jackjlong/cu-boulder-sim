@@ -1,5 +1,5 @@
 import { houseWalks, type HouseWalk } from "../../houseWalks.ts";
-import { block, blocks, facing, wall, type Part, type Pt, type Sink, type Vec } from "../../kit/index.ts";
+import { block, blocks, facing, stucco, wall, type Part, type Pt, type Sink, type Vec } from "../../kit/index.ts";
 import type { Elevation, Specimen } from "../../site.ts";
 import { frontWalk } from "./frontWalk.ts";
 import { lower, white } from "./piKappaAlphaWalls.ts";
@@ -21,7 +21,7 @@ export const plotGrade = (base: Elevation): Elevation => (x, z) => {
 
 /** Two concrete walks, the strip of parking against the east wall where the shared ground has grass, and the mulch at the stone and on the bank. */
 const [entry, cross, lot, ...beds] = houseWalks.filter(({ house }) => house === "Pi Kappa Alpha");
-const asphalt = blocks({ high: 60, long: 90, gap: 0.001, rough: 0, vary: 0, joint: [0.2, 0.2, 0.205], mix: [{ color: [0.21, 0.205, 0.21], share: 1 }] });
+const asphalt = stucco([0.21, 0.205, 0.21]);
 const parking: Part = ({ sink, ground }) => {
   const [[x, z0], [, z1]] = lot.path, step = sink.far ? 8 : 1;
   const at = (u: number, z: number): Vec => [u, ground(u, z) + 0.025, z];

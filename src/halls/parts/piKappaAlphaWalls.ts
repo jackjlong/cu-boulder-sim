@@ -1,9 +1,11 @@
-import { block, blocks, type Frame, type Opening, type Part, type Pt, type Sink } from "../../kit/index.ts";
+import { block, blocks, stucco, type Frame, type Opening, type Part, type Pt, type Sink } from "../../kit/index.ts";
 
 // Masonry, steel windows and wall letters of the Pi Kappa Alpha house, 1010 12th Street. Sizes come from the straight view
 // of the courtyard wall, scaled on the laser heights of the sills and the roof.
 
 export const white = "whitePaint";
+/** The foundation is painted concrete. */
+export const plinth = stucco([0.7, 0.69, 0.655], { coarse: 0.6 });
 /** One course of the large units. Every change of brick falls on a joint, counted from height 0. */
 export const COURSE = 0.1355;
 type Mix = Parameters<typeof blocks>[0]["mix"];

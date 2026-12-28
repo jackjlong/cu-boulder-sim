@@ -1,5 +1,5 @@
 import {
-  block, facing, flat, open, row, steps, type Frame, type Mass, type Opening, type Part, type Pt, type Sink,
+  block, facing, flat, open, paintedWood, row, steps, stucco, type Frame, type Mass, type Opening, type Part, type Pt, type Sink,
 } from "../../kit/index.ts";
 import { COURSE, salmon, thin, upper, white } from "./piKappaAlphaWalls.ts";
 
@@ -11,6 +11,8 @@ export type Stair = { name: string; at: Pt; faces: number; flip?: boolean };
 /** Half the width of the brick front, the foot of the roof slab and its top. */
 const HALF = 1.8, SOFFIT = 33.28, TOP = 33.6;
 const DOOR = { middle: -0.605, w: 1.05, h: 2.28 }, GLASS = { w: 2.6, foot: 2.49, split: 5.05, next: 5.25, head: 8.05 };
+/** Grey-brown paint of the doors, and the concrete of the canopies. */
+const paint = paintedWood([0.09, 0.08, 0.071]), canopy = stucco([0.65, 0.62, 0.55], { coarse: 0.6 });
 const plan = (f: Frame) => (list: readonly Pt[]) => list.map(([u, w]): Pt => { const [x, , z] = f.at(u, 0, w); return [x, z]; });
 
 const casement = (w: number, cols: number): Opening => ({
@@ -54,18 +56,18 @@ export function stairMasses({ name, at, faces, flip }: Stair, floor: number): Ma
 /** A steel door painted grey-brown, with four panes over a flat panel. `f` stands on the threshold in the middle of the opening. */
 function door(sink: Sink, f: Frame) {
   const { w, h } = DOOR, half = w / 2, back = -0.12;
-  const paint = (light: number) => { sink.tone = [0.125 * light, 0.112 * light, 0.106 * light]; };
-  paint(0.8);
-  for (const s of [-1, 1]) block(sink, white, f, s < 0 ? [-half, -half + 0.06] : [half - 0.06, half], [0, h], [back - 0.05, -0.02], { top: false, bottom: false });
-  block(sink, white, f, [-half, half], [h - 0.06, h], [back - 0.05, -0.018], { left: false, right: false, top: false });
-  paint(1);
+  const light = (by: number) => { sink.tone = [by, by, by]; };
+  light(0.8);
+  for (const s of [-1, 1]) block(sink, paint, f, s < 0 ? [-half, -half + 0.06] : [half - 0.06, half], [0, h], [back - 0.05, -0.02], { top: false, bottom: false });
+  block(sink, paint, f, [-half, half], [h - 0.06, h], [back - 0.05, -0.018], { left: false, right: false, top: false });
+  light(1);
   const a = -half + 0.06, b = half - 0.06, glass = [a + 0.15, b - 0.15] as const, foot = 0.92, head = h - 0.2;
   for (const [u, v] of [[[a, glass[0]], [0.08, h - 0.06]], [[glass[1], b], [0.08, h - 0.06]], [glass, [0.08, foot]], [glass, [head, h - 0.06]]] as const)
-    block(sink, white, f, u, v, [back - 0.05, back], { top: v[1] === foot, bottom: v[0] === head });
+    block(sink, paint, f, u, v, [back - 0.05, back], { top: v[1] === foot, bottom: v[0] === head });
   sink.quiet = true;
-  for (let i = 1; i < 4; i++) block(sink, white, f, glass, [foot + (i * (head - foot)) / 4 - 0.014, foot + (i * (head - foot)) / 4 + 0.014], [back - 0.04, back - 0.005]);
-  paint(0.7);
-  block(sink, white, f, [glass[0], glass[1]], [0.3, 0.72], [back, back + 0.012]);
+  for (let i = 1; i < 4; i++) block(sink, paint, f, glass, [foot + (i * (head - foot)) / 4 - 0.014, foot + (i * (head - foot)) / 4 + 0.014], [back - 0.04, back - 0.005]);
+  light(0.7);
+  block(sink, paint, f, [glass[0], glass[1]], [0.3, 0.72], [back, back + 0.012]);
   sink.tone = [1, 1, 1];
   sink.face("glass", [f.at(glass[0], foot, back - 0.035), f.at(glass[1], foot, back - 0.035), f.at(glass[1], head, back - 0.035), f.at(glass[0], head, back - 0.035)]);
   block(sink, "steel", f, [b - 0.1, b - 0.04], [0.98, 1.32], [back, back + 0.012]);
@@ -97,9 +99,7 @@ export function stairParts({ at, faces, flip }: Stair, floor: number): Part[] {
   return [
     steps({ at, faces, wide: 4.4, top: floor - 0.04, landing: 1.5, bottom: floor - 0.16, rails: null, cheeks: null }),
     ({ sink }) => {
-      sink.tone = [0.9, 0.87, 0.82];
-      block(sink, white, f, [-1.95, 1.95], [2.36, 2.49], [0, 0.75]);
-      sink.tone = [1, 1, 1];
+      block(sink, canopy, f, [-1.95, 1.95], [2.36, 2.49], [0, 0.75]);
       if (sink.far) return;
       door(sink, f.shift(DOOR.middle * s));
       stairWindow(sink, f);
