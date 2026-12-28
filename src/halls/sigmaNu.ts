@@ -1,5 +1,5 @@
 import {
-  beside, block, blocks, box, chimney, facing, Frame, gable, hallSite, louvred, middle, open, punched,
+  beside, block, blocks, fieldstone, box, chimney, facing, Frame, gable, hallSite, louvred, middle, open, punched,
   row, scanned, serviceDoor, shed, woodDoors,
   type Band, type Edges, type Finish, type Mass, type Opening, type Part, type Pt,
 } from "../kit/index.ts";
@@ -38,11 +38,8 @@ const clay: Extract<Finish, object>["mix"] = [
 const brick = blocks({ high: 0.075, long: 0.21, gap: 0.01, rough: 0.05, vary: 0.1, joint: [0.215, 0.165, 0.14], mix: clay });
 // Bricks set on end, or on edge, have upright joints only. The top and foot of the course are its own edges.
 const soldier = blocks({ high: 30, long: 0.075, gap: 0.01, rough: 0.05, vary: 0.14, joint: [0.215, 0.165, 0.14], mix: clay });
-// Large rounded fieldstone in wide mortar. The kit is getting it: fieldstone() takes the place of this coursed rubble once it is on main.
-const stone = blocks({
-  high: 0.15, long: 0.32, gap: 0.022, rough: 1, broken: true, vary: 0.16, joint: [0.19, 0.14, 0.1],
-  mix: [{ color: [0.46, 0.29, 0.18], share: 3 }, { color: [0.31, 0.16, 0.12], share: 2 }, { color: [0.47, 0.35, 0.24], share: 2 }],
-});
+// Large rounded fieldstone in wide mortar.
+const stone = fieldstone();
 const cap = "buffRock";
 const porch: Porch = { center, south, front: porchFront, floor, deck, stone, brick, soldier, rowlock: soldier, cap };
 
@@ -77,8 +74,7 @@ const courses: Band[] = [
 ];
 const main: Mass = {
   name: "main house", outline: mainBlock, walls: plaster, bases: [...base, { to: brickTop, finish: brick }], bands: courses,
-  // All four tiled roofs here become "tileQuiet" once the kit's duller Hill tile is on main.
-  roof: gable({ ...edges, eave: floor + eave, ridge: floor + ridge, along: "e", over: 0.02, overRake: 0.5, cover: "tile", caps: "tiles" }),
+  roof: gable({ ...edges, eave: floor + eave, ridge: floor + ridge, along: "e", over: 0.02, overRake: 0.5, cover: "tileQuiet", caps: "tiles" }),
   faces: [
     { on: "s", walls: brick, bases: [], bands: courses.slice(1), rows: [
       row(0, beside(...stairCenters.map((x): Pt => [x, south])), frontDoor), row(2.38, beside(...stairCenters.map((x): Pt => [x, south])), doorLight),
@@ -120,7 +116,7 @@ const cornerEave = (side: "w" | "e", end: "s" | "n"): Mass => {
   const z = end === "s" ? south : north, s = end === "s" ? 1 : -1;
   return {
     name: "corner eave", outline: end === "s" ? box(a, b, z - 0.3, z + 0.01) : box(a, b, z - 0.01, z + 0.3), foot: floor + brickTop + 0.01, walls: plaster,
-    roof: scanned([[center, floor + eave, z, mainPitch, s > 0 ? 180 : 0]], { ...edges, gutter: white, over: 0.9, overRake: 0.5, cover: "tile", caps: null }),
+    roof: scanned([[center, floor + eave, z, mainPitch, s > 0 ? 180 : 0]], { ...edges, gutter: white, over: 0.9, overRake: 0.5, cover: "tileQuiet", caps: null }),
   };
 };
 
@@ -140,7 +136,7 @@ const between = [bays[0] + bayHalf, bays[1] - bayHalf] as const;
 const dormer: Mass = {
   name: "central dormer", outline: box(...between, endMiddle, south + 0.1),
   foot: floor + brickTop, soffit: white, walls: plaster,
-  roof: shed({ ...edges, eave: floor + dormerEave, falls: "s", pitch: dormerPitch, cover: "tile", over: 0.75, overRake: 0, gutter: white, caps: null }),
+  roof: shed({ ...edges, eave: floor + dormerEave, falls: "s", pitch: dormerPitch, cover: "tileQuiet", over: 0.75, overRake: 0, gutter: white, caps: null }),
   faces: [{ on: "s", rows: [row(7.04, middle(...[-2.8, 0, 2.8].map((u) => u + center - bayMiddle)), small)] }],
 };
 const rearGable = (x: number): Mass => ({
@@ -152,7 +148,7 @@ const rearGable = (x: number): Mass => ({
 const rearDormer: Mass = {
   name: "rear dormer", outline: box(...between, north - 0.1, endMiddle),
   foot: floor + brickTop, soffit: white, walls: plaster,
-  roof: shed({ ...edges, eave: floor + dormerEave, falls: "n", pitch: dormerPitch, cover: "tile", over: 0.6, overRake: 0, gutter: white, caps: null }),
+  roof: shed({ ...edges, eave: floor + dormerEave, falls: "n", pitch: dormerPitch, cover: "tileQuiet", over: 0.6, overRake: 0, gutter: white, caps: null }),
   faces: [{ on: "n", rows: [row(7, middle(-2.45, 2.45), upperPair)] }],
 };
 const sunWindow = sash(1.02, 1.97, 1, [3, 6]), sunEntry = { ...sash(1.92, 1.97, 3, [3, 6], 0.15), sill: null } as Opening;
