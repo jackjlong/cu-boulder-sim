@@ -11,7 +11,7 @@ export const chapterHouses = [
   { name: "Pi Kappa Alpha", kind: "fraternity", address: "1010 12th St", id: 215702026, x: -550.46, z: 319.46, yaw: -1.5666 },
   { name: "Pi Kappa Phi", kind: "fraternity", address: "1441 Broadway", id: -2000949610, x: -571.41, z: -296.09, yaw: 1.9834 },
   { name: "Sigma Alpha Epsilon", kind: "fraternity", address: "1005 Broadway", id: "way/210256190", x: -172.64, z: 280.99, yaw: 2.5135 },
-  { name: "Tau Kappa Epsilon", kind: "fraternity", address: "1127 Broadway", id: "way/200802352", x: -384.74, z: 78.61, yaw: 1.9091 },
+  { name: "Tau Kappa Epsilon", kind: "fraternity", address: "1127 Broadway", id: "way/200802352", x: -380.9, z: 85.79, yaw: 1.7084 },
   { name: "Theta Xi", kind: "fraternity", address: "1146 12th St", id: 407732596, x: -550.89, z: 53.25, yaw: -1.5716 },
   { name: "Zeta Beta Tau", kind: "fraternity", address: "911 17th St", id: "way/210256199", x: -53.48, z: 512.22, yaw: 1.179 },
   { name: "Alpha Chi Omega", kind: "sorority", address: "1162 12th St", id: -19763555, x: -550.59, z: 22.38, yaw: -1.5713 },

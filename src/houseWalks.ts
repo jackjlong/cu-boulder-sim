@@ -10,6 +10,8 @@ export const houseWalks: readonly HouseWalk[] = [
   { house: "Pi Beta Phi", path: [[-654.6, 573.35], [-652, 574.3], [-650.2, 575.6], [-648.7, 577.3], [-647.8, 579.4], [-647.7, 585], [-647.7, 594], [-647.2, 598.4], [-645.4, 601.6], [-643.4, 605], [-641.6, 608.2], [-639.6, 609.6], [-638.4, 609.6]], half: 0.85 },
   { house: "Pi Beta Phi", path: [[-654.6, 597.2], [-651, 597.6], [-647.3, 598.6]], half: 0.85 },
   { house: "Pi Beta Phi", path: [[-648.1, 579.3], [-644.2, 579.3]], half: 1.7 },
+  // The aerial shows a pale strip that slants from the porch toward a gate in the fence. The rest of it is a guess.
+  { house: "Tau Kappa Epsilon", path: [[-382.95, 86.08], [-391.95, 87.3]], half: 0.75 },
 ];
 
 const strips = houseWalks.map(({ path, half }) => {
