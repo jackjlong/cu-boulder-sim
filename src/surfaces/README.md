@@ -26,7 +26,8 @@ Import everything from `src/surfaces/index.ts`. See it at `lab.html` with `npm r
 | `walk({ joints, angle })`, `asphalt()`, `lawn()`, `mulch()` | Ground. To blend by a mask, mix the nodes from `walkNodes`, `asphaltNodes`, `lawnNodes` and `mulchNodes`, as `src/ground/paint.ts` does. |
 | `plain({ color })` | Paint, plaster and roofing with light wear. `applyLook` gives this to bare materials. |
 | `createForest(plantings)` | Ash, maple, locust, pine, spruce, lilac. Full models to 22 m, lighter ones to 56 m, then flat pictures drawn from the models at startup. Call `prepare(renderer)` once, then `update(camera, seconds)`. |
-| `createGrass({ height, cover })` | Blades near the eye over `lawn()`. Call `update(camera)`. |
+| `createGrass({ height, cover, edge })` | Blades near the eye over `lawn()`. `edge` gives a clean border along paving. Call `update(camera)`. |
+| `createLitter({ trees, height, cover, roofed })` | Fallen leaves within 40 m of the eye, more of them under a turning tree. Call `update(camera)`. |
 | `createLight(scene, camera, renderer)` | Sun, shadows, sky, clouds, fill and haze. Call `update()` each frame and `survey(solids, centre, span)` once the buildings are in the scene. |
 | `addLight({ at, color, strength, reach, aim, spread, shine })` | A lamp, a fire or a stage light. It shines at night on ground, walls, trees and people. Returns `move`, `set` and `remove`. |
 | `createPipeline(renderer, scene, camera)` | Contact shade, smoothing, tone, sharpening. Call `render()` in place of `renderer.render`. |
