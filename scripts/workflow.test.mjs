@@ -160,6 +160,63 @@ test("retiring a checkout keeps its edits, commits and private files", (t) => {
   assert.ok(existsSync(join(game, "scripts/status.mjs")), "the folder behind node_modules is untouched");
 });
 
+test("retiring leaves a staged version alone when the file on disk differs", (t) => {
+  const { home, game, git, write, node } = sandbox(t);
+  const other = join(home, "other");
+  git("worktree", "add", "--quiet", "-b", "t3/try", other, "main");
+  const at = (...args) => git("-C", other, ...args);
+  const original = readFileSync(join(other, ".gitignore"), "utf8");
+  write(".gitignore", "only in the index\n", other);
+  at("add", ".gitignore");
+  write(".gitignore", original, other);
+  write("checks.local/notes.txt", "private", other);
+  assert.match(node("scripts/retire.mjs", other), /staged.*\.gitignore/);
+  assert.equal(at("show", ":.gitignore"), "only in the index");
+  assert.equal(readFileSync(join(other, ".gitignore"), "utf8"), original);
+  assert.equal(git("branch", "--list", "archive/try"), "");
+  assert.ok(!existsSync(join(game, "checks.local/retired/try")));
+
+  at("restore", "--worktree", ".gitignore");
+  write("other.txt", "an unrelated edit", other);
+  assert.equal(node("scripts/retire.mjs", other), undefined);
+  assert.equal(git("show", "archive/try:.gitignore"), "only in the index");
+  assert.equal(git("show", "archive/try:other.txt"), "an unrelated edit");
+});
+
+test("retiring protects a staged addition removed from disk and a staged deletion recreated on disk", (t) => {
+  const { home, git, write, node } = sandbox(t);
+  const other = join(home, "other");
+  git("worktree", "add", "--quiet", "-b", "t3/try", other, "main");
+  const at = (...args) => git("-C", other, ...args);
+  write("new file.ts", "staged only", other);
+  at("add", "new file.ts");
+  rmSync(join(other, "new file.ts"));
+  assert.match(node("scripts/retire.mjs", "t3/try"), /staged.*new file\.ts/);
+  assert.equal(at("show", ":new file.ts"), "staged only");
+  at("restore", "--staged", "new file.ts");
+  at("rm", "--quiet", ".gitignore");
+  write(".gitignore", "replacement", other);
+  assert.match(node("scripts/retire.mjs", "t3/try"), /staged.*\.gitignore/);
+  assert.equal(at("ls-files", ".gitignore"), "");
+  assert.equal(readFileSync(join(other, ".gitignore"), "utf8"), "replacement");
+});
+
+test("retiring keeps all versions of an unresolved merge in the checkout", (t) => {
+  const { home, git, write, save, node, refused } = sandbox(t);
+  const other = join(home, "other");
+  git("worktree", "add", "--quiet", "-b", "t3/try", other, "main");
+  write("src/a.ts", lines(1));
+  assert.equal(save(), undefined);
+  write("src/a.ts", lines(2), other);
+  git("-C", other, "add", "src/a.ts");
+  git("-C", other, "commit", "--quiet", "--message", "Other version");
+  assert.notEqual(refused("git", ["-C", other, "merge", "area/feature"]), undefined);
+  const conflicts = git("-C", other, "ls-files", "--unmerged");
+  assert.ok(conflicts.includes("src/a.ts"));
+  assert.match(node("scripts/retire.mjs", other), /Resolve the conflicts/);
+  assert.equal(git("-C", other, "ls-files", "--unmerged"), conflicts);
+});
+
 test("retiring never overwrites, never touches main and tidies what is merged", (t) => {
   const { home, game, git, write, node } = sandbox(t);
   const other = join(home, "other");
