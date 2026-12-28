@@ -343,7 +343,7 @@ test("instance batches cull in world coordinates and restore tint and light-only
 
 test("every tree in view is drawn whole, by one model or by two that share its leaves", () => {
   const random = randomFrom(3);
-  const species = ["ash", "maple", "locust", "pine", "spruce", "lilac"] as const;
+  const species = ["ash", "maple", "locust", "elm", "oak", "linden", "pine", "spruce", "lilac"] as const;
   const trees = Array.from({ length: 400 }, (_, i) => ({
     species: species[i % species.length],
     x: random() * 240 - 120,
@@ -386,10 +386,12 @@ test("every tree in view is drawn whole, by one model or by two that share its l
       const away = Math.hypot(tree.x - x, tree.z - z);
       const entry = drawn.get(tree.x.toFixed(3) + "," + tree.z.toFixed(3));
       const seen = view.sphere(new Sphere(at.set(tree.x, tree.y + tree.height / 2, tree.z), tree.height / 2));
-      // The flat picture is whole at 72 m, and the model stays whole until then.
-      if (seen && away < 72) assert(entry && Math.abs(entry.share - 1) < 1e-5, `${tree.species} at ${away.toFixed(1)} m drawn ${entry?.share}`);
+      // From 67 to 72 m the flat picture takes over. The model draws just the leaves that the picture does not have yet.
+      const t = Math.min(1, Math.max(0, (away - 67) / 5));
+      const left = 1 - t * t * (3 - 2 * t);
+      if (seen && away < 72) assert(entry && Math.abs(entry.share - left) < 1e-5, `${tree.species} at ${away.toFixed(1)} m drawn ${entry?.share} and not ${left}`);
       if (seen && away < 72) assert.equal(entry?.casts, 1, "one shadow for each tree");
-      if (away > 79) assert(!entry);
+      if (away > 72) assert(!entry);
     }
   }
   assert(changing > 10, "no tree was between two models");

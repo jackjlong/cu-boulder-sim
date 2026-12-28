@@ -79,7 +79,10 @@ const courtWing: Mass = {
     on("s", south, [garden], 13.67, casement({ w: 1.23, h: 2.25, lights: [2, 5] }, { deep: 0.12, stone: 0.05, surround: { finish: green, wide: 0.07, out: 0.02 }, fill: { kind: "sash", finish: green, frame: 0.11, lights: [2, 5], bar: 0.03 } })),
   ] }],
 };
-const spinePlanes: ScanPlane[] = [[-603.35, 22.915, 29.41, 50.8, 270], [-598.83, 21.961, 30.63, 50.9, 90]];
+// The slopes would meet at 25.21. The scan levels off across the last 30 cm of the ridge.
+const spinePlanes: ScanPlane[] = [
+  [-603.35, 22.915, 29.41, 50.8, 270], [-598.83, 21.961, 30.63, 50.9, 90], [-601.48, 25.03, 30, 0, 0],
+];
 /** The roof of the spine runs on into the front range, without eaves there. */
 const spineHead: Mass = { name: "spine head", walls: roofing, foot: 18, outline: box(-605.2, -597.1, 20, 24.35), roof: scanned(spinePlanes, slopes({ over: 0, overRake: 0, gutter: null })) };
 const spine: Mass = {
@@ -237,7 +240,13 @@ const courtyard: Part = ({ sink }) => {
   cornice(sink, f, [-590.45, -584.95], [19.15, 19.43]);
   post(sink, f, [-590.7, -584.95], [19.15, 19.26], 0.06);
   studs(sink, f, [-590.25, -589.65, -589.05, -588.55, -588, -587.47, -586.95, -586.45, -585.85, -585.25], 19.43, line, 0.13);
-  if (!sink.far) for (const path of [[[-588.95, 21.1], [-588.44, 20.4], [-588.05, 19.5]], [[-587.05, 21.1], [-587.49, 20.46], [-587.97, 19.5]]] as Pt[][]) for (const i of [0, 1]) brace(sink, f, path[i], path[i + 1], 0.13, 0.05);
+  // Lap the cuts at each bend so plaster cannot show through the joint.
+  if (!sink.far) {
+    brace(sink, f, [-588.95, 21.1], [-588.42, 20.37], 0.13, 0.05);
+    brace(sink, f, [-588.44, 20.4], [-588.05, 19.5], 0.13, 0.05);
+    brace(sink, f, [-587.05, 21.1], [-587.51, 20.43], 0.13, 0.05);
+    brace(sink, f, [-587.49, 20.46], [-587.97, 19.5], 0.13, 0.05);
+  }
   block(sink, ashlar, f, [-591.1, -590.15], [12.6, 19.15], [0, 0.04], { top: false, bottom: false });
   // The bay under the small roof: two windows, with white panels below them.
   post(sink, f, [-596.55, -595.64], [16.05, 16.3]); post(sink, f, [-595.64, -591.63], [16.05, 16.35]);
@@ -277,7 +286,7 @@ const eaves: Part = ({ sink }) => {
     [-606.65, -605.9, inner, 25.05, 180], [-596.5, -594.52, inner, 25.05, 180], [-592.25, -590.9, inner, 24.5, 180], [-584.72, -583.6, south, 25.86, 180],
   ];
   // Past the street wall the slope of the court wing runs on down to meet the south slope.
-  const wing = (x: number) => 22.705 - Math.abs(x + 587.7) * 1.1504, [x0, x1, z0, z1] = [-584.75, -583.96, 25.2, 25.88], q = (x: number, z: number, down = 0): Vec => [x, wing(x) - down, z];
+  const wing = (x: number) => 22.705 - Math.abs(x + 587.7) * 1.1504, [x0, x1, z0, z1] = [-584.75, -583.96, 25, 25.88], q = (x: number, z: number, down = 0): Vec => [x, wing(x) - down, z];
   sink.face(roofing, [q(x0, z0), q(x1, z0), q(x1, z1), q(x0, z1)], [1, 1, 0]);
   sink.face(timber, [q(x0, z0, 0.1), q(x1, z0, 0.1), q(x1, z1, 0.1), q(x0, z1, 0.1)], [0, -1, 0]);
   sink.face(timber, [q(x1, z0, 0.1), q(x1, z1, 0.1), q(x1, z1), q(x1, z0)], [1, 0, 0]);

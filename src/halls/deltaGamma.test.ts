@@ -56,6 +56,7 @@ test("the wings and bays of Delta Gamma stop the player, and the court is open",
 // Compare the tops actually drawn with the heights in the scan, in both versions of the house.
 for (const far of [false, true]) test(`Delta Gamma keeps its ridges, gables and chimneys ${far ? "far" : "near"}`, () => {
   const { sink } = drawHall(deltaGamma.plan, new Sink(far), () => 13);
+  assert(sink.triangles <= (far ? 3500 : 45000), `${sink.triangles} triangles`);
   const { list, length } = sink.position;
   const top = (x: number, z: number, dx: number, dz: number) => {
     let high = -Infinity;
@@ -69,6 +70,9 @@ for (const far of [false, true]) test(`Delta Gamma keeps its ridges, gables and 
   close(top(-587.8, 25.8, 0.3, 0.3), 22.7, 0.15);
   close(top(-596.05, 26.37, 0.3, 0.3), 25.05, 0.12);
   close(top(-590.9, 36.25, 0.3, 0.4), 24.6, 0.12);
+  close(top(-601.48, 36.2, 0.25, 0.3), 25.03, 0.08);
+  // Measure the masonry clear of the clay chimney pot.
+  close(top(-590.5, 25.34, 0.55, 0.1), 25.25, 0.1);
   close(top(-605.5, 17.85, 0.9, 0.7), 26.4, 0.12);
   close(top(-605.85, 30.55, 0.8, 0.8), 25.2, 0.12);
 });
