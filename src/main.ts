@@ -277,8 +277,9 @@ async function start() {
   async function open(built: Promise<void>) {
     await built;
     world.paintTrees(renderer);
-    // Before anything is hidden, because the picture covers the whole core campus.
-    light.survey(world.solids, { x: 200, z: 140 }, 1400, 4096);
+    // Before anything is hidden, because the picture covers the whole core campus and University Hill to 9th Street,
+    // at three points a metre.
+    light.survey(world.solids, { x: 60, z: 140 }, 1680, 4916);
     // One hidden frame with everything in it builds the shadow shaders too.
     const restore = showAll(scene);
     light.update();
