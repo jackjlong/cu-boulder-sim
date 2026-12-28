@@ -1,6 +1,7 @@
 import { lodgeSite } from "./lodge.ts";
 import { artsSite } from "./arts.ts";
 import { bicyclesSite } from "./bicycles.ts";
+import { sites as eastShops } from "./hill/east.ts";
 import { courtsSite } from "./courts.ts";
 import { dalWardSite } from "./dalWard.ts";
 import { banks, rails, ringOf, wallsWithout } from "./districts.ts";
@@ -44,6 +45,7 @@ export const campusSites: readonly Site[] = [
   historicSite,
   northSite,
   southSite,
+  ...eastShops,
   courtsSite,
   sewallSite,
   folsomSite,
