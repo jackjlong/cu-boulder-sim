@@ -239,7 +239,7 @@ export function createRace({ world, walker, rides, gameday, canvas, shared, prep
       const keys = [{ key: "R", does: "Back to the last gate" }, ...go];
       return hints.put("race", missed ? "notice" : "action", missed ? { words: "You missed a gate", keys: keys.slice(0, 1) } : time > 6000 && time < 13_000 ? { keys } : undefined);
     }
-    if (offer) return hints.put("race", "action", { words: `${offer.others.get(offer.host)?.name ?? "Somebody"} starts a race: ${courses[offer.course].name}`, keys: [{ key: "G", does: "Join", run: () => line(rules.join(offer)) }] });
+    if (offer && !walker.inside) return hints.put("race", "action", { words: `${offer.others.get(offer.host)?.name ?? "Somebody"} starts a race: ${courses[offer.course].name}`, keys: [{ key: "G", does: "Join", run: () => line(rules.join(offer)) }] });
     hints.put("race", "action", ending ? { keys: [{ key: "G", does: "Race again", run: () => now && start(now.course, now.kind) }] } : undefined);
   }
 
