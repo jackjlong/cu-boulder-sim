@@ -148,7 +148,9 @@ const normalOf = (p: Plane): Vec => {
 };
 const mixPoint = (a: Vec, b: Vec, t: number): Vec => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const move = (a: Vec, d: Vec, t: number): Vec => [a[0] + d[0] * t, a[1] + d[1] * t, a[2] + d[2] * t];
-const isTile = (finish: Finish) => finish === "tile" || finish === "tileMixed";
+const isTile = (finish: Finish) => finish === "tile" || finish === "tileMixed" || finish === "tileQuiet";
+/** Asphalt roofs have no metal on the ridge. The same shingles are bent over it. */
+const isAsphalt = (finish: Finish) => (typeof finish === "string" ? finish === "asphalt" : finish.lay === "lapped");
 
 /** Tiles repeat every 0.23 m along the eave and every 0.36 m up the slope, as drawn by src/surfaces/roof.ts. */
 const COVER = 0.23;
@@ -160,7 +162,7 @@ export function drawRoof(sink: Sink, shell: Shell, clear: Clear, ground: (x: num
   if (roof.kind === "flat") return drawFlat(sink, shell, roof, clear);
   const cover = roof.cover ?? "tile", thick = roof.thick ?? 0.14, edgeFinish = roof.edge ?? "metal", soffit = roof.soffit ?? edgeFinish;
   const gutter = roof.gutter === undefined ? "metal" : roof.gutter;
-  const ridge = roof.caps === undefined ? (isTile(cover) ? "tiles" : "metal") : roof.caps;
+  const ridge = roof.caps === undefined ? (isTile(cover) ? "tiles" : isAsphalt(cover) ? cover : "metal") : roof.caps;
   for (const piece of pieces(outer, planes)) {
     const plane = planes[piece.plane];
     const own = (plane.cover as Finish | undefined) ?? cover;
@@ -175,7 +177,7 @@ export function drawRoof(sink: Sink, shell: Shell, clear: Clear, ground: (x: num
         // A flat top on a steep roof ends in a low metal curb, not a ridge.
         const curb = !!twin.cover !== !!plane.cover;
         if (curb) capRow(sink, a, b, up, normalOf(twin), 0.07, "metal", Infinity);
-        else if (ridge === "tiles") for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.115, "clay", 0.5, cover === "tileMixed");
+        else if (ridge === "tiles") for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.115, "clay", 0.5, cover);
         else for (const [s, e] of clear(a, b)) capRow(sink, mixPoint(a, b, s), mixPoint(a, b, e), up, normalOf(twin), 0.06, ridge, Infinity);
         continue;
       }
@@ -254,13 +256,15 @@ function eaveRow(sink: Sink, finish: Finish, a: Vec, b: Vec, plane: Plane, up: V
     // The tile runs out into the slope. Its own shader draws the round, so these faces keep the normal of the slope.
     const tip = move(move(foot, up, 0.012), s, COURSE * 1.25 * rise);
     for (let i = 0; i < steps; i++) sink.face(finish, [near[i], near[i + 1], tip], up, up);
+    if (finish === "tileQuiet") sink.tone = [0.77, 1, 1.27];
     sink.face("clay", near, outward);
+    sink.tone = [1, 1, 1];
     sink.face("clayDark", mouth, outward);
   }
 }
 
 /** A row of half-round caps from `a` to `b`, or one long roll. */
-function capRow(sink: Sink, a: Vec, b: Vec, n0: Vec, n1: Vec, radius: number, finish: Finish, piece: number, mixed = false) {
+function capRow(sink: Sink, a: Vec, b: Vec, n0: Vec, n1: Vec, radius: number, finish: Finish, piece: number, cover?: Finish) {
   const length = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
   if (length < 0.1) return;
   // Lay the caps from the low end, so each covers the one below it.
@@ -277,7 +281,8 @@ function capRow(sink: Sink, a: Vec, b: Vec, n0: Vec, n1: Vec, radius: number, fi
     const s = (length * i) / count, e = (length * (i + 1)) / count;
     const seed = Math.round(a[0] * 13 + a[2] * 7) + i;
     const k = Math.abs(Math.sin(seed * 91.7) * 43758.5453) % 1, h = Math.abs(Math.sin(seed * 37.1) * 9631.7) % 1;
-    if (mixed) sink.tone = h < 0.1 ? [0.24, 0.45, 1] : h < 0.26 ? [0.6, 0.62, 0.8] : h < 0.45 ? [1.27, 1.27, 1.27] : [0.9 + k * 0.3, 0.85 + k * 0.42, 0.9 + k * 0.35];
+    if (cover === "tileQuiet") sink.tone = h < 0.18 ? [0.36, 0.6, 1.1] : [0.7 + k * 0.14, 0.9 + k * 0.22, 1.15 + k * 0.12];
+    else if (cover === "tileMixed") sink.tone = h < 0.1 ? [0.24, 0.45, 1] : h < 0.26 ? [0.6, 0.62, 0.8] : h < 0.45 ? [1.27, 1.27, 1.27] : [0.9 + k * 0.3, 0.85 + k * 0.42, 0.9 + k * 0.35];
     else if (finish === "clay") sink.tone = h < 0.14 ? [0.42, 0.62, 0.8] : [0.8 + k * 0.42, 0.72 + k * 0.6, 0.72 + k * 0.6];
     const rowA: Vec[] = [], rowB: Vec[] = [], out: Vec[] = [];
     for (let j = 0; j <= steps; j++) {

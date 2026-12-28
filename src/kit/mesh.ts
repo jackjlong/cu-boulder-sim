@@ -188,7 +188,7 @@ export function block(sink: Sink, finish: Finish, f: Frame, [u0, u1]: readonly [
 }
 
 /** Finishes laid in courses or boards. Their pattern runs along a flat face, so a round shaft of them is built from flat ones. */
-const plainRound = new Set<Finish>(["limestone", "buff", "concrete", "clay", "clayDark", "gravel", "metal", "black", "steel", "copper", "verdigris", "wood", "glass", "glassOffice", "dark"]);
+const plainRound = new Set<Finish>(["limestone", "buff", "concrete", "clay", "clayDark", "gravel", "metal", "black", "paintedRail", "steel", "copper", "verdigris", "wood", "paintedWood", "glass", "glassHome", "glassOffice", "dark"]);
 const staysRound = (finish: Finish) => (typeof finish === "string" ? plainRound.has(finish) : finish.rough < 0.05 && Math.min(finish.high, finish.long) > 20);
 
 /** A round shaft. `rows` are heights with the radius there. */

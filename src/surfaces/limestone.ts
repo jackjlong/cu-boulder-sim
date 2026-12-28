@@ -3,6 +3,7 @@ import type { Node } from "three/webgpu";
 import { SHARP, boxFrame, cellHash, near, slope, tilted, wallFrame, type F, type V2, type V3 } from "./frame.ts";
 import { SurfaceMaterial, shared, tint, type Look } from "./material.ts";
 import { surfaceMap } from "./textures.ts";
+import { splash } from "./weather.ts";
 
 const boardsUrl = new URL("./tex/boards.jpg", import.meta.url).href;
 const grainUrl = new URL("./tex/grain.jpg", import.meta.url).href;
@@ -31,14 +32,15 @@ function limestoneNodes(joint: number, from: number, print: boolean) {
   const f = boxFrame();
   const fine = texture(grain, f.uv.div(0.5)).toVar();
   const close = near(f, 0.006);
-  let shade = stains(f.uv).add(1);
+  const stained = stains(f.uv).toVar() as F;
+  let shade = stained.add(1);
   if (joint) {
     const at = f.uv.y.sub(from).div(joint);
     const gap = at.sub(floor(at.add(0.5))).abs().mul(joint);
     const width = f.pixel.max(0.005);
     shade = shade.mul(smoothstep(width, 0, gap).mul(float(0.005).div(width)).mul(0.5).oneMinus());
   }
-  const colour = vec3(0.575, 0.55, 0.525).mul(tint(LIMESTONE)).mul(shade).mul(mix(1, fine.b.mul(2), close.mul(0.22))) as V3;
+  const colour = vec3(0.575, 0.55, 0.525).mul(tint(LIMESTONE)).mul(shade).mul(splash(f, stained.add(0.5) as F)).mul(mix(1, fine.b.mul(2), close.mul(0.22))) as V3;
   const normalNode = tilted(f, slope(fine, close.mul(0.14)));
   if (!print) return { colorNode: colour, roughnessNode: float(0.82), normalNode };
   const ink = materialReference("map", "texture") as unknown as Node<"vec4">;
@@ -53,7 +55,8 @@ export function concrete({ boards = true, ...look }: Look & { boards?: boolean }
 function smoothNodes() {
   const f = wallFrame();
   const a = texture(surfaceMap(grainUrl), f.uv.div(0.5)).toVar();
-  const base = vec3(0.43, 0.40, 0.345).mul(tint(CONCRETE)).mul(stains(f.uv).add(1));
+  const stained = stains(f.uv).toVar() as F;
+  const base = vec3(0.43, 0.40, 0.345).mul(tint(CONCRETE)).mul(stained.add(1)).mul(splash(f, stained.add(0.5) as F));
   return { colorNode: base.mul(mix(1, a.b.mul(2), near(f, 0.006).mul(0.4))), roughnessNode: float(0.88), normalNode: tilted(f, slope(a, near(f, 0.006).mul(0.3))) };
 }
 

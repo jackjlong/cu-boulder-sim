@@ -1,4 +1,4 @@
-import type { Finish } from "./finish.ts";
+import { isBrick, type Finish } from "./finish.ts";
 import { Frame, type Sink, type Vec } from "./mesh.ts";
 import { along, type Profile } from "./plan.ts";
 
@@ -81,7 +81,7 @@ function uprights(regions: readonly Region[], holes: readonly Hole[], levels: re
   return us.filter((u, i) => !i || u - us[i - 1] > 5e-4);
 }
 
-export function drawWall(sink: Sink, face: Face, regions: readonly Region[], holes: readonly Hole[], zones: readonly Zone[]) {
+export function drawWall(sink: Sink, face: Face, regions: readonly Region[], holes: readonly Hole[], zones: readonly Zone[], indoors = false) {
   const levels = zones.slice(1).map(({ from }) => from);
   const us = uprights(regions, holes, levels);
   // Cut every solid stretch at the zone lines first.
@@ -155,6 +155,34 @@ export function drawWall(sink: Sink, face: Face, regions: readonly Region[], hol
       }
     });
   });
+  if (!indoors) drawRuns(sink, face, regions, holes, zones);
+}
+
+const washed = new Set<Finish>(["brick", "clapboard", "wallShingles", "stucco", "paintedWood", "whitePaint"]);
+/** Finishes on which a trace of water shows. Rough stone hides it. */
+const showsWater = (finish: Finish) => (typeof finish === "string" ? washed.has(finish) : finish.lay === "lapped" || finish.lay === "coat" || isBrick(finish));
+
+/**
+ * Water leaves a sill at its ends and draws a faint grey line down the wall under them. The line is the same wall in a darker
+ * tone, a few millimetres in front, and fades to nothing at its edges.
+ */
+function drawRuns(sink: Sink, face: Face, regions: readonly Region[], holes: readonly Hole[], zones: readonly Zone[]) {
+  for (const hole of holes) {
+    const v = hole.lo[0].v, ends = [hole.lo[0].u, hole.lo[hole.lo.length - 1].u] as const;
+    ends.forEach((end, i) => {
+      const [x, y, z] = face.frame.at(end, v), roll = (n: number) => Math.abs(Math.sin(Math.round(x * 20) * 12.9898 + Math.round(y * 20) * 78.233 + Math.round(z * 20) * 37.719 + n * 4.1) * 43758.5453) % 1;
+      if (roll(0) > 0.65) return;
+      // The first decimetre is behind the sill.
+      const half = 0.022 + roll(1) * 0.025, foot = v - 0.28 - roll(2) * 0.35, u = end + (i ? 0.03 : -0.03), a = u - half, b = u + half;
+      const zone = [...zones].reverse().find((each) => each.from <= foot);
+      if (!zone || !showsWater(zone.finish) || zones.some((each) => each.from > foot && each.from < v) || a < 0.05 || b > face.length - 0.05) return;
+      if (!spans(regions, holes, a, b).some((s) => Math.max(s.la, s.lb) < foot && Math.min(s.ha, s.hb) > v - EPS)) return;
+      if (holes.some((other) => other !== hole && other.lo[0].u < b && other.lo[other.lo.length - 1].u > a && other.lo[0].v < v && Math.max(...other.hi.map((p) => p.v)) > foot)) return;
+      const mid = v - (v - foot) * 0.5, p = (at: number, up: number) => onFace(face, at, up, zone.out + 0.003), start = sink.color.length;
+      sink.sheet(zone.finish, [p(a, v), p(u, v), p(b, v), p(u, mid), p(u, foot)], [0, 1, 3, 1, 2, 3, 0, 3, 4, 2, 4, 3], face.frame.out);
+      for (const [corner, tone] of [[1, 0.8], [3, 0.88]] as const) for (let k = 0; k < 3; k++) sink.color.list[start + corner * 4 + k] = Math.round(200 * (tone - k * 0.006));
+    });
+  }
 }
 
 /** The stretches of a level line that run over solid wall. */
