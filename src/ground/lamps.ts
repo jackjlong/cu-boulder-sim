@@ -160,7 +160,7 @@ export function campusLamps(ground: Elevation, roads: GeoCollection<LineProps>, 
     return mesh;
   });
   for (const { x, y, z, style } of lit.lamps) {
-    addLight({ at: [x, y, z], color: 0xffc98a, strength: style === "wall" ? 3 : 10, reach: style === "wall" ? 9 : 17, shine: style === "wall" ? 0.7 : 1.1 });
+    addLight({ at: [x, y, z], color: 0xffc98a, strength: style === "wall" ? 3 : 10, reach: style === "wall" ? 9 : 17, shine: style === "wall" ? 0.5 : 1.1 });
     taken.put(x, z, { x, z });
   }
   // A light in the ceiling over each entrance, unless a lamp hangs there. Doors side by side share one.
