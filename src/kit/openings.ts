@@ -2,6 +2,7 @@ import type { Finish } from "./finish.ts";
 import { block, Frame, turnedShaft, type Sink, type Vec } from "./mesh.ts";
 import { drawWall, onFace, type Face, type Hole } from "./wall.ts";
 import type { Profile } from "./plan.ts";
+import { lit } from "./lit.ts";
 
 // Windows, doors and porches. An Opening is plain data. `w` and `h` are the size of the hole in the wall, and `h`
 // includes the arch. All other sizes have working defaults taken from the photographs of Koelbel, Hale and the VAC.
@@ -554,6 +555,10 @@ function drawDoors(sink: Sink, face: Face, door: Doors, c: Cell, w: number) {
   pane(sink, "dark", face, c, w - 0.004);
   if (top - most > 0.1) {
     sash(sink, face, { kind: "sash", finish, frame: 0.06, lights: door.upper ?? [leaves, 1] }, { ...c, v0: most }, w);
+  }
+  if (!sink.far && style !== "flush") {
+    const [x, y, z] = f.at((c.u0 + c.u1) / 2, Math.min(top, c.v0 + 3.2) + 0.1, 1.5);
+    lit.doors.push({ x, y, z, wide: c.u1 - c.u0 });
   }
   const jamb = 0.05;
   block(sink, finish, f, [c.u0, c.u0 + jamb], [c.v0, Math.min(most, spring)], [w, w + 0.07], { left: false, bottom: false });

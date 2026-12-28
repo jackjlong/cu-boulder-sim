@@ -2,7 +2,7 @@ import { cameraPosition, dot, float, floor, fract, luminance, materialReference,
 import { cellHash, tilted, wallFrame, type F, type V2, type V3 } from "./frame.ts";
 import { Vector3, type Node } from "three/webgpu";
 import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look } from "./material.ts";
-import { skyline } from "./sky.ts";
+import { night, skyline } from "./sky.ts";
 
 export type GlassOptions = {
   /** Room behind the window in metres. `floor` is the world height of any one floor level. */
@@ -50,7 +50,10 @@ function glassNodes(sash: boolean) {
   const onLevel = reach.y.lessThanEqual(t.add(1e-4));
   const ceiling = onLevel.and(inward.y.greaterThan(0));
   const lampLine = smoothstep(0.62, 0.55, fract(hit.z.div(2.4)).sub(0.5).abs().mul(2)).mul(smoothstep(0.5, 0.42, hit.x.div(size.x).sub(0.5).abs()));
-  const lampsOn = cellHash(id, 5).greaterThan(0.45).select(float(1), float(0));
+  // By day some lamps are on deep inside. At night whole classrooms are lit or dark, and now and then one room of them differs.
+  const wing = cellHash(floor(id.mul(vec2(0.34, 1))) as V2, 8);
+  const lampsOn = cellHash(id, 5).greaterThan(mix(float(0.45), select(wing.greaterThan(0.6), float(0.12), float(0.86)), night)).select(float(1), float(0)).toVar();
+  const lampTone = mix(vec3(1), mix(vec3(1.0, 0.72, 0.42), vec3(0.95, 0.98, 0.88), smoothstep(0.35, 0.6, cellHash(floor(id.mul(vec2(0.34, 1))) as V2, 9))), night);
   const walls = mix(vec3(0.42, 0.40, 0.37), vec3(0.34, 0.25, 0.19), cellHash(id, 3));
   const furniture = smoothstep(0.16, 0.12, hit.y.div(size.y).sub(cellHash(floor(hit.x.mul(1.4)) as never, 6).mul(0.12)));
   const surface = select(
@@ -59,11 +62,12 @@ function glassNodes(sash: boolean) {
     select(onLevel, vec3(0.10, 0.085, 0.07), mix(walls, vec3(0.07, 0.06, 0.055), select(onBack, furniture, float(0)))),
   );
   // Daylight fades with depth. Lamps hold a low level deep inside.
-  const inside = surface.mul(float(0.10).mul(depth.mul(-2.6).exp()).add(lampsOn.mul(0.020)).add(0.006));
+  const day = float(0.10).mul(depth.mul(-2.6).exp()).add(lampsOn.mul(0.020)).add(0.006);
+  const inside = surface.mul(lampTone).mul(mix(day, lampsOn.mul(0.62).add(0.004), night));
   // Roller blinds hang part way down in some rooms.
   const drop = smoothstep(0.55, 0.95, cellHash(id, 4)).mul(0.75);
   const blind = fract(cell.y).greaterThan(float(1).sub(drop));
-  const seen = select(blind, vec3(0.115, 0.11, 0.098), inside).mul(carried3("glass.through"));
+  const seen = select(blind, vec3(0.115, 0.11, 0.098).mul(lampTone).mul(mix(float(1), lampsOn.mul(2).add(0.05), night)), inside).mul(carried3("glass.through"));
 
   // Low-emission coatings give the mirror image a grey cast.
   const coated = mix(sky, vec3(luminance(sky)).mul(vec3(0.92, 1.03, 1.0)), 0.5);
