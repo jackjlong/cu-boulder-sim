@@ -1,7 +1,7 @@
-import { shops, shopNames, shopDetails, studioDoor } from "./kinsley.ts";
+import { kinsleyFront, kinsleyMasses, kinsleyParts, shops, shopNames, shopDetails, studioDoor } from "./kinsley.ts";
 import type { Site } from "../site.ts";
 import { arc, arched, balcony, beside, block, box, chimney, dormer, facing, gable, glassDoors, hallSite, hip, middle, paintedRail, plant, punched, railing, row, scanned, serviceDoor, shed, storefront, turnedShaft, type Sink, type Finish, type Frame, type Mass, type Part, type Pt } from "../kit/index.ts";
-import { awning, band, boxOf, brick, brown, buffBrick, charcoal, creamBrick, crest, level, on, orange, piers, plain, red, shopfront, stucco, tan, white, windows, type Wall } from "./kit.ts";
+import { awning, band, boxOf, brick, brown, buffBrick, charcoal, creamBrick, crest, green, level, on, orange, piers, plain, red, shopfront, stucco, tan, white, windows, type Wall } from "./kit.ts";
 import { claim, ringOf } from "./plan.ts";
 import { shopSigns, type Sign } from "./signs.ts";
 
@@ -279,20 +279,134 @@ const sinkParts: Part[] = [
   ...[-505.3, -499.25].map(x => crest(["n", 7.22], [[x - 2.9, 15.1], [x - 1.65, 15.78], [x + 1.65, 15.78], [x + 2.9, 15.1]], 14.86, buffBrick)),
 ];
 
+// 1149 has a sectional metal window on the north, and a smaller,
+// subdivided shop window and a meter grille on the south.
+const silver = paintedRail(0xc2c1b9);
+const iron = paintedRail(0x262222);
+const brickTrim = plain([0.38, 0.114, 0.06]);
+const sash = (z: number, sill: number, head: number, w: number, across = 1, high = 1, metal: Finish = iron) =>
+  row(sill, beside([-470.52, z]), storefront({ w, h: head - sill, cols: 1, deep: 0.126,
+    fill: { kind: "sash", finish: metal, frame: 0.064, lights: [across, high], bar: metal === silver ? 0.077 : 0.051 } }));
+const summit: Mass = {
+  name: "1149 13th", outline: box(-489.62, -470.52, 39.2, 48.92), walls: orange,
+  roof: shed({ falls: "w", pitch: 3.4, eave: 15.86, over: 0, overRake: 0, cover: "gravel", edge: "metal", gutter: null, caps: null }),
+  faces: [{ on: "e", rows: [
+    sash(41.36, 12.74, 15.01, 2.82, 2, 4, silver),
+    sash(43.17, 12.58, 14.23, 0.56),
+    row(y(44.06), beside([-470.52, 44.06]), glassDoors({ w: 1.07, h: 2.23, deep: 0.17,
+      surround: { wide: 0.064, out: 0.025, finish: iron }, doors: { finish: paintedRail(0xb83832), leaves: 1, leaf: 2.23 } })),
+    sash(44.96, 12.91, 14.23, 0.56),
+    sash(45.83, 12.96, 14.3, 0.97, 1, 2),
+    sash(47.34, 13.27, 14.3, 1.91),
+    sash(46.82, 14.37, 15.12, 2.95, 2),
+  ] }],
+};
+
+// Two separate screens and counter returns leave the middle clear.
+// The finish and spacing of the patio furniture are estimates.
+function screenedPatio(z: number, end: number): Part {
+  return ({ sink, ground, low }) => {
+    const x = -468.26, side = z < 44 ? 1 : -1;
+    low(box(x - 0.042, x + 0.044, z - 0.044, end + 0.044));
+    const [north, south] = side > 0 ? [z - 0.044, z + 0.86] : [end - 0.86, end + 0.044];
+    low(box(-470.51, x, north, south));
+    const panel = (f: Frame, length: number, shelf: boolean) => {
+      const count = Math.round(length / 1.13), width = length / count;
+      for (let i = 0; i <= count; i++) {
+        const u = i * width, [px, , pz] = f.at(u, 0), h = ground(px, pz);
+        block(sink, iron, f, [u - 0.036, u + 0.036], [h - 0.1, h + 1.09], [-0.035, 0.035], { back: true });
+        if (i === count) break;
+        const frame = f.shift(u, h);
+        block(sink, green, frame, [0, width], [0.14, 0.99], [-0.015, 0.009], { back: true });
+        block(sink, shelf ? "wood" : iron, frame, [0, width], [0.99, 1.049], [shelf ? -0.36 : -0.034, 0.04], { back: true });
+        if (sink.far) continue;
+        for (let j = 1; j < 12; j++)
+          block(sink, iron, frame, [j * width / 12 - 0.007, j * width / 12 + 0.007], [0.11, 1], [0.01, 0.026]);
+        for (let j = 0; j < 9; j++)
+          block(sink, iron, frame, [0, width], [0.11 + j * 0.1, 0.124 + j * 0.1], [0.009, 0.02]);
+      }
+    };
+    panel(facing(x, 0, end, 90), end - z, false);
+    panel(facing(side > 0 ? x : -470.51, 0, side > 0 ? z : end, side > 0 ? 0 : 180), 2.25, true);
+    if (sink.far) return;
+    for (const at of [-469.8, -468.92]) {
+      const v = side > 0 ? z + 0.66 : end - 0.66;
+      const stool = facing(at, ground(at, v), v, 90);
+      turnedShaft(sink, iron, stool.origin, [[-0.03, 0.19], [0.03, 0.19], [0.07, 0.032], [0.71, 0.032]], 10, true);
+      turnedShaft(sink, "wood", stool.origin, [[0.71, 0.17], [0.76, 0.17]], 14, true);
+    }
+  };
+}
+
+const summitParts: Part[] = [
+  screenedPatio(39.68, 43.2),
+  screenedPatio(44.92, 48.42),
+  plant({ at: [-476.9, 45.2], y: 16.46, size: [4.6, 1.24, 1.6], kind: "screen" }),
+  ({ sink }) => {
+    const f = facing(-470.52, 0, 44.06, 90);
+    block(sink, orange, f, [-4.86, 4.86], [16.88, 17.31], [-0.28, 0.07], { back: true });
+    block(sink, "concrete", f, [-4.87, 4.87], [17.31, 17.4], [-0.31, 0.185], { back: true });
+    for (let i = 0; i < 3; i++)
+      block(sink, orange, f, [-4.86, 4.86], [17.04 + i * 0.09, 17.13 + i * 0.09], [0.04, 0.09 + i * 0.036]);
+    block(sink, brown, f, [-2.99, 2.99], [15.7, 16.77], [-0.01, 0.037]);
+    block(sink, iron, f, [-1.98, 1.98], [15.81, 16.65], [0.03, 0.121]);
+    // The head is level above the three openings, despite the grade.
+    block(sink, iron, f, [-1.25, 1.25], [14.22, 15.16], [-0.05, 0.015]);
+    block(sink, iron, f, [1.245, 4.2], [14.99, 15.16], [-0.05, 0.023]);
+    block(sink, iron, f, [-4.25, -1.21], [14.28, 14.38], [-0.09, 0.017]);
+    for (const [u, sill, head] of [
+      [-4.25, 13.25, 15.16], [-2.29, 13.25, 14.36], [-1.25, 12.68, 15.16],
+      [-0.58, 12.02, 14.63], [0.58, 12.02, 14.63], [1.23, 12.68, 15.16], [4.19, 12.68, 15.16],
+    ]) block(sink, iron, f, [u - 0.05, u + 0.05], [sill, head], [-0.12, 0.042]);
+    for (const [a, b, bottom] of [[-1.21, -0.62, 12.16], [0.62, 1.18, 12.09]])
+      block(sink, iron, f, [a, b], [bottom, a < 0 ? 12.925 : 12.595], [-0.02, 0.019]);
+    block(sink, iron, f, [-1.25, 1.25], [14.58, 14.66], [0, 0.048]);
+    block(sink, iron, f, [-4.3, 4.24], [15.12, 15.2], [-0.024, 0.059]);
+    block(sink, "dark", f, [-4.14, -2.35], [12.26, 13.11], [0, 0.018]);
+    if (sink.far) return;
+    for (const [a, b, top] of [[-4.82, 4.82, 15.43], [-4.29, -2.31, 13.26], [-2.31, -1.27, 12.95], [1.22, 4.21, 12.735]]) {
+      const n = Math.round((b - a) / 0.079), w = (b - a) / n;
+      for (let i = 0; i < n; i++)
+        block(sink, brickTrim, f, [a + w * i, a + w * (i + 1) - 0.007], [top - (top > 15 ? 0.222 : 0.124), top], [0, top > 15 ? 0.052 : 0.099]);
+    }
+    // Crossed slats over the recessed meter.
+    for (const sign of [-1, 1]) for (let i = -4; i < 10; i++) {
+      const l = Math.max(0, i * 0.19), r = Math.min(1.79, i * 0.19 + 0.85);
+      const at = (t: number): Pt => [-4.14 + t, 12.685 + sign * (t - i * 0.19 - 0.425)];
+      strip(sink, iron, f.shift(0, 0, 0.055), [at(l), at(r)], 0.021);
+    }
+    for (const u of [-3.65, 3.65]) {
+      const panel = f.shift(u, 16.235);
+      block(sink, brown, panel, [-0.35, 0.35], [-0.35, 0.35], [0, 0.065]);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        const g = panel.shift(i * 0.21, j * 0.21);
+        for (const k of [-0.068, 0, 0.068]) {
+          const brick = [k - 0.03, k + 0.03] as const, course = [-0.1, 0.1] as const;
+          const across = (i + j) % 2;
+          block(sink, brickTrim, g, across ? course : brick, across ? brick : course, [0.065, 0.095]);
+        }
+      }
+    }
+    for (const h of [15.72, 16.79]) block(sink, "steel", f, [-2.19, 2.19], [h, h + 0.021], [0.047, 0.068]);
+    for (const u of [-1.52, 0, 1.52]) {
+      const arm = f.shift(u, 16.8).turned(90);
+      strip(sink, "steel", arm, [[0.025, 0], [0.18, 0.05], [0.34, 0.21], [0.48, 0.24], [0.59, 0.19], [0.64, 0.05]], 0.017);
+      turnedShaft(sink, "steel", arm.at(0.64, -0.096), [[0, 0.152], [0.031, 0.147], [0.097, 0.069], [0.146, 0.043]], 12, true);
+      turnedShaft(sink, "whitePaint", arm.at(0.64, -0.104), [[0, 0.111], [0.012, 0.111]], 12, true);
+    }
+    for (const u of [-1.58, 1.58]) {
+      block(sink, "steel", f, [u - 0.126, u + 0.126], [15.63, 15.75], [0, 0.103]);
+      for (const d of [-0.075, 0.075])
+        turnedShaft(sink, silver, f.at(u + d, 15.54, 0.13), [[0, 0.071], [0.08, 0.072], [0.139, 0.024]], 8, true);
+    }
+  },
+];
+
 const clayBoard = plain([0.31, 0.103, 0.063]);
 const roseBoard = plain([0.29, 0.095, 0.09]);
 const labMasses: Mass[] = [
-  boxOf("1155 13th", [[-489.62, 28.67], [-470.52, 28.65], [-470.52, 39.2], [-489.62, 39.2]], 16.57, brown, [
-    { on: "e", rows: shopfront(street, { from: 29.4, to: 38.6, doors: [34.1], sill: 0.7, frame: "wood" }) },
-  ]),
-  boxOf("1149 13th", [[-489.62, 39.2], [-470.52, 39.2], [-470.51, 48.92], [-489.62, 48.92]], 17.35, orange, [
-    { on: "e", rows: shopfront(street, { from: 39.9, to: 48.2, doors: [44.05], wide: 1.8 }) },
-  ]),
-  boxOf("Flats behind 1155", [[-507.56, 28.67], [-477.6, 28.67], [-477.6, 40.5], [-489.62, 40.5], [-489.62, 42.02], [-507.56, 42.02]], 22.98, stucco, [
-    { on: 1, rows: [16.98, 20.12].map(h => windows(["e", -477.6], h, [30.4, 33.1, 35.6, 38.35], 1.47, 1.64, "metal")) },
-    { on: 0, rows: [17.03, 20.12].map(h => windows(["n", 28.67], h, [-493.1, -487.75, -482.97, -479.34], 1.25, 1.5, "metal")) },
-    { on: "w", rows: [...[16.9, 20.1].map(h => windows(["w", -507.56], h, [31.2, 35.4, 39.4], 1.3, 1.3)), back(["w", -507.56], 33.3)] },
-  ]),
+  ...kinsleyMasses,
+  summit,
   boxOf("1143 13th", [[-489.62, 48.92], [-470.51, 48.92], [-470.49, 64.04], [-489.62, 64.05]], 18.03, orange, [
     { on: "e", rows: [
       row(13.29, beside([-470.5, 51.46], [-470.5, 61.56]), storefront({ w: 3.86, h: 2.7, cols: 3, stoneFinish: "whitePaint", sash: { finish: "whitePaint", transom: 0.23 } })),
@@ -323,19 +437,11 @@ const labParts: Part[] = [
     for (const u of [-1, 0, 1]) block(sink, "metal", f, [u - 0.075, u + 0.075], [-0.19, 0], [-0.04, 3.31], { back: true });
     for (let d = 0; d < 3.3; d += 0.44) block(sink, "steel", f, [-1.18, 1.18], [0, 0.052], [d, d + 0.18], { back: true });
   },
-  // Boxed bay beneath the gable. The side lights turn back into the brickwork.
-  ({ sink }) => {
-    const f = facing(-470.52, y(31.21), 31.21, 90);
-    for (const h of [0.69, 2.86]) block(sink, "wood", f, [-1.59, 1.59], [h, h + 0.13], [0, 0.48], { back: true });
-    for (const side of [-1, 1]) {
-      const g = f.shift(side * 1.48, 0, 0.22).turned(-side * 90);
-      block(sink, "glass", g, [-0.22, 0.22], [0.82, 2.86], [-0.05, 0.04], { back: true });
-    }
-    block(sink, "glass", f, [-1.48, 1.48], [0.82, 2.86], [0.37, 0.42]);
-    for (let i = -3; i <= 3; i++) block(sink, "wood", f, [i * 0.49 - 0.029, i * 0.49 + 0.029], [0.82, 2.86], [0.4, 0.475]);
-    for (const h of [1.48, 2.16]) block(sink, "wood", f, [-1.49, 1.49], [h, h + 0.05], [0.42, 0.46]);
-  },
-  ...[28.97, 31.75, 34.4, 36.95, 39.98].map(z => band(["e", -477.6], z - 0.32, z + 0.32, 4.7, 10.5, 0.19, "boarding")),
+  ...kinsleyParts,
+  terrace(-469.27, 34.98, 90, 6.1, "cafe"),
+  terrace(-471.26, 28.88, 180, 1.99),
+  terrace(-469.27, 37.65, 90, 1.03),
+  terrace(-469.27, 37.65, 0, 1.34),
   // Each side display has six lights in its transom, against seven over the entry.
   band(street, 49.15, 63.84, 3.48, 3.69, 0.1, buffBrick),
   ({ sink }) => {
@@ -358,58 +464,17 @@ const labParts: Part[] = [
     for (const v of [17, 17.76]) block(sink, buffBrick, f, [-2.47, 2.47], [v, v + 0.08], [0, 0.12]);
   },
   band(street, 53.1, 59.9, 5.2, 5.35, 0.11, creamBrick),
-  ...[40.32, 47.81].map(z => band(street, z - 0.36, z + 0.36, 3.46, 4.14, 0.09, brown)),
-  band(street, 39.4, 48.7, 3.01, 3.18, 0.11, tan),
-  band(street, 39.4, 48.7, 4.77, 4.93, 0.22, tan),
-  // A slate mansard with a gable on its north part.
-  ({ sink }) => {
-    const f = facing(-470.5, 0, 39, 90), at = y(34);
-    sink.face(slate, [f.at(0, at + 3.1, 0.75), f.at(10.1, at + 3.1, 0.75), f.at(10.1, at + 4.55, 0.02), f.at(0, at + 4.55, 0.02)], [1, 1, 0]);
-    sink.face(slate, [f.at(0, at + 3.1, 0), f.at(10.1, at + 3.1, 0), f.at(10.1, at + 3.1, 0.75), f.at(0, at + 3.1, 0.75)], [0, -1, 0]);
-    for (const [u, s] of [[0, -1], [10.1, 1]] as const) sink.face(slate, [f.at(u, at + 3.1, 0), f.at(u, at + 3.1, 0.75), f.at(u, at + 4.55, 0.02)], [0, 0, -s]);
-    const [a, b, m] = [6, 9.6, 7.8];
-    sink.face("wood", [f.at(a, at + 3.05, 0.95), f.at(b, at + 3.05, 0.95), f.at(m, at + 5.1, 0.95)], f.out);
-    const g = f.shift(m, at + 3.17, 0.963);
-    sink.face("glass", [g.at(-1.55, 0), g.at(1.55, 0), g.at(0, 1.72)], g.out);
-    if (!sink.far) {
-      for (const u of [-1.05, -0.55, 0.55, 1.05])
-        block(sink, "wood", g, [u - 0.027, u + 0.027], [-0.02, 1.74 - Math.abs(u) * 1.1], [0, 0.052]);
-      for (const h of [0.55, 1.11]) {
-        const r = 1.58 - 0.9 * h;
-        block(sink, "wood", g, [-r, r], [h, h + 0.051], [0, 0.05]);
-      }
-      strip(sink, "wood", g.shift(0, 0, 0.04), [[-1.63, -0.04], [0, 1.77], [1.63, -0.04]], 0.059);
-    }
-    for (const [u, s] of [[a, -1], [b, 1]] as const) sink.face(slate, [f.at(u, at + 3.05, 1), f.at(m, at + 5.15, 1), f.at(m, at + 5.15, -0.6), f.at(u, at + 3.05, -0.6)], [0, 1, -s]);
-  },
-  band(street, 33.73, 38.63, 3.4, 4.1, 0.71, charcoal),
-  band(street, 39.4, 48.7, 4.5, 4.75, 0.16, orange),
-  band(street, 39.4, 48.7, 4.38, 4.5, 0.09, orange),
-  ...[40.32, 47.81].map((z): Part => ({ sink }) => {
-    if (sink.far) return;
-    const f = facing(-470.51, y(z) + 3.8, z, 90);
-    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-      const g = f.shift(i * 0.21, j * 0.21);
-      for (const k of [-0.068, 0, 0.068]) {
-        const brick = [k - 0.03, k + 0.03] as const, course = [-0.1, 0.1] as const;
-        const across = (i + j) % 2;
-        block(sink, orange, g, across ? course : brick, across ? brick : course, [0.085, 0.122]);
-      }
-    }
-  }),
-  band(street, 41.2, 46.9, 3.35, 4.1, 0.05, brown),
+  ...summitParts,
   crest(street, [[53, 18.03], [53.01, 18.47], [60, 18.47], [60.01, 18.03]], 17.35, orange),
   ...[50.0, 60.19].map(z => awning(street, z, z + 2.74, { up: 5.29, out: 0.43, drop: 0.16, cloth: tiles })),
   ...[49.5, 63.47].map(z => band(street, z - 0.43, z + 0.43, 4.3, 5.31, 0.08, tan)),
-  plant({ at: [-484, 33], y: 22.35, size: [2, 1.1, 1.6] }),
-  plant({ at: [-484, 45], y: 16.71, size: [2, 1.1, 1.6] }),
 ];
 
 const sinkBlock = hallSite(
   { name: "1143 to 1165 13th Street", floor: 0, walls: orange, masses: [...sinkMasses, ...labMasses], parts: [...sinkParts, ...labParts] },
   {
     ...claim("sink", "1149", "1143"),
-    rings: wallsOf([...ringOf("sink").slice(0, 3), ...studioEntry.corners, ...ringOf("sink").slice(3)], ringOf("1149"), [...ringOf("1143").slice(0, 3), ...loftEntry.corners, ...ringOf("1143").slice(3)]),
+    rings: wallsOf([...ringOf("sink").slice(0, 3), ...studioEntry.corners, ...ringOf("sink").slice(3)], [ringOf("1149")[0], ...kinsleyFront, ...ringOf("1149").slice(2)], [...ringOf("1143").slice(0, 3), ...loftEntry.corners, ...ringOf("1143").slice(3)]),
     covers: [studioEntry.cover, loftEntry.cover],
   },
 );
@@ -773,8 +838,7 @@ const signs = shopSigns("West side of 13th Street", [
   { text: "THE SINK", at: [-475, 7.1], up: 3.18, w: 2.94, h: 0.46, faces: "n", ground: "#211e21", out: 0.08 },
   { text: "SUSHI HANA", at: [-502.2, 7.3], up: 3.55, w: 4.4, h: 0.75, faces: "n", out: 0.14 },
   ...shopNames,
-  west("THE LAB BAR & BITES", 36.18, 4.56, { up: 3.75, out: 0.74, h: 0.67 }),
-  west("SUMMIT TACOS", 44, 4.68, { up: 3.72, ground: "#59342a" }),
+  west("SUMMIT TACOS", 44.06, 3.92, { up: 16.23 - y(44.06), h: 0.8, out: 0.117, ground: "#71362b" }),
   west("BLAZING BIRD", 56.5, 4.68, { up: 4.08, h: 0.56, ground: "#8a331e" }),
   west("LOFTS ON THE HILL", 56.5, 4.51, { up: 4.82, h: 0.57, ink: "#4a3834", ground: "#c39a7a" }),
   west("FOX", 71.8, 5.4, { up: 7.14, h: 3.04, out: 0.219, ink: "#a02b23", ground: "#dededf" }),

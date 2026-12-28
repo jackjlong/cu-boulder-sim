@@ -89,3 +89,25 @@ test("1163 has a street door next to The Sink and a recessed studio door", () =>
   const blocked = ringSet(camera);
   assert(!blocked(-471, 25.28, BODY_RADIUS) && blocked(-471.7, 25.28));
 });
+
+test("the Kinsley courtyard leads past the bay to the door and the outside stairs reach the landing", () => {
+  for (const [z, wall] of [[35.96, -475.6], [38.49, -478], [37.3, -469.21], [34.37, -475.06], [31.16, -471.32]]) {
+    const start = z < 35 ? -470.83 : -466;
+    assert(Math.abs(westFrom(start, z) - wall) < 0.04, `wall at ${z}`);
+  }
+  assert(ringSet(camera)(-470.7, 37.67));
+  assert(Math.abs(height(-477.45, 38.49) - 15.82) < 0.01);
+});
+
+test("the Summit patio protects the seating and leaves the single door accessible", () => {
+  for (const z of [43.74, 44.06, 44.38]) assert(Math.abs(westFrom(-466, z) + 470.52) < 0.04);
+  const blocked = ringSet(walker);
+  for (const z of [41.24, 47.8]) {
+    assert(Math.abs(westFrom(-466, z) + 468.216) < 0.04);
+    assert(!ringSet(camera)(-469.35, z));
+  }
+  for (const z of [40.34, 47.76]) assert(blocked(-469.35, z));
+  for (let i = 0; i < 43; i++) {
+    assert(!blocked(-469.4, 41.3 + i * 0.13, BODY_RADIUS));
+  }
+});
