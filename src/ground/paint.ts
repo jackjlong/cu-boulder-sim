@@ -3,8 +3,9 @@ import { chapterPaving } from "../sigmaNuWalks.ts";
 import { onBridgePaving } from "../varsitySite.ts";
 import turfs from "./turf.json" with { type: "json" };
 import type { Node } from "three/webgpu";
-import { abs, clamp, floor, float, Fn, fract, fwidth, hash, If, length, max, min, mix, mx_noise_float, positionView, positionWorld, sin, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
+import { abs, clamp, floor, float, Fn, fract, fwidth, hash, If, length, max, min, mix, mx_noise_float, select, positionView, positionWorld, sin, smoothstep, texture, vec2, vec3, vec4 } from "three/tsl";
 import { extent, width, depth } from "../districts.ts";
+import { onLodgeWalk } from "../chiPsiWalk.ts";
 import { leedsPatch } from "../leedsGround.ts";
 import { turfSun, type Nodes } from "../surfaces/index.ts";
 import { asphaltNodes, lawnNodes, mulchNodes, walkNodes } from "../surfaces/ground.ts";
@@ -188,6 +189,18 @@ export function leedsNodes(): Nodes {
   };
 }
 
+/** Metres from the turf into the nearest paving at a place, less than nothing on the turf. For blades, so read without gradients. */
+export const turfEdge = (p: Point) => {
+  const q = abs(p.sub(vec2(main.x0 + main.wide / 2, main.z0 + main.deep / 2))).sub(vec2(main.wide / 2, main.deep / 2));
+  const fine = max(q.x, q.y).lessThan(-4);
+  const near = metres(picture(campusUrl, 0, 0, sheet.wide, sheet.high)(p.sub(vec2(main.x0, main.z0)).mul(2).add(vec2(0, sheet.fine)) as Point, 0), 100);
+  const { x0, z0, x1, z1 } = leedsPatch;
+  const leeds = p.x.greaterThan(x0).and(p.x.lessThan(x1)).and(p.y.greaterThan(z0)).and(p.y.lessThan(z1));
+  const paved = picture(leedsUrl, x0, z0, x1 - x0, z1 - z0)(p, 0).r.sub(0.48).mul(0.24);
+  // Beside a street the turf ends at the back of the kerb stone.
+  return select(leeds, paved, select(fine, max(near.x.add(0.15), near.y), float(-1))) as F;
+};
+
 interface Sheet {
   x: number;
   z: number;
@@ -225,6 +238,7 @@ export function turfMap() {
     if (onBridgePaving(x, z) || chapterPaving(x, z) || onYardSurface(x, z)) return 0;
     for (const { x: x0, z: z0, step, w, h, cells, rim } of sheets) {
       if (x < x0 + rim || z < z0 + rim || x >= x0 + w * step - rim || z >= z0 + h * step - rim) continue;
+      if (onLodgeWalk(x, z)) return 0;
       return blades[cells[Math.floor((z - z0) / step) * w + Math.floor((x - x0) / step)]];
     }
     return 1;

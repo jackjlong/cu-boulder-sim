@@ -1,5 +1,5 @@
 import { lodgeSite } from "../lodge.ts";
-import { stops } from "../map.ts";
+import { chapterById, stops } from "../map.ts";
 import { sites as districts } from "../districts.ts";
 import { folsomNorth, folsomOutline } from "../folsom.ts";
 import { sewallHall } from "../sewall.ts";
@@ -17,18 +17,23 @@ const SETTLE = 450;
 // Slightly longer than the fade in style.css.
 const FADE = 280;
 
-export function createBuildingLabel(walker: Walker) {
-  const label = document.getElementById("buildingName")!;
+export function buildingOutlines() {
   // The same surveyed records the map draws and searches. Unnamed district
   // footprints are included because they can stand in front of a named hall.
   const folsom = stops.find((s) => s.id === "folsom")!.title;
-  const places = outlines([
-    ...coreBuildings,
-    ...districts.map(site => lodgeSite.footprints?.includes(site.id) ? { ...site, name: lodgeSite.name } : site),
+  return outlines([
+    ...[...coreBuildings, ...districts].map(({ id, name, ring }) => ({
+      ring, name: lodgeSite.footprints?.includes(id) ? lodgeSite.name : chapterById.get(id)?.name ?? name,
+    })),
     sewallHall,
     { name: folsom, ring: folsomOutline },
     { name: folsom, ring: folsomNorth },
   ]);
+}
+
+export function createBuildingLabel(walker: Walker) {
+  const label = document.getElementById("buildingName")!;
+  const places = buildingOutlines();
   let x = Infinity,
     z = Infinity,
     yaw = 0;

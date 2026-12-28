@@ -94,6 +94,10 @@ export function choiceFor(site: Landmark): Choice {
 /** Somewhere to stand with the front of a place in view. */
 export function viewOf(choice: Choice, rings: { x: number; z: number }[][]): View | undefined {
   if (choice.stop) return choice.stop;
+  if (choice.landmark?.chapter) {
+    const { x, z, yaw } = choice.landmark.chapter;
+    return { x, z, yaw, pitch: 0.16 };
+  }
   const { ring, entrances } = choice.place;
   const middle = { x: 0, z: 0 };
   for (const [x, z] of ring) (middle.x += x / ring.length), (middle.z += z / ring.length);

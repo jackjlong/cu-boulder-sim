@@ -224,6 +224,51 @@ async function verify(browser, url, output) {
   }
   // Pictures of the campus have no tips on them.
   const quiet = require("./quiet.cjs");
+  if (process.env.CHAPTERS) {
+    const { chapterHouses } = await import("../src/chapterHouses.ts");
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+    await ready(page, url);
+    await page.click("#walk");
+    // A core neighbor, an older district building and a City footprint.
+    const insides = new Map([["Delta Delta Delta", [-275, 277]], ["Theta Xi", [-540, 51]], ["Phi Kappa Psi", [-607, -235]]]);
+    for (const [i, { name, address, x, z, yaw }] of chapterHouses.entries()) {
+      await page.click("#map");
+      if (!i) {
+        await page.fill("#lookup", "Tri Delta");
+        assert.equal(await page.textContent("#matches button"), "Delta Delta Delta");
+        await page.fill("#lookup", "Greek houses");
+        assert.equal(await page.locator("#matches button").count(), chapterHouses.length);
+      }
+      if (name === "Phi Kappa Psi") for (let zoom = 0; zoom < 3; zoom++) await page.click("#zoomIn");
+      for (const term of [name, address]) {
+        await page.fill("#lookup", term);
+        const results = await page.locator("#matches button").allTextContents();
+        assert.equal(results[0], name, term);
+        assert.equal(results.filter((title) => title === name).length, 1, term);
+      }
+      assert(await page.isVisible("#pinDestination"));
+      assert(await page.isHidden("#goInside"));
+      if (!i) await save(page, "chapter-map");
+      if (insides.has(name)) {
+        await page.fill("#lookup", "");
+        await clickPlan(page, ...insides.get(name));
+        assert((await page.textContent("#mapLabel")).startsWith(name + " · "), name);
+        if (name === "Phi Kappa Psi") await save(page, "chapter-block");
+      }
+      await page.click("#jump");
+      await drawn(page);
+      const pose = await state(page);
+      standing(pose, x, z);
+      assert(Math.abs(pose.yaw - yaw) < 0.01, name);
+      assert.equal(await page.textContent("#place"), name);
+      assert.equal(await page.textContent("#nearby"), name);
+      await save(page, "chapter-" + i);
+      console.log(i, name, pose.x, pose.z, pose.backend);
+    }
+    await page.close();
+    assert.deepEqual(errors, []);
+    return;
+  }
   if (process.env.CROSS_CAMPUS) {
     const page = await browser.newPage();
     await ready(page, pathToFileURL(path.resolve(snapshot)).href);

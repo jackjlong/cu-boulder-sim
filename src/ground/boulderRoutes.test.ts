@@ -1,14 +1,23 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { landingPoint, WALK_LIMITS } from "../motion.ts";
+import { chapterHouses } from "../chapterHouses.ts";
+import { sites as districts } from "../districts.ts";
+import { placeName, sites } from "../map.ts";
+import { landingPoint, SPAWN, WALK_LIMITS } from "../motion.ts";
 import { plantCampus } from "../planting.ts";
 import { pavedDepth } from "../rides/ground.ts";
 import { clearOfBuses } from "../rides/route.ts";
 import { createScooter } from "../rides/scooter.ts";
 import { testGround, testRoads } from "../rides/testRoads.ts";
+import { choiceFor, choices, viewOf } from "../screens/choices.ts";
 import { buildProps, campusSites, collisionRings } from "../sites.ts";
 import { campusWorld, withBlankCanvas } from "../testWorld.ts";
+import { destination } from "../wayfinding/destination.ts";
+import { facing } from "../wayfinding/facing.ts";
+import { buildingOutlines } from "../wayfinding/label.ts";
+import { walkingGrid } from "../wayfinding/routes.ts";
+import { coreBuildings } from "../worlds/boulder/main-campus/core/footprints.ts";
 import { boulderRoads } from "./boulderRoads.ts";
 import { lampPosts, lines } from "./lamps.ts";
 import { turfMap } from "./paint.ts";
@@ -20,9 +29,50 @@ const turf = turfMap();
 const survey = JSON.parse(readFileSync(new URL("../../data/processed/boulder/main-campus/grounds/roads.geojson", import.meta.url), "utf8"));
 const { planting } = withBlankCanvas(() => collisionRings(buildProps(testGround)));
 const trees = plantCampus(campusSites, planting).trees.filter(clearOfBuses);
-const posts = lampPosts(lines(survey), campusWorld.rings, [...trees, { x: -100.75, z: -1.12, clear: 6.5 }]);
+const posts = lampPosts(lines(survey), campusWorld.rings, [...trees, { ...SPAWN, clear: 6.5 }]);
 const trunks = [...trees.map(({ x, z, trunk }) => ({ x, z, r: Math.max(0.18, trunk) })), ...posts.map(({ x, z }) => ({ x, z, r: 0.13 }))];
 const nearby = (x: number, z: number) => trunks.filter((p) => Math.abs(p.x - x) < 16 && Math.abs(p.z - z) < 16);
+
+test("each chapter has one existing outline and one map result, outside the quick lists", () => {
+  const buildings = [...coreBuildings, ...districts];
+  assert.equal(sites.filter((site) => site.chapter).length, chapterHouses.length);
+  assert(!choices.some((choice) => choice.landmark?.chapter));
+  assert(sites.find((site) => site.name === "Delta Delta Delta")?.aliases?.includes("Tri Delta"));
+  const broadway = sites.find((site) => site.chapter?.id === "way/210256190");
+  assert.equal(broadway?.name, "Sigma Alpha Epsilon");
+  assert(!broadway.aliases?.includes("Sigma Phi Epsilon"));
+  for (const { id, name, address, kind } of chapterHouses) {
+    const matches = buildings.filter((b) => b.id === id);
+    assert.equal(matches.length, 1, name);
+    const building = matches[0];
+    const hits = sites.filter((site) => site.ring === building.ring || site.name === name);
+    assert.equal(hits.length, 1, name);
+    const [site] = hits;
+    assert.equal(site.ring, building.ring, name);
+    assert.equal(site.name, name);
+    const aliases = site.aliases ?? "";
+    assert(aliases.includes(address) && aliases.includes(kind), name);
+    if (building.name && site !== broadway) assert(site.name === building.name || aliases.includes(building.name), building.name);
+  }
+});
+
+test("each chapter walk and jump reaches the same clear spot facing its own building", () => {
+  const outlines = buildingOutlines();
+  const grid = walkingGrid({ ...campusWorld, trunks });
+  for (const site of sites) {
+    if (!site.chapter) continue;
+    const { name, x, z, yaw } = site.chapter;
+    const choice = choiceFor(site);
+    assert.deepEqual(destination(choice.place, SPAWN), { name, x, z, target: "approach" });
+    assert(grid.route(SPAWN, { x, z }), name);
+    const view = viewOf(choice, campusWorld.rings);
+    assert(view && view.x === x && view.z === z && view.yaw === yaw, name);
+    const at = landingPoint(view.x, view.z, { ...campusWorld, nearTrunks: nearby(x, z) });
+    assert.deepEqual(at, { x, z }, name);
+    assert.equal(placeName(at.x, at.z), name);
+    assert.equal(facing(outlines, at, view.yaw), name);
+  }
+});
 
 test("the Hill streets reach the ride map and follow the grade from Arapahoe to Baseline", () => {
   // USGS bare earth at 9th Street in campus metres. A clamped district grid loses this rise.

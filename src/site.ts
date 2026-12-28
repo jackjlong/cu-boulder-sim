@@ -1,4 +1,5 @@
 import type { Group } from "three";
+import type { Species } from "./surfaces/index.ts";
 import type { Facade } from "./worlds/boulder/main-campus/core/facade.ts";
 
 // What one building or outdoor place adds to the campus. Each lives in its own
@@ -26,6 +27,7 @@ export interface Specimen {
   /** Crown radius. */
   crown: number;
   form?: "broadleaf" | "conifer";
+  species?: Species;
   /** Keep full detail and a shadow however far away the walker is. */
   detailed?: boolean;
 }
