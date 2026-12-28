@@ -1,13 +1,13 @@
 import { Fn, dot, interleavedGradientNoise, float, floor, fract, materialRoughness, max, mix, screenCoordinate, select, smoothstep, texture, userData, vec2, vec3 } from "three/tsl";
 import { BufferAttribute, BufferGeometry, Group, Mesh, Vector3, type MeshStandardMaterial, type Node } from "three/webgpu";
 import { SHARP, cellHash, near, slope, sunDirection, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
-import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, sandstone, stonePanels, tile } from "../surfaces/index.ts";
+import { concrete, glass, koelbelMix, limestone, metal, mixedBlend, quietBlend, sandstone, stonePanels, tile } from "../surfaces/index.ts";
 import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look, type Nodes } from "../surfaces/material.ts";
 import { glassPart } from "../surfaces/glass.ts";
 import { frameTick } from "../surfaces/softShadow.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
 import { apart, colourOf, either, mixNumbers, own1, own3, stripe } from "./courses.ts";
-import { blocks, clapboard, fieldstone, keyOf, namedFinishes, paintedWood, stucco, wallShingles, type Blocks, type Finish } from "./finish.ts";
+import { asphaltShingles, blocks, clapboard, fieldstone, keyOf, namedFinishes, paintedWood, stucco, wallShingles, type Blocks, type Finish } from "./finish.ts";
 import { fieldstoneNodes } from "./fieldstone.ts";
 import { lappedNodes } from "./lapped.ts";
 import { TONE_ONE } from "./mesh.ts";
@@ -238,10 +238,12 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   buffAshlar: () => laid(buffAshlar),
   tile: () => tile(),
   tileMixed: () => tile({ blend: mixedBlend }),
+  tileQuiet: () => tile({ blend: quietBlend, spread: 0.24 }),
   clay: () => plain("clay", [0.45, 0.13, 0.048], 0.8),
   clayDark: () => plain("clay-dark", [0.055, 0.026, 0.02], 0.9),
   slate: () => laid(slate),
   shingle: () => laid(shingle),
+  asphalt: () => laid(asphaltShingles()),
   gravel: gravelTop,
   metal: () => metal(),
   black: () => metal({ color: 0x17181a, roughness: 0.4 }),

@@ -53,10 +53,12 @@ export const namedFinishes = [
   "buffRock", // the same without joints, for single stones: arches, piers, copings
   "tile", // barrel tile, on roof planes only
   "tileMixed", // the same in many colours, as on Aden, Brackett and Crosman
+  "tileQuiet", // the same, duller and more even, for houses on University Hill
   "clay", // single ridge and eave tiles
   "clayDark", // the mouth of a tile
   "slate",
   "shingle",
+  "asphalt", // asphalt roof shingles, weathered grey-brown. asphaltShingles(colour) for another
   "gravel", // flat roofs
   "metal", // dark bronze: frames, rails, gutters
   "black",
@@ -133,3 +135,13 @@ export const fieldstone = ({ size = 0.24, gap = 0.028, joint = [0.33, 0.27, 0.21
   { color: [0.40, 0.235, 0.165], share: 3 }, { color: [0.31, 0.185, 0.155], share: 3 }, { color: [0.49, 0.345, 0.215], share: 3 }, { color: [0.46, 0.36, 0.28], share: 1 },
 ] }: Partial<Pick<Blocks, "gap" | "joint" | "mix">> & { size?: number } = {}) =>
   blocks({ lay: "fieldstone", high: size, long: +(size * 1.35).toFixed(3), gap, rough: 1, vary: 0.13, joint, mix });
+
+/** Asphalt roof shingles with mineral grit. The usual grey-brown is a roof some years old. Ridges are capped with the same.
+ * One colour gives a pale and a dark tab beside it. `mix` sets the tabs one by one, for a roof of several colours. */
+export const asphaltShingles = (paint: Paint = [0.215, 0.185, 0.165], { exposure = 0.143, worn = 1, mix }: Wear & { exposure?: number; mix?: Blocks["mix"] } = {}) => {
+  const [r, g, b] = paintOf(paint), tab = (by: number, warm: number, share: number) => ({ color: [r * by * warm, g * by, (b * by) / warm].map((v) => +v.toFixed(4)) as [number, number, number], share });
+  return blocks({
+    lay: "lapped", high: exposure, long: 0.2, gap: 0.003, rough: 0, vary: 0.08, joint: darker(paint, 0.4), mix: mix ?? [tab(1, 1, 5), tab(1.2, 1.03, 3), tab(0.76, 0.98, 2)],
+    butt: 0.006, ragged: 0.0015, sheen: 0.94, grain: 0.55, relief: 0.45, grainWide: 0.33, grainHigh: 0.33, drift: 0.24 * worn, worn: -0.12, warp: 0.02,
+  });
+};
