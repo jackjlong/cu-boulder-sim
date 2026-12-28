@@ -8,6 +8,7 @@ import { farrandFieldSite, franklinFieldSite } from "./fields.ts";
 import { halls } from "./halls.ts";
 import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
+import { sites as collegeSites } from "./hill/college.ts";
 import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
 import { sewallSite } from "./sewall.ts";
@@ -45,6 +46,7 @@ export const campusSites: readonly Site[] = [
   courtsSite,
   sewallSite,
   folsomSite,
+  ...collegeSites,
   leedsSite,
   dalWardSite,
   umcSite,
