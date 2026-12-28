@@ -105,6 +105,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
   const within = (x: number, z: number) => across(x, z) < 77 && z > -150;
   function offers(x: number, y: number, z: number) {
     if (busy) return;
+    if (document.body.classList.contains("racing")) return offer("", "");
     const onField = Math.abs(x - centre.x) < fieldWall.s && z > -147 && z < -11 && y < turfAt(centre.x) + 0.7;
     const atGate = gates.some(([gx, gz]) => Math.hypot(gx - x, gz - z) < 15);
     if (day.now === "ordinary") return atGate || within(x, z) ? offer("KeyG", "Start game day", () => void begin()) : offer("", "");

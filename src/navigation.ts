@@ -275,6 +275,8 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
         return;
       }
       if (["KeyB","KeyT","KeyE","KeyX","KeyZ","KeyR","KeyG","Space"].includes(code)) stopActivity();
+      // In a race R goes back to the last gate.
+      if (code === "KeyR" && body.classList.contains("racing")) return;
       if (code === "KeyR") {
         event.preventDefault();
         map.visit("quad");
@@ -326,7 +328,12 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       return fresh > 0 && fresh-- > 0;
     },
     /** Rides and game day are made after this, because they add their keys to the walk. */
-    connect(rides: Rides, day: GameDay | undefined, act: typeof gesture) {
+    connect(rides: Rides, day: GameDay | undefined, act: typeof gesture, race: () => void) {
+      el("menuRace").onclick = () => {
+        play();
+        stopActivity();
+        race();
+      };
       el("startSkate").onclick = el("menuSkate").onclick = () => {
         play();
         if (day?.play?.on) return;

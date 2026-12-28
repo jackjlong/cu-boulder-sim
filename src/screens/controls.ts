@@ -49,6 +49,14 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
     ],
   },
   {
+    title: "Races",
+    rows: [
+      row("Pick a course, join a race, or leave it", "G", "KeyG"),
+      row("Take a course from the strip", ["1", "to", "4"], "Digit1", "Digit2", "Digit3", "Digit4"),
+      row("Back to the last gate", "R", "KeyR"),
+    ],
+  },
+  {
     title: "Game day at Folsom",
     rows: [
       row("Start or end, at a gate", "G", "KeyG"),

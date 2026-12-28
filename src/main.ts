@@ -23,6 +23,8 @@ import { hints } from "./screens/hintArea.ts";
 import { onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
 import { createGameDay } from "./gameday/index.ts";
 import { createTogether } from "./together/index.ts";
+import { alone } from "./together/shared.ts";
+import { createRace } from "./race/index.ts";
 
 /** The most pixels drawn for one frame. A dense display shows them scaled up, which the smoothing pass hides well. */
 const MAX_PIXELS = 2.4e6;
@@ -84,9 +86,10 @@ async function start() {
   navigation.connect(rides, gameday, (kind) => {
     if (rides.on || walker.airborne || gameday?.play?.on) return;
     if (student.gesture(kind) && kind === "wave" && !walker.inside) people.greet(walker.position, student.facing);
-  });
+  }, () => race?.open());
   // Other players. Nothing at all where there is no server.
   const together = shot ? undefined : createTogether({ world, walker, student, rides, prepare: () => picture.main.compileAsync(renderer) });
+  const race = shot ? undefined : createRace({ world, walker, rides, gameday, canvas, shared: alone(), prepare: () => picture.main.compileAsync(renderer) });
   const lake = world.scene.getObjectByName("varsity-lake")!;
 
   function resize() {
@@ -133,6 +136,7 @@ async function start() {
       campusGameDay: gameday,
       campusHints: hints,
       campusTogether: together,
+      campusRace: race,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
       /** The sun and camera exposure of a reference photo, or the campus standard. */
       campusLight: (when?: string, gain = 1.35) => {
@@ -214,6 +218,7 @@ async function start() {
     turn(student.group, dt, walker.speed, rides.afoot && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
     rides.pose(dt);
     rides.hint();
+    race?.update(dt, camera);
     together?.update(dt, !navigation.opening);
     gameday?.update(dt, !!pinned);
     navigation.aerial?.draw(camera);

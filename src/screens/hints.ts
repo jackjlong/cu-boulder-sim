@@ -75,7 +75,7 @@ export const lessons: readonly Lesson[] = [
     id: "ride",
     done: (s) => s.rode,
     fits: onFoot,
-    line: () => ({ keys: [{ key: "Z", does: "Pick a ride: jetpack, hoverboard and more" }] }),
+    line: () => ({ keys: [{ key: "Z", does: "Pick a ride: jetpack, bike and more" }, { key: "G", does: "Race" }] }),
   },
   { id: "map", done: (s) => s.mapped, line: () => ({ keys: [{ key: "M", does: "Open the map" }] }) },
   {
