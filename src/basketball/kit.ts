@@ -83,7 +83,7 @@ export function createGoals(hoops: readonly Hoop[]) {
   });
   type Goal = (typeof goals)[number];
 
-  function swing(g: Goal, ball?: V) {
+  function swing(g: Goal, balls: readonly V[]) {
     const { at, was } = g, c = Math.cos(g.angle), s = Math.sin(g.angle);
     for (let k = 0; k < knots.length; k++) {
       const o = k * 3, home = knots[k];
@@ -99,7 +99,7 @@ export function createGoals(hoops: readonly Hoop[]) {
         at[o + n] += (now - was[o + n]) * 0.975 + (home[n] - now) * (n === 1 ? 26 : 34) * step * step - (n === 1 ? 5 * step * step : 0);
         was[o + n] = now;
       }
-      if (ball) {
+      for (const ball of balls) {
         const d = [0, 1, 2].map((n) => at[o + n] - ball[n]), far = Math.hypot(...d), near = BALL_R + 0.006;
         if (far < near && far > 1e-5) for (let n = 0; n < 3; n++) at[o + n] += d[n] * (near / far - 1);
       }
@@ -113,7 +113,7 @@ export function createGoals(hoops: readonly Hoop[]) {
     }
   }
   function draw(g: Goal) {
-    lean.makeRotationX(g.angle).setPosition(0, RIM.y - HINGE * 0, HINGE);
+    lean.makeRotationX(g.angle).setPosition(0, RIM.y, HINGE);
     rings.setMatrixAt(g.index, local.multiplyMatrices(g.world, lean.multiply(new Matrix4().makeTranslation(0, 0, -HINGE))));
     for (const [i, [a, b]] of cords.entries()) {
       const p = a * 3, q = b * 3, { at } = g;
@@ -134,11 +134,11 @@ export function createGoals(hoops: readonly Hoop[]) {
     knock(index: number, speed: number) { goals[index].speed += speed * 0.32; goals[index].awake = 2.5; },
     /** Somebody hangs on it: how far down, 0 to 1. */
     pull(index: number, amount: number) { goals[index].pull = amount; goals[index].awake = 2.5; },
-    /** `ball` is in the frame of hoop `index`. */
-    update(dt: number, index = -1, ball?: V) {
+    /** Every ball is in the frame of its hoop. */
+    update(dt: number, balls: readonly { index: number; at: V }[]) {
       for (const g of goals) {
-        const near = g.index === index && ball && Math.abs(ball[1] - RIM.y + 0.2) < 0.7 && Math.hypot(ball[0], ball[2]) < 0.6 ? ball : undefined;
-        if (near) g.awake = 2.5;
+        const near = balls.filter(({ index, at: [x, y, z] }) => index === g.index && Math.abs(y - RIM.y + 0.2) < 0.7 && Math.hypot(x, z) < 0.6).map(({ at }) => at);
+        if (near.length) g.awake = 2.5;
         if (g.awake <= 0) continue;
         g.awake -= dt;
         for (g.owed = Math.min(0.1, g.owed + dt); g.owed >= step; g.owed -= step) {
@@ -153,6 +153,14 @@ export function createGoals(hoops: readonly Hoop[]) {
   };
 }
 export type Goals = ReturnType<typeof createGoals>;
+
+/** A gold ring on the floor, where a shot of H-O-R-S-E has to be taken. */
+export function createMark() {
+  const mark = new Mesh(new TorusGeometry(0.62, 0.028, 4, 48).rotateX(Math.PI / 2).scale(1, 0.25, 1), paint(0xffd36b, 0.6, { emissive: 0xffc040, emissiveIntensity: 0.35 }));
+  mark.name = "mark";
+  mark.visible = false;
+  return mark;
+}
 
 /** A goal on wheels with chalk lines in front of it, for level ground outdoors. The ring and net are `createGoals`. */
 export function createStand() {

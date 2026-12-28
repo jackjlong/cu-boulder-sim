@@ -70,7 +70,10 @@ type Drawn = Other & {
   act?: { kind: Act; seconds: number; other?: () => Spot | undefined };
 };
 
-export function createCrowd(world: CampusWorld, walker: Walker) {
+/** Changes how somebody walks, such as the arms of a friend with a ball. It may turn them with `yaw`. */
+export type Over = (who: Other, walk: Pose, speed: number, dt: number) => Pose | undefined;
+
+export function createCrowd(world: CampusWorld, walker: Walker, over?: Over) {
   const cast = createCast({ capacity: ROOM, builds: ["m", "f"], details: [0, 1, 2], mask: clearView, shadowMask: bool(true), shadowsTo: 1 });
   const mounts = createMounts(ROOM);
   const group = new Group();
@@ -172,10 +175,11 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
     if (p.held && part === 1) return cast.pose(p.slot, p.held);
     const { pose, gaze, sudden } = p.stride.animate(p.owed, now ? 0 : Math.abs(m.speed), now ? 0 : m.jump);
     cast.mind(p.slot, gaze, 0);
-    let shown = pose;
+    let shown = (m.mode === "foot" && !now && over?.(p, pose, m.speed, p.owed)) || pose;
+    if (shown !== pose) cast.stand(p.slot, p.x, p.y, p.z, p.yaw);
     if (p.act) {
       const { kind, seconds, other } = p.act;
-      shown = kind === "dap" ? dapTurn(pose, seconds, p, other?.()) : gesture(pose, kind, seconds * 1.8, gestureWeight(seconds));
+      shown = kind === "dap" ? dapTurn(shown, seconds, p, other?.()) : gesture(shown, kind, seconds * 1.8, gestureWeight(seconds));
     }
     if (p.held && part) {
       shown = blend(shown, p.held, part);

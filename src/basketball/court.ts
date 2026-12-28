@@ -35,6 +35,10 @@ export function callUp(world: CampusWorld, indoors: (x: number, z: number) => un
     const [a, b] = at(f, side), high = Math.abs(world.elevationAt(a, b) - floor);
     if (high > (f > 5 ? 0.09 : 0.2) || blocked(a, b, 0.18) || indoors(a, b) || world.treadAt(a, b) !== null) return;
   }
-  const hoop: Hoop = { x: hx, z: hz, floor, yaw }, lawn = world.turf(hx, hz) > 0.3;
+  return goalAt(world, { x: hx, z: hz, floor, yaw });
+}
+/** The court round a goal outdoors. */
+export function goalAt(world: CampusWorld, hoop: Hoop): Court {
+  const lawn = world.turf(hoop.x, hoop.z) > 0.3;
   return { hoop, ground: world.elevationAt, spring: lawn ? 0.55 : 0.78, floorKind: lawn ? "grass" : "stone" };
 }

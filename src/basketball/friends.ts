@@ -146,7 +146,7 @@ export function createFriends({ shared, courtAt, tall, news }: FriendsOptions) {
       begin({ game: kind, clock, seed, who });
     },
     /** Give up the game that is on. */
-    quit() { if (game) say([GAME, shared.clock(), 0, 0, 0]); game = undefined; },
+    quit() { if (game && !over()) say([GAME, shared.clock(), 0, 0, 0]); game = undefined; },
     /** Do what friends did up to the moment in which they are drawn. */
     update() {
       const now = shared.clock() - PAST;
