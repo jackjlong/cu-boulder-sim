@@ -4,6 +4,7 @@ import { measured } from "../ground/land.ts";
 import { drawHall } from "../kit/hall.ts";
 import { Sink, type HallSite } from "../kit/index.ts";
 import { advance, BODY_RADIUS, WALK } from "../motion.ts";
+import { testGround } from "../rides/testRoads.ts";
 import { ringSet } from "../rings.ts";
 import { claims } from "../sites.ts";
 import { campusWorld } from "../testWorld.ts";
@@ -42,4 +43,28 @@ test("seating leaves a path through the rail opening at 1313 College", () => {
   // A walker placed inside the west return must be able to pass the chair.
   for (let z = 140.5; z < 141.75; z += 0.1) assert(!blocked(-425.4, z, BODY_RADIUS));
   for (const x of [-423.92, -419.26, -415.49]) assert(blocked(x, 141.18));
+});
+
+test("all three entrances at 1310 College reach the same landing from the sloping walk", () => {
+  for (const x of [-436.62, -434.47, -432.32]) {
+    const p = { x, z: 161 }, velocity = { x: 0, z: 0 };
+    let y = testGround(x, p.z);
+    for (let i = 0; i < 46; i++) {
+      advance(p, velocity, { x: 0, z: WALK }, 1 / 30, campusWorld);
+      const next = testGround(p.x, p.z);
+      assert(Math.abs(next - y) < 0.2, `step to ${next} from ${y} at ${p.x}, ${p.z}`);
+      y = next;
+    }
+    assert(Math.abs(p.z - (164.35 - BODY_RADIUS)) < 0.03);
+    assert(Math.abs(y - 16.14) < 0.01);
+  }
+});
+
+test("the stair piers at 1121 Broadway stop both walker and camera but leave the doors clear", () => {
+  for (const rings of [campusWorld.rings, campusWorld.cameraRings]) {
+    const blocked = ringSet(rings);
+    assert(blocked(-370.4, 109.03) && blocked(-371.99, 106.06));
+    for (const [x, z] of [[-372.63, 104.87], [-374.55, 101.3], [-376.45, 97.76]])
+      assert(!blocked(x, z, BODY_RADIUS), `blocked at ${x}, ${z}`);
+  }
 });
