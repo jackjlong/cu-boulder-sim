@@ -38,16 +38,17 @@
     <canvas id="view" inert tabindex="0" aria-label="Walk around the University of Colorado Boulder campus"></canvas>
     <div id="hud" inert>
       <section id="intro">
-        <div class="welcome">Welcome to</div>
+        <div class="welcome">Driving prototype</div>
         <h1 class="title"><span>CU Boulder</span> <span class="sim">Sim</span></h1>
         <!-- Populated only after traveling to a destination. -->
         <h2 id="place"></h2>
         <div class="actions">
-          <button id="overview">Fly over campus</button>
+          <button id="drive">Drive Boulder</button>
           <button id="walk">Explore campus <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg></button>
           <button id="designStudent">Create your student</button>
         </div>
         <div class="actions modes">
+          <button id="overview">Fly over campus</button>
           <button id="startTour">Campus walk</button>
           <button id="startSkate">Skateboard</button>
           <button id="startSocial">Quad social</button>
@@ -107,6 +108,7 @@
           <div id="hint" role="status" hidden></div>
           <div id="gameStatus" hidden></div>
         </div>
+        <div id="driveMeter" hidden><span></span><b></b> MPH<small></small></div>
       </div>
       <div id="photoBar" role="group" aria-label="Photo mode" hidden>
         <button id="take"><kbd>P</kbd> Take picture</button>

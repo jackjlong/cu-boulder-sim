@@ -113,7 +113,7 @@ html body:not(.playing) #intro .actions button {
     background 0.18s,
     transform 0.18s;
 }
-html body:not(.playing) #intro #overview:hover { background: #f4d48c; }
+html body:not(.playing) #intro #drive:hover { background: #f4d48c; }
 html body:not(.playing) #intro #walk svg {
   transition: transform 0.18s;
 }
@@ -219,7 +219,7 @@ html body:not(.playing) #hud:not([inert]) #intro > .title {
   }
 }
 
-html body:not(.playing) #intro #overview, #aerial [data-land="leeds"] {
+html body:not(.playing) #intro #drive, #aerial [data-land="leeds"] {
   background: #edc674;
   color: #21190d;
 }
