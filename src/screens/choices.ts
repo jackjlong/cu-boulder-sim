@@ -1,3 +1,4 @@
+import { chapterRoomEntry } from "../interiors/sigmaNu/index.ts";
 import { lobbyEntry } from "../interiors/rec/roof.ts";
 import { hellemsEntry } from "../interiors/hellems/index.ts";
 import { c4cEntry } from "../interiors/c4c/index.ts";
@@ -26,7 +27,7 @@ export type Choice = {
   inside?: View;
 };
 
-const FAR = new Set(["creek", "east", "seec", "village", "cinc", "hill"]);
+const FAR = new Set(["creek", "east", "seec", "village", "cinc", "hill", "sigma-nu"]);
 /** The first things to see, best first. The rest follow in the order of the list. */
 const FIRST = ["leeds", "quad", "folsom", "portico", "old-main", "umc", "varsity"];
 const named = new Map(sites.map((site) => [site.name, site]));
@@ -39,6 +40,7 @@ const rooms: Record<string, View> = {
   rec: lobbyEntry,
   c4c: c4cEntry,
   portico: norlinEntry,
+  "sigma-nu": chapterRoomEntry,
   // The walk above the south stands, with the whole field ahead.
   folsom: { x: 336.3, z: 20, yaw: 0, pitch: -0.05 },
 };

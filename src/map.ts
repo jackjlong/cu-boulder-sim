@@ -1,4 +1,6 @@
+import { gateView } from "./sigmaNuWalks.ts";
 import { lodgeLocation, lodgeView } from "./lodge.ts";
+import { sigmaNu, sigmaNuApproaches, sigmaNuId } from "./halls/sigmaNu.ts";
 import { poolYard } from "./halls/recCenter.ts";
 import buildingCodes from "../data/processed/boulder/codes.json" with { type: "json" };
 import { sites as districts } from "./districts.ts";
@@ -44,6 +46,7 @@ export const stops: readonly Stop[] = [
   { id: "leeds", title: "Leeds School of Business", of: "Koelbel Building/Leeds School of Business", x: 632, z: 408, yaw: 0, pitch: 0.18 },
   { id: "lodge", title: "The Lodge", of: "The Lodge", ...lodgeView },
   { id: "hill", title: "University Hill", x: -824, z: 154, yaw: -Math.PI / 2, pitch: 0.065 },
+  { id: "sigma-nu", title: sigmaNu.name, of: sigmaNu.name, ...gateView },
   { id: "fiske", title: "Fiske Planetarium", of: "Fiske Planetarium", x: 588, z: 567, yaw: -Math.PI / 2, pitch: 0.14 },
 ];
 
@@ -141,6 +144,12 @@ export const sites: Landmark[] = [
         } as Record<string, string>
       )[b.name],
     })),
+  {
+    name: sigmaNu.name,
+    ring: districts.find(({ id }) => id === sigmaNuId)!.ring,
+    aliases: "Gamma Kappa 1043 Pleasant Street University Hill chapter room sword",
+    entrances: sigmaNuApproaches,
+  },
   lodgeLocation,
   franklinField,
   { ...sewallHall, extra: [sewallCourt] },

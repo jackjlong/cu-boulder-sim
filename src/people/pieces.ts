@@ -1,5 +1,15 @@
 // Reads the pieces that scripts/people/build.mjs carves: heads, hair, clothes, shoes and bags. No three.js here.
 
+/** Things a person can wear, one bit each. Pieces without a bit are always there. */
+export const wearables = [
+  "short", "neat", "buzz", "curls", "afro", "long", "bob", "bun", "tail", "beanie", "cap", "pack", "tote", "hood", "collar", "tee", "sweater", "hoodie", "jacket", "jeans", "slim", "shorts", "phone",
+  "glasses", "beard", "braids", "wavy",
+] as const;
+export type Wearable = (typeof wearables)[number];
+export const wearing = (...items: Wearable[]) => items.reduce((bits, item) => bits | (1 << wearables.indexOf(item)), 0);
+/** The number a piece's corners carry for the thing it belongs to. */
+export const worn = (item: Wearable) => wearables.indexOf(item) + 1;
+
 export type Level = {
   position: Float32Array;
   normal: Float32Array;

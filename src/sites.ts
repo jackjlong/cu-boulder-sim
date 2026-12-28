@@ -11,6 +11,9 @@ import { historicSite } from "./historic.ts";
 import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
 import { sewallSite } from "./sewall.ts";
+import { sigmaNuGrounds } from "./sigmaNu.ts";
+import { sigmaNuYard } from "./sigmaNuYard.ts";
+import { sigmaNuParty } from "./sigmaNuParty.ts";
 import type { Elevation, Outlines, Props, Ring, Site, Treads } from "./site.ts";
 import { southSite } from "./south.ts";
 import { norlinPlazaSite } from "./terrace.ts";
@@ -54,7 +57,22 @@ export const campusSites: readonly Site[] = [
   wallSite,
   ...halls,
   lodgeSite,
+  sigmaNuGrounds,
+  sigmaNuYard,
+  sigmaNuParty,
 ];
+
+const covers = campusSites.flatMap(site => site.covers ?? []);
+
+/** Keep the lens below a low roof, easing back up as the camera clears the eave. */
+export function cameraCeiling(x: number, z: number) {
+  let limit = Infinity;
+  for (const [west, east, north, south, beam] of covers) {
+    const gap = Math.max(west - x, x - east, north - z, z - south);
+    if (gap < 2.5) limit = Math.min(limit, beam - 0.19 + 2 * Math.max(0, gap - 0.28) ** 2);
+  }
+  return limit;
+}
 
 /** The site that draws each claimed footprint, by core name, core id or district number. */
 export function claims(sites = campusSites) {

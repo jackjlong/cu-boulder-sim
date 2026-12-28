@@ -13,7 +13,11 @@ The [City of Boulder open data terms](https://bouldercolorado.gov/services/open-
 | [Bike and Pedestrian On-Street Network](https://www.arcgis.com/home/item.html?id=e20bc9b72c3b4d0fac167d722a7cf1b7) | Crossing locations and bike lanes. The paint pattern, lane spacing and symbols are estimates. |
 | [Building Footprints](https://www.arcgis.com/home/item.html?id=0d43652d038a4a0dbca68f0501151bb0) and [Tree Inventory](https://www.arcgis.com/home/item.html?id=dbbae8bdb0a44d17934243b88e85ef2b) | Surrounding building outlines and heights where available, street tree locations, kinds and trunk diameters. Missing heights, residential details and tree forms are estimates. |
 
-The [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program) supplies public-domain bare-earth heights. The game smooths the 1 m grid, samples it every 2 m and fits it to the campus terrain. The street data have no bridge or deck heights. No two street lines cross away from a shared junction in this extract. At Arapahoe over Boulder Creek and Broadway over the College pedestrian underpass the game interpolates the road deck between approaches. The ground model has one height at each point, so it cannot also route a player beneath those decks. The new buildings are exterior estimates. The importer trims overhangs where they obstruct alleys. It infers window spacing, finishes and the shape of the roof.
+The [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program) supplies public-domain bare-earth heights. The game smooths the 1 m grid, samples it every 2 m and fits it to the campus terrain. The street data have no bridge or deck heights. No two street lines cross away from a shared junction in this extract. At Arapahoe over Boulder Creek and Broadway over the College pedestrian underpass the game interpolates the road deck between approaches. The ground model has one height at each point, so it cannot also route a player beneath those decks. The new buildings are exterior estimates. The importer trims overhangs where they obstruct alleys. Window locations and finishes are estimates.
+
+Of the 942 Hill footprints, seven have individual models. The other 935 keep the surveyed outline. Five along University Avenue have custom rooflines and rear elevations. The [2020 USGS Denver scan](https://usgs-lidar-public.s3.amazonaws.com/CO_DRCOG_1_2020/ept.json) supplies heights, slope and ridge placement for 374 more. Two other fits overlap custom profiles, which take precedence. A fit requires returns within 20 cm over at least 55% of the plan and support along the ridge. One fitted roof may cover several wings. The remaining roofs use the City heights and estimated shapes.
+
+Backyards have 2,166 additional trees estimated from the 2020 scan. The importer looks for peaks with returns at different heights, avoiding mapped trunks, buildings and paving. Each trunk may move a few metres clear of an obstruction. Species and the separation of overlapping crowns are approximate.
 
 The inherited street and path clips in `src/ground/boulder.json` under `tails` are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The 136 clipped ways retain their original IDs. City streets use −10,000,000 minus the City's object ID for this extract. Recheck object IDs when updating the source.
 
@@ -38,16 +42,19 @@ The road polygon determines the edge. For 226 segments the width for the map and
 
 ## Regenerating the data
 
-Run the commands at the project root with Python, Shapely 2 (GEOS 3.11 or newer), NumPy and SciPy. The importer caches raw GIS responses in a private folder. Use a fresh folder for a new snapshot. Live datasets change, so the processed files in this revision define the game.
+Run the commands at the project root with Python, Shapely 2 (GEOS 3.11 or newer), NumPy, SciPy and laspy with lazrs. The importer caches raw GIS responses in a private folder. Use a fresh folder for a new snapshot. Live datasets change, so the processed files in this revision define the game.
 
 ```sh
 python3 scripts/ground/boulder.py checks.local/gis
 python3 scripts/ground/hillBlocks.py checks.local/gis
 SCAN_WORK=checks.local/hill python3 scripts/scan/hill.py
+python3 scripts/scan/hillCloud.py checks.local/hill/blocks
+python3 scripts/scan/hillRoofs.py checks.local/hill/blocks/cloud.npy
 node --experimental-strip-types scripts/ground/heights.ts
 python3 scripts/ground/country.py checks.local/hill/country --heights-only
 node --experimental-strip-types scripts/ground/country.ts checks.local/hill/country --heights-only
 node --experimental-strip-types scripts/ground/paint.ts
+python3 scripts/scan/hillCanopy.py checks.local/hill/blocks/cloud.npy
 ```
 
 The two country steps are needed only when the terrain edge changes. The [route tests](../src/ground/boulderRoutes.test.ts) exercise the ground, obstacles and paving together. Inspect the rendered street at player height after rebaking.
