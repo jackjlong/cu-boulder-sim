@@ -52,7 +52,7 @@ import { sunDirection, type F, type V2, type V3 } from "../frame.ts";
 import { SurfaceMaterial } from "../material.ts";
 import { drawOnce } from "../once.ts";
 import { cutoutMap, surfaceMap } from "../textures.ts";
-import { barkTone, leafGlow, leafLight, leafTone, leafTurn, ticking, treeLook } from "./foliage.ts";
+import { barkTone, leafGlow, leafLight, leafOpen, leafShade, leafTone, leafTurn, ticking, treeLook } from "./foliage.ts";
 import type { Species, TreeModel } from "./grow.ts";
 
 const leavesUrl = new URL("../tex/leaves.webp", import.meta.url).href;
@@ -270,7 +270,8 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
     throughNode: leafGlow(species, colour, open).mul(wood.oneMinus()) as V3,
     glareNode: float(0.3) as F,
     normalNode: normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz),
-    aoNode: mix(0.35, 1, open.mul(open)),
+    aoNode: leafOpen(open),
+    emissiveNode: leafShade(species, colour, open).mul(wood.oneMinus()) as V3,
     // Leaves deep in the crown stand in its own shade.
     bumpShadeNode: mix(0.42, 1, smoothstep(0.1, 0.9, open)).mul(reached) as F,
     // At the far end a pixel holds a whole bough, so there the smoothing pass mixes instead. Below zero stands for that end.
