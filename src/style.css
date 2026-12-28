@@ -483,6 +483,9 @@ footer a:hover {
   display: grid;
   grid-template-columns: repeat(4, auto);
   justify-items: start;
+  gap: 6px 14px;
+  width: max-content;
+  max-width: none;
   padding: 12px 18px;
 }
 #gameStatus {
