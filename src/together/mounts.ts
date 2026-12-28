@@ -23,7 +23,7 @@ const OFF = 0.02;
 /** The player's own ride, as the others are told. Every ride uses the same names for the same things. */
 export function ownRide(state: Rides["state"]): (Partial<Moment> & { mode: Mode }) | undefined {
   const { mode, trick } = state;
-  if (!mode) return;
+  if (!mode || mode === "car") return;
   // Somebody with a jetpack walks, runs and jumps like anybody else until the engines carry them.
   if (mode === "bus" || (mode === "jetpack" && state.jetpack.thrust <= OFF)) return { mode };
   const { x, y, z, yaw, speed, pitch, lean } = state[mode];
