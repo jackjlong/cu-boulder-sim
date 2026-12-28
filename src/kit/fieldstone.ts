@@ -3,6 +3,7 @@ import type { Texture } from "three/webgpu";
 import { SHARP, cellHash, near, slope, sunDirection, tilted, wallFrame, type F, type V2, type V3 } from "../surfaces/frame.ts";
 import { shared, tint } from "../surfaces/material.ts";
 import { apart, colourOf, own1, own3 } from "./courses.ts";
+import { splash } from "../surfaces/weather.ts";
 
 /** How far a stone may sit from the middle of its place, as a share of the place. */
 const STRAY = 0.7;
@@ -73,12 +74,12 @@ export const fieldstoneNodes = (grain: Texture) =>
     const from = toward.greaterThan(0).select(half.add(side), half.sub(side));
     const shaded = smoothstep(reach.add(pixel), reach.sub(pixel), from).mul(wide).mul(clear);
 
-    const drift = texture(grain, f.uv.div(vec2(5.3, 4.1))).b.sub(0.5).mul(0.35);
+    const patches = texture(grain, f.uv.div(vec2(5.3, 4.1))).b.toVar() as F, drift = patches.sub(0.5).mul(0.35);
     const spots = lumps.b.sub(0.5).mul(1.1).mul(near(f, 0.04)).add(1);
     const stone = mix(own3("average"), colourOf(id), clear).mul(spots);
     const mortar = own3("joint").mul(fine.b.sub(0.5).mul(close).mul(1.2).add(1));
     return {
-      colorNode: mix(stone, mortar, joint).mul(drift.add(1)).mul(mix(float(1), fine.b.mul(2), close.mul(0.5))).mul(tint()) as V3,
+      colorNode: mix(stone, mortar, joint).mul(drift.add(1)).mul(splash(f, patches)).mul(mix(float(1), fine.b.mul(2), close.mul(0.5))).mul(tint()) as V3,
       roughnessNode: float(0.92),
       normalNode: tilted(f, slopes as V2),
       aoNode: mix(joint.mul(0.3).oneMinus(), mix(float(0.62), float(1), smoothstep(half.mul(0.5), half.add(0.022), inside)), near(f, 0.04)) as F,

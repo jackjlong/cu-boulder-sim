@@ -42,6 +42,8 @@ fullest example.
 - Roofs: `"asphalt"` is a shingle roof some years old, `asphaltShingles(0x5a5d61)` one of another colour, and `"tileQuiet"` the
   clay tile of the houses on University Hill, duller than on campus. The ridge follows the cover unless `caps` says otherwise.
 - `paintedRail(colour)` is gloss paint on iron, for `railing({ finish })` and fire stairs. `"metal"` is dark bronze.
+- Weather comes by itself: splashed dirt at the foot of brick, boards, plaster, fieldstone, limestone and smooth concrete, and
+  faint runs under the ends of some sills. Walls under a porch stay clean. `sandstone` and rough blocks have none.
 - Windows show a room, a blind or curtains of their own size. A painted sash with `hung` gets a bedroom, `"glassHome"`, and all
   others a study, `"glass"`. Set `glass: "glassHome"` or `glass: "glass"` in the fill to choose. Each pane keeps its place in
   the window in its vertex colours, so a tone does nothing on glass.

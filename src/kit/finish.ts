@@ -90,6 +90,9 @@ export function keyOf(finish: Finish) {
   return key;
 }
 
+/** Blocks the size of a brick in even courses. Whatever `rough` says, a brick has a flat face, sharp edges and mortar a little behind it. */
+export const isBrick = (o: Blocks) => !o.lay && !o.broken && o.gap > 0 && o.high >= 0.05 && o.high <= 0.09 && o.long <= 0.32;
+
 export const blocks = (options: Omit<Blocks, "kind">): Blocks => ({ kind: "blocks", ...options });
 
 /** A colour as a paint chart shows it on a screen, 0xrrggbb, or red, green and blue in linear reflectance. */

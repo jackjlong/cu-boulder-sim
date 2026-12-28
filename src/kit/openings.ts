@@ -662,7 +662,7 @@ function drawRoom({ sink, face, wall, ground }: Draw, o: Opening, room: Room, u:
   const behind: Face = { frame: f.shift(a, 0, -deep), length: width, left: 0, right: 0 };
   const holes = (room.back ?? []).flatMap(({ at: x, sill = 0, put }) => holesOf(put, x - spanOf(put) / 2, v + sill, sink.far));
   const flat = (y: number): Profile => [{ u: 0, v: y }, { u: width, v: y }];
-  drawWall(sink, behind, [{ lo: flat(v), hi: flat(v + high) }], holes, [{ from: -Infinity, finish: inner, out: 0 }]);
+  drawWall(sink, behind, [{ lo: flat(v), hi: flat(v + high) }], holes, [{ from: -Infinity, finish: inner, out: 0 }], true);
   for (const { at: x, sill = 0, put } of room.back ?? []) drawOpening({ sink, face: behind, wall: inner }, put, x - spanOf(put) / 2, v + sill);
 }
 

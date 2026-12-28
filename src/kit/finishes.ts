@@ -7,11 +7,12 @@ import { glassPart } from "../surfaces/glass.ts";
 import { frameTick } from "../surfaces/softShadow.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
 import { apart, colourOf, either, mixNumbers, own1, own3, stripe } from "./courses.ts";
-import { asphaltShingles, blocks, clapboard, fieldstone, keyOf, namedFinishes, paintedRail, paintedWood, stucco, wallShingles, type Blocks, type Finish } from "./finish.ts";
+import { asphaltShingles, blocks, clapboard, fieldstone, isBrick, keyOf, namedFinishes, paintedRail, paintedWood, stucco, wallShingles, type Blocks, type Finish } from "./finish.ts";
 import { fieldstoneNodes } from "./fieldstone.ts";
 import { lappedNodes } from "./lapped.ts";
 import { TONE_ONE } from "./mesh.ts";
 import { supplyFinishes } from "./site.ts";
+import { splash } from "../surfaces/weather.ts";
 
 // Tests run without a bundler and cannot import a picture.
 const grainUrl = new URL("../surfaces/tex/grain.jpg", import.meta.url).href;
@@ -27,9 +28,6 @@ function numbers(o: Blocks) {
   // Mortar stands `recess` metres behind the face, and `face` is how coarse the face itself is.
   return { ...mixNumbers(o), recess: brick ? 0.0045 : 0, face: brick ? 0.4 + Math.min(o.rough, 0.6) * 0.5 : 0.3 };
 }
-
-/** Blocks the size of a brick in even courses. Whatever `rough` says, a brick has a flat face, sharp edges and mortar a little behind it. */
-const isBrick = (o: Blocks) => !o.broken && o.gap > 0 && o.high >= 0.05 && o.high <= 0.09 && o.long <= 0.32;
 
 /** Boards and shingles that overlap, coats of paint and plaster, painted iron, fieldstone and coursed blocks. */
 function laid(o: Blocks): SurfaceMaterial {
@@ -111,7 +109,8 @@ const laidNodes = (broken: boolean, rough: boolean) =>
     }
     const own = mix(beyond, colourOf(id), clear(o.high.mul(0.95) as F, o.long.mul(0.8) as F));
     const fine = texture(grain, f.uv.div(0.5)).toVar(), close = near(f, 0.006);
-    const drift = texture(grain, f.uv.div(vec2(23, 17))).b.sub(0.5).mul(0.3).add(texture(grain, f.uv.div(vec2(2.7, 1.9))).b.sub(0.5).mul(0.35));
+    const patches = texture(grain, f.uv.div(vec2(2.7, 1.9))).b.toVar() as F;
+    const drift = texture(grain, f.uv.div(vec2(23, 17))).b.sub(0.5).mul(0.3).add(patches.sub(0.5).mul(0.35));
     let slopes: V2;
     let shade: F = float(1) as F;
     let sunk: { aoNode: F; bumpShadeNode: F } | undefined;
@@ -152,7 +151,7 @@ const laidNodes = (broken: boolean, rough: boolean) =>
     }
     const base = mix(own.mul(shade), o.joint, joint);
     return {
-      colorNode: base.mul(drift.add(1)).mul(mix(float(1), fine.b.mul(2), close.mul(0.5))).mul(tint()),
+      colorNode: base.mul(drift.add(1)).mul(mix(float(1), fine.b.mul(2), close.mul(0.5))).mul(sawn ? splash(f, patches) : float(1)).mul(tint()),
       roughnessNode: float(0.9),
       normalNode: tilted(f, slopes),
       ...sunk,
@@ -166,9 +165,9 @@ const plain = (name: string, colour: readonly [number, number, number], roughnes
   carry(new SurfaceMaterial("concrete", { name, roughness }, shared("plain-finish", 0, () => {
     const f = wallFrame(), grain = surfaceMap(grainUrl), close = near(f, 0.006).toVar();
     const fine = texture(grain, f.uv.div(carried1("plain.size"))).toVar();
-    const wear = texture(grain, f.uv.div(vec2(4.3, 3.1))).b.sub(0.5).mul(carried1("plain.drift")).add(1);
+    const patches = texture(grain, f.uv.div(vec2(4.3, 3.1))).b.toVar() as F, wear = patches.sub(0.5).mul(carried1("plain.drift")).add(1);
     return {
-      colorNode: carried3("plain.colour").mul(mix(float(1), fine.b.mul(2), close.mul(carried1("plain.grainy")))).mul(wear).mul(tint()),
+      colorNode: carried3("plain.colour").mul(mix(float(1), fine.b.mul(2), close.mul(carried1("plain.grainy")))).mul(wear).mul(splash(f, patches)).mul(tint()),
       roughnessNode: materialRoughness,
       normalNode: tilted(f, slope(fine, close.mul(carried1("plain.relief")))),
     };
