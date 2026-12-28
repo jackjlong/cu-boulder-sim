@@ -30,6 +30,10 @@ export const houseWalks: readonly HouseWalk[] = [
   { house: "Alpha Phi", path: [[-275, 319.5], [-272.9, 320.6], [-272.3, 323.4]], half: 0.7 },
   { house: "Phi Gamma Delta", path: [[-550.8, 115.42], [-545.9, 115.42]], half: 0.9 },
   { house: "Alpha Sigma Phi", path: [[-364.1, 305.9], [-369.3, 305.9]], half: 0.9 },
+  // The walk to the house, then the pads under the sidewalk steps.
+  { house: "Kappa Kappa Gamma", path: [[-587.8, -182.2], [-587.8, -171.6]], half: 1.25 },
+  { house: "Kappa Kappa Gamma", path: [[-587.8, -186.4], [-587.8, -181.9]], half: 1.7 },
+  { house: "Kappa Kappa Gamma", path: [[-590.6, -187.2], [-585, -187.2]], half: 0.6 },
 ];
 
 const strips = houseWalks.map(({ path, half }) => {
