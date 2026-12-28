@@ -141,6 +141,7 @@ async function start() {
       campusParts: { world, picture, renderer },
       campusVisit: walker.teleport,
       campusRides: rides,
+      campusHoops: hoops,
       campusGameDay: gameday,
       campusHints: hints,
       campusTogether: together,
