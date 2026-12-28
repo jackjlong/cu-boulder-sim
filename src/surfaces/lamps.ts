@@ -162,7 +162,7 @@ const lampLight = Fn(([at, n, wrap]: [V3, V3, F]) => {
         const facing = dot(n, toward).add(wrap).div(wrap.add(1)).max(0);
         const cone = smoothstep(tone.w, aim.w, dot(toward, aim.xyz).negate());
         const fade = edge.mul(edge).oneMinus();
-        sum.addAssign(tone.rgb.mul(facing).mul(cone).mul(fade).mul(fade).div(far.add(0.4)));
+        sum.addAssign(tone.rgb.mul(facing).mul(cone).mul(fade).mul(fade).div(far.add(1.2)));
       });
     });
   });

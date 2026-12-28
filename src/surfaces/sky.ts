@@ -67,7 +67,7 @@ const nightSky = Fn(([direction]: [V3]) => {
   const low = exp(y.mul(-3.2)).toVar();
   const base = mix(vec3(0.0042, 0.0085, 0.024), vec3(0.0125, 0.0185, 0.036), low);
   const west = smoothstep(0.1, 1, dot(flat, vec2(-0.96, 0.28))).toVar();
-  const ember = mix(vec3(0.020, 0.034, 0.056), vec3(0.105, 0.056, 0.036), exp(y.mul(-13))).mul(exp(y.mul(-5.5))).mul(west);
+  const ember = mix(vec3(0.020, 0.034, 0.056), vec3(0.19, 0.094, 0.052), exp(y.mul(-10))).mul(exp(y.mul(-4.8))).mul(west);
   const town = vec3(0.021, 0.015, 0.010).mul(exp(y.mul(-8))).mul(west.oneMinus());
   const halo = exp(acos(dot(direction, sunDirection).clamp(-1, 1)).mul(-6)).mul(vec3(0.028, 0.033, 0.042));
   return base.add(ember).add(town).add(halo);

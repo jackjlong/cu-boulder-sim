@@ -41,7 +41,8 @@ export function sunAt(when: Date, target = new Vector3()) {
 }
 
 /** Sky fill against direct sun. Fitted to shaded stone in the June 2025 photo. */
-export const fillStrength = uniform(0.85).setGroup(renderGroup);
+const FILL = 0.85;
+export const fillStrength = uniform(FILL).setGroup(renderGroup);
 
 /** Late September, 2:40 in the afternoon: the campus standard. */
 export const campusTime = new Date("2025-09-26T20:40:00Z");
@@ -57,6 +58,8 @@ const STANDARD = { up: 0.665, zenith: zenith.value, sun: sunLight.value.clone(),
  * A camera opens up when the light falls, though not all the way. That is part of the numbers, so lamps indoors keep theirs. */
 export function setHour({ y }: { y: number }) {
   night.value = y < 0 ? 1 : 0;
+  // By night the eye makes more of the shade than of anything else, or nobody could see where they walk under a tree.
+  fillStrength.value = FILL * (y < 0 ? 2.6 : 1);
   if (y < 0) return setNight();
   const up = Math.max(y, 0.02);
   const extra = airMass(up) - airMass(STANDARD.up);
