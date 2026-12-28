@@ -274,6 +274,10 @@ export function createMap(options: {
         const name = scale > 1.9 ? l.site.name : l.code.toUpperCase();
         if (write(name, l.x, l.z, `600 11px ${FONT}`, "#f2efe2")) said.add(l.code);
       }
+    // At street scale, label houses in the space left by roads and campus buildings.
+    if (scale > 1.9)
+      for (const l of landmarks)
+        if (l.site.chapter && l !== active) write(l.site.name, l.x, l.z, `600 11px ${FONT}`, "#f2efe2");
 
     // The player, with the way they look.
     ctx.save();
@@ -395,7 +399,8 @@ export function createMap(options: {
   function rowFor(choice: Choice) {
     const button = document.createElement("button");
     button.dataset.id = choice.id;
-    if (choice.code) button.dataset.code = choice.code;
+    const note = choice.code || choice.landmark?.chapter?.address;
+    if (note) button.dataset.code = note;
     button.textContent = choice.title;
     button.onclick = () => select(choice);
     button.ondblclick = () => land(choice);

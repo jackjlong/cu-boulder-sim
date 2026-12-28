@@ -3,6 +3,7 @@
 ## December 27, 2026 · University Hill
 
 - Search for University Hill on the map to start on College Avenue. The streets between Arapahoe and Baseline now run west to 9th. [Survey and route checks](docs/BOULDER_STREETS.md) cover the new streets, alleys and their connections to campus.
+- Find 20 fraternity and sorority houses on University Hill by name or street address. Pin a walk to the sidewalk or jump there facing the house. Names come from published chapter and council listings. Current tenants may differ.
 
 ## December 27, 2026 · Rides
 

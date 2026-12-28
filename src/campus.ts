@@ -12,6 +12,7 @@ import {
 import type { WebGPURenderer } from "three/webgpu";
 import roadsRaw from "../data/processed/boulder/main-campus/grounds/roads.geojson?raw";
 import { surfaces } from "./districts.ts";
+import { SPAWN } from "./motion.ts";
 import { addFoothills } from "./foothills.ts";
 import { mergeStatic } from "./landmarkMesh.ts";
 import { applyLook, massingReach } from "./look.ts";
@@ -48,8 +49,7 @@ import { asPlanting } from "./worlds/boulder/main-campus/landscape/species.ts";
 /** How far windows and small building parts are drawn, in metres. */
 const DETAIL_RADIUS_M = 720;
 
-/** Norlin Quadrangle, on the open lawn west of the library. */
-export const SPAWN = { x: -100.75, z: -1.12 };
+export { SPAWN };
 
 export const roads = JSON.parse(roadsRaw) as GeoCollection<LineProps>;
 

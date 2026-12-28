@@ -31,6 +31,8 @@ const HEIGHT = 1.76;
 const LEDGE = 0.5;
 // Keep the camera and the moving grass patch on the surveyed mesh.
 export const WALK_LIMITS = { left: -1140, right: 2720, top: -1100, bottom: 1740 } as const;
+/** Norlin Quadrangle, on the open lawn west of the library. */
+export const SPAWN = { x: -100.75, z: -1.12 };
 
 export function stepLength(speed: number): number {
   return 0.91 + 0.94 * Math.max(0, Math.min(1, (speed - WALK) / (RUN - WALK)));
