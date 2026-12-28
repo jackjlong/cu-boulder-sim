@@ -1,12 +1,13 @@
 import {
-  beside, block, facing, glassDoors, hallSite, lamp, louvred, middle, plant, railing, row, scanned, serviceDoor, steps, storefront,
+  beside, block, facing, Frame, glassDoors, hallSite, lamp, louvred, middle, plant, railing, row, scanned, serviceDoor, steps, storefront,
   turnedShaft, vents, woodDoors,
   type Finish, type Part, type Pt, type ScanPlane,
 } from "../kit/index.ts";
 import {
-  awning, band, boxOf, brown, buffBrick, charcoal, crest, green, greyBrick, level, on, orange, patio, plain,
+  awning, band, boxOf, brown, buffBrick, creamBrick, charcoal, crest, green, level, on, orange, patio, plain,
   red, redPaint, shopfront, stucco, tan, white, windows, type Wall,
 } from "./kit.ts";
+import { recessed, shopBounds } from "./eastEntries.ts";
 import { claim, ringOf } from "./plan.ts";
 import { shopSigns, type Sign } from "./signs.ts";
 
@@ -52,21 +53,15 @@ function brackets(wall: Wall, a: number, b: number, count: number, y: number, fi
 }
 
 
-// The market and the white shop have glass on either side of the door, behind the display line.
-function vestibule(z: number, w: number, top: number, frame: Finish, door: Finish, depth: number, grid = false) {
-  const y = level(front(z), z), h = top - y, side = (w - 1.35) / 2;
-  return row(y, at(z), {
-    w, h, fill: {
-      kind: "room", deep: depth, walls: frame, floor: grid ? red : "concrete", ceiling: "whitePaint",
-      back: [
-        { at: w / 2, put: glassDoors({ w: 1.11, h: h - 0.14, surround: null, deep: 0.12, doors: { finish: door, leaves: 1, leaf: 2.09 } }) },
-        ...[0.06 + side / 2, w - 0.06 - side / 2].map(u => ({
-          at: u, sill: 0.34, put: storefront({ w: side, h: h - 0.48, cols: 1, fill: { kind: "sash", finish: frame, lights: grid ? [2, 5] : [1, 1] } }),
-        })),
-      ],
-    },
-  });
-}
+// Splayed displays measured against the door leaves. The depths are estimates.
+const tea = recessed("1138", { z: 49.02, width: 1.69, depth: 0.95, inset: 0.28, head: 13.83, sill: 12.41, base: red, metal: "steel", door: redPaint });
+const stock = recessed("1138", { z: 54.73, width: 2.16, depth: 1.32, inset: 0.14, head: 14.36, sill: 12.18, base: "whitePaint", metal: "whitePaint", door: slate, leaf: 1.08, grid: true });
+const southShop = recessed("1138", { z: 60.5, width: 1.52, depth: 0.78, inset: 0.22, head: 14.54, sill: 12.55, base: slate, metal: "steel" });
+const lowerShop = recessed("1124", { z: 89.03, width: 1.84, depth: 0.8, inset: 0.11, head: 15.99, sill: 13.86, base: redPaint, metal: redPaint, door: "metal", pair: true });
+const grocer = recessed("1130", { z: 76.96, width: 3.5, depth: 0.97, inset: 0.39, head: 15.94, sill: 13.43, base: red, metal: "steel", door: "whitePaint", leaf: 1.11 });
+const burrito = recessed("1124", { z: 97.27, width: 1.84, depth: 1.22, inset: 0.34, head: 16.04, sill: 14.02, base: red, metal: "black" });
+const masala = recessed("1116", { z: 114.66, width: 1.55, depth: 0.81, inset: 0.23, head: 16.94, sill: 14.64, base: tan, metal: "black", door: "steel" });
+const shackDoor = recessed("1110", { z: 119.91, width: 2.35, depth: 1.14, inset: 0.21, head: 17.36, sill: 15.09, base: red, metal: "metal", pair: true });
 
 // Pitches and directions fitted to the main planes, omitting raised mechanical equipment.
 const roof = (...planes: ScanPlane[]) => scanned(planes, {
@@ -117,12 +112,12 @@ const shops = hallSite({
         entry(42.24, 14.16, 1.08, "whitePaint", 0.18),
         display(42.94, 46.04, 11.68, 14.16, 1, "whitePaint", [1, 2]),
         row(11.39, at(43.5), louvred({ w: 0.86, h: 0.23, fill: { kind: "louvre", finish: "whitePaint" } })),
-        display(46.62, 48.25, 12.41, 13.83, 2, "steel"), entry(49.02, 13.83, 1.16, redPaint),
-        display(49.79, 51.61, 12.41, 13.83, 2, "steel"),
+        display(46.62, 48.12, 12.41, 13.83, 2, "steel"), tea.opening,
+        display(49.94, 51.61, 12.41, 13.83, 2, "steel"),
         display(52.19, 53.58, 12.18, 14.36, 1, "whitePaint", [4, 5]),
-        vestibule(54.73, 2.16, 14.36, "whitePaint", slate, 1.32, true),
+        stock.opening,
         display(55.88, 57.34, 12.18, 14.36, 1, "whitePaint", [4, 5]),
-        ...shopfront(north, { from: 57.87, to: 63.21, doors: [60.5], head: 2.44, transom: 0, frame: "steel" }),
+        display(57.92, 59.68, 12.55, 14.54, 1, "steel"), southShop.opening, display(61.32, 63.15, 12.55, 14.54, 1, "steel"),
         display(41.65, 46.04, 14.9, 15.65, 2, green, [10, 3]),
         display(46.61, 51.61, 14.9, 15.65, 2, green, [11, 3]),
         display(52.19, 57.34, 14.9, 15.65, 3), display(57.87, 63.21, 14.9, 15.65, 3),
@@ -144,6 +139,7 @@ const shops = hallSite({
     }),
   ],
   parts: [
+    tea.draw, stock.draw, southShop.draw,
     ({ sink }) => {
       const hood = facing(-445.16, 14.66, 41.12, 270.43);
       // The low ridge drains north and south behind a level parapet.
@@ -160,12 +156,22 @@ const shops = hallSite({
         ], [0, 0, Math.sign(d)]);
       }
     },
+    // Covered alley lights and the painted wood surround of the upstairs door.
+    ...[-433.65, -430.08].flatMap(x => [
+      trim(alley, x - 0.69, x + 0.69, 13.33, 15.24, 0.091, brown),
+      trim(alley, x - 0.61, x + 0.61, 13.4, 15.16, 0.11, "boarding"),
+    ]),
+    ...[-438.48, -437.24].map(x => trim(alley, x - 0.08, x + 0.08, 16.07, 18.33, 0.12, "wood")),
+    trim(alley, -438.64, -437.08, 18.3, 18.48, 0.15, "wood"),
     trim(["w", -445.16], 42.97, 45.91, 14.18, 14.62, 0.145, white),
+    trim(["w", -445.16], 44.02, 46.04, 11.03, 11.68, 0.1, "whitePaint"),
+    trim(["w", -445.16], 42.92, 46.06, 11.64, 11.7, 0.13, "whitePaint"),
+    ...[[46.56, 48.17], [49.87, 51.68]].map(([a, b]) => trim(north, a, b, 12.38, 12.43, 0.13, "whitePaint")),
     trim(north, 53.36, 56.1, 14.96, 15.62, 0.068, charcoal),
     trim(["w", -445.16], 46.56, 51.68, 13.84, 14.65, 0.18, white),
-    ...[[46.56, 48.4], [49.65, 51.68]].map(([a, b]) => trim(["w", -445.16], a, b, 11.09, 12.4, 0.16, red)),
+    ...[[46.56, 48.17], [49.87, 51.68]].map(([a, b]) => trim(["w", -445.16], a, b, 11.09, 12.4, 0.16, red)),
     ...[[52.15, 53.59], [55.87, 57.38]].map(([a, b]) => trim(north, a, b, 11.35, 12.17, 0.08, white)),
-    ...[[57.84, 59.9], [61.1, 63.26]].map(([a, b]) => trim(north, a, b, 11.75, 12.55, 0.13, slate)),
+    ...[[57.84, 59.74], [61.26, 63.26]].map(([a, b]) => trim(north, a, b, 11.75, 12.55, 0.13, slate)),
     crest(north, [[48.5, 20.22], [48.52, 20.74], [56.2, 20.74], [56.22, 20.22]], 19.8, orange),
     plant({ at: [-436, 54], y: 19.73, size: [1.15, 0.86, 3.12], kind: "screen" }),
     trim(north, 48.46, 56.25, 20.48, 20.76, 0.13, rust),
@@ -175,7 +181,7 @@ const shops = hallSite({
     railing({ path: [[-438.56, 16.07, 64.76], [-437.3, 16.07, 64.76], [-437.3, 16.07, 63.68]] }),
     ({ sink }) => block(sink, "steel", facing(-437.24, 0, 64.24, 90), [-0.59, 0.59], [11.3, 16.06], [-0.02, 0.01]),
   ],
-}, claim("1138"));
+}, shopBounds(["1138"], [tea, stock, southShop]));
 
 // The market has a single central entrance. The old book store next door has a tall false front
 // above a much lower roof. Its seven panels follow the facade across both tenancies.
@@ -184,29 +190,43 @@ const market = hallSite({
   masses: [
     boxOf("1130 to 1134 13th", ringOf("1130"), 21.88, tan, [
       { on: 4, rows: [
-        display(70.12, 75.48, 13.24, 15.94, 3, "steel"), vestibule(76.96, 2.78, 15.94, "steel", "whitePaint", 0.97),
-        display(78.44, 83.77, 13.43, 15.94, 4, "steel"),
+        display(70.12, 75.14, 13.24, 15.94, 3, "steel"), grocer.opening,
+        display(78.79, 83.77, 13.43, 15.94, 4, "steel"),
         windows(street, 17.42, [71.06, 72.74, 74.42, 76.1, 77.78, 79.46, 81.14, 82.82], 1.02, 1.99, "metal"),
       ], bases: [{ to: 13.41, finish: red }] },
       { on: 0, rows: [windows(["n", 69.71], 17.42, [-444.6, -439.43], 1.02, 1.99, "metal")] },
     ], { roof: roof([-445.7, 21.55, 70.4, 5.05, 79.76]), bands: [{ y: 17.23, high: 0.17, finish: "buff" }, { y: 19.82, high: 0.13, finish: brown }] }),
     boxOf("1124 to 1128 13th", ringOf("1124"), 17.96, stucco, [
       { on: 6, rows: [
-        display(84.66, 88.04, 13.48, 15.99, 1, redPaint), entry(89.03, 15.99, 1.66),
+        display(84.66, 88.04, 13.36, 15.99, 1, redPaint), lowerShop.opening,
         display(90.04, 93.09, 13.86, 15.99, 1, redPaint),
-        display(93.55, 96.39, 14.02, 16.04, 2), entry(97.27, 16.04, 1.24, "black", 0.93),
-        display(98.14, 101.14, 14.02, 16.04, 2),
+        display(93.55, 96.22, 14.02, 16.04, 2, "black"), burrito.opening,
+        display(98.32, 101.14, 14.02, 16.04, 2, "black"),
         row(level(street, 102.04), at(102.04), woodDoors({ w: 1.02, h: 2.37, surround: null, doors: { leaves: 1 } })),
       ], bases: [{ to: 16.5, finish: red }] },
     ]),
   ],
   parts: [
+    grocer.draw, burrito.draw, lowerShop.draw,
     plant({ at: [-434.08, 79.45], y: 20.52, size: [1.96, 1.72, 2.04] }),
     vents({ at: [[-438.03, 80.02]], y: 21.03, high: 0.82, radius: 0.23 }),
     plant({ at: [-432.28, 87.37], y: 17.36, size: [2.58, 0.94, 1.43] }),
     plant({ at: [-434.59, 93.86], y: 17.36, size: [2.69, 1.37, 2.02] }),
     plant({ at: [-432.14, 97.78], y: 17.36, size: [2.03, 1.21, 1.42] }),
     plant({ at: [-439, 93.41], y: 17.36, size: [5.95, 1.05, 0.68], kind: "screen" }),
+    // The bracketed canopy predates the change of tenant. Its current cloth is uncertain.
+    ({ sink }) => {
+      if (sink.far) return;
+      const f = facing(-446.34, level(street, 76.95) + 2.55, 69.92, 270);
+      block(sink, "steel", f, [0.02, 14.04], [-0.08, -0.034], [1.37, 1.49], { back: true });
+      for (let i = 0; i < 8; i++) {
+        const u = 0.11 + i * 1.97;
+        block(sink, "steel", f, [u - 0.033, u + 0.033], [-0.09, -0.04], [-0.02, 1.48], { back: true });
+        block(sink, "steel", f, [u - 0.065, u + 0.065], [-0.15, 0.16], [-0.02, 0.055]);
+      }
+      for (const u of [1.05, 5.01, 8.96, 12.95])
+        block(sink, "whitePaint", f, [u - 0.71, u + 0.71], [-0.13, -0.05], [0.37, 0.5], { back: true });
+    },
     awning(street, 69.92, 83.98, { up: 3.48, drop: 0.93, out: 1.52, cloth: green, stripe: white }),
     trim(street, 70.05, 83.83, 16.38, 17.2, 0.12, green),
     ...[71.06, 72.74, 74.42, 76.1, 77.78, 79.46, 81.14, 82.82].map(z => trim(street, z - 0.61, z + 0.61, 19.42, 19.61, 0.06, tan)),
@@ -216,6 +236,10 @@ const market = hallSite({
     trim(street, 69.72, 84.2, 21.32, 21.59, 0.44, "limestone"),
     trim(street, 69.7, 84.22, 21.59, 21.74, 0.53, white),
     trim(["n", 69.7], -446.34, -436.82, 21.32, 21.74, 0.4, "limestone"),
+    // A blind bay between the two north windows and three inset panels below.
+    trim(["n", 69.7], -442.61, -441.44, 17.42, 19.46, 0.071, brown),
+    trim(["n", 69.7], -442.53, -441.52, 17.49, 19.38, 0.084, tan),
+    ...[-444.6, -442.02, -439.43].map(x => trim(["n", 69.7], x - 0.98, x + 0.98, 16.11, 16.91, 0.09, brown)),
     trim(["n", 69.7], -445.87, -442.83, 12.04, 15.64, 0.06, red),
     ({ sink }) => {
       const f = facing(-446.31, 0, 84.23, 270);
@@ -231,13 +255,16 @@ const market = hallSite({
         sink.face(slate, [f.at(u, 16.04, 0.94), f.at(u + 0.04, 16.04, 0.96), f.at(u + 0.04, 16.86, 0.09), f.at(u, 16.86, 0.07)], f.out);
       }
     },
+    trim(["w", -446.31], 84.59, 88.09, 13.72, 13.79, 0.065, redPaint),
+    trim(["w", -446.31], 90.02, 93.12, 13.12, 13.86, 0.044, redPaint),
+    ...[90.57, 91.57, 92.57].map(z => trim(["w", -446.31], z - 0.43, z + 0.43, 13.43, 13.78, 0.055, stucco)),
     trim(["w", -446.31], 84.25, 93.31, 16, 16.82, 0.15, redPaint),
     ...Array.from({ length: 21 }, (_, i) => trim(["w", -446.31], 84.4 + i * 0.43, 84.46 + i * 0.43, 16.01, 16.62, 0.19, rust)),
     trim(["w", -446.31], 84.25, 93.31, 16.62, 16.85, 1.1, slate),
     trim(street, 95.42, 99.16, 17.91, 18.71, 0.126, charcoal),
     awning(["w", -446.31], 93.33, 101.5, { up: 16.86 - level(street, 97.415), drop: 0.83, out: 0.94, cloth: "steel" }),
   ],
-}, claim("1130", "1124"));
+}, shopBounds(["1130", "1124"], [grocer, burrito, lowerShop]));
 
 // Two rear wings drop by a storey at the turns in the mapped alley.
 const gaia = ringOf("1116"), shack = ringOf("1110");
@@ -250,7 +277,10 @@ const brickShops = hallSite({
   masses: [
     boxOf("1118 13th", ringOf("1118"), 22.84, buffBrick, [
       { on: 4, rows: [
-        display(103.26, 107.32, 14.07, 16.42, 4, "black"), display(107.42, 108.04, 14.22, 16.42, 1),
+        ...[[103.26, 105.19], [105.33, 107.32]].map(([a, b]) => row(14.07, at((a + b) / 2), storefront({
+          w: b - a, h: 2.35, deep: 0.11, cols: 2, stone: 0.046, stoneFinish: "black",
+          fill: { kind: "sash", frame: 0.03, finish: "black", transom: 0.68 },
+        }))), display(107.42, 108.04, 14.22, 16.42, 1),
         entry(108.84, 16.42, 1.31, "black", 0.32),
         display(103.26, 109.5, 16.54, 17.69, 3, "black", [2, 1]),
         row(18.56, beside(...arched.map(z => on(street, z))), {
@@ -263,8 +293,8 @@ const brickShops = hallSite({
       { on: 3, rows: [
         row(level(cafe, 110.83), at(110.83), woodDoors({ w: 1, h: 2.78, surround: null, doors: { leaves: 1, finish: green, leaf: 2.15, upper: [5, 3] } })),
         display(111.74, 113.42, 14.64, 16.94, 2, "black"),
-        display(113.55, 114.03, 14.46, 16.94, 1, "black"), entry(114.66, 16.94, 1.06, "steel"),
-        display(115.35, 116.89, 14.64, 16.94, 2, "black"),
+        display(113.5, 113.82, 14.46, 16.94, 1, "black"), masala.opening,
+        display(115.51, 116.89, 14.64, 16.94, 2, "black"),
         row(18.97, beside(on(cafe, 111.91), on(cafe, 115.27)), storefront({
           w: 2.55, h: 1.87, cols: 2, stoneFinish: wine, stone: 0.19, surround: { finish: wine, wide: 0.14, out: 0.09 },
           fill: { kind: "sash", finish: "metal", hung: true },
@@ -274,8 +304,8 @@ const brickShops = hallSite({
     boxOf("1116 rear", [[-422.1, 112.81], ...gaia.slice(2, 7), [-422.1, 117.33]], 18.15, tan),
     boxOf("1110 13th", [shack[0], [-430.6, 117.28], [-430.6, 124.63], shack[8], shack[9]], 22.93, brown, [
       { on: 4, rows: [
-        display(117.73, 118.72, 15.09, 17.36, 1), entry(119.91, 17.36, 1.95, "metal", 1.14),
-        display(121.1, 124.38, 15.09, 17.36, 2),
+        display(117.73, 118.67, 15.09, 17.36, 1), shackDoor.opening,
+        display(121.15, 124.38, 15.09, 17.36, 2),
         row(19.06, beside(...narrow.map(z => on(diner, z))), {
           w: 1.03, h: 1.78, deep: 0.14, surround: { finish: wine, wide: 0.14, out: 0.08, moulded: true },
           lintel: { finish: white, high: 0.11 }, sill: { finish: "limestone", high: 0.12 },
@@ -286,6 +316,7 @@ const brickShops = hallSite({
     boxOf("1110 rear", [[-430.94, 117.28], ...shack.slice(1, 8), [-430.94, 124.64]], 18.78, brown),
   ],
   parts: [
+    masala.draw, shackDoor.draw,
     plant({ at: [-423.82, 105.6], y: 21.12, size: [1.35, 1.09, 1.12] }),
     plant({ at: [-427.05, 111.29], y: 21.61, size: [4.25, 1.56, 1.3], kind: "screen" }),
     plant({ at: [-417.54, 114.94], y: 17.55, size: [2.27, 1.76, 1.5] }),
@@ -296,7 +327,9 @@ const brickShops = hallSite({
     shade(-446.53, 112.64, 18.14), shade(-446.53, 115.88, 18.14),
     ...[103.06, 109.76].map(z => trim(["w", -446.31], z - 0.18, z + 0.18, 13.31, 22.59, 0.15, buffBrick)),
     trim(street, 102.98, 109.9, 17.73, 17.92, 0.14, "limestone"),
-    trim(street, 104.89, 107.91, 16.67, 17.41, 0.065, redPaint),
+    ...[105.26, 107.37].map(z => trim(street, z - 0.078, z + 0.078, 14, 17.72, 0.095, "black")),
+    ...[103.32, 105.26, 107.37, 109.48].map(z => trim(street, z - 0.07, z + 0.07, 17.75, 17.9, 0.17, "steel")),
+    trim(street, 104.89, 107.91, 16.67, 17.41, 0.125, redPaint),
     trim(street, 103, 109.93, 18.24, 18.38, 0.14, tan),
     trim(street, 102.98, 109.93, 21.48, 21.62, 0.14, buffBrick),
     brackets(street, 103.03, 109.86, 27, 22.08, buffBrick),
@@ -304,6 +337,16 @@ const brickShops = hallSite({
     trim(street, 102.92, 109.96, 22.33, 22.63, 0.31, tan),
     trim(cafe, 111.68, 116.96, 16.96, 17.98, 0.14, charcoal),
     trim(cafe, 110.07, 117.14, 17.98, 18.21, 0.18, redPaint),
+    ({ sink }) => {
+      if (sink.far) return;
+      const f = facing(-446.4, 0, 109.98, 270.32);
+      for (let u = 0.1; u < 7.07; u += 0.083)
+        block(sink, tan, f, [u, u + 0.075], [18.22, 18.36], [0, 0.087], { top: false, bottom: false });
+      for (const u of [1.93, 5.29]) {
+        const disk = Array.from({ length: 16 }, (_, i) => f.at(u + 0.11 * Math.cos(i * Math.PI / 8), 21.16 + 0.11 * Math.sin(i * Math.PI / 8), 0.088));
+        sink.face("wood", disk, f.out);
+      }
+    },
     trim(cafe, 110.07, 117.14, 18.79, 18.96, 0.13, rust),
     ...[111.91, 115.27].map(z => crest(cafe, [[z - 1.57, 21.04], [z, 21.45], [z + 1.57, 21.04]], 20.91, wine)),
     trim(cafe, 110.1, 117.13, 21.97, 22.12, 0.09, tan),
@@ -318,8 +361,12 @@ const brickShops = hallSite({
       if (sink.far) return;
       for (const u of [0.25, 7.4]) for (let y = 14.78; y < 22.5; y += 0.38)
         block(sink, wine, f, [u - 0.19, u + 0.19], [y, y + 0.032], [0.12, 0.16]);
-      for (let u = 0.55; u < 7.1; u += 1.09)
-        block(sink, "steel", f, [u, u + 0.032], [17.02, 17.06], [0, 1.16]);
+      block(sink, "steel", f, [0.39, 7.23], [17.28, 17.34], [-0.02, 0.09]);
+      block(sink, "steel", f, [0.39, 7.23], [16.94, 17.01], [1.06, 1.18], { back: true });
+      for (let u = 0.46; u < 7.22; u += 1.11) {
+        block(sink, "steel", f, [u, u + 0.036], [16.96, 17.01], [0.054, 1.16], { back: true });
+        block(sink, "steel", f, [u, u + 0.036], [16.96, 17.29], [0.054, 0.09], { back: true });
+      }
       for (const u of [0.38, 7.21]) block(sink, "black", f, [u, u + 0.04], [17, 17.48], [0, 1.14], { back: true });
       for (const z of narrow) {
         const ring = Array.from({ length: 12 }, (_, i) => f.at(z - 117.21 + 0.116 * Math.cos(i * Math.PI / 6), 21.64 + 0.116 * Math.sin(i * Math.PI / 6), 0.087));
@@ -341,7 +388,57 @@ const brickShops = hallSite({
     }),
     trim(diner, 117.35, 124.73, 22.61, 22.8, 0.25, wine),
   ],
-}, claim("1118", "1116", "1110"));
+}, shopBounds(["1118", "1116", "1110"], [masala, shackDoor]));
+
+// The Corner has three open rails and a wood drink ledge inside the posts.
+// Each length is level, with the post feet following the sidewalk.
+function counter(...paths: Pt[][]): Part {
+  return ({ sink, ground, low }) => {
+    for (const path of paths) {
+      for (let i = 1; i < path.length; i++) {
+        const [x, z] = path[i - 1], [endX, endZ] = path[i];
+        const length = Math.hypot(endX - x, endZ - z);
+        const f = new Frame([x, 0, z], z - endZ, endX - x);
+        const plan = (u: number, w: number): Pt => [f.at(u, 0, w)[0], f.at(u, 0, w)[2]];
+        low([plan(0, -0.16), plan(length, -0.16), plan(length, 0.05), plan(0, 0.05)]);
+        if (sink.far) continue;
+        const y = (ground(x, z) + ground(endX, endZ)) / 2;
+        const posts = Math.ceil(length / 1.32);
+        for (let j = i === 1 ? 0 : 1; j <= posts; j++) {
+          const u = length * j / posts, foot = ground(...plan(u, 0));
+          block(sink, "black", f, [u - 0.033, u + 0.033], [foot, y + 1.04], [-0.033, 0.033], { back: true });
+          block(sink, "black", f, [u - 0.074, u + 0.074], [foot - 0.03, foot + 0.048], [-0.074, 0.074], { back: true });
+        }
+        for (const h of [0.26, 0.64, 1.01])
+          block(sink, "black", f, [0, length], [y + h - 0.023, y + h + 0.023], [-0.024, 0.024], { back: true });
+        block(sink, "wood", f, [0.04, length - 0.04], [y + 0.995, y + 1.035], [-0.17, -0.024], { back: true });
+      }
+    }
+  };
+}
+
+// Perimeter bulbs, hangers and a shallow folded edge under the silver patio hoods.
+function canopy(f: Frame, length: number): Part {
+  return ({ sink }) => {
+    block(sink, "steel", f, [0, length], [18.13, 18.34], [-0.04, 1.15]);
+    if (sink.far) return;
+    block(sink, "metal", f, [0, length], [18.075, 18.14], [1.05, 1.15], { back: true });
+    const count = Math.round(length / 0.52);
+    for (let i = 0; i < count; i++) {
+      const u = (i + 0.5) * length / count;
+      block(sink, "steel", f, [u - 0.02, u + 0.02], [18.08, 18.13], [0, 1.06], { back: true });
+      block(sink, "black", f, [u - 0.023, u + 0.023], [17.985, 18.09], [0.97, 1.02], { back: true });
+      turnedShaft(sink, "whitePaint", f.at(u, 17.99, 1), [[-0.07, 0.012], [-0.032, 0.035], [0, 0.02]], 6, true);
+    }
+    for (const u of [0.28, length - 0.28]) {
+      block(sink, "steel", f, [u - 0.09, u + 0.09], [18.74, 18.91], [-0.04, 0.06]);
+      for (const d of [-0.014, 0.014]) sink.face("steel", [
+        f.at(u + d, 18.32, 1.08), f.at(u + d, 18.36, 1.08),
+        f.at(u + d, 18.85, 0.04), f.at(u + d, 18.81, 0.04),
+      ], [f.nz * d, 0, -f.nx * d]);
+    }
+  };
+}
 
 // One opening across the chamfer. Join the two short, nearly collinear segments at the door,
 // keeping the original surveyed outline for collision.
@@ -358,8 +455,8 @@ const restaurant = hallSite({
         display(134.09, 136.34, 15.71, 17.93, 2), entry(137.12, 17.93, 1.21, "steel", 0.22),
         windows(westPanel, 19.77, [126.71, 130, 133.29, 136.58], 1.04, 1.67),
       ] },
-      { on: 4, bases: [{ to: 18.98, finish: greyBrick }], rows: [
-        row(level(college, -445.3), middle(), glassDoors({ w: 1.14, h: 2.66, deep: 0.19, surround: null, doors: { leaves: 1, leaf: 2.21, finish: "steel" } })),
+      { on: 4, bases: [{ to: 18.98, finish: creamBrick }], rows: [
+        row(level(college, -445.3), middle(), glassDoors({ w: 1.14, h: 2.66, deep: 0.19, surround: null, doors: { leaves: 1, leaf: 2.21, finish: "whitePaint" } })),
         row(15.52, middle(-0.82, 0.82), storefront({ w: 0.39, h: 2.3, cols: 1, sash: { finish: "steel" } })),
         row(19.77, middle(), storefront({ w: 1.07, h: 1.67, cols: 1, fill: { kind: "sash", finish: "whitePaint", hung: true } })),
       ] },
@@ -369,21 +466,13 @@ const restaurant = hallSite({
         windows(college, 19.77, [-443.28, -440.16], 1.04, 1.67),
       ] },
     ], {
-      bases: [{ to: 18.98, finish: greyBrick }, { to: 21.92, finish: stucco }],
+      bases: [{ to: 18.98, finish: creamBrick }, { to: 21.92, finish: stucco }],
       bands: [{ y: 18.93, high: 0.17, out: 0.1, finish: "black" }, { y: 22.99, high: 0.23, out: 0.08, finish: buffBrick }],
     }),
   ],
   parts: [
     ({ sink }) => {
       const f = facing(-446.46, 0, 124.89, 268.9);
-      for (const [a, b] of [[1.61, 5.36], [8.73, 13.37]]) block(sink, "steel", f, [a, b], [18.03, 18.34], [-0.02, 1.15]);
-      if (!sink.far) for (const u of [1.93, 4.99, 9.06, 13.08]) {
-        block(sink, "steel", f, [u - 0.09, u + 0.09], [18.74, 18.91], [-0.01, 0.06]);
-        for (const d of [-0.012, 0.012]) sink.face("steel", [
-          f.at(u + d, 18.32, 1.08), f.at(u + d, 18.36, 1.08),
-          f.at(u + d, 18.85, 0.04), f.at(u + d, 18.81, 0.04),
-        ], [0, 0, Math.sign(d)]);
-      }
       for (const y of [19.46, 21.6]) block(sink, border, f, [0.82, 12.69], [y, y + 0.2], [-0.03, 0.1]);
       for (const u of [0.82, 12.49]) block(sink, border, f, [u, u + 0.2], [19.66, 21.6], [-0.03, 0.1]);
       const door = facing(-446.2, 0, 138.46, 222.89);
@@ -393,7 +482,7 @@ const restaurant = hallSite({
     },
     plant({ at: [-441.66, 128.52], y: 22.96, size: [2.83, 1.55, 1.18] }),
     plant({ at: [-441.82, 130.59], y: 22.96, size: [1.92, 1.82, 1.39] }),
-    patio([[-446.6, 126.67], [-448.45, 126.67], [-448.45, 130.35]],
+    counter([[-446.6, 126.67], [-448.45, 126.67], [-448.45, 130.35]],
       [[-448.45, 131.72], [-448.45, 136.03], [-446.52, 136.03]],
       [[-444.07, 140.24], [-444.07, 142.03], [-442.4, 142.03]],
       [[-441.03, 142.03], [-439.13, 142.03], [-439.13, 140.24]]),
@@ -417,7 +506,9 @@ const restaurant = hallSite({
         }
       }
     },
-    trim(college, -444.31, -439.04, 18.03, 18.34, 1.15, "steel"),
+    canopy(facing(-446.46, 0, 124.89, 268.9).shift(1.61), 3.75),
+    canopy(facing(-446.46, 0, 124.89, 268.9).shift(8.73), 4.64),
+    canopy(facing(-444.31, 0, 140.03, 180), 5.27),
     trim(college, -443.23, -440.19, 18.33, 18.89, 1.1, "black"),
     trim(westPanel, 130.44, 133.44, 18.19, 18.81, 0.1, "black"),
     ...[19.46, 21.6].map(y => trim(college, -443.99, -439.45, y, y + 0.2, 0.1, border)),
@@ -438,7 +529,7 @@ const signs = shopSigns("East 13th Street shop signs", [
   east("SLCT STOCK", 54.73, 15.29, 2.69, 0.62, 0.08, "#42324a"),
   east("BOVA'S MARKET & GRILL", 76.95, 16.79, 11.96, 0.73, 0.15, "#f0ece1", "#154937"),
   east("ILLEGAL PETE'S", 97.29, 18.31, 3.67, 0.76, 0.14, "#20232c"),
-  east("MEOW MEOW", 106.4, 17.08, 2.98, 0.63, 0.08, "#fff3ed", "#752828"),
+  east("MEOW MEOW", 106.4, 17.08, 2.98, 0.63, 0.14, "#fff3ed", "#752828"),
   east("GAIA MASALA & BURGER", 114.29, 17.47, 4.12, 0.66, 0.22, "#edb766", "#841f15"),
   east("FAT SHACK", 121.03, 17.28, 3.39, 0.54, 1.29, "#1b1e22", "#ed5355"),
   east("THE CORNER", 131.94, 18.5, 2.9, 0.56, 0.13, "#1c1a19"),
