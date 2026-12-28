@@ -23,7 +23,14 @@ function leaves(ground: Elevation): Props {
       spray(new Vector3(...f.at(u, v, w)).addScaledVector(out, random() * 0.07 - 0.08), out);
     }
   };
-  for (const { f, u, v, w } of hedge(ground)) for (const side of ["front", "back", "top"] as const) cover(hedged, f, u, v, w, side, 62);
+  for (const { f, u, v, w, ends } of hedge(ground)) {
+    for (const side of ["front", "back", "top"] as const) cover(hedged, f, u, v, w, side, 62);
+    ends.forEach((open, i) => {
+      if (!open) return;
+      const out = new Vector3(...f.right).multiplyScalar(i ? 1 : -1);
+      for (let k = 0; k < (v[1] - v[0]) * (w[1] - w[0]) * 75; k++) hedged.spray(new Vector3(...f.at(u[i], v[0] + hedged.random() * (v[1] - v[0]), w[0] + hedged.random() * (w[1] - w[0]))).addScaledVector(out, -0.05), out);
+    });
+  }
   for (const [f, u0, u1, v0, v1, out] of ivyPatches) {
     cover(climbing, f, [u0, u1], [v0, v1], [0, out + 0.05], "front", 58);
     // Deep growth, as round a pier, shows its sides too.

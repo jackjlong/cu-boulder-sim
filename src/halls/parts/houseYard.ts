@@ -178,11 +178,12 @@ export const hedge = (ground: (x: number, z: number) => number, piece = 0.8) => 
   const f = runFrame(run, r), long = Math.hypot(run[1][0] - run[0][0], run[1][1] - run[0][1]), parts = Math.max(1, Math.round(long / piece));
   return Array.from({ length: parts }, (_, i) => {
     const u: [number, number] = [(long * i) / parts, (long * (i + 1)) / parts], [x, , z] = f.at((u[0] + u[1]) / 2, 0, -0.5), foot = ground(x, z);
-    return { f, u, v: [foot, foot + 0.98 + Math.sin(i * 2.3 + r) * 0.05] as [number, number], w: [-0.86, -0.14] as [number, number] };
+    // Where the hedge stops it shows its end: to the left, to the right, or neither.
+    return { f, u, v: [foot, foot + 0.98 + Math.sin(i * 2.3 + r) * 0.05] as [number, number], w: [-0.86, -0.14] as [number, number], ends: [i === 0, i === parts - 1] as const };
   });
 });
 const fence: Part = ({ sink, ground, low }) => {
-  for (const { f, u, v, w } of hedge(ground, sink.far ? 5 : 0.8)) toned(sink, underLeaves, () => block(sink, coat, f, u, [v[0] - 0.15, v[1] - 0.1], [w[0] + 0.12, w[1] - 0.12], { back: true, bottom: false }));
+  for (const { f, u, v, w, ends } of hedge(ground, sink.far ? 5 : 0.8)) toned(sink, underLeaves, () => block(sink, coat, f, [u[0] + (ends[0] ? 0.16 : 0), u[1] - (ends[1] ? 0.16 : 0)], [v[0] - 0.15, v[1] - 0.1], [w[0] + 0.12, w[1] - 0.12], { back: true, bottom: false }));
   runs.forEach(([a, b], r) => {
     const long = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(long / (sink.far ? 7 : 2.45)));
     const f = runFrame([a, b], r), sign = 1;

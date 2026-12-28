@@ -33,9 +33,18 @@ function batch(geometry: BufferGeometry, name: string) {
   };
 }
 
+/** STOP in strokes: middle, half width and half height, in twentieths of a letter that is 20 high and 10 wide. */
+const word: readonly (readonly [number, number, number, number])[][] = [
+  [[0, 9, 5, 1.2], [0, 0, 5, 1.2], [0, -9, 5, 1.2], [-4, 4.5, 1.2, 4.5], [4, -4.5, 1.2, 4.5]],
+  [[0, 9, 5, 1.2], [0, -1, 1.2, 9]],
+  [[0, 9, 5, 1.2], [0, -9, 5, 1.2], [-4, 0, 1.2, 9], [4, 0, 1.2, 9]],
+  [[0, 9, 5, 1.2], [0, 0, 5, 1.2], [-4, 0, 1.2, 10], [4, 4.5, 1.2, 4.5]],
+];
+
 export function createFurniture(ground: Elevation) {
   const group = new Group(), low: Ring[] = [];
   const box = batch(new BoxGeometry(), "hill-boxes"), round = batch(new CylinderGeometry(1, 1, 1, 10), "hill-rounds");
+  const plate = batch(new CylinderGeometry(1, 1, 1, 8).rotateX(Math.PI / 2).rotateZ(Math.PI / 8), "hill-plates");
   const stop = (x: number, z: number, r: number) => low.push([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => ({ x: x + u * r, z: z + v * r })));
   /** A straight rod between two places. */
   const rod = (a: Vector3, b: Vector3, r: number, color: number) => {
@@ -55,8 +64,13 @@ export function createFurniture(ground: Elevation) {
   for (const [a, b, turn] of map.signs) {
     const [x, z, yaw] = [a / 100, b / 100, (-turn * Math.PI) / 180], y = ground(x, z), [s, c] = [Math.sin(yaw), Math.cos(yaw)];
     box.put(x, y + 1.35, z, 0.05, 2.7, 0.05, STEEL, yaw);
-    // Two crossed squares make the eight sides, over a white rim.
-    for (const [size, out, color] of [[0.6, 0.035, 0xe4e3de], [0.565, 0.043, 0x9d1a17]]) for (const roll of [0, Math.PI / 4]) box.put(x + s * out, y + 2.35, z + c * out, size, size, 0.012, color, yaw, roll);
+    for (const [size, out, color] of [[0.33, 0.035, 0xe4e3de], [0.308, 0.041, 0x9d1a17]]) plate.put(x + s * out, y + 2.35, z + c * out, size, size, 0.012, color, yaw);
+    word.forEach((strokes, i) => {
+      for (const [across, up, wide, high] of strokes) {
+        const u = (i - 1.5) * 0.128 + across * 0.0095;
+        box.put(x + s * 0.049 + c * u, y + 2.35 + up * 0.0095, z + c * 0.049 - s * u, wide * 0.019, high * 0.019, 0.004, 0xe4e3de, yaw);
+      }
+    });
     stop(x, z, 0.08);
   }
   // Pleasant Street meets Broadway at a light. The mast stands on the corner and its arm reaches over the lanes.
@@ -88,6 +102,6 @@ export function createFurniture(ground: Elevation) {
       for (let k = 0; k < 6; k++) rod(at(k / 6), at((k + 1) / 6), 0.011, BLACK);
     }
   });
-  group.add(box.mesh(), round.mesh());
+  group.add(box.mesh(), plate.mesh(), round.mesh());
   return { group, low };
 }
