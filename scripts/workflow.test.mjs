@@ -75,6 +75,20 @@ test("private files, stray pictures and photographs are held back, also when a l
   }
 });
 
+test("the front door holds its own four files and no other picture or film", (t) => {
+  const { git, write, node } = sandbox(t);
+  for (const name of ["loop.mp4", "poster.jpg", "share.jpg", "trailer.mp4"]) write("public/" + name, "drawn by the game");
+  git("add", "--all");
+  assert.equal(node("scripts/private.mjs"), undefined);
+  const others = ["public/lobby.jpg", "public/party.mp4", "public/loop.webm", "public/film/loop.mp4", "loop.mp4"];
+  for (const path of others) write(path, "picture");
+  write("public/share.jpg", "\xff\xd8\xff\xe1\0\x20Exif\0\0MM Apple");
+  git("add", "--all");
+  const said = node("scripts/private.mjs");
+  for (const path of others) assert.ok(said.includes(`${path} is a picture outside`), path);
+  assert.match(said, /public\/share\.jpg has camera data/);
+});
+
 test("a personal address, a snapshot, a tag and archived work are held back", (t) => {
   const { git, write, save, send } = sandbox(t);
   write("src/a.ts", lines(1));
