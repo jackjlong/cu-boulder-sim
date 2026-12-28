@@ -338,12 +338,6 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     },
     /** Rides and game day are made after this, because they add their keys to the walk. */
     connect(rides: Rides, day: GameDay | undefined, act: typeof gesture) {
-      el("drive").onclick = el("menuDrive").onclick = () => {
-        play();
-        if (day?.play?.on || rides.state.mode === "car") return;
-        stopActivity();
-        rides.drive();
-      };
       el("startSkate").onclick = el("menuSkate").onclick = () => {
         play();
         if (day?.play?.on) return;

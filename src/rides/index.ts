@@ -885,7 +885,6 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
       return { mode, car: car.state, trick: skateboard.trick, skateboard: skateboard.state, board: board.state, bike: bike.state, scooter: scooter.state, jetpack: jetpack.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
     },
     toggleSkateboard,
-    drive,
     route: fleet.route,
     topAt,
     /** The highest solid thing over a point, without anything that moves. */
