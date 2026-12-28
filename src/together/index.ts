@@ -70,7 +70,7 @@ export function createTogether({ world, walker, student, rides, social, prepare 
   /** Built for the first person who is met, so that nobody waits for it at the start. */
   function meet() {
     if (crowd) return crowd;
-    crowd = createCrowd(world, walker);
+    crowd = createCrowd(world, walker, rides);
     world.scene.add(crowd.group);
     names = createNames(walker, (x, z) => rides.roofAt(x, z));
     const done = () => (ready = true);

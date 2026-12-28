@@ -1,5 +1,6 @@
 import { block, facing, turnedShaft, type Finish, type Frame, type Mass, type Part, type Pt, type Row, type Sink, type Vec } from "../../kit/index.ts";
 import { matches, places } from "../../kit/hall.ts";
+import { lit } from "../../kit/lit.ts";
 import { bearingOf, inside, sidesOf } from "../../kit/plan.ts";
 
 // Parts that only the halls around the Norlin Quad need.
@@ -93,6 +94,7 @@ export const lantern = (o: { at: readonly Pt[]; faces: number | string; y: numbe
   const way = bearingOf(o.faces), r = o.radius ?? 0.24, out = o.out ?? 0.42, { y, high } = o;
   for (const [x, z] of o.at) {
     const f = facing(x, 0, z, way), c = f.at(0, 0, out), p: Pt = [c[0], c[2]];
+    lit.lamps.push({ x: p[0], y: y + high * 0.45, z: p[1], style: "wall" });
     block(sink, "metal", f, [-0.05, 0.05], [y + high * 0.25, y + high * 0.75], [0, 0.05]);
     block(sink, "metal", f, [-0.02, 0.02], [y + high * 0.98, y + high * 0.98 + 0.045], [0, out], { left: true });
     block(sink, "metal", f, [-0.02, 0.02], [y + 0.03, y + 0.07], [0, out]);
