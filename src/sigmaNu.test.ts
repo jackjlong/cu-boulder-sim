@@ -9,6 +9,7 @@ import { advance, cameraReach, CHASE, landingPoint, WALK } from "./motion.ts";
 import { testGround } from "./rides/testRoads.ts";
 import { ringSet } from "./rings.ts";
 import { sigmaNuGrounds } from "./sigmaNu.ts";
+import { corner } from "./sigmaNuSign.ts";
 import { gate, gateView, sidewalk, walkEdges } from "./sigmaNuWalks.ts";
 import { campusWorld, withBlankCanvas } from "./testWorld.ts";
 
@@ -33,7 +34,7 @@ test("the map arrival passes through the Pleasant gate and both paved branches r
     }
   }
   const solid = ringSet(campusWorld.rings);
-  assert(solid(-692.27, -100.78) && solid(-677.45, -99.3));
+  assert(solid(-692.27, -100.78) && solid(corner.x, corner.z));
   assert(solid(-683, -95.1) && !solid(-683, -94.2, 0.42));
   assert(solid(-673.5, -106) && !solid(-672.48, -106, 0.42));
 });

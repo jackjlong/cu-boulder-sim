@@ -2,7 +2,8 @@ import { BoxGeometry, CanvasTexture, ExtrudeGeometry, Group, Mesh, MeshStandardM
 import { palette } from "./palette.ts";
 import { limestone, plain, sandstone } from "./surfaces/index.ts";
 
-export const corner = { x: -677.45, z: -99.3 };
+/** From the 2020 scan and the two corner photographs: 2.45 m wide with its top 2.7 m above the lawn. `lift` is from the lawn. */
+export const corner = { x: -679.6, z: -99.8, scale: 0.89, lift: 0.63 };
 const width = 2.76, height = 1.27, rise = 0.405;
 
 // Painted boards and the arched heading on the southeast corner. Draw the
@@ -13,12 +14,12 @@ function lettering() {
   canvas.height = Math.round(canvas.width * height / width);
   const ctx = canvas.getContext("2d")!;
   const w = canvas.width, h = canvas.height, arch = h * rise / height;
-  ctx.fillStyle = "#e1e2dc";
+  ctx.fillStyle = "#bbc1c6";
   ctx.fillRect(0, 0, w, h);
   for (let y = h - 28; y > 0; y -= 28) {
-    ctx.fillStyle = "#c9c7bd";
+    ctx.fillStyle = "#a4abb1";
     ctx.fillRect(0, y, w, 2);
-    ctx.fillStyle = "#fffdf1";
+    ctx.fillStyle = "#cbd1d6";
     ctx.fillRect(0, y + 2, w, 2);
   }
   const ink = "#2e2822", gold = "#c39a4e";
@@ -62,12 +63,13 @@ function lettering() {
 export function chapterSign(foot: number) {
   const sign = new Group();
   sign.name = "11th and Pleasant";
-  sign.position.set(corner.x, foot, corner.z);
+  sign.position.set(corner.x, foot + corner.lift, corner.z);
+  sign.scale.setScalar(corner.scale);
   sign.rotation.y = Math.PI / 4;
   const stone = sandstone(), coping = limestone(), trim = plain({ color: palette.ink });
   for (const s of [-1, 1]) {
     const x = s * 1.04;
-    for (const [y, side, h, finish] of [[0.28, 0.47, 0.99, stone], [0.8, 0.56, 0.075, coping], [0.97, 0.17, 0.36, trim]] as const) {
+    for (const [y, side, h, finish] of [[0.05, 0.47, 1.45, stone], [0.8, 0.56, 0.075, coping], [0.97, 0.17, 0.36, trim]] as const) {
       const pier = new Mesh(new BoxGeometry(side, h, side), finish);
       pier.position.set(x, y, 0);
       sign.add(pier);
