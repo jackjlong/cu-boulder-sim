@@ -65,7 +65,7 @@ test("the keys do nothing alone, and speak, dance and dap in company", () => {
   const walker = { position: { x: 0, y: 0, z: 0 }, speed: 0, airborne: false, ride: undefined, inside: undefined, yaw: 0 };
   const student = { hold: (pose: unknown) => void (held = pose), holds: (pose: unknown) => held === pose, get free() { return !held; }, greet: () => true, facing: 1 };
   const people = [person()];
-  const acting = createActing({ walker, student, tell: (m: ToServer) => (said.push(m), true), say: (n: number) => own.push(n), people: () => people, beat: () => 0 } as unknown as Parameters<typeof createActing>[0]);
+  const acting = createActing({ walker, student, tell: (m: ToServer) => (said.push(m), true), chat: { open: () => false, close() {} }, say: (n: number) => own.push(n), people: () => people, beat: () => 0 } as unknown as Parameters<typeof createActing>[0]);
   acting.update(0.1, false);
   for (const code of ["Enter", "Digit1", "KeyF"]) assert.equal(acting.key(code), false, code);
 

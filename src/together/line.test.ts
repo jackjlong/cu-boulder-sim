@@ -106,13 +106,15 @@ test("a hidden page waits, and comes back at once when it is seen", () => {
   assert.equal(all.calls.length, 2);
 });
 
-test("an old page stays alone, a full room of friends leads to everyone, and a silent server is given up", () => {
-  const old = setup();
-  old.line.join(null);
-  old.wait(0.1);
-  old.calls[0].end(4000);
-  old.wait(100);
-  assert.deepEqual([old.calls.length, old.gone[0][0]], [1, "old"]);
+test("an old page or a reported player stays alone, a full room of friends leads to everyone, and a silent server is given up", () => {
+  for (const [code, why] of [[4000, "old"], [4004, "reported"]] as const) {
+    const { line, calls, gone, wait } = setup();
+    line.join(null);
+    wait(0.1);
+    calls[0].end(code);
+    wait(100);
+    assert.deepEqual([calls.length, gone[0][0]], [1, why]);
+  }
 
   const full = setup();
   full.line.join("abc234");

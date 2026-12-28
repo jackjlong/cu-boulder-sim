@@ -37,7 +37,7 @@ import {
 import { breezeTime } from "./breeze.ts";
 import { mallards } from "./mallards.ts";
 import { mirrorStrength, mirrorTarget, mirrorView } from "./mirror.ts";
-import { UNLIT, openSky, sandstone as sandstoneFinish, sunDirection, sunColour } from "./surfaces/index.ts";
+import { UNLIT, daylight, openSky, sandstone as sandstoneFinish, sunDirection, sunColour } from "./surfaces/index.ts";
 import { projectFinish } from "./worlds/boulder/main-campus/core/norlin.ts";
 import {
   bridgeAngle,
@@ -83,7 +83,7 @@ function water(ground: (x: number, z: number) => number) {
     const reflected = mix(openSky(ray), mirror.rgb, mirrorStrength);
     // Photographs show still, dark olive water that turns to brown silt in the shallows.
     const shallow = smoothstep(0.62, 0.08, attribute<"float">("lakeDepth", "float"));
-    const pool = mix(color(0x47512f), color(0x7d6d4b), shallow.mul(0.75)).mul(0.62 * UNLIT).mul(a.mul(0.065).add(w.mul(0.05)).add(0.94));
+    const pool = mix(color(0x47512f), color(0x7d6d4b), shallow.mul(0.75)).mul(0.62 * UNLIT).mul(a.mul(0.065).add(w.mul(0.05)).add(0.94)).mul(daylight);
     const sparkle = pow(max(0, dot(ray, sunDirection)), 210);
     return mix(pool, reflected, fresnel).add(sunColour.mul(vec3(2.7, 2.54, 2.2)).mul(sparkle));
   })();

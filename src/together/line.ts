@@ -11,7 +11,7 @@ const PATIENCE = 12,
 
 type Socket = Pick<WebSocket, "send" | "close" | "readyState"> & { binaryType: string; onopen: unknown; onmessage: unknown; onclose: unknown };
 type Welcome = Extract<FromServer, { type: "welcome" }>;
-export type Why = "lost" | "old" | "full";
+export type Why = "lost" | "old" | "full" | "reported";
 
 export type LineOptions = {
   address: URL;
@@ -19,7 +19,7 @@ export type LineOptions = {
   welcome(message: Welcome): void;
   news(message: FromServer): void;
   places(bytes: ArrayBuffer): void;
-  /** The room is gone. `lost` is tried again. A page that is `old` stays alone, and one that finds its room `full` goes to an open one. */
+  /** The room is gone. `lost` is tried again. A page that is `old` or was `reported` by several people stays alone, and one that finds its room `full` goes to an open one. */
   gone(why: Why, wasHere: boolean): void;
   open?: (address: URL) => Socket;
   /** False while there is no point in trying: nobody looks at the page, or the computer is offline. */
@@ -60,10 +60,10 @@ export function createLine({ address, hello, welcome, news, places, gone, open =
     drop();
     due = now() + WAITS[Math.min(tries++, WAITS.length - 1)] * 1000;
     if (code === 4002) due = now() + 30_000;
-    if (code === 4000) wanted = undefined;
+    if (code === 4000 || code === 4004) wanted = undefined;
     const full = code === 4001 && !!wanted;
     if (full) wanted = null;
-    gone(code === 4000 ? "old" : full ? "full" : "lost", was);
+    gone(code === 4000 ? "old" : code === 4004 ? "reported" : full ? "full" : "lost", was);
   }
   function call() {
     const url = new URL(address);

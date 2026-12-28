@@ -3,8 +3,10 @@ import { type Bus, bus, busStops, createBus, roadUnder, speedLimits, stopMarks }
 import { createBusFleet, driverSeat, seats } from "./busModel.ts";
 import { createExtras, type Extras } from "../people/extras.ts";
 import { atWheel, onSeat } from "./pose.ts";
+import { headlights } from "./headlights.ts";
 import { busLoop, type Point } from "./route.ts";
 import { createShapes, finishes, meshes } from "./shapes.ts";
+import { dimmed } from "../surfaces/index.ts";
 
 // The buses on campus: three of them, their stops, and what stands in their way.
 
@@ -24,6 +26,7 @@ function createCoach(driver: Bus, model: ReturnType<ReturnType<typeof createBusF
     driver,
     model,
     riders,
+    shine: headlights(),
     /** Seats that other people sit in. */
     taken: new Set<number>(),
     asked: false,
@@ -119,6 +122,7 @@ export function createFleet(scene: Scene, elevationAt: Height, streetAt: Height)
         body.rotation.x += (MathUtils.clamp(state.push * 0.006, -0.015, 0.01) - body.rotation.x) * (1 - Math.exp(-4 * dt));
       }
       group.updateMatrixWorld();
+      coach.shine(state.front.x, kept.front, state.front.z, state.yaw);
       model.setDoors(state.door);
       model.setWheels(state.steer, state.roll);
       model.setBrakes(state.phase !== "driving" || state.push < -0.25);
@@ -214,7 +218,7 @@ function stopSign(name: string) {
   const group = new Group();
   group.name = "bus-stop";
   group.add(meshes(post));
-  const material = new MeshBasicMaterial({ map, color: 0xb8b8b8 });
+  const material = dimmed(new MeshBasicMaterial({ map, color: 0xb8b8b8 }));
   for (const side of [0, 1]) {
     const face = new Mesh(new PlaneGeometry(0.47, 0.627), material);
     face.position.set(0.29, 2.36, side ? 0.019 : -0.019);

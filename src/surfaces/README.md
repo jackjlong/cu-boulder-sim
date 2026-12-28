@@ -28,6 +28,7 @@ Import everything from `src/surfaces/index.ts`. See it at `lab.html` with `npm r
 | `createForest(plantings)` | Ash, maple, locust, pine, spruce, lilac. Full models to 22 m, lighter ones to 56 m, then flat pictures drawn from the models at startup. Call `prepare(renderer)` once, then `update(camera, seconds)`. |
 | `createGrass({ height, cover })` | Blades near the eye over `lawn()`. Call `update(camera)`. |
 | `createLight(scene, camera, renderer)` | Sun, shadows, sky, clouds, fill and haze. Call `update()` each frame and `survey(solids, centre, span)` once the buildings are in the scene. |
+| `addLight({ at, color, strength, reach, aim, spread, shine })` | A lamp, a fire or a stage light. It shines at night on ground, walls, trees and people. Returns `move`, `set` and `remove`. |
 | `createPipeline(renderer, scene, camera)` | Contact shade, smoothing, tone, sharpening. Call `render()` in place of `renderer.render`. |
 
 ## Rules learned the hard way

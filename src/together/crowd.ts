@@ -1,16 +1,19 @@
-import { Group, Sphere, Vector3 } from "three";
+import { Group, Matrix4, Sphere, Vector3 } from "three";
 import { bool } from "three/tsl";
 import type { CampusWorld } from "../campus.ts";
 import { createCast } from "../people/cast.ts";
 import { duration, gesture, gestureWeight } from "../people/gesture.ts";
 import { blend, bone, type Pose } from "../people/skeleton.ts";
+import { wearing } from "../people/stock.ts";
+import type { Rides } from "../rides/index.ts";
+import { onBack } from "../rides/jetpackModel.ts";
 import { lookOf } from "../screens/studentStudio.ts";
 import { createStride } from "../stride.ts";
 import type { Volumes } from "../visibility.ts";
 import type { Walker } from "../walk.ts";
 import { clearView } from "../worlds/boulder/main-campus/landscape/clearView.ts";
 import { createDancer, danceOf, dapTurn } from "./moving.ts";
-import { createMounts, floating, tip, type Seat } from "./mounts.ts";
+import { createMounts, tip, type Seat } from "./mounts.ts";
 import { createTrack, type Track } from "./track.ts";
 import { ROOM, type Act, type Doing, type Mode, type Moment, type Person as Known, type Style } from "./wire.ts";
 
@@ -22,10 +25,12 @@ const FINE = 14,
   FAR = 420;
 /** Seconds to take or leave a held pose. */
 const TAKE = 0.35;
-/** Above the ground by this much, somebody on a ride without a model floats. */
-const ALOFT = 1.2;
 /** Metres from which limbs move at half the pace of the picture. */
 const HALF = 55;
+/** Metres from which nobody sees the dust under a jetpack. */
+const DUSTY = 70;
+/** What comes off the back to wear a jetpack. */
+const bags = wearing("pack", "tote");
 
 const clamp = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -44,6 +49,7 @@ export type Other = {
   yaw: number;
   tall: number;
   away: number;
+  /** What carries them now. A jetpack with its engines off does not. */
   mode: Mode;
   speed: number;
   doing: Doing;
@@ -52,6 +58,7 @@ type Spot = { x: number; y: number; z: number };
 type Level = { floor: number; rooms: boolean };
 type Drawn = Other & {
   slot: number;
+  style: Style;
   build: 0 | 1;
   body: Group;
   /** The floor they are on, which picks the storey in a building, and whether any rooms are near. */
@@ -63,6 +70,8 @@ type Drawn = Other & {
   seconds: number;
   holding: number;
   held?: Pose;
+  /** What is worn on the back, against the soles. */
+  back: Matrix4;
   mounted?: Mode;
   rider?: ReturnType<ReturnType<typeof createMounts>["rider"]>;
   dancer: ReturnType<typeof createDancer>;
@@ -70,7 +79,7 @@ type Drawn = Other & {
   act?: { kind: Act; seconds: number; other?: () => Spot | undefined };
 };
 
-export function createCrowd(world: CampusWorld, walker: Walker) {
+export function createCrowd(world: CampusWorld, walker: Walker, { blow }: Pick<Rides, "blow">) {
   const cast = createCast({ capacity: ROOM, builds: ["m", "f"], details: [0, 1, 2], mask: clearView, shadowMask: bool(true), shadowsTo: 1 });
   const mounts = createMounts(ROOM);
   const group = new Group();
@@ -79,6 +88,8 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
   const people = new Map<number, Drawn>(),
     free = Array.from({ length: ROOM }, (_, i) => ROOM - 1 - i);
   const ball = new Sphere(new Vector3(), 1.4);
+  const place = new Matrix4(),
+    size = new Vector3();
   let frame = 0;
   /** Seconds of the clock that everybody dances to. */
   let beat = 0;
@@ -89,10 +100,10 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
     return Math.abs(floor - near) < 0.8 ? floor : near;
   }
   function dress(p: Drawn, style: Style) {
-    const look = lookOf(style);
+    const look = lookOf((p.style = style));
     p.build = look.build === "m" ? 0 : 1;
     p.tall = look.tall;
-    cast.dress(p.slot, look);
+    cast.dress(p.slot, p.mounted === "jetpack" ? { ...look, wears: look.wears & ~bags } : look);
   }
 
   function join({ id, name, style }: Known) {
@@ -104,7 +115,7 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
       const inside = level.rooms ? walker.indoors.treadAt(x, level.floor, z) : undefined;
       return inside === undefined ? world.treadAt(x, z) : inside;
     });
-    const p: Drawn = { id, name, slot, body, level, stride, build: 0, tall: 1, on: false, x: 0, y: 0, z: 0, yaw: 0, away: Infinity, mode: "foot", speed: 0, doing: "nothing", dancer: createDancer(id % 7), seconds: id * 1.7, holding: 0, seen: true, owed: 0 };
+    const p: Drawn = { id, name, slot, style, body, level, stride, back: new Matrix4(), build: 0, tall: 1, on: false, x: 0, y: 0, z: 0, yaw: 0, away: Infinity, mode: "foot", speed: 0, doing: "nothing", dancer: createDancer(id % 7), seconds: id * 1.7, holding: 0, seen: true, owed: 0 };
     dress(p, style);
     people.set(id, p);
   }
@@ -120,30 +131,31 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
     if (p.mounted !== m.mode) {
       p.mounted = m.mode;
       p.rider = mounts.rider(m.mode);
+      dress(p, p.style);
     }
-    return p.rider?.(m, dt, p.seconds);
+    return p.rider?.(m, dt, p.seconds, m.y - walker.outdoorHeight(m.x, m.z));
   }
 
   function show(p: Drawn, m: Moment, dt: number) {
-    p.mode = m.mode;
     p.speed = m.speed;
     p.doing = m.doing;
     p.seconds += dt;
     p.away = Math.hypot(m.x - walker.position.x, m.y - walker.position.y, m.z - walker.position.z);
     p.on = m.mode !== "bus" && p.away < FAR;
+    p.mode = m.mode;
     if (!p.on) return;
     const seat = hold(p, m, dt),
       { level } = p;
+    if (!seat) p.mode = "foot";
     level.floor = m.y;
     level.rooms = walker.indoors.places.some((place) => place.distance(m.x, m.z) < 2);
     const ground = seat ? m.y : floorAt(m.x, m.z, level);
-    const aloft = !seat && m.mode !== "foot" && m.y - walker.outdoorHeight(m.x, m.z) > ALOFT,
-      dances = m.mode === "foot" && danceOf(m.doing) >= 0;
+    const dance = seat ? -1 : danceOf(m.doing);
     level.floor = ground;
     const { body } = p;
     body.position.set(m.x, ground + (seat ? 0 : m.jump), m.z);
     body.rotation.y = m.yaw;
-    p.holding = clamp(p.holding + (seat || aloft || dances ? dt : -dt) / TAKE, 0, 1);
+    p.holding = clamp(p.holding + (seat || dance >= 0 ? dt : -dt) / TAKE, 0, 1);
     const part = ease(p.holding);
     p.x = m.x;
     p.z = m.z;
@@ -157,31 +169,38 @@ export function createCrowd(world: CampusWorld, walker: Walker) {
     cast.stand(p.slot, p.x, p.y, p.z, p.yaw);
     p.owed += dt;
     // Whoever is far away or out of the picture moves their limbs in fewer steps.
-    if ((frame + p.slot) % (!p.seen ? 3 : p.away > HALF ? 2 : 1)) return;
-    move(p, m, seat, aloft, part);
-    p.owed = 0;
+    if ((frame + p.slot) % (!p.seen ? 3 : p.away > HALF ? 2 : 1) === 0) {
+      move(p, m, seat, dance, part);
+      p.owed = 0;
+    }
+    if (m.mode !== "jetpack") return;
+    mounts.wear("jetpack", place.makeRotationY(p.yaw).scale(size.setScalar(p.tall)).setPosition(p.x, p.y, p.z).multiply(p.back));
+    if (seat && p.away < DUSTY) blow(dt, m, m.power);
   }
 
+  function pose(p: Drawn, shown: Pose, sudden?: boolean) {
+    cast.pose(p.slot, shown, sudden);
+    if (p.mounted === "jetpack") onBack(shown, p.back);
+  }
   /** The limbs. */
-  function move(p: Drawn, m: Moment, seat: Seat | undefined, aloft: boolean, part: number) {
-    const dance = m.mode === "foot" ? danceOf(m.doing) : -1;
-    const now = seat?.pose() ?? (aloft ? floating(p.seconds) : dance === -1 ? undefined : p.dancer(beat, dance));
+  function move(p: Drawn, m: Moment, seat: Seat | undefined, dance: ReturnType<typeof danceOf>, part: number) {
+    const now = seat ? tip(seat.pose(), seat) : dance === -1 ? undefined : p.dancer(beat, dance);
     if (p.act && (p.act.seconds += p.owed) > duration) p.act = undefined;
-    if (now) p.held = tip(now, seat?.pitch ?? 0, seat?.lean ?? 0);
+    if (now) p.held = now;
     // On a ride nothing of the walk is left to see.
-    if (p.held && part === 1) return cast.pose(p.slot, p.held);
-    const { pose, gaze, sudden } = p.stride.animate(p.owed, now ? 0 : Math.abs(m.speed), now ? 0 : m.jump);
+    if (p.held && part === 1) return pose(p, p.held);
+    const { pose: walk, gaze, sudden } = p.stride.animate(p.owed, now ? 0 : Math.abs(m.speed), now ? 0 : m.jump);
     cast.mind(p.slot, gaze, 0);
-    let shown = pose;
+    let shown = walk;
     if (p.act) {
       const { kind, seconds, other } = p.act;
-      shown = kind === "dap" ? dapTurn(pose, seconds, p, other?.()) : gesture(pose, kind, seconds * 1.8, gestureWeight(seconds));
+      shown = kind === "dap" ? dapTurn(walk, seconds, p, other?.()) : gesture(walk, kind, seconds * 1.8, gestureWeight(seconds));
     }
     if (p.held && part) {
       shown = blend(shown, p.held, part);
-      shown.turns[bone.bag] = pose.turns[bone.bag];
+      shown.turns[bone.bag] = walk.turns[bone.bag];
     }
-    cast.pose(p.slot, shown, sudden);
+    pose(p, shown, sudden);
   }
 
   return {

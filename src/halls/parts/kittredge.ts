@@ -2,6 +2,7 @@ import { IcosahedronGeometry, Vector3 } from "three";
 import {
   beside, block, blocks, curtain, facing, Frame, glassDoors, panel, punched, row, storefront, turnedShaft, type At, type Edges, type FaceSpec, type Finish, type Mass, type Part, type Pt, type Row, type ScanPlane, type Sink, type Vec,
 } from "../../kit/index.ts";
+import { lit } from "../../kit/lit.ts";
 
 // Pieces that only the halls east and south of the Leeds School need: painted boards, leaning stone walls, partial
 // parapets and domes.
@@ -366,7 +367,8 @@ export const letters = (o: { text: string; at: Pt; faces: number; y: number; hig
 /** A yellow glass lantern on a wall bracket under a pointed metal hood. `y` is the foot of the glass. */
 export const lantern = (o: { at: Pt; faces: number; y: number }): Part => ({ sink }) => {
   if (sink.far) return;
-  const f = facing(o.at[0], 0, o.at[1], o.faces), g = f.shift(0, 0, 0.36), { y } = o;
+  const f = facing(o.at[0], 0, o.at[1], o.faces), g = f.shift(0, 0, 0.36), { y } = o, [lx, ly, lz] = g.at(0, y + 0.36, 0);
+  lit.lamps.push({ x: lx, y: ly, z: lz, style: "wall" });
   sink.tone = [1.25, 1.02, 0.1];
   block(sink, paint, g, [-0.2, 0.2], [y, y + 0.72], [-0.2, 0.2], { back: true });
   sink.tone = WHITE;
