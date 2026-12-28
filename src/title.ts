@@ -53,13 +53,17 @@ export const title = {
     if (!filmed() && !reducedMotion.matches) showCampus();
     const wanted = root.dataset.wanted;
     if (!wanted) return;
-    // Let the button fill to its end. "Your student" comes back to this screen, so it reads Play again.
-    setTimeout(() => {
+    // The first frames of the campus are slow ones. They pass behind the film while the button fills to its end.
+    let frames = 12;
+    const begin = () => {
+      if (frames--) return void requestAnimationFrame(begin);
       el(wanted).click();
       if (wanted === "walk") return;
+      // "Your student" comes back to this screen.
       delete root.dataset.wanted;
       label.textContent = "Play";
-    }, 200);
+    };
+    begin();
   },
   /** Fade into the live campus. It is drawn from this frame on. */
   leave() {

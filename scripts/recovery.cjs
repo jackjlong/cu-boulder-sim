@@ -11,11 +11,9 @@ const missing = {
 
 async function inject(page, kind, errors) {
   if (missing[kind]) {
-    // One real 404. The same URL must work again on retry.
+    // A real 404 until the retry. Then the same URL must work again.
     const contentType = { script: "application/javascript", style: "text/css", asset: "image/png" }[kind];
-    await page.route(missing[kind], (route) => route.fulfill({ status: 404, contentType, body: "" }), {
-      times: 1,
-    });
+    await page.route(missing[kind], (route) => route.fulfill({ status: 404, contentType, body: "" }));
   } else if (kind === "webgl") {
     await page.addInitScript(() => {
       if (sessionStorage.getItem("testedWebGL")) return;
@@ -217,6 +215,7 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
       await page.screenshot({ path: path.join(output, "recovery-" + kind + ".jpg"), quality: 95 });
 
       retrying = true;
+      if (missing[kind]) await page.unroute(missing[kind]);
       if (!offline) assert.equal(await page.evaluate(() => document.activeElement.id), "retry");
       await Promise.all([
         page.waitForEvent("framenavigated", (frame) => frame === page.mainFrame()),
