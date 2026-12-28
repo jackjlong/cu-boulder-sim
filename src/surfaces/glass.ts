@@ -56,19 +56,24 @@ function fit(f: Frame) {
  * under a roof. The height picture that dims the fill light knows the top of each roof, and a ceiling lies a little below.
  */
 const porch = Fn(([ray, n]: [V3, V3]) => {
-  const from = positionWorld.add(n.mul(0.45)).toVar(), flat = ray.xz.length().max(0.15);
+  const noise = fract(interleavedGradientNoise(screenCoordinate.xy).add(frameTick.mul(0.61803))).toVar();
+  // Spread along the wall, so that the edge of a porch is soft. The picture blends roof into ground within one of its cells.
+  const aside = vec3(n.z, 0, n.x.negate()).mul(noise.sub(0.5).mul(0.45));
+  const from = positionWorld.add(n.mul(0.45)).add(aside).toVar(), flat = ray.xz.length().max(0.15);
   const covered = (q: V3, top: F) => smoothstep(0.3, 0.6, top.sub(from.y)).mul(smoothstep(260, 200, q.sub(cameraPosition).length()));
   const first = covered(from as V3, topOver(from.xz)).toVar(), cover = first.toVar(), met = float(0).toVar();
   If(first.greaterThan(0), () => {
-    const noise = fract(interleavedGradientNoise(screenCoordinate.xy).add(frameTick.mul(0.61803))).mul(0.4).add(0.8).toVar();
     for (const reach of [0.3, 0.9, 1.7, 2.7, 3.9, 5.4]) {
-      const q = from.add(ray.mul(noise.mul(reach).div(flat))).toVar(), top = topOver(q.xz).toVar();
+      const q = from.add(ray.mul(noise.mul(0.4).add(0.8).mul(reach).div(flat))).toVar(), top = topOver(q.xz).toVar();
       // The roof has to reach from the window to here. Past its edge the ray is free.
       cover.mulAssign(covered(q as V3, top as F));
       met.assign(met.max(cover.mul(smoothstep(top.sub(1.05), top.sub(0.75), q.y))));
     }
   });
-  return vec2(met, first);
+  // The room behind loses light gradually, so more places along the wall count for it than for the ray.
+  const along = vec3(n.z, 0, n.x.negate()).mul(0.45);
+  const shade = first.add(covered(from.add(along) as V3, topOver(from.xz.add(along.xz)))).add(covered(from.sub(along) as V3, topOver(from.xz.sub(along.xz)))).div(3);
+  return vec2(met, shade);
 }) as unknown as (ray: V3, n: V3) => V2;
 
 function glassNodes(sash: boolean, fitted: boolean) {
@@ -126,7 +131,7 @@ function glassNodes(sash: boolean, fitted: boolean) {
   const back = mix(mix(walls, vec3(0.2, 0.17, 0.14), picture.mul(0.7)), walls.mul(0.45), door);
   const surface = select(
     ceiling,
-    vec3(0.52).add(lampLine.mul(lampsOn).mul(mix(2.2, 5, night))),
+    vec3(0.52).add(lampLine.mul(lampsOn).mul(mix(home.select(float(0.7), float(2.2)), 5, night))),
     select(onLevel, vec3(0.10, 0.085, 0.07), select(onBack, mix(back, vec3(0.07, 0.06, 0.055), furniture), walls)),
   );
   // Daylight fades with depth, and less of it finds a way in under a porch. Lamps hold a low level deep inside.

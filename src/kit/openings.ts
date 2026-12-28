@@ -293,9 +293,11 @@ function behind(face: Face, o: Opening, hole: Hole, c: Cell, bare = false): Behi
   const u = hole.lo[0].u, w = hole.lo[hole.lo.length - 1].u - u, foot = hole.lo[0].v;
   const storeys = o.h > 3.6 && o.rows !== undefined;
   const v = storeys ? c.v0 : foot, h = storeys ? Math.max(...c.hi.map((p) => p.v)) - v : o.h;
-  const [x, y, z] = face.frame.at(u + w / 2, v).map((n) => Math.round(n * 10) / 10);
-  // Neighbours on one floor are mostly lit or dark together.
-  const party = roll(Math.floor(x / 8), Math.floor(y / 3.2), Math.floor(z / 8)) > 0.56, odd = roll(x, y, z) > 0.84;
+  // Its place along the wall, its height and the way it faces are the same in the near and the far drawing. Rounded off the
+  // usual grid, so that both get one number. Neighbours on one floor are mostly lit or dark together.
+  const { frame } = face, at = frame.at(u + w / 2, v), tenth = (n: number) => Math.round(n * 10 + 0.137) / 10;
+  const x = tenth(at[0] * frame.right[0] + at[2] * frame.right[2]), y = tenth(at[1]), z = tenth(Math.atan2(frame.nx, frame.nz) * 3);
+  const party = roll(Math.floor(x / 8), Math.floor(y / 3.2), z) > 0.56, odd = roll(x, y, z) > 0.84;
   return { u, v, w, h, own: (bare ? 0 : Math.floor(roll(z, x, y) * 8) * 2) + Number(party !== odd) };
 }
 
