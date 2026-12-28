@@ -1,6 +1,8 @@
 import { apron } from "../../chiPsiWalk.ts";
-import { block, box, railing, steps, turnedShaft, type Frame, type Part, type Sink, type Vec } from "../../kit/index.ts";
-import { columnInset, columnOffsets, wallColumns } from "./chiPsiPortico.ts";
+import { block, box, steps, turnedShaft, type Frame, type Part, type Sink } from "../../kit/index.ts";
+import { soiled, tan, tanUpright } from "./chiPsiBrick.ts";
+import { porchColumns } from "./chiPsiEntry.ts";
+import { columnInset, columnOffsets, crossRail, wallColumns } from "./chiPsiPortico.ts";
 
 // The 2020 survey gives the ends of the flight. Seven risers, a dark runner and white rails
 // are visible in the daylight and night views. The walk across the lawn is estimated.
@@ -42,16 +44,21 @@ export function lodgeApproach(f: Frame): Part {
     stair(site);
     for (const [offsets, out] of [[columnOffsets, depth - columnInset], [wallColumns.offsets, wallColumns.out]] as const)
       for (const u of offsets) wall(box(x - out - 0.34, x - out + 0.34, z + u - 0.34, z + u + 0.34));
+    for (const side of [-1, 1]) for (const [u, out] of porchColumns.at) {
+      const r = porchColumns.radius + 0.03;
+      wall(box(x - out - r, x - out + r, z + side * u - r, z + side * u + r));
+    }
 
     for (const side of [-1, 1]) {
       const a = side < 0 ? -6.17 : half, b = side < 0 ? -half : 6.17;
-      block(sink, "buff", f, [a, b], [-1.9, -0.14], [0, landing - 0.04], { bottom: false });
-      block(sink, "concrete", f, [a, b], [-0.14, 0], [0, landing]);
+      // The porch stands on the same pale brick as the house, with a course on end below its floor.
+      for (const [finish, v0, v1] of [[soiled, -1.9, -0.95], [tan, -0.95, -0.2], [tanUpright, -0.2, -0.1]] as const)
+        block(sink, finish, f, [a, b], [v0, v1], [0, landing - 0.04], { bottom: false, top: false });
+      block(sink, "concrete", f, [a, b], [-0.1, 0], [0, landing]);
       step(box(x - landing, x, z + a, z + b), () => floor);
       low(box(x - foot - 0.18, x - landing, z + side * 1.15 - 0.03, z + side * 1.15 + 0.03));
       low(box(x - landing, x - landing + 0.13, z + a, z + b));
       low(box(x - landing, x, z + side * 6.1 - 0.05, z + side * 6.1 + 0.05));
-      const rail = (path: Vec[]) => railing({ path, high: 0.86, gap: 0.14, finish: "whitePaint", stops: false })(site);
       if (!sink.far) stairRail(sink, f, side, landing, foot, rise);
       // Two low stone bowls at the lawn edge, with size and position estimated from the stair photo.
       const px = apron.west + 0.13, pz = z + side * 3.61, py = site.ground(px, pz);
@@ -61,8 +68,10 @@ export function lodgeApproach(f: Frame): Part {
         turnedShaft(sink, "concrete", [px, py, pz], [[0.09, 0.19], [0.13, 0.19], [0.19, 0.12], [0.28, 0.13], [0.35, 0.25], [0.5, 0.32], [0.54, 0.34], [0.54, 0.29], [0.47, 0.26]]);
         turnedShaft(sink, "dark", [px, py, pz], [[0.47, 0.26]], 16, true);
       }
-      rail([f.at(side * 2.63, 0, 2.9), f.at(side * 4.62, 0, 2.9)]);
-      rail([f.at(side * 5.99, 0, 0.6), f.at(side * 5.99, 0, 2.57)]);
+      // The photographs show the front rails. Those at the ends of the porch are behind the shrubs, so their pattern is a guess.
+      crossRail(sink, f.shift(0, 0, depth - columnInset), Math.min(side * 2.645, side * 4.615), Math.max(side * 2.645, side * 4.615));
+      const end = f.shift(side * 5.79).turned(-side * 90);
+      crossRail(sink, end, side > 0 ? -2.505 : 0.655, side > 0 ? -0.655 : 2.505);
     }
 
     // Each strip turns down over the nosing of its tread.
