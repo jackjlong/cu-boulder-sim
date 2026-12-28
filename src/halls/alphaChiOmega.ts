@@ -110,14 +110,10 @@ export const alphaChiOmega = hallSite({
   ],
 }, {
   footprints: [-19763555], ownWalls: true,
-  // Two street trees are smaller in the 2020 scan than on the tree map, where they would hide the front.
-  clear: [{ x: -554, z: 11.1, r: 1 }, { x: -554.2, z: 27.3, r: 1 }],
   // Hedges beside the steps and along the front. The scan gives place and height, and the species is a guess.
   trees: ([
     [-546.2, 18.4, 1.45, 0.68], [-546.2, 19.4, 1.4, 0.66], [-546.2, 20.4, 1.35, 0.64], [-546.2, 25.8, 1.35, 0.64], [-546.2, 26.8, 1.4, 0.66], [-546.2, 27.8, 1.45, 0.68],
     [-544.9, 14.3, 2, 0.85], [-545, 15.6, 1.8, 0.8], [-544.9, 30.4, 1.7, 0.8], [-544.9, 31.6, 1.7, 0.8],
-  ] as const).map(([x, z, height, crown]): Specimen => ({ x, z, height, crown, species: "lilac" })).concat([
-    { x: -555.2, z: 11.1, height: 3.9, crown: 1.6 }, { x: -554.8, z: 27.4, height: 3.6, crown: 1.3 },
-  ]),
+  ] as const).map(([x, z, height, crown]): Specimen => ({ x, z, height, crown, species: "lilac" })),
   rings: [main, backPorch].map(({ outline }) => outline.map(([x, z]) => ({ x, z }))),
 });
