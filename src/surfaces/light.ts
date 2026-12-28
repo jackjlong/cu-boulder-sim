@@ -16,9 +16,10 @@ import {
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
 import { SHADE, SHADE_LAYER } from "./trees/forest.ts";
 import { sunDirection, type V3 } from "./frame.ts";
+import { createLamps } from "./lamps.ts";
 import { skyOpen, surveySky } from "./shelter.ts";
 import { frameTick, softShadow } from "./softShadow.ts";
-import { dusk, fullSky, groundGlow, haze, overhead, skyLevel, sunLight, sunward, surroundings, turfSun, zenith } from "./sky.ts";
+import { dusk, fullSky, groundGlow, haze, night, overhead, skyLevel, sunLight, sunward, surroundings, turfSun, zenith } from "./sky.ts";
 
 /** Direction to the sun over Boulder at a moment in time. x is east and z is south. Good to about 0.2 degrees. */
 export function sunAt(when: Date, target = new Vector3()) {
@@ -55,6 +56,8 @@ const STANDARD = { up: 0.665, zenith: zenith.value, sun: sunLight.value.clone(),
 /** Colour and strength of sunlight, skylight and the light thrown back by the ground, for a sun at this height.
  * A camera opens up when the light falls, though not all the way. That is part of the numbers, so lamps indoors keep theirs. */
 export function setHour({ y }: { y: number }) {
+  night.value = y < 0 ? 1 : 0;
+  if (y < 0) return setNight();
   const up = Math.max(y, 0.02);
   const extra = airMass(up) - airMass(STANDARD.up);
   const [r, g, b] = AIR.map((lost) => Math.exp(-lost * extra));
@@ -76,6 +79,20 @@ export function setHour({ y }: { y: number }) {
   groundGlow.value.r /= STANDARD.sun.r;
   groundGlow.value.g /= STANDARD.sun.g;
   groundGlow.value.b /= STANDARD.sun.b;
+}
+
+/** On the campus date the real moon had set by now, so this one is placed by hand: in the southeast, where it lights the
+ * fronts of Norlin and Old Main from the side. */
+export const moonAt = new Vector3(0.44, 0.62, 0.65).normalize();
+/** Eyes that have got used to the dark, or a camera left open for them: moonlight is a twelfth of the sun and lamps win over it. */
+function setNight() {
+  sunLight.value.setRGB(0.062, 0.076, 0.105);
+  skyLevel.value = 0.05;
+  zenith.value = 0.006;
+  turfSun.value = 1;
+  overhead.value = 1;
+  dusk.value = 0;
+  groundGlow.value.setRGB(0.012, 0.012, 0.013);
 }
 
 /** Cascades fitted to a lens of our own. The game widens its view a little at a run, and refitting the shadow maps
@@ -134,6 +151,8 @@ export function createLight(
   sun.shadow.shadowNode = cascades as never;
   sun.shadow.filterNode = softShadow as never;
   scene.add(sun, sun.target);
+  const { lamps, shine, update: lampsUpdate } = createLamps();
+  scene.add(lamps, shine);
 
   const backdrop = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
   backdrop.colorNode = Fn(() => fullSky(positionWorld.sub(cameraPosition).normalize() as V3, true))();
@@ -160,6 +179,8 @@ export function createLight(
   const setTime = (moment: Date) => {
     sunAt(moment, sunDirection.value);
     setHour(sunDirection.value);
+    // The moon takes the sun's place, shadows and all.
+    if (night.value) sunDirection.value.copy(moonAt);
     sun.color.copy(sunLight.value);
     sun.position.copy(sunDirection.value).multiplyScalar(300);
     fill?.dispose();
@@ -210,6 +231,7 @@ export function createLight(
         shadow!.autoUpdate = i === 0;
         if (jumped || frameTick.value % 2 === i % 2) shadow!.needsUpdate = true;
       });
+      lampsUpdate(camera.position);
       dome.position.copy(camera.position);
       dome.scale.setScalar(camera.far * 0.9);
       dome.updateMatrixWorld();

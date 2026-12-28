@@ -20,7 +20,7 @@ import { createRides } from "./rides/index.ts";
 import { startupScreen } from "./startup.ts";
 import { setupNavigation } from "./navigation.ts";
 import { hints } from "./screens/hintArea.ts";
-import { onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
+import { hourNow, onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
 import { createGameDay } from "./gameday/index.ts";
 
 /** The most pixels drawn for one frame. A dense display shows them scaled up, which the smoothing pass hides well. */
@@ -108,8 +108,11 @@ async function start() {
     treeZ = Infinity;
   const { light, scene } = world;
   /** The other times of day in Settings, on the date of the campus standard. */
-  const hours = { midday: "2025-09-26T19:00:00Z", evening: "2025-09-26T23:20:00Z", golden: "2025-09-26T23:40:00Z" };
-  const keepTime = () => light.setTime(settings.hour === "afternoon" ? campusTime : new Date(hours[settings.hour]));
+  const hours = { midday: "2025-09-26T19:00:00Z", evening: "2025-09-26T23:20:00Z", golden: "2025-09-26T23:40:00Z", night: "2025-09-27T03:30:00Z" };
+  const keepTime = () => {
+    const now = hourNow();
+    light.setTime(now === "afternoon" ? campusTime : new Date(hours[now]));
+  };
   if (settings.hour !== "afternoon" && !shot) keepTime();
   onSetting((key) => key === "hour" && keepTime());
 

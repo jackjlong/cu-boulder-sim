@@ -1,10 +1,14 @@
 import {
   acos,
+  cross,
   dot,
   exp,
   float,
   Fn,
+  fract,
+  If,
   luminance,
+  normalize,
   mix,
   mx_fractal_noise_float,
   mx_noise_float,
@@ -42,14 +46,32 @@ export const turfSun = uniform(1).setGroup(renderGroup);
 export const dusk = uniform(0).setGroup(renderGroup);
 /** Brightness of the sky curve straight up, which sets its scale. The same for a whole picture, so not worked out in the shader. */
 export const overhead = uniform(1).setGroup(renderGroup);
+/** 1 at night and 0 by day. */
+export const night = uniform(0).setGroup(renderGroup);
+/** What is left at night of the brightness of a thing that is drawn without light. */
+export const daylight = mix(1, 0.05, night) as unknown as F;
 /** Light thrown back by lawns, walks and walls, seen from below the horizon. */
 export const groundGlow = uniform(new Color(0.215, 0.19, 0.15)).setGroup(renderGroup);
 
 /** How the CIE clear sky brightens toward the sun: `angle` from it in radians. */
 export const sunward = (angle: number) => 1 + 10 * (Math.exp(-3 * angle) - 0.00898) + 0.45 * Math.cos(angle) ** 2;
 
+/** The sky at half past nine: deep blue, a last glow behind the Flatirons, the town's light low in the east, and pale air round
+ * the moon, which stands where the sun does by day. */
+const nightSky = Fn(([direction]: [V3]) => {
+  const y = direction.y.max(0).toVar();
+  const flat = direction.xz.normalize().toVar();
+  const low = exp(y.mul(-3.2)).toVar();
+  const base = mix(vec3(0.0042, 0.0085, 0.024), vec3(0.0125, 0.0185, 0.036), low);
+  const west = smoothstep(0.1, 1, dot(flat, vec2(-0.96, 0.28))).toVar();
+  const ember = mix(vec3(0.020, 0.034, 0.056), vec3(0.105, 0.056, 0.036), exp(y.mul(-13))).mul(exp(y.mul(-5.5))).mul(west);
+  const town = vec3(0.021, 0.015, 0.010).mul(exp(y.mul(-8))).mul(west.oneMinus());
+  const halo = exp(acos(dot(direction, sunDirection).clamp(-1, 1)).mul(-6)).mul(vec3(0.028, 0.033, 0.042));
+  return base.add(ember).add(town).add(halo);
+}) as unknown as (direction: V3) => V3;
+
 /** Clear sky without sun or clouds: the CIE clear-sky brightness curve with colours measured on the reference photo. */
-export const clearSky = Fn(([direction]: [V3]) => {
+const daySky = Fn(([direction]: [V3]) => {
   const y = direction.y.max(0.012).toVar();
   const cosSun = dot(direction, sunDirection).clamp(-1, 1).toVar();
   const angle = acos(cosSun).toVar();
@@ -64,6 +86,12 @@ export const clearSky = Fn(([direction]: [V3]) => {
   const hue = mix(mix(vec3(0.42, 1.0, 2.35), vec3(0.62, 1.05, 2.0), low), vec3(1.55, 0.92, 0.36), warm);
   const white = smoothstep(0.5, 0.0, angle).mul(0.55).add(low.mul(0.10));
   return mix(hue, mix(vec3(1.02, 1.0, 0.98), vec3(1.4, 0.98, 0.52), dusk), white).mul(bright.min(9)).mul(zenith);
+}) as unknown as (direction: V3) => V3;
+
+export const clearSky = Fn(([direction]: [V3]) => {
+  const sky = vec3(0).toVar();
+  If(night.greaterThan(0), () => void sky.assign(nightSky(direction))).Else(() => void sky.assign(daySky(direction)));
+  return sky;
 }) as unknown as (direction: V3) => V3;
 
 /** The clear sky as a camera shows it, for the backdrop, the haze and reflections. Its glare is held back the way film
@@ -95,13 +123,39 @@ const clouds = Fn(([direction]: [V3]) => {
   return vec4(tone, cover.mul(0.94).max(veil).mul(fade));
 }) as unknown as (direction: V3) => Node<"vec4">;
 
-/** The whole sky with clouds, and the sun's disc when asked. */
+/** About a thousand stars, one in every so many cells of a grid that the view points into, few bright and many faint. */
+const stars = (direction: V3) => {
+  const p = direction.mul(74).toVar();
+  const cell = p.floor().toVar();
+  const chance = (salt: number) => fract(dot(cell, vec3(12.9898, 78.233, 37.719)).add(salt).sin().mul(43758.5453)) as F;
+  const own = chance(0).toVar();
+  const at = cell.add(vec3(chance(1.7), chance(4.1), chance(9.3)).mul(0.6).add(0.2)).normalize();
+  // Measured on the dome, so every star is as round and as small as a point on film.
+  const off = direction.sub(at).length();
+  const bright = own.mul(60).pow(6).mul(0.9).add(0.05);
+  return mix(vec3(1, 0.86, 0.7), vec3(0.78, 0.88, 1), chance(6.6))
+    .mul(smoothstep(0.0013, 0.0004, off)).mul(own.lessThan(1 / 60).select(bright, float(0)))
+    .mul(smoothstep(0.03, 0.3, direction.y)) as V3;
+};
+/** The moon, two days before it is full. It is drawn twice its size, as everyone remembers it. */
+const moon = (direction: V3) => {
+  const side = normalize(cross(sunDirection, vec3(0, 1, 0))), up = cross(side, sunDirection);
+  const at = vec2(dot(direction, side), dot(direction, up)).div(0.0092).toVar();
+  const r = at.length();
+  const seas = mx_noise_float(vec3(at.mul(1.5), 4.2)).mul(0.5).add(mx_noise_float(vec3(at.mul(4), 1.1)).mul(0.2));
+  const lit = smoothstep(-1.02, -0.72, at.x.add(at.y.mul(0.35)));
+  return vec3(1.05, 1.0, 0.9).mul(seas.mul(0.5).add(0.85)).mul(lit).mul(smoothstep(1, 0.93, r)).mul(dot(direction, sunDirection).greaterThan(0).select(float(1), float(0))) as V3;
+};
+
+/** The whole sky with clouds, and the sun's disc when asked. At night that is the moon, with the stars. */
 export const fullSky = (direction: V3, disc = false) => {
   // Phone cameras deepen the blue. The fill light stays neutral.
   const base = openSky(direction).mul(mix(vec3(1.05, 1.15, 1.26), vec3(1.05, 1.1, 1.15), dusk)).toVar();
   const c = clouds(direction).toVar();
-  const sun = disc ? smoothstep(0.99996, 0.99999, dot(direction, sunDirection)).mul(40) : float(0);
-  return mix(base.add(sunColour.mul(sun)), c.rgb, c.a) as V3;
+  if (disc)
+    If(night.greaterThan(0), () => void base.addAssign(stars(direction).add(moon(direction))))
+      .Else(() => void base.addAssign(sunColour.mul(smoothstep(0.99996, 0.99999, dot(direction, sunDirection)).mul(40))));
+  return mix(base, c.rgb, c.a) as V3;
 };
 
 /** What lights a surface from every side: sky above, sunlit ground below. */
@@ -118,7 +172,7 @@ export const skyline = (direction: V3) => {
   const height = mx_fractal_noise_float(vec3(around.mul(5), 1.5), 4, 2.3, 0.6).mul(0.10).add(0.17);
   const trees = smoothstep(height.add(0.012), height.sub(0.012), direction.y);
   const leaves = mx_noise_float(direction.mul(46)).mul(0.35).add(0.75);
-  const dark = mix(vec3(0.055, 0.062, 0.035), vec3(0.17, 0.165, 0.125), smoothstep(0.03, -0.05, direction.y)).mul(leaves);
+  const dark = mix(vec3(0.055, 0.062, 0.035), vec3(0.17, 0.165, 0.125), smoothstep(0.03, -0.05, direction.y)).mul(leaves).mul(daylight);
   return mix(fullSky(direction), dark, trees) as V3;
 };
 
