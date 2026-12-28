@@ -43,6 +43,9 @@ export const SHADE = { near: 1, middle: 2, far: 3 };
 export const SHADE_LAYER = 4;
 /** Trees nearer than this can shade the first 16 m while the sun is well up. Under a low sun light.ts takes them all. */
 const NEAR_SHADE = 40;
+/** The leaves of a flat picture come in this many metres before the model's go. Its leaves do not lie quite over the model's, so
+ * without a start the crown thins halfway, and with a long one it swells. */
+const LEAD = 1;
 
 export type ForestOptions = {
   /** Different shapes grown per species. */
@@ -93,12 +96,12 @@ export function createForest(
     portraits.push({ x: plant.x, y: plant.y, z: plant.z, yaw, wide, tall, season, species: plant.species, model: kind.model });
   }
   const [close, middle] = steps;
-  const bands = [3, 6];
-  const far = createPortraits(portraits, { from: middle, band: bands[1], until, shadowRange, shadeLayer: SHADE.far });
+  const bands = [3, 5];
+  const far = createPortraits(portraits, { from: middle, band: bands[1], lead: LEAD, until, shadowRange, shadeLayer: SHADE.far });
   group.add(far.group);
 
   /** Trees farther than this are flat pictures only. */
-  const reach = middle + bands[1];
+  const reach = middle;
   const materials = new Map<Species, [SurfaceMaterial, SurfaceMaterial]>();
   const masked = (material: SurfaceMaterial & { maskNode?: unknown; maskShadowNode?: unknown }) => {
     if (mask) {
@@ -151,9 +154,9 @@ export function createForest(
     for (const mesh of batch.meshes) tree.matrix.toArray(mesh.instanceMatrix.array, batch.count * 16);
     batch.season.setXYZW(batch.count++, ...tree.season, share);
   };
-  /** 0 before a change of model, 1 after it. The flat picture is whole by `middle`, and only then does the model go. */
+  /** 0 before a change of model, 1 after it. The flat picture has taken over by `middle`, each leaf coming in as the model's goes. */
   const past = (away: number, step: number) => {
-    const from = step ? middle : close - bands[0];
+    const from = step ? middle - bands[1] : close - bands[0];
     const t = Math.min(1, Math.max(0, (away - from) / (step ? bands[1] : 2 * bands[0])));
     return t * t * (3 - 2 * t);
   };

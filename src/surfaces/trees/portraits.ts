@@ -89,8 +89,9 @@ const reachOf = (model: TreeModel) => {
   return { half: wide * 1.02, high, base: Math.min(0.9, Math.max(0, (low + SINK) / high)) };
 };
 
-/** Cards for every tree. They come in leaf by leaf and are whole from `from` metres on, and throw shadows out to `shadowRange`. */
-export function createPortraits(trees: Portrait[], { from, band, until, shadowRange, shadeLayer }: { from: number; band: number; until: number; shadowRange: number; shadeLayer: number }) {
+/** Cards for every tree. Over `band` metres they take over leaf by leaf from the models, which are gone at `from`, and they keep
+ * `lead` metres ahead of them. They throw shadows from there out to `shadowRange`. */
+export function createPortraits(trees: Portrait[], { from, band, lead, until, shadowRange, shadeLayer }: { from: number; band: number; lead: number; until: number; shadowRange: number; shadeLayer: number }) {
   const group = new Group();
   group.name = "far-trees";
   const models = [...new Set(trees.map((tree) => tree.model))];
@@ -122,7 +123,7 @@ export function createPortraits(trees: Portrait[], { from, band, until, shadowRa
     geometry.setAttribute("season", new InstancedBufferAttribute(season, 3));
     geometry.instanceCount = own.length;
     for (const shade of [false, true]) {
-      const mesh = new Mesh(geometry, cardMaterial(species, atlas, rows, shade, from, band, shade ? shadowRange : until));
+      const mesh = new Mesh(geometry, cardMaterial(species, atlas, rows, shade, from, band, lead, shade ? shadowRange : until));
       mesh.name = `${species}-far${shade ? "-shade" : ""}`;
       mesh.frustumCulled = false;
       mesh.castShadow = shade;
@@ -195,7 +196,7 @@ function sitting(species: Species, leafy: boolean, row: number, rows: number, ha
   return material;
 }
 
-function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade: boolean, from: number, band: number, until: number) {
+function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade: boolean, from: number, band: number, lead: number, until: number) {
   const root = attribute<"vec4">("root", "vec4");
   const shape = attribute<"vec4">("shape", "vec4");
   const season = varying(attribute<"vec3">("season", "vec3"));
@@ -205,7 +206,7 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   const right = vec3(toward.z, 0, toward.x.negate()) as V3;
   const shown = (shade
     ? away.greaterThan(from).and(away.lessThan(until)).select(float(1), float(0))
-    : smoothstep(from - band, from, away).mul(smoothstep(until, until * 0.93, away))) as F;
+    : smoothstep(from - band - lead, from - lead, away).mul(smoothstep(until, until * 0.93, away))) as F;
   const positionNode = Fn(() => {
     const size = shown.greaterThan(0).select(float(1), float(0));
     // The side of a crown that faces the eye is nearer than its middle, so it looks larger than a flat picture there.
@@ -261,7 +262,7 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   const bulge = float(1).sub(dot(inside, inside)).max(0).sqrt();
   // Leaves the sun crosses before it gets here, in crown radii.
   const crossed = dot(vec3(inside, bulge), sun).negate().max(0).mul(2);
-  const reached = mix(0.18, 1, exp(crossed.mul(-1.3)));
+  const reached = mix(0.05, 0.82, exp(crossed.mul(-2)));
   return new SurfaceMaterial("leaves", look, {
     colorNode: vec4(colour, shownCover),
     alphaTestNode,
@@ -273,9 +274,10 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
     aoNode: leafOpen(open),
     emissiveNode: leafShade(species, colour, open).mul(wood.oneMinus()) as V3,
     // Leaves deep in the crown stand in its own shade.
-    bumpShadeNode: mix(0.42, 1, smoothstep(0.1, 0.9, open)).mul(reached) as F,
+    bumpShadeNode: mix(0.34, 1, smoothstep(0.1, 0.9, open)).mul(reached) as F,
     // At the far end a pixel holds a whole bough, so there the smoothing pass mixes instead. Below zero stands for that end.
-    maskNode: share.abs().greaterThan(share.lessThan(0).select(ticking(37), leafTurn(tone.b as F).mul(0.999))),
+    // At the near end each leaf waits for the model's own to go, and wood goes by the pixels that the model's wood uses.
+    maskNode: share.abs().greaterThan(share.lessThan(0).or(wood.greaterThan(0.5)).select(ticking(37), leafTurn(tone.b as F).mul(0.999))),
     maskShadowNode: bool(true),
     // A card lies in the middle of its crown. Look for shade in front of it, or it would stand in its own.
     receivedShadowPositionNode: positionWorld.add(sunDirection.mul(varying(shape.x).mul(1.3))),
