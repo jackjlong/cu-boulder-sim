@@ -10,6 +10,9 @@ export const houseWalks: readonly HouseWalk[] = [
   { house: "Pi Beta Phi", path: [[-654.6, 573.35], [-652, 574.3], [-650.2, 575.6], [-648.7, 577.3], [-647.8, 579.4], [-647.7, 585], [-647.7, 594], [-647.2, 598.4], [-645.4, 601.6], [-643.4, 605], [-641.6, 608.2], [-639.6, 609.6], [-638.4, 609.6]], half: 0.85 },
   { house: "Pi Beta Phi", path: [[-654.6, 597.2], [-651, 597.6], [-647.3, 598.6]], half: 0.85 },
   { house: "Pi Beta Phi", path: [[-648.1, 579.3], [-644.2, 579.3]], half: 1.7 },
+  // The ground picture has no sidewalk on this side of 16th Street. The curve to the steps is in both photographs from the sidewalk.
+  { house: "Gamma Phi Beta", path: [[-151.9, 447.5], [-151.9, 494]], half: 0.7 },
+  { house: "Gamma Phi Beta", path: [[-152.5, 463.5], [-153.6, 463.5], [-154.7, 463.95], [-155.5, 465.1], [-155.85, 467], [-155.9, 470], [-155.95, 473.5], [-155.95, 478.2]], half: 0.575 },
 ];
 
 const strips = houseWalks.map(({ path, half }) => {
