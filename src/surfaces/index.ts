@@ -19,6 +19,7 @@ export { sunDirection } from "./frame.ts";
 export { addLight, type LightOptions, type LocalLight } from "./lamps.ts";
 export { createPipeline, sideTarget, exposure, filmCurve } from "./pipeline.ts";
 
+export { createLitter } from "./litter.ts";
 export { createGrass, grassWash, type GrassOptions } from "./grass.ts";
 export { createForest, type ForestOptions, type Planting } from "./trees/forest.ts";
 export type { Species } from "./trees/grow.ts";
