@@ -1,5 +1,5 @@
 // Bakes the ground of University Hill into src/hill/: heights, the edges of paving, kerbs, road paint, lawns, trees and
-// the outlines of the houses. Takes about 20 seconds.
+// the outlines of the houses. Takes a few seconds.
 //   python3 scripts/ground/hill.py <folder>
 //   node --experimental-strip-types scripts/ground/hill.ts <folder>
 // The folder holds public downloads: bare-earth heights of the USGS 3D Elevation Program with a value every metre,

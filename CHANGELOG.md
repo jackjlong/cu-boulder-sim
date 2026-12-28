@@ -1,5 +1,10 @@
 # CU Boulder Sim history
 
+## December 27, 2026 · University Hill
+
+- **Pleasant Street.** Walk or ride west across Broadway, past houses, porches, big trees and parked cars, as far as 10th Street. The land follows the public elevation survey.
+- **The party house.** A brick and timber house with a long porch, a lawn, a pergola, a basketball court and a sand court. It is on the map with its own stop.
+
 ## December 27, 2026 · Rides
 
 - **Jetpack.** Hold Space to climb, let go to hover, C to come down, and Shift for a burst of 30 m/s. The engines take a moment to build, bend the grass and blow leaves and dust about. It climbs to 120 m and lands on lawns, roofs and the field at Folsom. Walls and trees turn it aside. Taking it off in the air or on a roof brings you down to open ground first.

@@ -315,7 +315,7 @@ async function main() {
 
   mkdirSync(outDir, { recursive: true });
   const [{ layLand, measured }, { campusSites, gradedGround }, named] = await Promise.all([import("../src/ground/land.ts"), import("../src/sites.ts"), loadHalls(names)]);
-  const extra = named.filter((hall) => !campusSites.includes(hall));
+  const extra = named.filter((hall) => !campusSites.some((site) => site === hall || ("plan" in site && site.plan === hall.plan)));
   for (const hall of extra) console.log(`NOT IN THE GAME: ${hall.plan.name}. Players won't see it until src/halls.ts lists it.`);
   // The same ground as in the game, after every site has dug and levelled its part of it.
   const ground = layLand(gradedGround(measured, [...campusSites, ...extra])).elevationAt;

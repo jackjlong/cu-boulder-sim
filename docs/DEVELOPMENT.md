@@ -86,6 +86,8 @@ It reads `scripts/ground/measured.json`, which `measure_paving.py`, `measure_mar
 
 The land beyond campus is `src/foothills.ts`, from `country.json` and `tex/country.png`. `scripts/ground/country.py <folder>` downloads the public elevation data and `scripts/ground/country.ts <folder>` bakes it. Land farther than 9 km is drawn nearer and smaller, so it fits in front of the camera's far plane.
 
+University Hill, west of Broadway, has a net and a picture of its own in `src/hill/`. `scripts/ground/hill.py <folder>` downloads the public records and `scripts/ground/hill.ts <folder>` bakes them. The net fills whole squares that the net of campus leaves out, and `src/hill/hill.test.ts` checks that the two meet. If it changes, run `country.ts` again, since the far land dips under it.
+
 To dig a hole such as the Folsom bowl, give the site a `grade` that wraps the elevation function, as `gradeBowl` does. It is applied to every corner of the net. Then run `node --experimental-strip-types scripts/ground/heights.ts`, which makes the net fine along the new edges. `src/ground/land.test.ts` fails if you forget. Stairs and decks go in `walk`, as `bridgeWalk` in `src/varsitySite.ts` does. Walls that should stop only the walker go in `low`.
 
 ### Daylight and sky
@@ -228,6 +230,7 @@ Rules:
 | Leeds and the stadium | `src/leeds/` (Koelbel and Rustandy) with the ground around it in `src/leedsGround.ts`. `src/stadium/` holds the bowl, Dal Ward, Champions Center, Balch and the practice field, joined to the campus by `src/folsom.ts` and `src/dalWard.ts`. Read the [reference brief](MAIN_CAMPUS_REFERENCES.md) first. |
 | Every other hall | One file each in `src/halls/`, drawn with the parts in `src/kit/` and listed in `src/halls.ts`. This includes the UMC, Engineering, Kittredge, Fiske, Wolf Law and the Events Center. Halls round the Norlin Quad are in `src/halls/lists/quad.ts`. Their doors, stairs and porches are walked in `src/quad.test.ts`. |
 | Grounds beside a hall | `src/umc.ts`, `src/arts.ts`, `src/north.ts`, `src/south.ts`, `src/sewall.ts` and `src/historic.ts` hold steps, rails, lamps, seating and planting, not the halls. `src/varsitySite.ts` defines the lake and its bridge and `src/varsity.ts` draws them. |
+| University Hill and the party house | `src/hill/` has the land, streets, neighbours, trees and cars. `src/halls/chapterHouse.ts` draws the house and `src/halls/parts/houseYard.ts` its yard. Its name and letters are only in `src/hill/chapter.ts`. Sources and guesses are in [the research note](research/party-house.md). |
 | Rooms and doors | `src/interiors/` and `src/leeds/interior/`. See [Walking inside a building](#walking-inside-a-building). |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
 | Environment | `src/surfaces/`, `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |

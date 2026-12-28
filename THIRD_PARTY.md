@@ -31,6 +31,10 @@ Department of Agriculture. The game holds only that sorting, not the picture.
 Kinds of 632 street trees come from the City of Boulder's open tree inventory
 (CC0).
 
+University Hill in `src/hill/` uses OpenStreetMap outlines and streets
+© OpenStreetMap contributors, ODbL 1.0, USGS 3DEP heights in the public domain,
+and places and kinds of street trees from the same City of Boulder inventory (CC0).
+
 ## Materials
 
 Tree bark uses strips of two [Poly Haven CC0 assets](https://polyhaven.com/license),
