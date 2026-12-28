@@ -1,5 +1,6 @@
 import { Group } from "three";
 import { chapterHouseSite } from "../chapterHouse.ts";
+import { partySite } from "../party/site.ts";
 import type { Site } from "../site.ts";
 import { HILL_EDGE, inHill } from "./box.ts";
 import { createCars } from "./cars.ts";
@@ -27,4 +28,4 @@ const streetSite: Site = {
   },
 };
 
-export const hillSites: readonly Site[] = [streetSite, ...houseSites, chapterHouseSite];
+export const hillSites: readonly Site[] = [streetSite, ...houseSites, chapterHouseSite, partySite];

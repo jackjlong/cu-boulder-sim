@@ -478,6 +478,25 @@ footer a:hover {
   color: var(--ink);
   font-size: 13px;
 }
+/* The mood of the crowd at the party. It lights up with every move on the beat. */
+#partyMeter {
+  width: 260px;
+  height: 10px;
+  padding: 2px;
+  border-radius: 6px;
+  background: var(--glass);
+  box-shadow: 0 0 calc(18px * var(--hit, 0)) #ffd36b;
+}
+#partyMeter i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--gold);
+  transition: width 0.15s;
+}
+#partyMeter[data-full="true"] i {
+  background: #fff;
+}
 /* All that can be said, in two even rows. */
 #hint[data-rank="choice"] {
   display: grid;

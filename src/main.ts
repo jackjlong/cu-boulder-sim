@@ -21,6 +21,7 @@ import { startupScreen } from "./startup.ts";
 import { setupNavigation } from "./navigation.ts";
 import { hints } from "./screens/hintArea.ts";
 import { hourNow, onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
+import { createParty } from "./party/index.ts";
 import { createGameDay } from "./gameday/index.ts";
 import { createTogether } from "./together/index.ts";
 import { alone } from "./together/shared.ts";
@@ -91,6 +92,8 @@ async function start() {
   const together = shot ? undefined : createTogether({ world, walker, student, rides, social, prepare: () => picture.main.compileAsync(renderer) });
   navigation.meet(together);
   const shared = together?.shared ?? alone();
+  // The party on the Hill, for whoever comes near.
+  const party = shot ? undefined : createParty({ world, walker, student, shared });
   const lake = world.scene.getObjectByName("varsity-lake")!;
 
   // Stills and measurements always get the sharpest picture. `?inspect&fit` measures the fitting itself.
@@ -150,6 +153,7 @@ async function start() {
       campusHints: hints,
       campusTogether: together,
       campusShared: shared,
+      campusParty: party,
       campusCamera: (pose?: typeof pinned) => (pinned = pose),
       /** The sun and camera exposure of a reference photo, or the campus standard. */
       campusLight: (when?: string, gain = 1.35) => {
@@ -227,6 +231,7 @@ async function start() {
     student.group.rotation.set(0, walker.yaw, 0);
     hoops.update(dt);
     social.update(dt);
+    party?.update(dt, !navigation.opening);
     student.animate(dt, rides.afoot ? walker.speed : 0, walker.jumpHeight, !!walker.inside);
     turn(student.group, dt, walker.speed, rides.afoot && !walker.airborne && !reduced.matches && !gameday?.play?.on && !walker.inside);
     rides.pose(dt);
@@ -245,6 +250,7 @@ async function start() {
     const inView = world.cull(camera, pinned?.clear);
     people.cull(inView);
     together?.cull(inView, camera);
+    party?.cull(inView, camera.position);
     light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
     picture.render();
     drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
