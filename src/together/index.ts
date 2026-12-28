@@ -1,8 +1,9 @@
-import type { PerspectiveCamera } from "three";
+import { Vector3, type PerspectiveCamera } from "three";
 import type { CampusWorld } from "../campus.ts";
+import { placeName } from "../map.ts";
 import type { Rides } from "../rides/index.ts";
 import { hints } from "../screens/hintArea.ts";
-import { onSetting, settings } from "../screens/settings.ts";
+import { change, onSetting, settings } from "../screens/settings.ts";
 import { store } from "../screens/store.ts";
 import { onStyle, wornStyle } from "../screens/studentStudio.ts";
 import type { createSocial } from "../social/index.ts";
@@ -11,16 +12,17 @@ import type { Volumes } from "../visibility.ts";
 import type { Walker } from "../walk.ts";
 import { createChat } from "./chat.ts";
 import { createActing } from "./acting.ts";
-import { serverFor } from "./address.ts";
+import { invitedTo, linkTo, newCode, serverFor } from "./address.ts";
 import { createCrowd, type Crowd } from "./crowd.ts";
 import { createLine } from "./line.ts";
 import { ownRide } from "./mounts.ts";
 import { DANCES } from "./moving.ts";
 import { createNames, type Names } from "./names.ts";
+import { createPeoplePanel } from "./people.ts";
 import { createPost } from "./post.ts";
 import { createSharing } from "./sharing.ts";
 import { createClock } from "./track.ts";
-import { ALIASES, packMoment, phrases, unpackPlaces, VERSION, type Act, type FromServer, type Moment } from "./wire.ts";
+import { ALIASES, packMoment, phrases, tidyName, unpackPlaces, VERSION, type Act, type FromServer, type Moment } from "./wire.ts";
 
 // Playing together. This file joins the connection to the walker and the scene. Where there can be no server it does
 // nothing at all, and nothing that goes wrong here stops the game.
@@ -34,6 +36,18 @@ export type TogetherOptions = {
   /** Build the shaders of what was just added to the scene. */
   prepare(): Promise<unknown>;
 };
+
+/** What the screens do for the other players. */
+export type Screens = {
+  /** The player begins to type, or goes back to the game. */
+  typing(on: boolean): void;
+  go(view: { x: number; z: number; yaw: number; pitch: number }, name: string, y?: number): void;
+};
+/** Seconds in which somebody who followed a link still arrives beside a friend. */
+const ARRIVE = 5;
+/** Metres between two people who meet, and the most that still counts as beside. */
+const BESIDE = 1.7,
+  NEAR = 2.8;
 
 /** Seconds for which people stay where they were when the line drops, so that a short gap shows nothing. */
 const LINGER = 6;
@@ -67,7 +81,7 @@ export function createTogether({ world, walker, student, rides, social, prepare 
   const line = createLine({
     address,
     able: () => !document.hidden && navigator.onLine,
-    hello: () => ({ type: "hello", version: VERSION, name: "", alias, style: wornStyle() }),
+    hello: () => ({ type: "hello", version: VERSION, name: line.wanted ? name : "", alias, style: wornStyle() }),
     welcome({ people, clock: at }) {
       clock = createClock();
       clock.hear(at, performance.now());
@@ -105,7 +119,10 @@ export function createTogether({ world, walker, student, rides, social, prepare 
       if (was) part();
       if (why === "old") hints.notice("Reload the page to play with others", 6);
       else if (why === "reported") hints.notice("Several players reported you, so you are on your own now", 8);
-      else if (why === "full") hints.notice("That room is full, so you are with everyone else", 6);
+      else if (why === "full") {
+        settle(null);
+        hints.notice("That room is full, so you are with everyone else", 6);
+      }
       else if (was) hints.notice("Lost touch with the others. The game goes on", 4);
     },
   });
@@ -120,7 +137,12 @@ export function createTogether({ world, walker, student, rides, social, prepare 
   /** The room is left behind, and everybody in it. */
   const part = () => sharing.left([...(crowd?.people.keys() ?? [])]);
   let served = false,
-    typing: ((on: boolean) => void) | undefined;
+    screens: Screens | undefined;
+  /** The invited room, from the link this page was opened with or made here. */
+  let room = invitedTo(location.href),
+    arriving = room ? ARRIVE : 0;
+  const typed = store.get("name");
+  let name = tidyName(typeof typed === "string" ? typed : "");
   const sharing = createSharing({
     me: () => line.here?.id ?? 0,
     clock: () => (served ? clock.now(performance.now()) : undefined),
@@ -140,11 +162,11 @@ export function createTogether({ world, walker, student, rides, social, prepare 
     },
     opened() {
       walker.stop();
-      typing?.(true);
+      screens?.typing(true);
     },
     closed(back) {
       acting.offer(false);
-      if (back) typing?.(false);
+      if (back) screens?.typing(false);
     },
     empty: (on) => acting.offer(on),
   });
@@ -197,12 +219,97 @@ export function createTogether({ world, walker, student, rides, social, prepare 
   onStyle(() => line.tell({ type: "style", style: wornStyle() }));
   onSetting((key) => {
     if (key !== "together" || !joined) return;
-    if (settings.together) line.join(null);
+    if (settings.together) line.join(room);
     else {
       if (line.here) part();
       line.leave();
       crowd?.clear();
     }
+  });
+
+  /** Remember the room, also in the address, so that the page comes back to it. */
+  function settle(code: string | null) {
+    room = code;
+    if (!code) arriving = 0;
+    const page = new URL(location.href);
+    if (code) page.searchParams.set("room", code);
+    else page.searchParams.delete("room");
+    history.replaceState(history.state, "", page);
+  }
+  function move(code: string | null) {
+    if (line.here) part();
+    crowd?.clear();
+    settle(code);
+    if (joined && settings.together) line.join(code);
+  }
+  /** A wall between two people in one building. */
+  function walled(a: { x: number; y: number; z: number }, b: typeof a) {
+    const rooms = walker.indoors.placeAt(a.x, a.z);
+    if (rooms !== walker.indoors.placeAt(b.x, b.z)) return true;
+    return !!rooms && rooms.collider!.sweep(new Vector3(a.x, a.y + 1.4, a.z), new Vector3(b.x, b.y + 1.4, b.z), 0.05) < 1;
+  }
+  /** Stand two steps in front of somebody and look at them, or beside or behind them where there is no room. */
+  function goTo(id: number) {
+    const person = crowd?.people.get(id),
+      at = person?.track?.latest;
+    if (!at) return;
+    let best: { x: number; y: number; z: number; far: number } | undefined;
+    for (const turn of [0, 0.8, -0.8, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
+      const way = at.yaw + turn;
+      walker.teleport(at.x - Math.sin(way) * BESIDE, at.z - Math.cos(way) * BESIDE, way + Math.PI, 0.06, at.y);
+      const { x, y, z } = walker.position,
+        rise = Math.abs(y - at.y),
+        // Another floor is further than it looks. Somebody in the air is met on the ground below.
+        far = Math.hypot(x - at.x, z - at.z) + (walker.inside && rise > 1 ? 10 * rise : 0) + (walled(walker.position, at) ? 5 : 0);
+      if (!best || far < best.far) best = { x, y, z, far };
+      if (far < NEAR) break;
+    }
+    const { x, y, z } = best!;
+    screens?.go({ x, z, yaw: Math.atan2(x - at.x, z - at.z), pitch: 0.06 }, placeName(x, z), y);
+  }
+  /** Make a room for friends, or use the one we are in, and copy its link. The answer says what happened. */
+  async function invite() {
+    change("together", true);
+    if (!room) move(newCode());
+    const link = linkTo(location.href, room);
+    try {
+      await navigator.clipboard.writeText(link);
+      return { link, copied: true, words: "Link copied. Send it to your friends" };
+    } catch {
+      return { link, copied: false, words: "Copy the link and send it to your friends" };
+    }
+  }
+  const panel = createPeoplePanel(document.getElementById("people")!, document.getElementById("company")!, {
+    state: () => ({
+      on: joined && !broken && settings.together && line.wanted !== undefined,
+      here: !!line.here,
+      room,
+      link: room ? linkTo(location.href, room) : "",
+      rows: !line.here ? [] : [...(crowd?.people.values() ?? [])].map(({ id, name, track }) => {
+        const at = track?.latest;
+        return { id, name, muted: chat.muted(name), ...(at && { x: at.x, z: at.z, mode: at.mode, away: Math.hypot(at.x - walker.position.x, at.z - walker.position.z) }) };
+      }),
+    }),
+    name: {
+      get: () => name,
+      set(next) {
+        if (next === name) return;
+        store.set("name", (name = next));
+        // The room learns a name only at the door.
+        if (room && line.here) {
+          const here = room;
+          part();
+          line.leave();
+          crowd?.clear();
+          line.join(here);
+        }
+      },
+    },
+    goTo,
+    mute: (_, who, on) => chat.mute(who, on),
+    report: (id, who) => chat.report(id, who),
+    invite: async () => (await invite()).words,
+    everyone: () => move(null),
   });
 
   /** A fault in here ends the company, not the game. */
@@ -225,7 +332,7 @@ export function createTogether({ world, walker, student, rides, social, prepare 
     update: (dt: number, playing: boolean) => safely(() => {
       if (playing && !joined) {
         joined = true;
-        if (settings.together) line.join(null);
+        if (settings.together) line.join(room);
       }
       if (!joined) return;
       tick();
@@ -233,6 +340,14 @@ export function createTogether({ world, walker, student, rides, social, prepare 
       acting.update(dt, !!line.here && others() > 0);
       if (!crowd) return;
       step = dt;
+      if (arriving > 0 && line.here) {
+        arriving -= dt;
+        const friend = [...crowd.people.values()].find(({ track }) => track);
+        if (friend) {
+          arriving = 0;
+          goTo(friend.id);
+        }
+      }
       crowd.group.visible = ready && others() > 0;
       if (others()) crowd.update(clock.draw(performance.now(), dt), dt, beat());
     }),
@@ -251,8 +366,31 @@ export function createTogether({ world, walker, student, rides, social, prepare 
       return chat.typing;
     },
     stopTyping: () => chat.close(false),
-    /** Called when the player begins to type, and when they go back to the game. */
-    onTyping: (tell: (on: boolean) => void) => void (typing = tell),
+    connect: (to: Screens) => void (screens = to),
+    /** For the panel, which must be right the moment it opens. */
+    showPeople: panel.draw,
+    /** The people of an invited room, for the maps. */
+    get friends(): { name: string; x: number; z: number }[] {
+      if (!room || !line.here || broken) return [];
+      return [...(crowd?.people.values() ?? [])].flatMap(({ name, track }) => (track ? [{ name, x: track.latest.x, z: track.latest.z }] : []));
+    },
+    /** For the title screen: a room for friends, with its link copied. The game starts in it. `words` says so to the player. */
+    playWithFriends: invite,
+    /** For the title screen: the code of the room that this page was invited to. */
+    get invited() {
+      return room;
+    },
+    /** How many people are on campus, or 0 when nobody can say. */
+    async onCampus() {
+      const url = new URL(address);
+      url.protocol = url.protocol === "wss:" ? "https:" : "http:";
+      try {
+        const { people } = await (await fetch(url)).json();
+        return Number.isInteger(people) ? (people as number) : 0;
+      } catch {
+        return 0;
+      }
+    },
     /** What games need to be played together. */
     shared: sharing.shared,
     /** The player waves or cheers. */

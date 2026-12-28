@@ -40,13 +40,18 @@ const LABELS: [string, number, number][] = [
   ["Code Talker Hall", 112, -455],
 ];
 
+/** The colour of friends on both maps. */
+const FRIEND = "#9df0b4";
+
 export function createMap(options: {
   walker: Walker;
   world: Pick<CampusWorld, "rings">;
   guide: Pick<ReturnType<typeof createGuide>, "select" | "mark">;
   go(view: View, title: string): void;
+  /** Friends who play in the same room. */
+  friends(): { name: string; x: number; z: number }[];
 }) {
-  const { walker, world, guide, go } = options;
+  const { walker, world, guide, go, friends } = options;
   const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
   const plan = el<HTMLCanvasElement>("plan"),
     radar = el<HTMLCanvasElement>("radar"),
@@ -265,6 +270,11 @@ export function createMap(options: {
         if (write(name, l.x, l.z, `600 11px ${FONT}`, "#f2efe2")) said.add(l.code);
       }
 
+    for (const { name, x, z } of friends()) {
+      dot(ctx, ...project(x, z), 7);
+      write(name, x, z - 17 / scale, `700 13px ${FONT}`, FRIEND);
+    }
+
     // The player, with the way they look.
     ctx.save();
     ctx.translate(px, py);
@@ -327,6 +337,16 @@ export function createMap(options: {
     ctx.fill();
   }
 
+  function dot(ctx: CanvasRenderingContext2D, x: number, y: number, r: number) {
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = FRIEND;
+    ctx.strokeStyle = "#0d1e22";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.fill();
+  }
+
   function drawRadar() {
     const ctx = radar.getContext("2d")!;
     const { x, z } = walker.position;
@@ -348,6 +368,13 @@ export function createMap(options: {
       ctx.restore();
     }
     guide.mark(ctx, true, c, c, s);
+    for (const friend of friends()) {
+      const dx = (friend.x - x) * s,
+        dy = (friend.z - z) * s,
+        // Somebody further away stays at the edge, in their direction.
+        near = Math.min(1, (c - 16) / Math.hypot(dx, dy, 1));
+      dot(ctx, c + dx * near, c + dy * near, near < 1 ? 7 : 10);
+    }
     ctx.fillStyle = "#fff";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";

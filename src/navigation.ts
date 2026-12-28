@@ -61,11 +61,12 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     canvas.focus();
     hold();
   }
-  function go(view: View, name: string) {
+  /** `y` picks the floor in a building. */
+  function go(view: View, name: string, y?: number) {
     stopActivity();
     guide.clear();
     walker.reset();
-    walker.teleport(view.x, view.z, view.yaw, view.pitch);
+    walker.teleport(view.x, view.z, view.yaw, view.pitch, y);
     arrive(name);
     play();
   }
@@ -99,7 +100,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     hold();
   }, () => (fresh = 24));
   const tips = createTips(walker);
-  const map = createMap({ walker, world, guide, go });
+  const map = createMap({ walker, world, guide, go, friends: () => others?.friends ?? [] });
   const photo = createPhoto(canvas, walker, () => {
     free();
     menu.show("result");
@@ -354,11 +355,19 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     /** Other players take some keys, and all of them while the player types. */
     meet(company: typeof others) {
       others = company;
-      others?.onTyping((on) => {
-        if (on) return free();
-        canvas.focus();
-        hold();
+      if (!others) return;
+      others.connect({
+        go,
+        typing(on) {
+          if (on) return free();
+          canvas.focus();
+          hold();
+        },
       });
+      el("company").onclick = () => {
+        open("people");
+        others!.showPeople();
+      };
     },
     update,
     afterRender() {
