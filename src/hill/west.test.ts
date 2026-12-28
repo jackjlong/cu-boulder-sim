@@ -4,6 +4,7 @@ import { measured } from "../ground/land.ts";
 import { drawHall } from "../kit/hall.ts";
 import { Sink, type HallSite } from "../kit/index.ts";
 import { advance, BODY_RADIUS, WALK } from "../motion.ts";
+import { ringSet } from "../rings.ts";
 import { collisionRings, walkingSurface } from "../sites.ts";
 import { sites } from "./west.ts";
 
@@ -43,4 +44,28 @@ test("the two inset entrances lead to solid doors behind their street walls", ()
   for (const z of [69.6, 71.8, 73.8]) assert(Math.abs(westFrom(-466, z) + 472.29) < 0.03);
   for (const z of [54.35, 56.49, 58.64]) assert(Math.abs(westFrom(-466, z) + 472.12) < 0.03);
   assert(Math.abs(westFrom(-466, 66) + 470.49) < 0.03);
+});
+
+test("The Sink has a clear diagonal entry and a walkable aisle behind each row of chairs", () => {
+  const blocked = ringSet(walker), solid = ringSet(camera);
+  for (const [x, z] of [[-468.5, 13], [-475, 5.3]]) {
+    assert(blocked(x, z));
+    assert(!solid(x, z));
+  }
+  for (let i = 0; i <= 30; i++) {
+    const d = i / 10;
+    assert(!blocked(-469.8, 11.52 + d, BODY_RADIUS));
+    assert(!blocked(-473.4 - d, 6.47, BODY_RADIUS));
+    assert(!blocked(-471.29 + d, 7.87 - d, BODY_RADIUS));
+  }
+});
+
+test("a walker can round the College counter and stand at the corner door", () => {
+  const blocked = ringSet(walker);
+  assert(blocked(-474, 141.61) && blocked(-468.65, 135));
+  for (let i = 0; i <= 30; i++) {
+    const d = i / 10;
+    assert(!blocked(-471.1 + d, 139.61 + d, BODY_RADIUS));
+    assert(!blocked(-473.5 - d, 140.73, BODY_RADIUS));
+  }
 });

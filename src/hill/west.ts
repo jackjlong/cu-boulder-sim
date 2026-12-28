@@ -1,5 +1,5 @@
 import type { Site } from "../site.ts";
-import { arc, arched, balcony, beside, block, box, chimney, dormer, facing, gable, glassDoors, hallSite, hip, middle, plant, punched, railing, row, serviceDoor, shed, storefront, turnedShaft, type Finish, type Frame, type Mass, type Part, type Pt } from "../kit/index.ts";
+import { arc, arched, balcony, beside, block, box, chimney, dormer, facing, gable, glassDoors, hallSite, hip, middle, plant, punched, railing, row, scanned, serviceDoor, shed, storefront, turnedShaft, type Sink, type Finish, type Frame, type Mass, type Part, type Pt } from "../kit/index.ts";
 import { awning, band, boxOf, brick, brown, buffBrick, charcoal, creamBrick, crest, level, on, orange, piers, plain, red, redPaint, shopfront, stucco, tan, white, windows, type Wall } from "./kit.ts";
 import { claim, ringOf } from "./plan.ts";
 import { shopSigns, type Sign } from "./signs.ts";
@@ -16,22 +16,47 @@ const tiles = plain([0.3, 0.09, 0.045]);
 const painted = brick([0.036, 0.041, 0.05], [0.055, 0.054, 0.058]);
 const oldRoof = { pitch: 34, over: 0.55, cover: "shingle", edge: "boarding", soffit: "boarding", gutter: null, caps: null } as const;
 
-// A roof of folded steel, carried at both ends by triangular brackets.
-function hood(f: Frame, span: number, depth: number): Part {
+// Bend a rectangular strip in a vertical plane. The bends are shared by
+// consecutive segments, including those on the underside of the hoods.
+function strip(sink: Sink, finish: Finish, f: Frame, path: readonly Pt[], r: number) {
+  const ends = path.map(([u, v], i) => {
+    const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
+    const theta = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    return [[-r, -r], [r, -r], [r, r], [-r, r]].map(([d, w]) => f.at(u - d * Math.sin(theta), v + d * Math.cos(theta), w));
+  });
+  for (let i = 1; i < ends.length; i++) for (let j = 0; j < 4; j++) {
+    const k = (j + 1) % 4, a = ends[i - 1], b = ends[i];
+    sink.face(finish, [a[j], a[k], b[k], b[j]]);
+  }
+}
+
+// Corrugated deck on two riveted triangular brackets. The deep hoods over
+// The Sink have a second line of suspended heater boxes under the front beam.
+function hood(f: Frame, span: number, depth: number, heaters = 0): Part {
   return ({ sink }) => {
-    block(sink, "metal", f, [-span, span], [-0.1, 0], [-0.08, depth], { back: true });
+    block(sink, "metal", f, [-span, span], [-0.06, 0], [-0.08, depth], { back: true });
     if (sink.far) return;
-    for (let u = -span + 0.06; u < span; u += 0.13)
+    for (let u = -span + 0.06; u < span - 0.05; u += 0.15)
       block(sink, "steel", f, [u, u + 0.05], [0, 0.032], [0, depth], { back: true });
+    block(sink, "black", f, [-span, span], [-0.17, -0.06], [depth - 0.13, depth], { back: true });
     for (const u of [0.15 - span, span - 0.15]) {
-      block(sink, "black", f, [u - 0.06, u + 0.06], [-1, -0.1], [-0.1, 0.11]);
-      for (const d of [-0.045, 0.045]) {
-        const p = (v: number, w: number) => f.at(u + d, v, w);
-        sink.face("black", [p(-0.92, 0.08), p(-0.8, 0.08), p(-0.1, depth - 0.17), p(-0.1, depth - 0.04)], [d * f.nz, 0, -d * f.nx]);
-      }
+      block(sink, "black", f, [u - 0.1, u + 0.1], [-1.03, -0.06], [-0.1, 0.12]);
+      block(sink, "black", f, [u - 0.05, u + 0.05], [-0.16, -0.06], [0, depth - 0.13], { back: true });
+      strip(sink, "black", f.shift(u).turned(90), [[0.07, -0.92], [depth - 0.09, -0.11]], 0.048);
+      for (const h of [-0.95, -0.38]) for (const d of [-0.069, 0.069])
+        block(sink, "metal", f, [u + d - 0.014, u + d + 0.014], [h, h + 0.03], [0.12, 0.144]);
     }
-    for (let u = 0.45 - span; u < span; u += 1.1)
-      turnedShaft(sink, "whitePaint", f.at(u, -0.23, depth - 0.19), [[0, 0.064], [0.08, 0.033], [0.13, 0.03]], 8);
+    const lamps = Math.max(1, Math.floor(span * 1.8));
+    for (let i = 0; i < lamps; i++) {
+      const u = span * ((2 * i + 1) / lamps - 1);
+      turnedShaft(sink, "whitePaint", f.at(u, -0.25, depth - 0.19), [[0, 0.064], [0.08, 0.033], [0.19, 0.03]], 8);
+    }
+    for (let i = 0; i < heaters; i++) {
+      const g = f.shift(span * ((2 * i + 1) / heaters - 1), -0.34, depth * 0.6);
+      for (const u of [-0.56, 0.56]) block(sink, "metal", g, [u - 0.02, u + 0.02], [0.17, 0.29], [-0.02, 0.02], { back: true });
+      block(sink, "black", g, [-0.72, 0.72], [0, 0.18], [-0.12, 0.12], { back: true });
+      block(sink, "metal", g, [-0.65, 0.65], [-0.012, 0], [-0.09, 0.09]);
+    }
   };
 }
 
@@ -53,14 +78,14 @@ const foxEntry = lobby(-470.49, 71.8, 5.8, 1.8, 3.08);
 const loftEntry = lobby(-470.5, 56.49, 5.54, 1.62, 2.79);
 const wallsOf = (...rings: (readonly Pt[])[]) => rings.map(ring => ring.map(([x, z]) => ({ x, z })));
 
-// Low iron fences with an intermittent oak counter and narrow stools along the inside.
-// The ends stop short of the pedestrian paths through to each entrance.
-function terrace(x: number, z: number, bearing: number, length: number, counter = false): Part {
+// Matching arched rails at the two restaurant corners. The Sink has café
+// chairs around small tables. At College, high stools face a narrow counter.
+function terrace(x: number, z: number, bearing: number, length: number, seats?: "cafe" | "counter"): Part {
   return ({ sink, low, ground }) => {
     const f = facing(x, 0, z, bearing);
     const point = (u: number, d: number): Pt => [x + f.nz * u + f.nx * d, z - f.nx * u + f.nz * d];
     const height = (u: number) => ground(...point(u, 0));
-    const back = counter ? -0.86 : -0.08;
+    const back = seats === "cafe" ? -1.12 : seats ? -0.9 : -0.08;
     low([point(0, back), point(length, back), point(length, 0.06), point(0, 0.06)]);
     if (sink.far) return;
     const n = Math.max(1, Math.round(length / 1.23)), span = length / n;
@@ -69,24 +94,43 @@ function terrace(x: number, z: number, bearing: number, length: number, counter 
       block(sink, "black", f, [u - 0.031, u + 0.031], [h - 0.15, h + 1.04], [-0.032, 0.032], { back: true });
       if (i === n) break;
       const rise = height(u + span) - h;
-      for (const arch of [0, 0.44, 0.86]) {
-        const at = (k: number, d: number) => {
-          const t = k / 8, s = u + span * t;
-          return f.at(s, h + rise * t + d + (arch ? arch + 0.16 * Math.sin(t * Math.PI) : 0.12));
-        };
-        for (let k = 0; k < 8; k++) {
-          const face = [at(k, 0), at(k + 1, 0), at(k + 1, 0.039), at(k, 0.039)];
-          sink.face("paintedRail", face, f.out);
-          sink.face("paintedRail", face.reverse(), [-f.nx, 0, -f.nz]);
-        }
-      }
       const mid = u + span / 2, top = height(mid);
-      block(sink, "black", f, [mid - 0.018, mid + 0.018], [top + 0.12, top + 1.02], [-0.018, 0.018], { back: true });
-      if (!counter) continue;
-      block(sink, "wood", f, [u, u + span - 0.01], [top + 0.98, top + 1.045], [-0.44, -0.04], { back: true });
-      for (const k of [-0.27, 0.27]) {
-        const stool = f.at(mid + k, top - 0.1, -0.69);
-        turnedShaft(sink, "black", stool, [[0, 0.07], [0.14, 0.14], [0.19, 0.042], [0.79, 0.042], [0.81, 0.18], [0.86, 0.18]], 9);
+      strip(sink, "black", f, [[u, h + 0.1], [u + span, h + rise + 0.1]], 0.015);
+      strip(sink, "black", f, Array.from({ length: 9 }, (_, j) => {
+        const t = j / 8;
+        return [u + span * t, h + rise * t + 0.84 + 0.18 * Math.sin(t * Math.PI)];
+      }), 0.024);
+      for (const sign of [-1, 1]) {
+        strip(sink, "black", f.shift(mid, top), [[0, 0.1], [sign * 0.17, 0.31], [sign * 0.28, 0.58], [sign * 0.25, 0.8], [0, 1]], 0.011);
+      }
+      if (!seats) continue;
+      if (seats === "counter") {
+        block(sink, "wood", f, [u, u + span - 0.01], [top + 0.99, top + 1.05], [-0.44, -0.04], { back: true });
+        for (const offset of [-0.19, 0.19]) {
+          const arm = f.shift(mid + offset, top).turned(90);
+          strip(sink, "black", arm, [[0, 0.93], [-0.16, 0.98], [-0.39, 0.98]], 0.021);
+        }
+        for (const k of [-0.27, 0.27]) {
+          const g = f.shift(mid + k, top, -0.69);
+          block(sink, "wood", g, [-0.16, 0.16], [0.72, 0.75], [-0.16, 0.16], { back: true });
+          for (const d of [-0.14, 0.14]) {
+            const legs = g.shift(0, 0, d);
+            strip(sink, "black", legs, [[-0.165, -0.06], [-0.12, 0.71], [0.12, 0.71], [0.165, -0.06]], 0.018);
+            block(sink, "black", legs, [-0.15, 0.15], [0.21, 0.235], [-0.012, 0.012], { back: true });
+          }
+        }
+      } else {
+        const table = f.shift(mid, ground(...point(mid, -0.55)), -0.55);
+        turnedShaft(sink, "black", table.origin, [[-0.04, 0.21], [0.05, 0.21], [0.09, 0.04], [0.71, 0.04], [0.72, 0.36], [0.755, 0.36]], 14, true);
+        for (const sign of [-1, 1]) {
+          const g = f.shift(mid + sign * 0.43, ground(...point(mid + sign * 0.43, -0.81)), -0.81).turned(sign * 53);
+          block(sink, "metal", g, [-0.19, 0.19], [0.42, 0.45], [-0.19, 0.19], { back: true });
+          for (const d of [-0.16, 0.16]) {
+            block(sink, "black", g, [d - 0.014, d + 0.014], [-0.04, 0.44], [0.15, 0.18], { back: true });
+            block(sink, "black", g, [d - 0.014, d + 0.014], [-0.04, 0.8], [-0.18, -0.15], { back: true });
+          }
+          for (const h of [0.68, 0.78]) block(sink, "black", g, [-0.18, 0.18], [h, h + 0.04], [-0.18, -0.15], { back: true });
+        }
       }
     }
   };
@@ -123,18 +167,18 @@ const sinkMasses: Mass[] = [
   chimney({ at: [-482.3, 22.4], size: [0.8, 0.86], top: 21.7, foot: 18, style: "plain", walls: tan }),
 ];
 const sinkParts: Part[] = [
-  // Two canvas parasols are clamped to the east counter, clear of the corner entrance.
+  // The umbrella masts pass through the first and last tables.
   ({ sink, ground }) => {
-    for (const z of [12.23, 14.11]) {
-      const p = [-468.22, ground(-468.22, z), z] as const;
-      turnedShaft(sink, "metal", p, [[0.99, 0.028], [2.78, 0.028]], 8, true);
-      turnedShaft(sink, redPaint, p, [[2.32, 0.91], [2.39, 0.91], [2.68, 0.14], [2.73, 0.046]], 8, true);
-      if (!sink.far) turnedShaft(sink, redPaint, p, [[2.32, 0.04], [2.32, 0.91]], 8);
+    for (const z of [11.875, 14.455]) {
+      const p = [-468.53, ground(-468.53, z), z] as const;
+      turnedShaft(sink, "metal", p, [[0.75, 0.025], [2.56, 0.025]], 8, true);
+      turnedShaft(sink, redPaint, p, [[2.05, 1.08], [2.14, 1.08], [2.47, 0.14], [2.52, 0.046]], 8, true);
+      if (!sink.far) turnedShaft(sink, redPaint, p, [[2.44, 0.025], [2.11, 1.08]], 8);
     }
   },
-  terrace(-467.98, 15.1, 90, 3.87, true),
+  terrace(-467.98, 15.1, 90, 3.87, "cafe"),
   terrace(-470.24, 15.1, 180, 2.26),
-  terrace(-473.38, 4.69, 0, 3.57, true),
+  terrace(-473.38, 4.69, 0, 3.57, "cafe"),
   terrace(-476.95, 4.69, 270, 2.27),
   ...[9.77, 14.94].flatMap(z => [
     piers(street, [z], 0.48, 4.57, 0.18, painted), band(street, z - 0.28, z + 0.28, 4.57, 4.7, 0.23, redPaint),
@@ -142,30 +186,49 @@ const sinkParts: Part[] = [
   ...[-476.94, -473.05].flatMap(x => [
     piers(penn, [x], 0.5, 4.57, 0.3, painted), band(penn, x - 0.28, x + 0.28, 4.57, 4.7, 0.34, redPaint),
   ]),
-  hood(facing(-471.71, 13.96, 8.285, 45.85), 1.12, 1.02),
-  hood(facing(-475, 13.94, 7.09, 0), 1.76, 1.24),
-  hood(facing(-470.52, 13.95, 12.34, 90), 2.44, 1.24),
+  hood(facing(-471.71, 13.96, 8.285, 45.85), 1.12, 1.42, 1),
+  hood(facing(-475, 13.94, 7.09, 0), 1.76, 1.74, 2),
+  hood(facing(-470.52, 13.95, 12.34, 90), 2.44, 2.24, 2),
   awning(street, 9.99, 14.69, { up: 4.07, drop: 0.39, out: 0.28, cloth: redPaint }),
   awning(["n", 7.08], -476.8, -473.22, { up: 4.26, drop: 0.4, out: 0.28, cloth: redPaint }),
-  band(street, 15.46, 28.42, 2.86, 3.09, 0.82, slate),
-  band(street, 15.46, 28.42, 3.09, 3.8, 0.12, charcoal),
+  // The slate over 1163 returns to the north beside the painted pier.
+  awning(street, 15.46, 28.42, { up: 4.01, drop: 0.86, out: 1.19, cloth: "slate" }),
+  band(street, 16.53, 21.33, 3.15, 3.77, 1.21, charcoal),
+  band(street, 23.37, 27.35, 3.04, 3.66, 1.21, charcoal),
+  ...[15.32, 21.96, 28.48].map(z => piers(street, [z], 0.31, 4.2, 0.17, brown)),
   railing({ path: [[-496, 16.1, 7.47], [-477.27, 16.1, 7.47], [-477.27, 16.1, 28.43]], high: 0.93, finish: "black", stops: false }),
   ({ sink }) => {
     const corner = facing(-471.71, 10.33, 8.285, 45.85);
     block(sink, redPaint, corner, [-1.59, 1.59], [3.9, 4.08], [-0.1, 0.13]);
     block(sink, "black", corner, [-0.74, 0.74], [2.3, 3.04], [-0.15, 0.02]);
+    // The two corners continue the projecting black brick piers around the diagonal.
+    for (const side of [-1, 1]) {
+      const g = corner.shift(side * 1.45);
+      block(sink, painted, g, [-0.23, 0.23], [-0.4, 4.67], [-0.19, 0.21], { back: true });
+      block(sink, redPaint, g, [-0.26, 0.26], [4.67, 4.78], [-0.22, 0.24], { back: true });
+    }
+    block(sink, "black", corner, [-0.65, 0.65], [1, 1.08], [-0.23, -0.15]);
     // Bell shades fixed to the two corner piers.
     if (!sink.far) for (const u of [-1.44, 1.44]) {
-      block(sink, "steel", corner, [u - 0.025, u + 0.025], [3.58, 3.63], [-0.02, 0.59], { back: true });
+      const arm = corner.shift(u, 3.58).turned(90);
+      strip(sink, "steel", arm, [[0.2, 0], [0.28, 0.09], [0.4, 0.15], [0.52, 0.11], [0.56, 0]], 0.018);
       turnedShaft(sink, "whitePaint", corner.at(u, 3.32, 0.56), [[0, 0.16], [0.13, 0.056], [0.3, 0.028]], 10);
       turnedShaft(sink, "limestone", corner.at(u, 3.21, 0.56), [[0, 0.03], [0.05, 0.079], [0.13, 0.079]], 10);
     }
     for (const x of bays) {
       const f = facing(x, 0, 7.2, 0);
       block(sink, orange, f, [-1.77, 1.77], [12.47, 12.89], [0, 0.06]);
+      for (const h of [11.04, 12.97, 15.46, 15.78])
+        block(sink, "buff", f, [-1.85, 1.85], [h - 0.1, h], [0, 0.14]);
+      block(sink, "buff", f, [-2.04, -1.62], [17.14, 17.24], [-0.53, 0.12], { back: true });
       block(sink, tan, f, [-1.99, -1.67], [15.8, 17.14], [-0.48, 0.07], { back: true });
     }
   },
+  ...[11.86, 16.18, 20.5, 24.82, 28.27].map((z): Part => ({ sink }) => {
+    const f = facing(-477.27, 16.1, z, 90);
+    block(sink, tan, f, [-0.2, 0.2], [-0.12, 1.07], [-0.21, 0.21], { back: true });
+    block(sink, "buff", f, [-0.24, 0.24], [1.07, 1.15], [-0.24, 0.24], { back: true });
+  }),
   ...[-505.3, -499.25].map(x => crest(["n", 7.22], [[x - 2.9, 15.1], [x - 1.65, 15.78], [x + 1.65, 15.78], [x + 2.9, 15.1]], 14.86, buffBrick)),
 ];
 
@@ -226,7 +289,27 @@ const labParts: Part[] = [
     for (const h of [1.48, 2.16]) block(sink, "wood", f, [-1.49, 1.49], [h, h + 0.05], [0.42, 0.46]);
   },
   ...[28.97, 31.75, 34.4, 36.95, 39.98].map(z => band(["e", -477.6], z - 0.32, z + 0.32, 4.7, 10.5, 0.19, "boarding")),
+  // Each side display has six lights in its transom, against seven over the entry.
   band(street, 49.15, 63.84, 3.48, 3.69, 0.1, buffBrick),
+  ({ sink }) => {
+    if (sink.far) return;
+    const f = facing(-470.5, 0, 56.49, 90);
+    for (const z of [51.46, 61.56]) {
+      const g = f.shift(56.49 - z);
+      block(sink, tan, g, [-1.98, 1.98], [13.19, 13.29], [-0.03, 0.15]);
+      for (const k of [-1, 0, 1]) {
+        const u = k * 1.31;
+        block(sink, "whitePaint", g, [u - 0.025, u + 0.025], [15.39, 15.95], [-0.253, -0.19]);
+      }
+    }
+    for (const u of [-2.59, -0.92, 0.92, 2.59]) {
+      const width = Math.abs(u) === 0.92 ? 0.25 : 0.14;
+      block(sink, "whitePaint", f, [u - width, u + width], [12.73, 15.03], [-1.65, -1.56]);
+      block(sink, "glass", f, [u - width + 0.04, u + width - 0.04], [12.86, 14.96], [-1.56, -1.55]);
+    }
+    for (const u of [-2.42, 2.42]) block(sink, buffBrick, f, [u - 0.05, u + 0.05], [17.04, 17.76], [0, 0.12]);
+    for (const v of [17, 17.76]) block(sink, buffBrick, f, [-2.47, 2.47], [v, v + 0.08], [0, 0.12]);
+  },
   band(street, 53.1, 59.9, 5.2, 5.35, 0.11, creamBrick),
   ...[40.32, 47.81].map(z => band(street, z - 0.36, z + 0.36, 3.46, 4.14, 0.09, brown)),
   band(street, 39.4, 48.7, 3.01, 3.18, 0.11, tan),
@@ -238,11 +321,35 @@ const labParts: Part[] = [
     sink.face(slate, [f.at(0, at + 3.1, 0), f.at(10.1, at + 3.1, 0), f.at(10.1, at + 3.1, 0.75), f.at(0, at + 3.1, 0.75)], [0, -1, 0]);
     for (const [u, s] of [[0, -1], [10.1, 1]] as const) sink.face(slate, [f.at(u, at + 3.1, 0), f.at(u, at + 3.1, 0.75), f.at(u, at + 4.55, 0.02)], [0, 0, -s]);
     const [a, b, m] = [6, 9.6, 7.8];
-    sink.face(stucco, [f.at(a, at + 3.05, 0.95), f.at(b, at + 3.05, 0.95), f.at(m, at + 5.1, 0.95)], f.out);
+    sink.face("wood", [f.at(a, at + 3.05, 0.95), f.at(b, at + 3.05, 0.95), f.at(m, at + 5.1, 0.95)], f.out);
+    const g = f.shift(m, at + 3.17, 0.963);
+    sink.face("glass", [g.at(-1.55, 0), g.at(1.55, 0), g.at(0, 1.72)], g.out);
+    if (!sink.far) {
+      for (const u of [-1.05, -0.55, 0.55, 1.05])
+        block(sink, "wood", g, [u - 0.027, u + 0.027], [-0.02, 1.74 - Math.abs(u) * 1.1], [0, 0.052]);
+      for (const h of [0.55, 1.11]) {
+        const r = 1.58 - 0.9 * h;
+        block(sink, "wood", g, [-r, r], [h, h + 0.051], [0, 0.05]);
+      }
+      strip(sink, "wood", g.shift(0, 0, 0.04), [[-1.63, -0.04], [0, 1.77], [1.63, -0.04]], 0.059);
+    }
     for (const [u, s] of [[a, -1], [b, 1]] as const) sink.face(slate, [f.at(u, at + 3.05, 1), f.at(m, at + 5.15, 1), f.at(m, at + 5.15, -0.6), f.at(u, at + 3.05, -0.6)], [0, 1, -s]);
   },
   band(street, 33.73, 38.63, 3.4, 4.1, 0.71, charcoal),
   band(street, 39.4, 48.7, 4.5, 4.75, 0.16, orange),
+  band(street, 39.4, 48.7, 4.38, 4.5, 0.09, orange),
+  ...[40.32, 47.81].map((z): Part => ({ sink }) => {
+    if (sink.far) return;
+    const f = facing(-470.51, y(z) + 3.8, z, 90);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const g = f.shift(i * 0.21, j * 0.21);
+      for (const k of [-0.068, 0, 0.068]) {
+        const brick = [k - 0.03, k + 0.03] as const, course = [-0.1, 0.1] as const;
+        const across = (i + j) % 2;
+        block(sink, orange, g, across ? course : brick, across ? brick : course, [0.085, 0.122]);
+      }
+    }
+  }),
   band(street, 41.2, 46.9, 3.35, 4.1, 0.05, brown),
   crest(street, [[53, 18.03], [53.01, 18.47], [60, 18.47], [60.01, 18.03]], 17.35, orange),
   ...[50.0, 60.19].map(z => awning(street, z, z + 2.74, { up: 5.29, out: 0.43, drop: 0.16, cloth: tiles })),
@@ -265,24 +372,34 @@ const sinkBlock = hallSite(
 // Two folding faces meet above the centre of the doors. The ribs carry the changeable letters.
 // Both theatres still have a marquee, though their trim and pitches differ.
 const blue = plain([0.04, 0.095, 0.23]);
-function marquee(x: number, z: number, span: number, nose: number, foot: number, trim: Finish): Part {
+type Marquee = { x: number; z: number; span: number; end: number; nose: number; foot: number; trim: Finish };
+const foxBoard: Marquee = { x: -470.47, z: 71.8, span: 7.37, end: 1.36, nose: 3.08, foot: 16.48, trim: white };
+function marquee({ x, z, span, end, nose, foot, trim }: Marquee): Part {
   return ({ sink }) => {
     const f = facing(x, foot, z, 90);
-    const w = Math.hypot(span, nose), angle = Math.atan2(nose, span) * 180 / Math.PI;
+    const w = Math.hypot(span, nose - end), angle = Math.atan2(nose - end, span) * 180 / Math.PI;
     for (const side of [-1, 1]) {
       const g = f.shift(0, 0, nose).turned(-side * angle);
       const range = (a: number, b: number): [number, number] => side > 0 ? [a, b] : [-b, -a];
       block(sink, white, g, range(0, w), [0, 1.24], [-0.12, 0]);
       block(sink, trim, g, range(0, w), [1.24, 1.61], [-0.12, 0.025]);
       block(sink, steel, g, range(0, w), [-0.07, 0.02], [-0.13, 0.036]);
+      const cheek = f.shift(side * span).turned(-side * 90);
+      block(sink, trim, cheek, range(-end, 0), [-0.07, 1.61], [-0.13, 0], { back: true });
       if (sink.far) continue;
       for (let i = 1; i <= 5; i++) block(sink, steel, g, range(0, w), [i * 0.206, i * 0.206 + 0.019], [0, 0.024]);
-      if (trim === white) for (let u = 0.1; u < w; u += 0.19) for (const h of [1.33, 1.48])
-        block(sink, "whitePaint", g, range(u, u + 0.066), [h, h + 0.067], [0.025, 0.086]);
-      for (let u = 0.37; u < w - 0.6; u += 0.67)
-        turnedShaft(sink, "whitePaint", g.at(side * u, -0.12, -0.28), [[0, 0.064], [0.06, 0.086]], 8);
+      for (let u = w / 4; u <= w; u += w / 4)
+        block(sink, trim, g, range(u - 0.035, u), [0, 1.25], [0, 0.033]);
+      if (trim === white) for (let u = 0.1; u < w; u += 0.19) for (const h of [1.35, 1.5]) {
+        block(sink, "metal", g, range(u - 0.034, u + 0.034), [h - 0.034, h + 0.034], [0.025, 0.048]);
+        block(sink, "whitePaint", g, range(u - 0.023, u + 0.023), [h - 0.023, h + 0.023], [0.048, 0.086]);
+      }
+      for (let u = 0.37; u < w - 0.32; u += 0.67)
+        turnedShaft(sink, "whitePaint", g.at(side * u, -0.12, -0.28), [[0, 0.003], [0.01, 0.064], [0.06, 0.086]], 8);
     }
-    for (const h of [-0.07, 1.61]) sink.face(h < 0 ? charcoal : steel, [f.at(-span, h), f.at(0, h, nose), f.at(span, h)], [0, h, 0]);
+    for (const h of [-0.07, 1.61]) sink.face(h < 0 ? charcoal : steel,
+      [f.at(-span, h), f.at(-span, h, end), f.at(0, h, nose), f.at(span, h, end), f.at(span, h)], [0, h, 0]);
+    if (!sink.far) block(sink, trim, f, [-0.036, 0.036], [-0.07, 1.61], [nose - 0.14, nose + 0.044]);
   };
 }
 const sandstone = "sandstoneThin" as const;
@@ -317,14 +434,18 @@ const foxMasses: Mass[] = [
   ]),
   boxOf("1119 rear wing", box(-495.74, -483.75, 109.26, 117.23), 21.42, red, [{ on: "w", rows: [back(["w", -495.74], 113.42)] }]),
   boxOf("1119 13th", box(-483.75, -470.48, 109.2, 117.24), 19.43, orange, [
-    { on: "e", rows: shopfront(street, { from: 110, to: 116.6, doors: [111, 115.95], wide: 1.12, post: 1 }) },
+    { on: "e", rows: [
+      row(y(110.69), beside([-470.48, 110.69]), glassDoors({ w: 1.86, h: 2.94, deep: 0.32, surround: null, doors: { finish: "black" } })),
+      row(y(113.55) + 0.54, beside([-470.48, 113.55]), storefront({ w: 3.55, h: 2.36, cols: 4, stoneFinish: "black", sash: { finish: "black", transom: 0.17 } })),
+      row(y(116.12), beside([-470.48, 116.12]), glassDoors({ w: 1.1, h: 2.78, surround: null, doors: { leaves: 1, finish: "black" } })),
+    ] },
   ]),
 ];
 const foxParts: Part[] = [
   foxEntry.threshold,
   plant({ at: [-491, 71.5], y: 21.9, size: [7.8, 1.14, 2.6] }),
   plant({ at: [-494.5, 77.82], y: 20.72, size: [3.35, 1.35, 1.63] }),
-  marquee(-470.47, 71.8, 7.37, 2.76, 16.62, white),
+  marquee(foxBoard),
   ({ sink, wall }) => {
     const f = facing(-470.49, 0, 71.8, 90);
     block(sink, white, f, [-7.61, 7.61], [16.56, 22.84], [-0.19, 0.16], { back: true });
@@ -342,16 +463,36 @@ const foxParts: Part[] = [
     block(sink, "glassOffice", booth, [-0.62, 0.62], [1, 2.76], [0.32, 0.36]);
     block(sink, steel, booth, [-0.69, 0.69], [0.94, 1], [0.32, 0.56]);
     block(sink, "metal", booth, [-0.62, 0.62], [2.2, 2.26], [0.36, 0.39]);
+    if (!sink.far) {
+      for (const u of [-0.63, -0.29, 0.29, 0.63])
+        block(sink, steel, booth, [u - 0.022, u + 0.022], [1, 2.79], [0.34, 0.405]);
+      for (const h of [1.01, 2.74]) block(sink, steel, booth, [-0.65, 0.65], [h, h + 0.042], [0.35, 0.405]);
+      block(sink, "dark", booth, [-0.195, 0.195], [1.05, 1.14], [0.36, 0.38]);
+      block(sink, "metal", booth, [-0.24, 0.24], [1.14, 1.17], [0.36, 0.45]);
+      // Metal lintel and jambs frame the recessed lobby.
+      block(sink, steel, f, [-2.9, 2.9], [16.26, 16.37], [-0.06, 0.055]);
+      for (const u of [-2.86, 2.86]) block(sink, steel, f, [u - 0.034, u + 0.034], [y(71.8), 16.26], [-0.07, 0.05]);
+    }
     for (const u of [3.37, 4.12, 4.87]) block(sink, "black", f, [u - 0.3, u + 0.3], [15.06, 15.52], [0, 0.04]);
   },
   band(street, 79.47, 94.3, 6.42, 8.14, 0.14, sandstone),
   band(street, 79.44, 94.34, 8.14, 8.26, 0.2, "limestone"),
   awning(street, 79.86, 81.55, { cloth: charcoal, up: 3.51, drop: 0.42 }),
   ({ sink }) => {
-    const f = facing(-470.47, 17, 93.9, 90);
-    block(sink, charcoal, f, [2.94, 6.98], [-0.12, 0.34], [1.1, 1.95], { back: true });
-    for (const v of [0, 0.24]) sink.face(steel, [f.at(0, v), f.at(4.96, v, 1.97), f.at(10, v)], [0, v ? 1 : -1, 0]);
-    for (const u of [0, 10]) sink.face(steel, [f.at(u, 0), f.at(4.96, 0, 1.97), f.at(4.96, 0.24, 1.97), f.at(u, 0.24)], f.out);
+    // Tulagi's metal lip wraps around the far end. The canopy reaches
+    // furthest into the street near 92 m, not over the centre of the doors.
+    const f = facing(-470.47, 16.81, 93.9, 90);
+    const outline = [[0.51, 0], [0.51, 1.88], [0.61, 2.49], [0.87, 3.1], [1.2, 3.62],
+      [1.65, 3.9], [2.12, 3.96], [2.7, 3.85], [12.23, 1.28], [12.56, 1.06], [12.65, 0.67], [12.65, 0]];
+    for (const h of [0, 0.21]) sink.face(steel, outline.map(([u, d]) => f.at(u, h, d)), [0, h ? 1 : -1, 0]);
+    for (let i = 1; i < outline.length; i++) {
+      const [a, d] = outline[i - 1], [b, e] = outline[i];
+      sink.face(steel, [f.at(a, 0, d), f.at(b, 0, e), f.at(b, 0.21, e), f.at(a, 0.21, d)], [b - a, 0, e - d]);
+    }
+    const board = f.shift(4.96, 0, 3.26).turned(-15.09);
+    block(sink, charcoal, board, [-2.03, 2.03], [-0.12, 0.34], [-0.22, 0.04], { back: true });
+    if (!sink.far) for (const u of [2.2, 5.4, 8.6, 11.8])
+      turnedShaft(sink, "whitePaint", f.at(u, -0.055, 3.88 - u * 0.27), [[0, 0.002], [0.02, 0.08], [0.06, 0.095]], 8);
   },
   // An arched steel hood over the middle shop at 1121.
   ({ sink }) => {
@@ -363,6 +504,11 @@ const foxParts: Part[] = [
       sink.face(steel, [p(i, 1, -0.05), p(i + 1, 1, -0.05), p(i + 1, 1), p(i, 1)], f.out);
     }
   },
+  ...[99.85, 104.15].map((z): Part => ({ sink }) => {
+    const f = facing(-470.48, y(102), z, 90);
+    block(sink, steel, f, [-0.05, 0.05], [2.27, 3.12], [0, 0.11]);
+    strip(sink, steel, f.turned(90), [[0.08, 2.3], [0.89, 3.07]], 0.04);
+  }),
   band(street, 94.6, 109, 3.25, 4.1, 0.07, charcoal),
   // Full mansard with a sign band at 1119.
   ({ sink }) => {
@@ -371,6 +517,7 @@ const foxParts: Part[] = [
     sink.face("whitePaint", [f.at(0, at + 3.2, 0), f.at(7.8, at + 3.2, 0), f.at(7.8, at + 3.2, 0.9), f.at(0, at + 3.2, 0.9)], [0, -1, 0]);
     for (const [u, s] of [[0, -1], [7.8, 1]] as const) sink.face("shingle", [f.at(u, at + 3.2, 0), f.at(u, at + 3.2, 0.9), f.at(u, at + 4.7, 0.02)], [0, 0, -s]);
   },
+  band(street, 109.3, 117.16, 3.03, 3.2, 1.01, charcoal),
   band(street, 110.93, 115.48, 3.4, 4.28, 0.87, charcoal),
   plant({ at: [-482, 87], y: 21.75, size: [3, 1.4, 2] }),
   plant({ at: [-484, 102], y: 18.28, size: [2.2, 1.1, 1.6] }),
@@ -379,6 +526,7 @@ const foxParts: Part[] = [
 // 1101 to 1111, three shop fronts of about 1950 before Belser House.
 const vermilion = brick([0.36, 0.071, 0.065], [0.235, 0.059, 0.045]);
 const corner: Pt[] = [[-478.61, 118.49], [-470.37, 118.57], [-470.44, 125.6], [-478.69, 125.6]];
+const lintel = { finish: "buffRock", high: 0.17, out: 0.06, horn: 0.09 } as const;
 const rows1101: Mass[] = [
   boxOf("1111 13th", corner, y(122) + 4.4, orange, [{ on: "e", rows: shopfront(street, { from: 119.2, to: 125, doors: [122.1] }) }]),
   boxOf("1107 13th", [[-478.69, 125.6], [-470.44, 125.6], [-470.51, 132.8], [-478.77, 132.8]], y(129) + 4.4, sandstone, [{ on: "e", rows: shopfront(street, { from: 126.2, to: 132.2, doors: [129.2] }) }]),
@@ -392,27 +540,49 @@ const rows1101: Mass[] = [
   { name: "Belser House", outline: box(-494.74, -481.68, 119.27, 133.05), walls: vermilion, roof: hip({ ...oldRoof, eave: 23.9, pitch: 35, flatAt: 28.03 }),
     bases: [{ to: y(126) + 0.5, finish: "buffAshlar", out: 0.05 }], faces: [
       { on: "e", rows: [windows(["e", -481.68], y(126) + 4.6, [130.4], 1.1, 1.6)] },
-      { on: "s", rows: [windows(["s", 133.05], 21.05, [-492.4, -484], 1, 1.72), row(19.57, beside([-488.9, 133.05], [-487.5, 133.05]), arched({ w: 0.86, h: 2.18 })), windows(["s", 133.05], y(126) + 1.4, [-492.4, -484], 1, 1.5), row(level(["s", 133.05], -488.2), beside([-488.2, 133.05]), serviceDoor({ w: 1.5, h: 2.3, doors: { leaves: 1, style: "glazed", finish: "black" } }))] },
-      { on: "w", rows: [windows(["w", -494.74], y(126) + 4.6, [121.5, 126, 130.5], 1, 1.5), windows(["w", -494.74], y(126) + 1.6, [121.5, 126, 130.5], 1, 1.5)] },
+      { on: "s", rows: [
+        row([17.12, 21.05], beside([-484, 133.05]), punched({ w: 1, h: 1.72, surround: null, lintel, sash: { hung: true, lights: [1, 1], finish: "whitePaint" } })),
+        row([17.12, 21.05], beside([-492.4, 133.05]), storefront({ w: 1.79, h: 1.51, cols: 2, lintel, sill: { finish: "buffRock" }, sash: { lights: [2, 2], transom: 0, finish: "whitePaint" } })),
+        row(19.57, beside([-488.9, 133.05], [-487.5, 133.05]), arched({ w: 0.86, h: 2.18, surround: { stones: 11, finish: "buffRock" }, sill: null })),
+        ...shopfront(["s", 133.05], { from: -489.5, to: -486.9, doors: [-488.2], head: 2.66, sill: 0.23 }),
+      ] },
+      // West entrance and upper segmental arches. Placement inferred from the bay spacing.
+      { on: "w", rows: [
+        row(16.08, beside([-494.74, 126]), glassDoors({ w: 1.27, h: 2.71, head: "segment", rise: 0.24, surround: { finish: red, wide: 0.13 }, doors: { leaves: 1 } })),
+        row([17.18, 20.92], beside([-494.74, 121.5], [-494.74, 130.5]), punched({ w: 1, h: 1.68, head: "segment", rise: 0.18, surround: { finish: red }, sash: { finish: "whitePaint", lights: [1, 1], hung: true } })),
+        windows(["w", -494.74], 20.92, [126], 1, 1.68),
+      ] },
       { on: "n", rows: [windows(["n", 119.27], y(126) + 4.6, [-491.5, -487], 1, 1.5)] },
     ] },
   { name: "Belser House bay", outline: box(-487.5, -479.74, 119.28, 127.85), walls: vermilion, roof: hip({ ...oldRoof, eave: 23.85 }),
-    bases: [{ to: y(126) + 0.5, finish: "buffAshlar", out: 0.05 }], faces: [{ on: "e", rows: [windows(["e", -479.74], y(126) + 4.7, [121.2, 123.4, 126.4], 1.1, 1.5)] }] },
+    bases: [{ to: y(126) + 0.5, finish: "buffAshlar", out: 0.05 }], faces: [
+      { on: "e", rows: [
+        row(20.67, beside([-479.74, 121.2]), punched({ w: 1.1, h: 1.63, surround: null, lintel, sash: { hung: true, lights: [1, 1], finish: "whitePaint" } })),
+        row(20.67, beside([-479.74, 125.1]), storefront({ w: 4.37, h: 1.63, cols: 4, sill: { finish: "buffRock" }, sash: { lights: [2, 3], transom: 0, finish: "whitePaint" } })),
+      ] },
+      { on: "s", rows: [row(20.67, beside([-480.71, 127.85]), storefront({ w: 1.39, h: 1.63, cols: 2, sill: { finish: "buffRock" }, sash: { lights: [2, 3], transom: 0, finish: "whitePaint" } }))] },
+    ] },
+  dormer({ at: [-492.68, 125.97], faces: "w", foot: 24.1, wide: 5.9, deep: 3.08, sill: 24.46, eave: 26.11, walls: slate,
+    roof: shed({ eave: 26.11, falls: "w", pitch: 9, cover: "shingle", gutter: null }), put: storefront({ w: 4.93, h: 1.29, cols: 5, sash: { lights: [2, 3], transom: 0 } }) }),
   dormer({ at: [-486.4, 120], faces: "n", foot: 23.2, wide: 4.8, deep: 3.57, sill: 24.49, eave: 26.01, walls: slate,
     roof: shed({ eave: 26.01, falls: "n", pitch: 12, cover: "shingle", gutter: null }), put: storefront({ w: 3.97, h: 1.24, cols: 4, sash: { lights: [2, 3] } }) }),
   dormer({ at: [-488.2, 132.34], faces: "s", foot: 23.2, wide: 5.1, deep: 3.5, sill: 24.4, eave: 25.91, walls: slate,
     roof: shed({ eave: 25.91, falls: "s", pitch: 12, cover: "shingle", gutter: null }), put: storefront({ w: 3.97, h: 1.24, cols: 4, sash: { lights: [2, 3] } }) }),
 ];
 const parts1101: Part[] = [
+  ({ sink }) => {
+    const f = facing(-488.2, 0, 133.05, 180);
+    block(sink, "buffRock", f, [-1.43, 1.43], [19.32, 19.57], [-0.04, 0.23]);
+  },
   // Arched, broken and curving parapets, north to south.
   crest(["e", -470.36], [0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => [119 + (6.2 * i) / 8, y(122) + 4.4 + 0.75 * Math.sin((Math.PI * i) / 8)] as const), y(122) + 4.2, orange),
   crest(["e", -470.43], [[126, y(129) + 4.4], [128.3, y(129) + 5.3], [128.31, y(129) + 4.8], [130.1, y(129) + 4.8], [130.11, y(129) + 5.3], [132.4, y(129) + 4.4]], y(129) + 4.2, sandstone),
   crest(street, [[133, y(136) + 4.4], [133.8, y(136) + 4.5], [134.6, y(136) + 5], [135.5, y(136) + 5.25], [136.4, y(136) + 5], [137.2, y(136) + 4.5], [138, y(136) + 4.4]], y(136) + 4.2, orange),
   hood(facing(-470.39, y(122) + 3.1, 122, 90), 3.1, 0.93),
   piers(["e", -470.36], [118.86, 125.33], 0.43, 4.52, 0.14, red),
-  terrace(-467.96, 137.24, 90, 3.94, true),
-  terrace(-474.25, 142.29, 180, 1.18, true),
-  terrace(-478.37, 142.29, 180, 2.73, true),
+  terrace(-467.96, 137.24, 90, 3.94, "counter"),
+  terrace(-474.25, 142.29, 180, 1.18, "counter"),
+  terrace(-478.37, 142.29, 180, 2.73, "counter"),
   terrace(-467.96, 133.3, 0, 2.36),
   piers(street, [133.07, 137.94], 0.49, 4.57, 0.11, red),
   piers(["s", 140.1], [-478.43, -472.75], 0.53, 4.52, 0.11, red),
@@ -426,6 +596,15 @@ const parts1101: Part[] = [
       block(sink, red, door, [u - 0.096, u + 0.096], [4.33, 4.5 + 0.32 * Math.cos(u * 1.26)], [-0.31, 0.03], { back: true });
     }
     if (sink.far) return;
+    // A shallow upper panel on College, lit by three arched metal arms.
+    for (const side of [-1, 1]) {
+      const f = side === 1 ? facing(-475.58, 15.74, 140.1, 180) : facing(-470.52, y(136), 135.6, 90);
+      for (const h of [3.65, 4.37]) block(sink, red, f, [-1.97, 1.97], [h, h + 0.09], [-0.02, 0.16]);
+      for (const u of [-1.22, 0, 1.22]) {
+        strip(sink, "black", f.shift(u, 4.43).turned(90), [[0, 0], [0.27, 0.19], [0.43, 0.21], [0.6, 0.14], [0.71, -0.03]], 0.016);
+        turnedShaft(sink, "black", f.at(u, 4.22, 0.71), [[0, 0.15], [0.12, 0.06], [0.2, 0.02]], 10);
+      }
+    }
     for (const [f, n] of [[door, 5], [facing(-475.59, 15.74, 140.1, 180), 11], [facing(-470.55, y(136), 135.53, 90), 9]] as const)
       for (let i = 0; i < n; i++) turnedShaft(sink, "whitePaint", f.at((i - (n - 1) / 2) * 0.51, 2.79, 0.84), [[0, 0.032], [0.05, 0.056], [0.12, 0.022], [0.21, 0.022]], 8);
   },
@@ -452,14 +631,15 @@ const t = level(thirteenth, 176);
 /** The rounded street corner, cut back from the mapped square one by a guessed 2.4 m. */
 const curve = arc(-472.5, 166.75, 2.4, 0, 90, 6);
 const flatironsRing: Pt[] = [[-507.99, 164.51], [-474, 164.35], ...curve, [-470.11, 171], [-507.96, 171]];
+const flatironsBoard: Marquee = { x: -470.06, z: 175.6, span: 4.23, end: 0.39, nose: 1.47, foot: t + 3.56, trim: blue };
 const flatironsBlock = hallSite(
   {
     name: "Flatirons Theater block", floor: 0, walls: orange,
     masses: [
       boxOf("1091 13th", flatironsRing, 27.47, orange, [
-        { on: [2, 3, 4, 5, 6, 7], rows: [row(level(thirteenth, 166.8) + 0.5, middle(), storefront({ w: 0.586, h: 2.5, cols: 1, deep: 0.065, sash: { frame: 0.034, finish: "whitePaint", transom: 0.24 } }))] },
+        { on: [2, 3, 4, 5, 6, 7], rows: [row(level(thirteenth, 166.8) + 0.5, middle(), storefront({ w: 0.586, h: 2.5, cols: 1, deep: 0.065, sash: { frame: 0.025, finish: "whitePaint", transom: 0.24 } }))] },
         { on: 1, rows: shopfront(college, { from: -473.91, to: -472.52, frame: "whitePaint" }) },
-        { on: 8, rows: shopfront(thirteenth, { from: 167.2, to: 170.6, doors: [169.7], head: 3 }) },
+        { on: 8, rows: shopfront(thirteenth, { from: 166.81, to: 170.6, doors: [169.7], frame: "whitePaint", head: 3, transom: 0.24 }) },
         { on: 0, rows: [...shopfront(college, { from: -479.6, to: -474.16, frame: "whitePaint" }), ...shopfront(college, { from: -487.4, to: -480.6, doors: [-485.7] }), ...shopfront(college, { from: -496.6, to: -488.4, doors: [-494.8] }), ...shopfront(college, { from: -506, to: -497.6, doors: [-501.6] })] },
       ]),
       boxOf("Flatirons auditorium", box(-507.94, -475.05, 171, 180.2), 27.18, orange, [{ on: "w", rows: [back(["w", -507.95], 175)] }]),
@@ -470,18 +650,36 @@ const flatironsBlock = hallSite(
       boxOf("1087 13th", [[-507.92, 180.2], [-470.07, 180.2], [-470.03, 186.82], [-507.89, 186.99]], 27.47, orange, [
         { on: "e", rows: shopfront(thirteenth, { from: 180.8, to: 186.2, doors: [181.7], head: 3 }) },
       ]),
-      // At 1083 only the ridge is measured. Repeat the lower sashes on the upper floor.
-      { name: "1083 13th", outline: ringOf("1083"), roof: gable({ ...oldRoof, along: 0, pitch: 17, eave: 24.52 }), walls: stucco, faces: [
+      // The upper gable stops well short of the street. Retain the surveyed
+      // plan below and allow room for a door under the lower roof. Sashes inferred.
+      { name: "1083 entry", outline: ringOf("1083"), roof: scanned([[-488.1, 23.99, 192, 17.1, 90], [-488.1, 23.99, 192, 17.1, 270]], { ...oldRoof, over: 0.22 }), walls: stucco, faces: [
         { on: 1, rows: [
-          ...[18.93, 21.92].map(h => windows(["e", -476.86], h, [189.51, 194.44], 1.24, 1.52)),
-          row(level(["e", -476.86], 191.96), beside([-476.86, 191.96]), glassDoors({ w: 1.14, h: 2.25, surround: { wide: 0.11 }, doors: { leaves: 1, finish: "wood" } })),
+          windows(["e", -476.86], 18.73, [189.51, 194.44], 1.24, 1.32),
+          row(level(["e", -476.86], 191.96), beside([-476.86, 191.96]), glassDoors({ w: 1.14, h: 2.15, surround: { wide: 0.08 }, doors: { leaves: 1, finish: "wood", leaf: 2.15 } })),
         ] },
-        { on: 9, rows: [19.23, 22.17].map(h => windows(["w", -497.33], h, [190, 194.27], 1.19, 1.37)) },
+        { on: 9, rows: [windows(["w", -497.33], 19.23, [190, 194.27], 1.19, 1.37)] },
       ] },
+      { name: "1083 upper floor", outline: [[-495.86, 187.7], [-480.36, 187.64], [-480.36, 198.29], ...ringOf("1083").slice(5, 9), [-495.86, 197.02]],
+        foot: 20.65, walls: stucco, roof: scanned([[-488.1, 27.57, 192, 18.2, 90], [-488.1, 27.57, 192, 18.2, 270]], { ...oldRoof, over: 0.34, overRake: 0.18 }),
+        faces: [
+          { on: 1, rows: [windows(["e", -480.36], 21.92, [189.51, 194.44], 1.24, 1.52)] },
+          { on: 7, rows: [windows(["w", -495.86], 22.17, [190, 194.27], 1.19, 1.37)] },
+        ] },
     ],
     parts: [
-      hood(facing(-476.87, 20.51, 191.96, 90), 1.02, 0.84),
-      marquee(-470.06, 175.6, 4.23, 1.72, t + 3.56, blue),
+      marquee(flatironsBoard),
+      // Stone plinth and white mullions turn the corner below one continuous transom.
+      ({ sink }) => {
+        const base = level(thirteenth, 166.8);
+        for (let i = 1; i < curve.length; i++) {
+          const [a, b] = curve[i - 1], [c, d] = curve[i];
+          const f = facing((a + c) / 2, base, (b + d) / 2, (i - 0.5) * 15);
+          block(sink, sandstone, f, [-0.32, 0.32], [-0.43, 0.48], [-0.13, 0.032]);
+          block(sink, "whitePaint", f, [-0.32, 0.32], [0.48, 0.53], [-0.06, 0.048]);
+          block(sink, "whitePaint", f, [-0.32, 0.32], [2.37, 2.43], [-0.066, 0.031]);
+          for (const u of [-0.311, 0.311]) block(sink, "whitePaint", f, [u - 0.018, u + 0.018], [0.53, 3.01], [-0.061, 0.025]);
+        }
+      },
       band(thirteenth, 169.49, 171, 3.17, 10.81, 0.14, sandstone),
       band(thirteenth, 180.23, 181.79, 3.17, 10.25, 0.17, sandstone),
       awning(thirteenth, 180.5, 186.58, { cloth: tan, stripe: white, up: 3.28, drop: 0.64 }),
@@ -511,23 +709,28 @@ function angledName(name: string, text: string, x: number, z: number, h: number,
   } };
 }
 const cornerName = angledName("The Sink corner entrance", "THE SINK", -471.71, 8.285, 13, 1.41, Math.atan2(2.36, 2.43), 0.68, "#f4ede3", "#231f23");
-const marqueeNames = [-1, 1].flatMap(side => [
-  angledName("Fox marquee " + side, "FOX THEATRE", -470.47 + 2.76 / 2, 71.8 - side * 7.37 / 2, 17.24, 5.42, side * Math.atan2(2.76, 7.37), 0.74, "#97221e", "#dfdfdb"),
-  angledName("Flatirons marquee " + side, "ROSE HILL WINE & SPIRITS", -470.06 + 1.72 / 2, 175.6 - side * 4.23 / 2, t + 4.17, 4.39, side * Math.atan2(1.72, 4.23), 0.79, "#293555", "#dfdfdb"),
-]);
+function boardNames(board: Marquee, name: string, text: string, width: number, ink: string) {
+  const { x, z, end, nose, foot, span } = board;
+  return [-1, 1].map(side => angledName(name + side, text, x + (nose + end) / 2, z - side * span / 2,
+    foot + 0.62, width, side * Math.atan2(nose - end, span), 0.71, ink, "#dfdfdb"));
+}
+const marqueeNames = [
+  angledName("Tulagi canopy", "THE BROSKIS", -467.21, 88.94, 16.92, 3.87, 15.09 * Math.PI / 180, 0.42, "#f3ead8", "#2b2a2c"),
+  ...boardNames(foxBoard, "Fox marquee ", "FOX THEATRE", 5.42, "#97221e"),
+  ...boardNames(flatironsBoard, "Flatirons marquee ", "ROSE HILL WINE & SPIRITS", 4.08, "#293555"),
+];
 const signs = shopSigns("West side of 13th Street", [
   west("THE SINK", 12.34, 2.68, { up: 3.1, h: 0.43, out: 0.09, ground: "#211e21" }),
   { text: "THE SINK", at: [-475, 7.1], up: 3.18, w: 2.94, h: 0.46, faces: "n", ground: "#211e21", out: 0.08 },
   { text: "SUSHI HANA", at: [-502.2, 7.3], up: 3.55, w: 4.4, h: 0.75, faces: "n", out: 0.14 },
-  west("THE BOULDER STORE", 18.93, 4.63, { up: 3.55, h: 0.51 }),
-  west("STUDY TATTOO", 25.36, 3.79, { up: 3.26, h: 0.52 }),
+  west("THE BOULDER STORE", 18.93, 4.63, { up: 3.45, h: 0.51, out: 1.23 }),
+  west("STUDY TATTOO", 25.36, 3.79, { up: 3.35, h: 0.52, out: 1.23 }),
   west("THE LAB BAR & BITES", 36.18, 4.56, { up: 3.75, out: 0.74, h: 0.67 }),
   west("SUMMIT TACOS", 44, 4.68, { up: 3.72, ground: "#59342a" }),
   west("BLAZING BIRD", 56.5, 4.68, { up: 4.08, h: 0.56, ground: "#8a331e" }),
   west("LOFTS ON THE HILL", 56.5, 4.51, { up: 4.82, h: 0.57, ink: "#4a3834", ground: "#c39a7a" }),
   west("FOX", 71.8, 5.4, { up: 7.14, h: 3.04, out: 0.219, ink: "#a02b23", ground: "#dededf" }),
   west("COREPOWER YOGA", 81.89, 3.37, { up: 3.81, h: 0.59 }),
-  west("THE BROSKIS", 88.94, 3.86, { up: 3.34, h: 0.42, out: 2.01 }),
   west("TULAGI", 87, 6.6, { up: 7.31, h: 1.44, out: 0.18, ground: "#50352a" }),
   west("NANA'S DIM SUM", 97.2, 4.32, { out: 0.11 }),
   west("THE FITTER", 106.7, 3.66, { out: 0.11 }),
