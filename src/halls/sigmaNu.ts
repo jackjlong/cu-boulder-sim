@@ -256,6 +256,22 @@ const porchParts: Part = ({ sink, step, wall, low }) => {
     block(sink, stone, f, [a, b], [0, 0.66], [c, d], { back: true });
     block(sink, brick, f, [a - 0.03, b + 0.03], [0.66, 0.76], [c - 0.03, d + 0.03], { back: true });
   }
+  // By 2021 a translucent glass-block screen had filled the centre opening.
+  // Keep the passage behind it between the two doorways.
+  wall(box(center - 3, center + 3, porch - 0.32, porch - 0.1));
+  block(sink, white, f, [-3, 3], [0.76, 2.78], [-0.3, -0.13], { back: true });
+  for (let i = 0; i < 8; i++) {
+    const u = -3 + i * 0.75 + 0.04, width = 0.67;
+    block(sink, "glass", f, [u, u + width], [0.88, 2.7], [-0.32, -0.11], { back: true });
+    if (sink.far) continue;
+    const joint = (a: number, b: number, left: number, right: number) => {
+      sink.tone = [0.28, 0.33, 0.33];
+      block(sink, white, f, [left, right], [a, b], [-0.327, -0.102], { back: true });
+    };
+    for (let j = 1; j < 4; j++) joint(0.88, 2.7, u + j * width / 4 - 0.009, u + j * width / 4 + 0.009);
+    for (let j = 1; j < 8; j++) joint(0.87 + j * 0.2275, 0.89 + j * 0.2275, u, u + width);
+    sink.tone = [1, 1, 1];
+  }
   for (const x of stairCenters) low(box(x - 0.025, x + 0.025, porch + 0.15, porch + 2.31));
   for (const z of [-119.85, -114.38]) {
     const post = facing(-704, floor, z, 180);

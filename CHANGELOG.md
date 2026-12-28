@@ -3,6 +3,7 @@
 ## December 27, 2026 · University Hill
 
 - Search the map for **Sigma Nu** to face the house from Pleasant Street. Climb either stair, cross the porch or walk under the west pergola. The doors stay closed.
+- Walk west from the buffalo and three flags to the pergola, basketball court, sand court and putting green. Four neighboring chapter houses have their own porches and rooflines.
 - Search for University Hill on the map to start on College Avenue. The streets between Arapahoe and Baseline now run west to 9th. [Survey and route checks](docs/BOULDER_STREETS.md) cover the new streets, alleys and their connections to campus.
 
 ## December 27, 2026 · Rides
