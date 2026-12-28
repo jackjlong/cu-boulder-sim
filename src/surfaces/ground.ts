@@ -52,11 +52,18 @@ export function walkNodes(joints: F, angle: number) {
   // The edging tool leaves a smooth pale border.
   const border = smoothstep(0.07, 0.05, gap).mul(near(f, 0.05));
   const a = texture(map, turned(p, 0).div(2).add(cellHash(id, 1))).grad(f.dx.div(2), f.dy.div(2)).toVar();
-  const slab = cellHash(id, 2).sub(0.5).mul(0.13).mul(near(f, joints.mul(1.6)));
+  // Slabs were poured in different years and from different loads.
+  const slab = cellHash(id, 2).sub(0.5).mul(0.2).mul(near(f, joints.mul(2.4)));
   const shade = a.b.mul(2).sub(1).mul(border.mul(0.5).oneMinus()).mul(0.62).add(1).add(slab).add(drift(f).mul(0.45)).add(border.mul(0.03));
+  // Years of rain, boots and spilled coffee: broad stains, and trodden gum in dark spots the size of a coin.
+  const grime = texture(grainAndCracks(), turned(p, 0.7).div(4.3)).b.toVar();
+  const stain = smoothstep(0.49, 0.40, grime).mul(0.28).add(smoothstep(0.49, 0.56, texture(grainAndCracks(), turned(p, 2.2).div(9.1)).b).mul(0.2));
+  const spot = floor(p.div(0.42)) as V2;
+  const away = fract(p.div(0.42)).sub(vec2(cellHash(spot, 7), cellHash(spot, 8)).mul(0.8).add(0.1)).length().mul(0.42);
+  const gum = smoothstep(0.016, 0.011, away).mul(smoothstep(0.80, 0.81, cellHash(spot, 9))).mul(near(f, 0.03)).mul(0.42);
   // A crack stays inside its slab, and most slabs have none.
   const cracked = smoothstep(0.85, 0.86, cellHash(id, 3)).mul(0.35);
-  const colorNode = vec3(0.47, 0.44, 0.41).mul(tint()).mul(shade).mul(line.mul(0.72).oneMinus()).mul(cracks(f, 23, 0.8).open.mul(cracked).oneMinus());
+  const colorNode = vec3(0.47, 0.44, 0.41).mul(tint()).mul(shade).mul(line.mul(0.72).oneMinus()).mul(cracks(f, 23, 0.8).open.mul(cracked).oneMinus()).mul(mix(vec3(1), vec3(0.78, 0.72, 0.64), stain.mul(2))).mul(gum.oneMinus());
   const roughnessNode = float(0.86);
   // A shallow roll toward each joint catches grazing light. Fade before the lip is subpixel.
   const lip = smoothstep(0.004, 0.016, edge).oneMinus().mul(offset.sign()).mul(near(f, 0.016).mul(0.14));
@@ -92,15 +99,17 @@ export function lawnTint(p: V2) {
   const wide = texture(grain, turned(p, 0.4).div(47)).b.sub(0.5);
   const mid = texture(grain, turned(p, 1.1).div(13)).b.sub(0.5);
   const small = texture(grain, turned(p, 2.0).div(3.7)).b.sub(0.5);
-  const patch = wide.mul(1.5).add(mid.mul(1.5)).add(small.mul(1.2)).toVar();
+  const patch = wide.mul(2.4).add(mid.mul(2.4)).add(small.mul(1.8)).toVar();
   // Late-season bluegrass: mostly mid green, straw where it is dry, darker where it is lush.
-  const dry = smoothstep(0.05, 0.42, patch);
+  const dry = smoothstep(0.03, 0.42, patch);
   const lush = smoothstep(0.0, -0.35, patch);
-  // Mower passes 1.4 m wide lean the blades one way and then the other.
+  // A trodden lawn grows in tufts and hollows a pace wide. The mower's own lines are all but gone a day later.
+  const lump = texture(grain, turned(p, 2.7).div(5.3)).b.sub(0.49).add(small.mul(0.6)).mul(9).clamp(-0.5, 0.5).toVar();
   const pass = smoothstep(-0.5, 0.5, sin(turned(p, 0.32).x.mul(Math.PI / 1.4))).sub(0.5);
   return {
-    tint: mix(mix(vec3(1), vec3(1.42, 1.12, 1.15), dry.mul(0.9)), vec3(0.78, 0.92, 0.78), lush).mul(pass.mul(0.16).add(1)).mul(vec3(1.0, 1.06, 0.40)),
+    tint: mix(mix(vec3(1), vec3(1.5, 1.14, 1.3), dry), vec3(0.76, 0.9, 0.8), lush).mul(pass.mul(0.03).add(1)).mul(lump.mul(0.34).add(1)).mul(vec3(1.13, 1.03, 0.50)),
     dry,
+    lump,
   };
 }
 
