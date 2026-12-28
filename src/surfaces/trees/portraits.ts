@@ -52,7 +52,7 @@ import { sunDirection, type F, type V2, type V3 } from "../frame.ts";
 import { SurfaceMaterial } from "../material.ts";
 import { drawOnce } from "../once.ts";
 import { cutoutMap, surfaceMap } from "../textures.ts";
-import { barkTone, leafGlow, leafLight, leafTone, swapped, ticking, treeLook } from "./foliage.ts";
+import { barkTone, leafGlow, leafLight, leafTone, leafTurn, ticking, treeLook } from "./foliage.ts";
 import type { Species, TreeModel } from "./grow.ts";
 
 const leavesUrl = new URL("../tex/leaves.webp", import.meta.url).href;
@@ -89,7 +89,7 @@ const reachOf = (model: TreeModel) => {
   return { half: wide * 1.02, high, base: Math.min(0.9, Math.max(0, (low + SINK) / high)) };
 };
 
-/** Cards for every tree. They show from `from` metres on, and throw shadows out to `shadowRange`. */
+/** Cards for every tree. They come in leaf by leaf and are whole from `from` metres on, and throw shadows out to `shadowRange`. */
 export function createPortraits(trees: Portrait[], { from, band, until, shadowRange, shadeLayer }: { from: number; band: number; until: number; shadowRange: number; shadeLayer: number }) {
   const group = new Group();
   group.name = "far-trees";
@@ -205,32 +205,44 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   const right = vec3(toward.z, 0, toward.x.negate()) as V3;
   const shown = (shade
     ? away.greaterThan(from).and(away.lessThan(until)).select(float(1), float(0))
-    : smoothstep(from - band, from + band, away).mul(smoothstep(until, until * 0.93, away))) as F;
+    : smoothstep(from - band, from, away).mul(smoothstep(until, until * 0.93, away))) as F;
   const positionNode = Fn(() => {
     const size = shown.greaterThan(0).select(float(1), float(0));
-    const at = root.xyz.add(right.mul(positionGeometry.x.mul(shape.x).mul(size))).add(vec3(0, positionGeometry.y.mul(shape.y).mul(size), 0));
+    // The side of a crown that faces the eye is nearer than its middle, so it looks larger than a flat picture there.
+    const nearer = shade ? float(1) : away.div(away.mul(away).sub(shape.x.mul(shape.x)).max(1).sqrt()).clamp(1, 1.1);
+    const at = root.xyz.add(right.mul(positionGeometry.x.mul(shape.x).mul(size).mul(nearer))).add(vec3(0, positionGeometry.y.mul(shape.y).mul(size).mul(nearer), 0));
     positionPrevious.assign(at);
     return at;
   })();
-  // The two nearest sides, swapped pixel by pixel as the walker goes round. Each side stands alone for half of the way,
-  // so half of all trees carry no swapping grain at any moment. The sun does not walk round, so a shadow keeps to its nearest side.
+  // The two nearest sides, swapped leaf by leaf as the walker goes round: the next one comes in, then the last one goes. Mixed by
+  // pixels, the edge that only one of them has would show as a pale ghost against the sky. Each side stands alone for half
+  // of the way. The sun does not walk round, so a shadow keeps to its nearest side.
   const turn = fract(atan(toward.x, toward.z).sub(root.w).div(Math.PI * 2)).mul(SIDES);
   const spot = varying(vec4(turn, shape.z, positionGeometry.x.mul(0.5).add(0.5), positionGeometry.y));
   const side = floor(spot.x);
-  const next = shade ? spot.x.sub(side).greaterThanEqual(0.5) : ticking(11).lessThan(smoothstep(0.25, 0.75, spot.x.sub(side)));
-  const column = side.add(next.select(float(1), float(0))).mod(SIDES);
   const base = vec2(spot.z.div(SIDES), spot.w.div(rows).negate()) as V2;
-  const at = vec2(column.add(spot.z).div(SIDES), float(1).sub(spot.y.add(spot.w).div(rows)));
-  const read = (map: typeof atlas.texture) => texture(map, at).grad(base.dFdx().mul(0.7), base.dFdy().mul(0.7)) as unknown as Node<"vec4">;
-  const first = read(atlas.textures[0]).toVar();
-  const second = read(atlas.textures[1]).toVar();
+  const read = (map: typeof atlas.texture, column: F) => {
+    const at = vec2(column.mod(SIDES).add(spot.z).div(SIDES), float(1).sub(spot.y.add(spot.w).div(rows)));
+    return texture(map, at).grad(base.dFdx().mul(0.7), base.dFdy().mul(0.7)) as unknown as Node<"vec4">;
+  };
+  const alphaTestNode = ticking().mul(0.8).add(0.1);
+  const look = { name: "far-" + species, side: DoubleSide, alphaTest: 0.4 };
+  if (shade) return new SurfaceMaterial("leaves", look, { colorNode: vec4(0, 0, 0, read(atlas.textures[0], floor(spot.x.add(0.5)) as F).a), alphaTestNode, positionNode });
+
+  const going = smoothstep(0.25, 0.75, spot.x.sub(side)).mul(2).toVar();
+  const last = read(atlas.textures[0], side as F).toVar();
+  const next = read(atlas.textures[0], side.add(1) as F).toVar();
+  const own = (seen: typeof last) => leafTurn(seen.b.div(seen.a.max(0.02)) as F).mul(0.999);
+  const lastCover = own(last).greaterThanEqual(going.sub(1)).select(last.a, float(0));
+  const nextCover = own(next).lessThan(going).select(next.a, float(0));
+  const turned = nextCover.greaterThan(lastCover).toVar();
+  const first = turned.select(next, last).toVar();
+  const second = read(atlas.textures[1], side.add(turned.select(float(1), float(0))) as F).toVar();
+  const shownCover = lastCover.max(nextCover);
   const cover = first.a.max(0.02);
   const tone = first.rgb.div(cover);
   const facing = second.rgb.div(cover).mul(2).sub(1);
   const wood = second.a.div(cover).clamp(0, 1);
-  const alphaTestNode = ticking().mul(0.8).add(0.1);
-  const look = { name: "far-" + species, side: DoubleSide, alphaTest: 0.4 };
-  if (shade) return new SurfaceMaterial("leaves", look, { colorNode: vec4(0, 0, 0, first.a), alphaTestNode, positionNode });
 
   const open = tone.g as F;
   const leaf = leafTone(species, tone.b as F, open, season as V3).mul(tone.r.mul(2));
@@ -243,6 +255,7 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   const eye = normalize(treeEye.sub(root.xyz.add(vec3(0, shape.y.mul(0.5), 0))).add(vec3(1e-4, 0, 0))).toVar();
   const sun = varying(vec3(dot(sunDirection, right), dot(sunDirection, cross(eye, right)), dot(sunDirection, eye)));
   const crownBase = varying(shape.w);
+  const share = varying(away.greaterThan(from * 2).select(shown.negate(), shown));
   const flat = vec2(spot.z.mul(2).sub(1), spot.w.sub(crownBase).div(crownBase.oneMinus()).mul(2).sub(1));
   const inside = flat.div(flat.length().max(1));
   const bulge = float(1).sub(dot(inside, inside)).max(0).sqrt();
@@ -250,16 +263,18 @@ function cardMaterial(species: Species, atlas: RenderTarget, rows: number, shade
   const crossed = dot(vec3(inside, bulge), sun).negate().max(0).mul(2);
   const reached = mix(0.18, 1, exp(crossed.mul(-1.3)));
   return new SurfaceMaterial("leaves", look, {
-    colorNode: vec4(colour, first.a),
+    colorNode: vec4(colour, shownCover),
     alphaTestNode,
     positionNode,
     roughnessNode: treeLook(species).gloss,
     throughNode: leafGlow(species, colour, open).mul(wood.oneMinus()) as V3,
+    glareNode: float(0.3) as F,
     normalNode: normalize(cameraViewMatrix.mul(vec4(world, 0)).xyz),
     aoNode: mix(0.35, 1, open.mul(open)),
     // Leaves deep in the crown stand in its own shade.
     bumpShadeNode: mix(0.42, 1, smoothstep(0.1, 0.9, open)).mul(reached) as F,
-    maskNode: swapped(varying(shown) as F),
+    // At the far end a pixel holds a whole bough, so there the smoothing pass mixes instead. Below zero stands for that end.
+    maskNode: share.abs().greaterThan(share.lessThan(0).select(ticking(37), leafTurn(tone.b as F).mul(0.999))),
     maskShadowNode: bool(true),
     // A card lies in the middle of its crown. Look for shade in front of it, or it would stand in its own.
     receivedShadowPositionNode: positionWorld.add(sunDirection.mul(varying(shape.x).mul(1.3))),

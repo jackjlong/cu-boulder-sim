@@ -3,7 +3,7 @@ import { abs, clamp, float, fwidth, length, max, mix, positionView, positionWorl
 import { hillGeometry, type Land } from "../ground/land.ts";
 import { edgedTurf, metres, picture, silted, verge, type Colour, type F, type Point } from "../ground/paint.ts";
 import { asphaltNodes, lawnNodes, mulchNodes, walkNodes } from "../surfaces/ground.ts";
-import { SurfaceMaterial, type Nodes } from "../surfaces/index.ts";
+import { SurfaceMaterial, turfSun, type Nodes } from "../surfaces/index.ts";
 import { hillBox } from "./box.ts";
 
 // The ground of University Hill, painted the way src/ground/paint.ts paints campus. scripts/ground/hill.ts bakes the
@@ -51,6 +51,8 @@ export function hillNodes(): Nodes {
     colorNode: mix(paths, road, street).mul(light),
     normalNode: mix(mix(lawn.normalNode as Colour, mulch.normalNode as Colour, bed), hard, paved).normalize(),
     roughnessNode: mix(float(0.95), float(0.88), paved),
+    bumpShadeNode: mix(turfSun, 1, max(paved, bed)) as F,
+    glareNode: mix(0.25, 1, paved) as F,
   };
 }
 

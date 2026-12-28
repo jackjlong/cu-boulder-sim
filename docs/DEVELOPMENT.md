@@ -90,9 +90,11 @@ To dig a hole such as the Folsom bowl, give the site a `grade` that wraps the el
 
 ### Daylight and sky
 
-`createLight()` sets one sun, one sky, its fill light and one haze for the whole campus. The sun stands where the almanac puts it at `campusTime`. Three shadow maps cover 16, 70 and 260 m. The nearest is drawn every frame and the two wider ones take turns. During startup `light.survey()` looks down on the campus once and records what covers the ground, so porches and courts lose sky light.
+`createLight()` sets one sun, one sky, its fill light and one haze for the whole campus. The sun stands where the almanac puts it at `campusTime`, or at the other hours in Settings, which are listed in `main.ts`. The golden hour is 5:40 pm. Twenty minutes later the trees to the west shade most of the Quad. Three shadow maps cover 16, 70 and 260 m. The nearest is drawn every frame and the two wider ones take turns. Every map looks 270 m toward the sun for what casts, and under a low sun even the nearest draws the distant trees. During startup `light.survey()` looks down on the campus once and records what covers the ground, so porches and courts lose sky light.
 
 `createPipeline()` draws the scene, adds contact shade, smooths it over time, applies the film curve and sharpens a little. Smoothing needs to know where every point was in the last frame. Anything drawn to a side picture must use `drawTo`, so its shaders are shared with the main view.
+
+A distant tree is a flat picture. It arrives leaf by leaf behind the full model, which then goes leaf by leaf. Do not fade a tree by pixels: where only one of the two covers the sky, it shows as a pale ghost.
 
 ### Startup and recovery
 
@@ -104,12 +106,18 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 
 ### Rides
 
-`src/rides/` holds the hoverboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
+`src/rides/` holds the jetpack, the hoverboard, the bike, the skateboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
 
 - `hoverboard.ts`, `scooter.ts` and `busDriver.ts` are plain maths with no scene, and `rides.test.ts` rides them. `boardModel.ts`, `scooterModel.ts` and `busModel.ts` draw them.
+- `Z` opens the strip of rides, which is the list `choices` in `index.ts`. Add a new ride there and in the rows of `src/screens/controls.ts`.
+- `jetpack.ts` flies the jetpack and `jetpackModel.ts` draws it. On the ground the walker walks as ever with the pack on. In the air, on a roof and on the field at Folsom the pack carries the player. `openSpot` in `hoverboard.ts` finds the ground where a flying player is let off.
+- To draw someone else's jetpack from its state alone, call `create()` on one shared `createJetpackModel()`. Each frame, pose the figure with `onJetpack(t, state)`, place it with `hang(figure, state)`, and put the pack at `onBack(pose)`. A thrust of 0 on the ground means the player is on foot, so draw the walk.
+- `bike.ts` rides the bike on the wheels of `scooter.ts` with its own numbers. `createLegs` turns the pedals, stands the rider up to sprint and puts a foot down at rest.
+- To draw someone else's bike, keep one `createLegs()` for each rider and give it their speed each frame. Put the model at their place with `rock(legs)` added to the lean, call `set({ ...legs, steer })`, and pose the figure with `onBike({ ...legs, steer, speed })` in the frame of the bike.
+- `downwash.ts` is the dust, clippings and leaves a jetpack blows about. One of them serves any number of jetpacks: call `blow` for each and `update` once. `grassWash` in `src/surfaces/grass.ts` bends the drawn grass under the player's own.
 - `loop.json` is the line the front axle of a bus follows. `node --experimental-strip-types scripts/bus-loop.ts` makes it from the mapped streets. Run that again if a street on the loop moves, then run the tests. `clearOfBuses` in `route.ts` drops any tree that stands on the line.
 - The stops are `busStops` in `busDriver.ts`. Those marked `real` are named on CU's pages. The Folsom Field and Leeds stops, and one bus driving this whole circle, are ours.
-- The flying board keeps above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and the board cannot climb until it is done.
+- The flying board and the jetpack keep above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and neither can climb until it is done.
 - `pose.ts` fits the poses in `src/people/postures.ts` to the rides. `people.places` lists the people near the player. Buses stop for them, and `courtesy.ts` steers boards and scooters around them.
 
 ### Playing together
@@ -121,7 +129,11 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 - `room.ts` is one room as plain logic. `room.test.ts` fills it without a network, as part of `npm run check`.
 - `worker.ts` joins it to Cloudflare. A `Room` holds up to 24 people and sends who moved ten times a second. The `Lobby` seats newcomers in the fullest open room. A link with `?room=` and six letters opens a room of its own, where typed names show.
 - `npm run check --prefix server` runs all of it on this computer with 27 pretend players. `npm run dev --prefix server` keeps it running on port 8787, and `npm run bots --prefix server -- http://127.0.0.1:8787 24 60` fills a room for a minute.
-- Nothing is kept: no accounts, no names, no places. A room is gone when the last person leaves.
+- Nothing is kept: no accounts, no names, no places, no messages. A room is gone when the last person leaves.
+
+People type to one another in an open chat. `words.ts` decides what may be sent. Ordinary swearing may. Slurs, threats, sexual messages, links and phone numbers may not, and the writer hears why. `blocked.ts` holds the words as numbers, because this repository is public. Add more with `node --experimental-strip-types block.mjs < words.txt` in `server/`, one on each line. Several people who report the same player take that player out of the room. The rule is in `room.ts`.
+
+What people play together goes through `Shared` in `src/together/shared.ts`: a clock that everyone shares, who is here, `tell` and `hear`. The server passes the news on and knows nothing about the games, so a new game needs only a name at the end of `games` in `wire.ts`. Send what starts something and when, and let every computer work out the rest. `alone()` gives the same thing with nobody else in it, and `testRoom()` in `testShared.ts` puts several players into one test.
 
 The player's side is the rest of `src/together/`. `index.ts` joins it to the walker and the scene. With no server it is never made: in the offline file, on GitHub Pages, and on this computer unless the address names one, as in `http://localhost:5173/?together=ws://127.0.0.1:8787`.
 
@@ -129,9 +141,11 @@ The player's side is the rest of `src/together/`. `index.ts` joins it to the wal
 - `post.ts` decides when to send a place: ten times a second while something changes, and every five seconds otherwise or when alone.
 - `track.ts` works out where somebody is between two places. It draws them about 150 ms in the past, waits longer on a slow network, carries on for a moment when nothing arrives and then lets them stand.
 - `crowd.ts` draws them with the figures the campus already has. Indoors the height they send picks the floor.
+- `acting.ts` is what the player does toward others: the eight phrases on Enter, the dances on 1 to 3 and the dap on F. The keys work only while somebody else is in the room. `moving.ts` has the moves for both sides, and everyone dances to the server's clock.
+- `names.ts` writes names and words over people's heads as part of the page, so they are not in photos. `sight.ts` hides them behind halls. A roof over either end does not count, because people stand under porches.
 - `mounts.ts` has one row for each ride another player can be on. A new ride needs a shared model and a row there. Until then its rider is drawn on foot.
 
-`track.test.ts` and `line.test.ts` run without a page. For the rest, open two windows with the address above.
+The tests in `src/together/` run without a page. For the rest, open two windows with the address above.
 
 ### Walking destinations
 

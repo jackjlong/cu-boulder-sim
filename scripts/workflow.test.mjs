@@ -75,6 +75,20 @@ test("private files, stray pictures and photographs are held back, also when a l
   }
 });
 
+test("the front door holds its own four files and no other picture or film", (t) => {
+  const { git, write, node } = sandbox(t);
+  for (const name of ["loop.mp4", "poster.jpg", "share.jpg", "trailer.mp4"]) write("public/" + name, "drawn by the game");
+  git("add", "--all");
+  assert.equal(node("scripts/private.mjs"), undefined);
+  const others = ["public/lobby.jpg", "public/party.mp4", "public/loop.webm", "public/film/loop.mp4", "loop.mp4"];
+  for (const path of others) write(path, "picture");
+  write("public/share.jpg", "\xff\xd8\xff\xe1\0\x20Exif\0\0MM Apple");
+  git("add", "--all");
+  const said = node("scripts/private.mjs");
+  for (const path of others) assert.ok(said.includes(`${path} is a picture outside`), path);
+  assert.match(said, /public\/share\.jpg has camera data/);
+});
+
 test("a personal address, a snapshot, a tag and archived work are held back", (t) => {
   const { git, write, save, send } = sandbox(t);
   write("src/a.ts", lines(1));
@@ -180,7 +194,9 @@ esac
   chmodSync(join(home, "bin/npx"), 0o755);
   const web = spawn("python3", ["-u", "-m", "http.server", "0", "--bind", "127.0.0.1", "--directory", live], { stdio: ["ignore", "pipe", "ignore"] });
   t.after(() => web.kill());
-  const address = `http://127.0.0.1:${await new Promise((done) => web.stdout.on("data", (line) => done(String(line).match(/port (\d+)/)[1])))}`;
+  // Its first line names the port. The end of that line can arrive by itself.
+  const port = await new Promise((done) => web.stdout.on("data", (text) => /port \d+/.test(text) && done(String(text).match(/port (\d+)/)[1])));
+  const address = `http://127.0.0.1:${port}`;
   const python = (...args) => refused("env", [`PATH=${home}/bin:${env.PATH}`, `LIVE=${live}`, `ADDRESS=${address}`, "python3", ...args]);
   const release = (...args) => python("scripts/release.py", ...args);
   const pack = () => python("-c", "import sys; sys.path.insert(0, 'scripts'); import release; release.package()");

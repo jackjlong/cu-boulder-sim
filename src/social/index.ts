@@ -121,6 +121,8 @@ export function createSocial(world: CampusWorld, walker: Walker, student: Return
   update(0);
   return {
     get on() { return active; },
+    /** The dance the player does here. */
+    get move() { return game && !game.done ? game.target : selected; },
     hint, choose, start, bump,
     toggle() {
       if (active) return stop();

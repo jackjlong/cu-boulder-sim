@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ALIASES, acts, doings, madeUpName, modes, MOMENT_BYTES, NAME_LENGTH, packMoment, packPlaces, phrases, readToServer, STYLE_LENGTH, tidyName, unpackMoment, unpackPlaces, type Moment } from "./wire.ts";
+import { ALIASES, acts, CHAT_LENGTH, doings, games, madeUpName, modes, MOMENT_BYTES, NAME_LENGTH, NEWS_LENGTH, packMoment, packPlaces, phrases, readToServer, STYLE_LENGTH, tidyChat, tidyName, unpackMoment, unpackPlaces, type Moment } from "./wire.ts";
 
 const here: Moment = { x: -88.123, y: 1634.27, z: 412.5, yaw: 1.2345, speed: 11.53, pitch: 0.21, lean: -0.4, steer: 0.33, power: -0.5, jump: 0.42, mode: "board", doing: "nothing" };
 const style = Array.from({ length: STYLE_LENGTH }, (_, i) => i % 3);
@@ -62,6 +62,17 @@ test("names are plain, short and never empty in an open room", () => {
   for (const alias of [-1, 0.5, NaN, ALIASES]) assert.equal(madeUpName(alias), madeUpName(0));
 });
 
+test("a typed line is one line, with nothing hidden in it", () => {
+  assert.equal(tidyChat("  who's   up for\n\ta race?  "), "who's up for a race?");
+  assert.equal(tidyChat("<img src=x onerror=1> ok"), "<img src=x onerror=1> ok");
+  assert.equal(tidyChat("a\u202eb\u200bc\u0000d\ufeffe\u00adf"), "abcdef");
+  assert.equal(tidyChat("\u2028x\u00a0\u3000y"), "x y");
+  assert.equal(tidyChat("Zoë 界 🎉"), "Zoë 界 🎉");
+  assert.equal(tidyChat("a" + "\u0489".repeat(50))!.length, 3);
+  assert.equal([...tidyChat("🎉".repeat(400))!].length, CHAT_LENGTH);
+  for (const nothing of ["", "   ", "\u200b\u202e", 5, null, {}, ["hi"]]) assert.equal(tidyChat(nothing), null);
+});
+
 test("only listed messages get through, and only with their listed parts", () => {
   const read = (value: unknown) => readToServer(JSON.stringify(value));
   const hello = { type: "hello", version: 1, name: "Ada", alias: 7, style };
@@ -69,7 +80,13 @@ test("only listed messages get through, and only with their listed parts", () =>
   assert.deepEqual(read({ type: "style", style, name: "x" }), { type: "style", style });
   for (const act of acts) assert.deepEqual(read(act === "dap" ? { type: "act", act, to: 4 } : { type: "act", act }), act === "dap" ? { type: "act", act, to: 4 } : { type: "act", act });
   for (const phrase of phrases.keys()) assert.deepEqual(read({ type: "say", phrase, text: "hello" }), { type: "say", phrase });
+  assert.deepEqual(read({ type: "chat", text: " hi ", id: 3 }), { type: "chat", text: "hi" });
+  assert.deepEqual(read({ type: "report", id: 9, why: "x" }), { type: "report", id: 9 });
+  for (const game of games) assert.deepEqual(read({ type: "game", game, data: [1, -2.5], clock: 5 }), { type: "game", game, data: [1, -2.5] });
+  assert.deepEqual(read({ type: "game", game: "race", data: [], keep: true }), { type: "game", game: "race", data: [], keep: true });
   const bad = [
+    { type: "chat" }, { type: "chat", text: "  " }, { type: "report", id: -1 }, { type: "report", id: "1" }, { type: "game", game: "chess", data: [] }, { type: "game", game: "race" },
+    { type: "game", game: "race", data: ["1"] }, { type: "game", game: "race", data: [null] }, { type: "game", game: "race", data: Array(NEWS_LENGTH + 1).fill(0) }, { type: "game", game: "race", data: [1e15] },
     null, 5, "hello", [], {}, { type: "welcome" }, { type: "say", phrase: phrases.length }, { type: "say", phrase: "0" }, { type: "say", phrase: 0.5 },
     { type: "act", act: "dap" }, { type: "act", act: "dap", to: -1 }, { type: "act", act: "wave", to: 4 }, { type: "act", act: "constructor" },
     { ...hello, style: style.slice(1) }, { ...hello, style: style.map(String) }, { ...hello, style: [...style.slice(1), 64] }, { ...hello, alias: ALIASES }, { ...hello, version: "1" },
