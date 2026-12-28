@@ -4,7 +4,8 @@ import { lightCrown, type Lit } from "./crown.ts";
 // Tree shapes. Broadleaf branches grow toward points scattered in a crown, which gives natural forks. Conifers are laid
 // out whorl by whorl. Lengths are metres for a tree of the species' usual height; instances scale them.
 
-export type Species = "ash" | "maple" | "locust" | "pine" | "spruce" | "lilac";
+export type Species = "ash" | "maple" | "locust" | "elm" | "oak" | "linden" | "pine" | "spruce" | "lilac";
+export type Broad = Exclude<Species, "pine" | "spruce">;
 export type TreeModel = { height: number; radius: number; levels: { wood: BufferGeometry; leaves: BufferGeometry }[] };
 
 type Random = () => number;
@@ -46,13 +47,20 @@ type Broadleaf = {
   belly: number;
   lumps: number;
   stems?: number;
+  /** Great limbs that the trunk splits into, how far each leans out for a metre up, and their length as a share of the height. */
+  limbs?: [count: number, lean: number, length: number];
   droop: number;
 };
 
-const broadleaf: Record<"ash" | "maple" | "locust" | "lilac", Broadleaf> = {
-  ash: { height: 12, radius: 4.6, base: 0.25, trunk: 0.2, points: 1100, cards: 9000, size: 0.74, cells: [0, 1, 2, 3], belly: 0.85, lumps: 0.3, droop: 0.1 },
+// An elm is a vase: a few limbs climb side by side, arch over and hang at their ends. An oak's stout limbs reach out level from
+// a short trunk. A linden is a dense egg on one straight stem.
+const broadleaf: Record<Broad, Broadleaf> = {
+  ash: { height: 12, radius: 4.6, base: 0.25, trunk: 0.2, points: 1100, cards: 9000, size: 0.74, cells: [0, 1], belly: 0.85, lumps: 0.3, droop: 0.1 },
   maple: { height: 10.5, radius: 3.5, base: 0.17, trunk: 0.16, points: 900, cards: 7200, size: 0.64, cells: [4, 5], belly: 0.75, lumps: 0.2, droop: 0 },
-  locust: { height: 10, radius: 4.6, base: 0.27, trunk: 0.15, points: 800, cards: 7600, size: 0.74, cells: [6, 7], belly: 1.15, lumps: 0.4, droop: 0.25 },
+  locust: { height: 10, radius: 4.6, base: 0.27, trunk: 0.15, points: 800, cards: 6100, size: 0.74, cells: [6, 7], belly: 1.15, lumps: 0.4, droop: 0.25 },
+  elm: { height: 13, radius: 5.2, base: 0.32, trunk: 0.23, points: 1000, cards: 7800, size: 0.78, cells: [2], belly: 1.35, lumps: 0.3, limbs: [4, 0.45, 0.36], droop: 0.2 },
+  oak: { height: 11.5, radius: 5, base: 0.2, trunk: 0.23, points: 950, cards: 7200, size: 0.8, cells: [3], belly: 0.95, lumps: 0.28, limbs: [5, 1.5, 0.24], droop: 0 },
+  linden: { height: 11, radius: 3.8, base: 0.16, trunk: 0.18, points: 950, cards: 7600, size: 0.68, cells: [12, 13], belly: 0.72, lumps: 0.16, droop: 0.08 },
   lilac: { height: 3.6, radius: 1.75, base: 0.04, trunk: 0.05, points: 420, cards: 3300, size: 0.42, cells: [12, 13], belly: 0.95, lumps: 0.28, stems: 6, droop: 0.05 },
 };
 
@@ -111,6 +119,21 @@ function growBroadleaf(spec: Broadleaf, random: Random) {
     for (let y = 0; y < length; y += step) {
       lean.add(spread(random, 0.07)).setY(1);
       p.addScaledVector(lean.clone().normalize(), step);
+      nodes.push({ p: p.clone(), parent, r: 0, tips: 0 });
+      parent = nodes.length - 1;
+    }
+  }
+  const [limbs, lean, long] = spec.limbs ?? [0, 0, 0];
+  const round = limbs ? random() * 6.28 : 0;
+  for (let k = 0; k < limbs; k++) {
+    // They leave the trunk one above the other, not all from one point.
+    let parent = nodes.length ? Math.max(1, Math.round(((spec.base + 0.02 + 0.12 * (k / limbs)) * spec.height) / step)) : 0;
+    const angle = round + (k / limbs) * 6.28 + (random() - 0.5) * 0.7;
+    const way = new Vector3(Math.cos(angle) * lean, 1, Math.sin(angle) * lean).normalize();
+    const p = nodes[parent].p.clone();
+    for (let gone = 0; gone < spec.height * long * (0.8 + random() * 0.4); gone += step) {
+      way.add(spread(random, 0.1)).normalize();
+      p.addScaledVector(way, step);
       nodes.push({ p: p.clone(), parent, r: 0, tips: 0 });
       parent = nodes.length - 1;
     }

@@ -59,8 +59,10 @@ export interface TreeInstance {
   /** Trunk radius at the base, meters. */
   trunk: number
   form: "broadleaf" | "conifer"
-  /** Known from a photograph. */
+  /** Known from a photograph or the city's inventory. */
   species?: Species
+  /** A maple of a sort that turns red. */
+  red?: boolean
   /** 0 summer green to 1 fully turned. Chosen by place when left out. */
   turned?: number
   mapped: boolean

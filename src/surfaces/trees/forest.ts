@@ -31,6 +31,8 @@ export type Planting = {
   radius?: number;
   /** 0 summer green to 1 fully turned. */
   turned?: number;
+  /** Turns red and not yellow. */
+  red?: boolean;
 };
 
 type Placed = { matrix: Matrix4; season: [number, number, number]; root: Vector3; centre: Vector3; reach: number };
@@ -47,8 +49,11 @@ const NEAR_SHADE = 40;
  * without a start the crown thins halfway, and with a long one it swells. */
 const LEAD = 1;
 
+/** Kinds that need just one shape: few of them stand on the map, or their shapes look alike from a few metres. */
+const PLAIN: Species[] = ["ash", "spruce", "lilac"];
+
 export type ForestOptions = {
-  /** Different shapes grown per species. */
+  /** Different shapes grown per species. Every shape has a row in the picture of far trees, which takes 8 MB. */
   shapes?: number;
   /** Metres at which trees change from the full model to the lighter one, and then to a flat picture. */
   steps?: [number, number];
@@ -76,7 +81,7 @@ export function createForest(
   const turn = new Quaternion();
   const axis = new Vector3(0, 1, 0);
   for (const plant of plantings) {
-    const shape = Math.floor(random() * shapes);
+    const shape = Math.floor(random() * (PLAIN.includes(plant.species) ? 1 : shapes));
     const key = plant.species + shape;
     let kind = kinds.get(key);
     if (!kind) kinds.set(key, (kind = { model: growTree(plant.species, shape + 1), species: plant.species, placed: [] }));
@@ -85,7 +90,7 @@ export function createForest(
     const yaw = random() * Math.PI * 2;
     turn.setFromAxisAngle(axis, yaw);
     const root = new Vector3(plant.x, plant.y, plant.z);
-    const season: Placed["season"] = [plant.turned ?? 0, (random() - 0.5) * 0.3, 0.88 + random() * 0.24];
+    const season: Placed["season"] = [plant.turned ?? 0, (random() - 0.5) * 0.3 + (plant.red ? 1 : 0), 0.88 + random() * 0.24];
     kind.placed.push({
       matrix: new Matrix4().compose(root, turn, new Vector3(wide, tall, wide)),
       season,

@@ -8,7 +8,7 @@ import { createForest } from "./forest.ts";
 import { growTree, randomFrom, type Species } from "./grow.ts";
 import { windBefore, windNow } from "./wind.ts";
 
-const all: Species[] = ["ash", "maple", "locust", "pine", "spruce", "lilac"];
+const all: Species[] = ["ash", "maple", "locust", "elm", "oak", "linden", "pine", "spruce", "lilac"];
 const mean = (list: number[]) => list.reduce((sum, value) => sum + value, 0) / list.length;
 
 /** A ball of evenly scattered sprays, all given the same place in the crown so that only the leaves around them count. */

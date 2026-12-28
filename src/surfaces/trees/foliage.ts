@@ -18,15 +18,21 @@ export const LEAF_PIXELS = 2048;
 type Tone = [number, number, number];
 type Leaf = { summer: Tone; autumn: Tone; through: number; gloss: number };
 
-// Linear reflectance of single leaves. Summer greens fitted to the June 2025 photo, golds to the October 2015 one.
+// Linear reflectance of single leaves. Summer greens are those of a September leaf, duller and greyer than in June, and fitted to
+// photographs of the Hill. Golds are fitted to the October 2015 photo. Only a maple of a red sort turns `RED`.
 export const leaves: Record<Species, Leaf> = {
-  ash: { summer: [0.085, 0.150, 0.030], autumn: [0.66, 0.36, 0.030], through: 1.0, gloss: 0.8 },
-  maple: { summer: [0.075, 0.135, 0.030], autumn: [0.52, 0.115, 0.022], through: 0.8, gloss: 0.8 },
-  locust: { summer: [0.120, 0.185, 0.035], autumn: [0.74, 0.47, 0.045], through: 1.1, gloss: 0.8 },
-  lilac: { summer: [0.062, 0.114, 0.026], autumn: [0.24, 0.22, 0.05], through: 0.8, gloss: 0.7 },
+  ash: { summer: [0.098, 0.147, 0.045], autumn: [0.66, 0.40, 0.035], through: 1.0, gloss: 0.8 },
+  maple: { summer: [0.086, 0.132, 0.044], autumn: [0.62, 0.33, 0.035], through: 0.8, gloss: 0.8 },
+  locust: { summer: [0.135, 0.182, 0.052], autumn: [0.72, 0.50, 0.050], through: 1.1, gloss: 0.8 },
+  elm: { summer: [0.088, 0.135, 0.044], autumn: [0.56, 0.39, 0.050], through: 0.9, gloss: 0.8 },
+  oak: { summer: [0.080, 0.125, 0.042], autumn: [0.34, 0.15, 0.040], through: 0.7, gloss: 0.75 },
+  linden: { summer: [0.092, 0.140, 0.046], autumn: [0.60, 0.41, 0.045], through: 0.9, gloss: 0.8 },
+  lilac: { summer: [0.070, 0.112, 0.038], autumn: [0.24, 0.22, 0.05], through: 0.8, gloss: 0.7 },
   pine: { summer: [0.086, 0.136, 0.052], autumn: [0.22, 0.15, 0.05], through: 0.6, gloss: 0.85 },
   spruce: { summer: [0.088, 0.132, 0.132], autumn: [0.15, 0.2, 0.18], through: 0.25, gloss: 0.7 },
 };
+
+const RED = vec3(0.44, 0.05, 0.022);
 
 const barks: Record<"pine" | "spruce" | "other", Tone> = { pine: [0.215, 0.135, 0.105], spruce: [0.19, 0.15, 0.125], other: [0.235, 0.205, 0.17] };
 
@@ -53,15 +59,18 @@ export const barkLight = (species: Species, value: F) => {
   return (species === "pine" ? tone.mul(mix(vec3(0.72, 0.95, 1.12), vec3(1.16, 1.0, 0.86), smoothstep(0.2, 0.62, value))) : tone) as V3;
 };
 
-/** Color of a leaf. `own` is a random number for each spray, `open` its place in the crown, `season` as on the instance. */
+/** Color of a leaf. `own` is a random number for each spray, `open` its place in the crown, `season` as on the instance: how far
+ * turned, warmth with 1 added for a tree that turns red, brightness. */
 export function leafTone(species: Species, own: F, open: F, season: V3) {
   const look = treeLook(species);
+  const red = season.y.greaterThan(0.5).select(float(1), float(0));
+  const warm = season.y.sub(red);
   // Leaves in full sun and at the ends of branches turn first.
   const order = own.mul(0.65).add(open.oneMinus().mul(0.35));
   const turned = smoothstep(order.sub(0.16), order.add(0.16), season.x.mul(1.35).sub(0.17));
-  const fresh = look.summer.mul(mix(vec3(1), vec3(1.35, 1.12, 0.85), own.mul(0.55).add(season.y)));
+  const fresh = look.summer.mul(mix(vec3(1), vec3(1.35, 1.12, 0.85), own.mul(0.55).add(warm)));
   // No two trees turn quite the same colour. A warm one goes redder, a cool one yellower.
-  const gold = look.autumn.mul(own.mul(0.35).add(0.8)).mul(mix(vec3(0.94, 1.12, 1.1), vec3(1.06, 0.88, 0.9), season.y.mul(3).add(0.5).clamp(0, 1)));
+  const gold = mix(look.autumn, RED, red).mul(own.mul(0.35).add(0.8)).mul(mix(vec3(0.94, 1.12, 1.1), vec3(1.06, 0.88, 0.9), warm.mul(3).add(0.5).clamp(0, 1)));
   // Light deep in a crown has already passed through other leaves, which take out its blue.
   const filtered = mix(vec3(0.9, 1.04, 0.76), vec3(1), open);
   return mix(fresh, gold, turned).mul(filtered).mul(season.z) as V3;

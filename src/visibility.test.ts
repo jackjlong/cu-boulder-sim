@@ -343,7 +343,7 @@ test("instance batches cull in world coordinates and restore tint and light-only
 
 test("every tree in view is drawn whole, by one model or by two that share its leaves", () => {
   const random = randomFrom(3);
-  const species = ["ash", "maple", "locust", "pine", "spruce", "lilac"] as const;
+  const species = ["ash", "maple", "locust", "elm", "oak", "linden", "pine", "spruce", "lilac"] as const;
   const trees = Array.from({ length: 400 }, (_, i) => ({
     species: species[i % species.length],
     x: random() * 240 - 120,
