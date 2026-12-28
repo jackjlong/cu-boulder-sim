@@ -18,10 +18,10 @@ export type Blocks = {
   /** Courses of unequal height, as in old ashlar. */
   broken?: boolean;
   /**
-   * What is not laid in courses of blocks: "lapped" boards or shingles, whose lower edge stands out over the course below, or a
-   * "coat" of paint or plaster. The makers below fill in the rest, so a hall file need not.
+   * What is not laid in courses of blocks: "lapped" boards or shingles, whose lower edge stands out over the course below, a
+   * "coat" of paint or plaster, or round "fieldstone". The makers below fill in the rest, so a hall file need not.
    */
-  lay?: "lapped" | "coat";
+  lay?: "lapped" | "coat" | "fieldstone";
   /** Thickness of the lower edge of a lapped piece, and how unevenly the edges are cut, in metres. */
   butt?: number;
   ragged?: number;
@@ -66,6 +66,7 @@ export const namedFinishes = [
   "wood", // varnished doors
   "boarding", // red-brown stained boards: soffits and porch ceilings
   "whitePaint", // painted wood, off-white
+  "fieldstone", // round stones in mortar, as in the base of Sigma Nu. fieldstone({ ... }) for another mix
   "clapboard", // painted lap siding, white. clapboard(colour) for another
   "wallShingles", // painted cedar shingles, white. wallShingles(colour) for another
   "stucco", // plaster, off-white. stucco(colour) for another
@@ -124,3 +125,10 @@ export const paintedWood = (paint: Paint = [0.78, 0.775, 0.75], { worn = 1 }: We
     lay: "coat", high: 30, long: 30, gap: 0, rough: 0.02, vary: 0, joint: darker(paint, 1), mix: [{ color: paintOf(paint), share: 1 }],
     sheen: 0.56, grain: 0.12, relief: 0.08, grainWide: 0.4, drift: 0.09 * worn,
   });
+
+/** Round fieldstones in mortar, without courses. The usual mix is the plum, tan and buff of the Sigma Nu base. `size` is the
+ * height of the usual stone in metres, and the longest are twice that. */
+export const fieldstone = ({ size = 0.24, gap = 0.028, joint = [0.33, 0.27, 0.215], mix = [
+  { color: [0.40, 0.235, 0.165], share: 3 }, { color: [0.31, 0.185, 0.155], share: 3 }, { color: [0.49, 0.345, 0.215], share: 3 }, { color: [0.46, 0.36, 0.28], share: 1 },
+] }: Partial<Pick<Blocks, "gap" | "joint" | "mix">> & { size?: number } = {}) =>
+  blocks({ lay: "fieldstone", high: size, long: +(size * 1.35).toFixed(3), gap, rough: 1, vary: 0.13, joint, mix });

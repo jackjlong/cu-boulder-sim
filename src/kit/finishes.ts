@@ -6,7 +6,8 @@ import { SurfaceMaterial, carried1, carried3, carry, shared, tint, type Look, ty
 import { frameTick } from "../surfaces/softShadow.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
 import { apart, colourOf, either, mixNumbers, own1, own3, stripe } from "./courses.ts";
-import { blocks, clapboard, keyOf, namedFinishes, paintedWood, stucco, wallShingles, type Blocks, type Finish } from "./finish.ts";
+import { blocks, clapboard, fieldstone, keyOf, namedFinishes, paintedWood, stucco, wallShingles, type Blocks, type Finish } from "./finish.ts";
+import { fieldstoneNodes } from "./fieldstone.ts";
 import { lappedNodes } from "./lapped.ts";
 import { TONE_ONE } from "./mesh.ts";
 import { supplyFinishes } from "./site.ts";
@@ -29,13 +30,14 @@ function numbers(o: Blocks) {
 /** Blocks the size of a brick in even courses. Whatever `rough` says, a brick has a flat face, sharp edges and mortar a little behind it. */
 const isBrick = (o: Blocks) => !o.broken && o.gap > 0 && o.high >= 0.05 && o.high <= 0.09 && o.long <= 0.32;
 
-/** Boards and shingles that overlap, coats of paint and plaster, and coursed blocks. */
+/** Boards and shingles that overlap, coats of paint and plaster, fieldstone and coursed blocks. */
 function laid(o: Blocks): SurfaceMaterial {
   if (o.lay === "coat") return plain("coat", o.mix[0].color, o.sheen ?? 0.6, { grainy: o.grain ?? 0.2, relief: o.relief ?? 0.07, size: o.grainWide ?? 0.4, drift: o.drift ?? 0.1 });
   if (o.lay === "lapped") {
     const { butt = 0.01, ragged = 0, sheen = 0.64, grain = 0.12, grainWide = 2.2, grainHigh = 0.16, relief = 0.1, drift = 0.12, worn = 0, warp = 0.02 } = o;
     return carry(new SurfaceMaterial("sandstone", { name: "lapped" }, lappedNodes(surfaceMap(grainUrl))), "blocks", { ...mixNumbers(o), butt, ragged, sheen, grain, grainWide, grainHigh, relief, drift, worn, warp });
   }
+  if (o.lay === "fieldstone") return carry(new SurfaceMaterial("sandstone", { name: "fieldstone" }, fieldstoneNodes(surfaceMap(grainUrl))), "blocks", mixNumbers(o));
   return coursed(o);
 }
 
@@ -248,6 +250,7 @@ const makers: Record<(typeof namedFinishes)[number], () => MeshStandardMaterial>
   wood: () => timber("varnished-wood", [0.235, 0.068, 0.028], 0, 0.38),
   boarding: () => timber("boarding", [0.30, 0.125, 0.065], 0.09, 0.6),
   whitePaint: () => laid(paintedWood([0.72, 0.71, 0.67])),
+  fieldstone: () => laid(fieldstone()),
   clapboard: () => laid(clapboard()),
   wallShingles: () => laid(wallShingles()),
   stucco: () => laid(stucco()),
