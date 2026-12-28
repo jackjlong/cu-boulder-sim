@@ -1,6 +1,6 @@
 import { Group } from "three";
 import { bicycleSize } from "../people/postures.ts";
-import { createShapes, meshes, span, type XYZ } from "./shapes.ts";
+import { createShapes, meshes, type Parts, span, type XYZ } from "./shapes.ts";
 
 // A town bike with a gold frame and no maker's mark, in the sizes of `bicycleSize`. The ground under the pedals is at
 // zero and -Z is forward.
@@ -153,15 +153,21 @@ export interface BikeLook {
 }
 export function createBikeModel() {
   const parts = { body: body(), steering: steering(), ahead: wheel(false), behind: wheel(true), cranks: cranks(), pedal: pedal() };
+  /** Spokes, cables and cranks are too thin for a shadow that anybody sees, and every shadow is one more draw. */
+  const lean = (part: Parts) => {
+    const group = meshes(part);
+    for (const mesh of group.children) mesh.castShadow = mesh.name === "paint" || (mesh.name === "plain" && part !== parts.pedal && part !== parts.steering);
+    return group;
+  };
   /** One more bike. All of them share their shapes and materials. */
   function create() {
     const group = new Group();
     group.name = "bike";
-    const behind = meshes(parts.behind),
-      ahead = meshes(parts.ahead),
-      turning = meshes(parts.cranks),
+    const behind = lean(parts.behind),
+      ahead = lean(parts.ahead),
+      turning = lean(parts.cranks),
       fork = new Group(),
-      feet = [-1, 1].map(() => meshes(parts.pedal));
+      feet = [-1, 1].map(() => lean(parts.pedal));
     behind.position.set(0, r, rear);
     ahead.position.set(0, r, front);
     turning.position.set(0, axle, pedals);
@@ -173,10 +179,10 @@ export function createBikeModel() {
     const undo = new Group();
     undo.rotation.x = -column.rake;
     inner.position.set(0, -column.y, -column.z);
-    inner.add(meshes(parts.steering), ahead);
+    inner.add(lean(parts.steering), ahead);
     fork.add(undo.add(inner));
     tilt.add(fork);
-    group.add(meshes(parts.body), behind, turning, ...feet, tilt);
+    group.add(lean(parts.body), behind, turning, ...feet, tilt);
     return {
       group,
       set({ roll, phase, steer }: BikeLook) {
