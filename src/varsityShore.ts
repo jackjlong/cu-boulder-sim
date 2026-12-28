@@ -183,7 +183,7 @@ function coping() {
 
 /** Sprays of leaves round a dark core, with the leaf picture of the campus shrubs. */
 function shrubs(spots: readonly { x: number; y: number; z: number; r: number; h: number }[], random: () => number) {
-  const list = { position: [] as number[], normal: [] as number[], uv: [] as number[], across: [] as number[], leaf: [] as number[], season: [] as number[] };
+  const list = { position: [] as number[], normal: [] as number[], uv: [] as number[], tangent: [] as number[], leaf: [] as number[], season: [] as number[] };
   const index: number[] = [];
   const cores: BufferGeometry[] = [];
   const v = (x: number, y: number, z: number) => new Vector3(x, y, z);
@@ -205,7 +205,7 @@ function shrubs(spots: readonly { x: number; y: number; z: number; r: number; h:
       for (const [c, t] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) {
         list.position.push(...at.clone().addScaledVector(side, c * size).addScaledVector(along, (t - 0.4) * size).toArray());
         list.normal.push(...face.toArray());
-        list.across.push(...side.toArray());
+        list.tangent.push(...side.toArray(), 1);
         list.uv.push(u + (c + 0.5) / 4, t / 4);
         list.leaf.push(Math.min(1, 0.66 + rise * 0.34), tone, 0.35, t);
         list.season.push(warm * 0.34, warm * 0.25 - 0.1, 0.95, 1);
@@ -215,7 +215,7 @@ function shrubs(spots: readonly { x: number; y: number; z: number; r: number; h:
   }
   const crowns = new BufferGeometry();
   for (const [name, values] of Object.entries(list))
-    crowns.setAttribute(name, new Float32BufferAttribute(values, name === "uv" ? 2 : name === "leaf" || name === "season" ? 4 : 3));
+    crowns.setAttribute(name, new Float32BufferAttribute(values, name === "uv" ? 2 : name === "normal" || name === "position" ? 3 : 4));
   crowns.setIndex(index);
   return { crowns, cores };
 }
