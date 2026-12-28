@@ -12,7 +12,7 @@ The [December 27 integration baseline](docs/BASELINE_2026-12-27.md) covers the s
 
 ## Try the aerial tour in the local build
 
-Choose **Fly over campus** from the welcome screen or the Esc menu. Pick Leeds, the UMC, Norlin Quad or Folsom Field. **Esc** skips the descent. Reduced motion gives you the same overview with instant arrivals.
+Press **Play**, then **Esc**, and choose **Fly over campus**. Pick Leeds, the UMC, Norlin Quad or Folsom Field. **Esc** skips the descent. Reduced motion gives you the same overview with instant arrivals.
 
 - **Leeds** starts on the south approach. Follow the five stops through the atrium, café and Rustandy hall to Rustandy’s west exit. For a shorter route into Koelbel, enter under the arches on its west side and follow the lobby corridor to the atrium. Use the × on the guide to explore on your own.
 - **UMC** starts facing the north porch. Walk straight in or use **Go inside** on the map. The doors open into the atrium, with the grand stair ahead. Climb it to the second-floor balcony, or turn left into the dining corridor. The grill is through the sandstone arches on the right. Approach a counter and press **F** to order, then carry it across the corridor to the empty booth in North Dining and press **F** again. The stage is at the east end. The [CU floor plan](https://www.colorado.edu/umc/maps/umc-first-floor-map) informed the order of the rooms and their approximate distances. The upper floors, openings, furniture, counter placement and menu are estimates.
@@ -21,7 +21,7 @@ Choose **Fly over campus** from the welcome screen or the Esc menu. Pick Leeds, 
 
 ## Show someone around in three minutes
 
-1. Choose **Create your student**, then **Explore campus**. Press **X** to skateboard, push with **W** and try a kickflip with **Space**. Press **X** again to step off.
+1. Choose **Your student**, then **Play**. Press **X** to skateboard, push with **W** and try a kickflip with **Space**. Press **X** again to step off.
 2. Press **U** to join the Quad social and **N** for a dance-off. Match the calls with **1**, **2** and **3**. Open the menu or map to pause the round. Traveling ends it.
 3. Use **Esc** to visit **Leeds** on foot or start **Game day** at Folsom. For an aerial view outdoors, press **B** and hold **Space** to climb. Use **C** to descend.
 4. Find **Varsity Lake** on the map with **M**. From the bridge, press **P** twice to make a postcard.
@@ -80,7 +80,7 @@ During a slow start you can wait for the remaining images. After 15 seconds the 
 
 Press **M** or click the minimap. Search for a name or select an outline. Choose **Walk here** to keep your position and start the guide. From the search box, you can also press **Enter** to walk to the highlighted result.
 
-Choose **Campus walk** on the welcome screen to follow four stops from Norlin Library to Varsity Lake. The guide advances at each stop. The pause menu also offers a three-stop **South campus walk** from the UMC to Wolf Law.
+Choose **Historic walk** in the Esc menu to follow four stops from Norlin Library to Varsity Lake. The guide advances at each stop. The pause menu also offers a three-stop **South campus walk** from the UMC to Wolf Law.
 
 Search for **The Lodge** on the map to walk or jump to the pool courtyard. The apartments and clubhouse are exterior models.
 

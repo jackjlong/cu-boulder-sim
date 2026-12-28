@@ -1,20 +1,22 @@
 // Package the Vite output for file:// and check the static build at the same time.
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, writeFileSync } from "node:fs";
-import { basename, extname, join, relative, sep } from "node:path";
+import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import { extname, join, relative, sep } from "node:path";
 
 const read = (file, encoding = "utf8") => readFileSync(join("dist", file), encoding);
 const html = read("index.html");
 const output = "CU Boulder Sim.html";
-const kinds = { ".jpg": "image/jpeg", ".webp": "image/webp", ".png": "image/png", ".gz": "application/gzip" };
+const kinds = { ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".webp": "image/webp", ".png": "image/png", ".gz": "application/gzip" };
 const kind = (file) => kinds[extname(file)] ?? assert.fail("No media type for " + file);
 /** Folders whose files the code imports by name. */
 const interiorTextures = readdirSync("src/interiors", { recursive: true, withFileTypes: true })
   .filter((entry) => entry.isDirectory() && entry.name === "tex")
   .map((entry) => join(entry.parentPath, entry.name));
 const IMPORTED = ["src/surfaces/tex", "src/leeds/interior/tex", "src/ground/tex", ...interiorTextures];
-// Files the game loads by a fixed address.
-const media = [];
+// The front door. The standalone file carries the first picture and the name, and shows the live campus instead of the
+// film. The film alone would take it past what a host accepts. Only the hosted site needs the picture of a shared link.
+const pictures = ["./mark.svg", "./wordmark.svg", "./poster.jpg"];
+const hosted = ["./loop.mp4", "./share.jpg", "./trailer.mp4"].filter((file) => existsSync(join("public", file)));
 
 // Accept only the expected relative Vite entries. A second chunk or an absolute
 // URL can work on a dev server while failing from a subdirectory or file://.
@@ -61,7 +63,7 @@ for (const file of imported) {
 assert.deepEqual([...built.keys()].sort(), [...sources.keys()].sort(), "A texture was not built");
 
 // A new public asset or generated chunk needs a packaging decision.
-const expected = ["./index.html", jsPath, cssPath, "./mark.svg", ...media, ...imported.map((file) => "./assets/" + file)];
+const expected = ["./index.html", jsPath, cssPath, ...pictures, ...hosted, ...imported.map((file) => "./assets/" + file)];
 const files = readdirSync("dist", { recursive: true, withFileTypes: true })
   .filter((item) => item.isFile())
   .map((item) => "./" + relative("dist", join(item.parentPath, item.name)).split(sep).join("/"))
@@ -74,12 +76,11 @@ function embed(file, mime) {
   return "data:" + mime + ";base64," + bytes.toString("base64");
 }
 const assets = {};
-for (const file of media) assets[basename(file)] = embed(file, kind(file));
 for (const file of imported) assets[file] = "data:" + kind(file) + ";base64," + read("assets/" + file, "base64");
 
 // Check resource tags before inserting the script. Attribution hyperlinks are
 // regular user-initiated links and do not fetch anything at startup.
-const shell = html.replaceAll("./mark.svg", embed("./mark.svg", "image/svg+xml"));
+const shell = pictures.reduce((page, file) => page.replaceAll(file, embed(file, kind(file))), html);
 const markup = shell.replace(script, "").replace(style, "");
 assert.doesNotMatch(markup, /<(?!a\b)[\w-]+\b[^>]*\s(?:href|src|srcset)\s*=\s*(?!["']data:)/i);
 const page = shell

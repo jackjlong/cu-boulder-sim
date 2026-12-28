@@ -12,7 +12,7 @@
     <meta property="og:image" content="%homepage%share.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Students in front of Norlin Library in low evening sun" />
+    <meta property="og:image:alt" content="A student on the lawn in front of Norlin Library in low evening sun" />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- The game needs a keyboard and a mouse or trackpad. A device with only a touchscreen gets this note
          instead. Browsers fetch tags they see ahead of the parser, but not tags inside a template, so the
@@ -27,29 +27,50 @@
         else navigator.clipboard.writeText(location.href).then(said("Link copied"), said(location.href));
       }
       document.write(!touchOnly ? "<" + "!--" : `
-        <body style="margin: 0; background: #192c32; color: white; font: 18px/1.5 system-ui; text-align: center">
-          <main id="computerOnly" style="max-width: 32em; margin: auto; padding: 0 0 40px">
-            <video src="./trailer.mp4" poster="./share.jpg" autoplay muted loop playsinline controls style="display: block; width: 100%; aspect-ratio: 16 / 9; background: #0f1c20"></video>
-            <div style="padding: 24px 24px 0">
-              <p style="margin: 0; color: #ffd36b; font-weight: 700">CU Boulder Sim</p>
-              <h1 style="margin: 8px 0; font: 36px/1.1 Georgia, serif">Come back on a computer</h1>
-              <p>Walk, ride and fly around campus with friends. It needs a keyboard and a mouse or trackpad, so open it on a
-              laptop or desktop.</p>
-              <button onclick="sendLink(this)" style="padding: 14px 28px; border: 0; border-radius: 28px; background: #ffd36b; color: #18201e; font: 700 17px system-ui">Send the link to my computer</button>
-              <p style="font-size: 14px; opacity: 0.7">An unofficial fan project by Jack Long, not affiliated with CU Boulder</p>
+        <style>
+          body { margin: 0; background: #10170f; color: #fff; font: 17px/1.5 system-ui; }
+          #computerOnly { display: flex; flex-direction: column; min-height: 100svh; }
+          #computerOnly video { width: 100%; height: 60svh; object-fit: cover; object-position: 68% 50%; -webkit-mask: linear-gradient(#000 72%, #0000); mask: linear-gradient(#000 72%, #0000); }
+          #computerOnly div { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 0 28px 24px; }
+          #computerOnly h1 { margin: 0; font-size: 0; }
+          #computerOnly h1 img { width: min(74vw, 340px); }
+          #computerOnly p { margin: 18px 0 26px; max-width: 24em; text-wrap: pretty; }
+          #computerOnly button { padding: 16px 26px; border: 0; border-radius: 99px; background: #fff; color: #141c12; font: 650 17px system-ui; }
+          #computerOnly small { margin-top: auto; padding-top: 32px; font-size: 13px; opacity: 0.72; }
+        </style>
+        <body>
+          <main id="computerOnly">
+            <video id="trailer" muted loop playsinline></video>
+            <div>
+              <h1><img id="phoneName" alt="CU Boulder Sim" /></h1>
+              <p>Walk, ride and fly around campus with friends. It runs on a computer with a keyboard.</p>
+              <button onclick="sendLink(this)">Send the link to my computer</button>
+              <small>Unofficial fan project by Jack Long</small>
             </div>
           </main>`);
+      if (touchOnly) {
+        const trailer = document.getElementById("trailer");
+        document.getElementById("phoneName").src = "./wordmark.svg";
+        trailer.poster = "./poster.jpg";
+        // The standalone file carries no film.
+        if (location.protocol !== "file:") {
+          trailer.src = "./loop.mp4";
+          if (!matchMedia("(prefers-reduced-motion: reduce)").matches) trailer.play().catch(() => {});
+        }
+      }
     </script>
     <template> -->
     <link rel="icon" href="./mark.svg" />
+    <link rel="preload" as="image" href="./poster.jpg" fetchpriority="high" />
     <!-- Keep the recovery action usable even if the stylesheet is unavailable. -->
     <style>
+      html { background: #1c2817; }
       :where(#hud[inert], #view[inert]) { visibility: hidden; }
       :where(#loading) {
         position: fixed; inset: 0; overflow: auto; padding: 12vh 8vw;
-        background: #192c32; color: white; text-align: center; font: 16px/1.5 system-ui;
+        background: #10170f; color: white; font: 16px/1.5 system-ui;
       }
-      :where(#retry) { padding: 12px 24px; background: #ffd36b; color: #18201e; border-radius: 24px; }
+      :where(#retry) { padding: 12px 24px; background: #fff; color: #141c12; border-radius: 24px; }
     </style>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/opening.css" />
@@ -58,31 +79,9 @@
   <body>
     <canvas id="view" inert tabindex="0" aria-label="Walk around the University of Colorado Boulder campus"></canvas>
     <div id="hud" inert>
-      <section id="intro">
-        <div class="welcome">Welcome to</div>
-        <h1 class="title"><span>CU Boulder</span> <span class="sim">Sim</span></h1>
-        <!-- Populated only after traveling to a destination. -->
-        <h2 id="place"></h2>
-        <div class="actions">
-          <button id="overview">Fly over campus</button>
-          <button id="walk">Explore campus <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7" /></svg></button>
-          <button id="designStudent">Create your student</button>
-        </div>
-        <div class="actions modes">
-          <button id="startTour">Campus walk</button>
-          <button id="startSkate">Skateboard</button>
-          <button id="startSocial">Quad social</button>
-          <button id="startHoops">Basketball</button>
-          <button data-visit="game">Game day</button>
-          <button data-visit="leeds">Leeds</button>
-        </div>
-        <p class="tip"><kbd>W A S D</kbd> to walk, drag to look around</p>
-      </section>
+      <!-- The name of a place after a jump. -->
+      <div id="intro"><h2 id="place"></h2></div>
       <header>
-        <div class="brand">
-          <img src="./mark.svg" alt="" width="39" height="30" />
-          <div><span class="unseen">CU Boulder Sim</span><small>By Jack Long</small></div>
-        </div>
         <div id="destinationGuide" hidden>
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path id="destinationArrow" d="M12 3 4 21l8-4 8 4z" />
@@ -134,12 +133,6 @@
         <button id="leavePhoto"><kbd>Esc</kbd> Leave</button>
       </div>
       <div id="said" class="unseen" role="status"></div>
-      <footer>
-        Independent recreation, unaffiliated with CU Boulder ·
-        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
-          >© OpenStreetMap contributors</a
-        >
-      </footer>
     </div>
     <dialog id="aerial" aria-labelledby="airTitle">
       <div id="airChoices">
@@ -289,51 +282,106 @@
         <h3>Materials and people</h3>
         <p>Tree bark from <a href="https://polyhaven.com/license" target="_blank" rel="noopener">Poly Haven</a>, CC0: <a href="https://polyhaven.com/a/pine_bark" target="_blank" rel="noopener">Pine Bark</a> by Dimitrios Savva and <a href="https://polyhaven.com/a/tree_bark_03" target="_blank" rel="noopener">Tree Bark 03</a> by Rob Tuytel. Other textures are made by this project.</p>
         <p>Walking and running use data obtained from <a href="http://mocap.cs.cmu.edu/" target="_blank" rel="noopener">mocap.cs.cmu.edu</a>, the CMU Graphics Lab Motion Capture Database. The database was created with funding from NSF EIA-0196217.</p>
+        <h3>Lettering</h3>
+        <p>The name is drawn from <a href="https://fonts.google.com/specimen/Cantora+One" target="_blank" rel="noopener">Cantora One</a> by Pablo Impallari and Rodrigo Fuenzalida, <a href="https://openfontlicense.org" target="_blank" rel="noopener">SIL Open Font License 1.1</a>.</p>
         <h3>Software</h3>
         <p><a href="https://github.com/mrdoob/three.js" target="_blank" rel="noopener">three.js</a> and <a href="https://github.com/gkjohnson/three-mesh-bvh" target="_blank" rel="noopener">three-mesh-bvh</a>, MIT License. The full notices are at the top of the game's script file.</p>
       </div>
     </dialog>
-    <div id="loading">
-      <svg class="flatirons" aria-hidden="true" width="0" height="0" viewBox="0 0 1440 300" preserveAspectRatio="none">
-        <path fill="#456061" d="M0 114 84 86 132 92 209 72 360 123 500 104 682 175 764 143 785 148 914 98 966 105 1052 76 1181 114 1302 51 1440 96V300H0Z" />
-        <path fill="#203d41" d="M0 121 104 99 232 14 216 68 201 93 311 49 290 96 364 76 351 113 407 104 389 133 476 151 559 195 653 205 839 144 903 154 980 126 1053 134 1247 82 1440 147V300H0Z" />
-        <path fill="#57716c" d="M104 99 232 14 166 91 0 143ZM175 126 311 49 244 114 98 159ZM263 139 364 76 312 133 212 163ZM329 158 407 104 366 154 285 178Z" />
-        <path fill="#132c32" d="M0 175 177 144 243 152 390 185 453 177 647 232 861 210 1056 161 1167 174 1340 131 1440 109V300H0Z" />
-      </svg>
-      <div class="loadingContent">
-        <div class="loadingBrand"><img src="./mark.svg" alt="" width="40" height="30" /><span>Welcome to</span></div>
-        <div role="status" aria-atomic="true">
-          <h2 id="loadingTitle">CU Boulder <span>Sim</span></h2>
-          <p id="loadingMessage">Loading campus…</p>
-          <noscript>Enable JavaScript and reopen this page to explore campus.</noscript>
-        </div>
-        <div id="loadingBar" aria-hidden="true"><i></i></div>
-        <button id="retry" type="button" aria-describedby="loadingTitle loadingMessage" hidden>Try again</button>
+    <!-- The title screen. The film lies over the campus until somebody plays. -->
+    <div id="cover" aria-hidden="true">
+      <img src="./poster.jpg" alt="" fetchpriority="high" />
+      <video id="film" muted loop playsinline disablepictureinpicture tabindex="-1"></video>
+    </div>
+    <main id="title">
+      <h1><img src="./wordmark.svg" alt="CU Boulder Sim" /></h1>
+      <div id="start">
+        <button id="walk" autofocus><i id="playFill" aria-hidden="true"></i><span id="playLabel">Play</span></button>
+        <button id="friends" class="quiet" hidden>Play with friends</button>
+        <button id="designStudent" class="quiet">Your student</button>
+        <span id="onCampus" hidden></span>
+      </div>
+      <p id="slow" role="status" hidden>
+        <span id="slowMessage">Loading is taking longer than usual. You can wait or try again.</span>
+        <button id="slowRetry" class="quiet" type="button">Try again</button>
+      </p>
+      <noscript><p>Enable JavaScript and reopen this page to explore campus.</p></noscript>
+      <footer>
+        <span>Unofficial fan project by Jack Long</span>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+      </footer>
+    </main>
+    <!-- Shown only when something failed. -->
+    <div id="loading" role="alert" hidden>
+      <div>
+        <h2 id="loadingTitle"></h2>
+        <p id="loadingMessage"></p>
+        <button id="retry" type="button" aria-describedby="loadingTitle loadingMessage">Try again</button>
       </div>
     </div>
-    <!-- This stays outside the module so a missing bundle can still offer a reload. -->
+    <!-- This stays outside the module, so the film and Play do not wait for the game, and a missing bundle can still
+         offer a reload. -->
     <script>
       {
-        const loading = document.getElementById("loading");
-        const retry = document.getElementById("retry");
-        const message = document.getElementById("loadingMessage");
-        retry.onclick = () => location.reload();
-        document.addEventListener("DOMContentLoaded", () => {
-          if (loading.dataset.started) return;
-          loading.dataset.failure = "script";
-          document.getElementById("loadingTitle").textContent = "Campus did not start";
-          message.textContent = location.protocol === "file:"
-            ? "Open a fresh copy of the standalone file with JavaScript enabled."
-            : "The simulator did not load. Check your connection and try again.";
-          retry.hidden = false;
-          retry.focus();
-        });
+        const root = document.documentElement;
+        const el = (id) => document.getElementById(id);
+        const film = el("film");
+        const failed = el("loading");
+        const offline = location.protocol === "file:";
+        const shot = new URLSearchParams(location.search).has("shot");
+        const fail = (reason, title, message) => {
+          failed.dataset.failure = reason;
+          el("loadingTitle").textContent = title;
+          el("loadingMessage").textContent = message;
+          failed.hidden = false;
+          film.pause();
+          el("retry").focus();
+        };
+        el("retry").onclick = el("slowRetry").onclick = () => location.reload();
+
+        // A still for the guide is the campus alone.
+        if (shot) el("title").hidden = el("cover").hidden = true;
+        // The same answer as reducedMotion in src/screens/settings.ts, which arrives later.
+        let motion;
+        try {
+          motion = JSON.parse(localStorage.getItem("cu-boulder-sim")).settings.motion;
+        } catch {}
+        const still = motion === "less" || (motion !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+        if (!shot && !still && !offline) {
+          film.src = "./loop.mp4";
+          film.play().catch(() => {});
+        }
+
+        // Play has the focus from the start, and shows it only to somebody who moves with the keyboard.
+        addEventListener("keydown", ({ key }) => key === "Tab" && (root.dataset.keys = ""));
+
+        // Keep a press until the campus is ready. src/title.ts carries it out.
+        let late = false;
+        const slow = () => (el("slow").hidden = !late || !root.dataset.wanted || window.__campusReady || !!failed.dataset.failure);
+        el("start").addEventListener("click", (event) => {
+          const button = event.target.closest("button");
+          if (!button || window.__campusReady) return;
+          event.stopPropagation();
+          root.dataset.wanted = button.id;
+          const { part } = el("playLabel").dataset;
+          el("playLabel").textContent = part ? `Loading ${Math.round(part * 100)}%` : "Loading";
+          slow();
+        }, true);
         // A slow load can still succeed. Leave it running until the player chooses to retry.
         setTimeout(() => {
-          if (loading.hidden || loading.dataset.failure) return;
-          message.textContent = "Loading is taking longer than usual. You can wait or try again.";
-          retry.hidden = false;
+          late = true;
+          slow();
         }, 15000);
+
+        // A failed stylesheet can still have an empty CSSStyleSheet in WebKit, so check the layout itself.
+        if (getComputedStyle(el("view")).position !== "fixed")
+          fail("style", "Layout unavailable", "The campus controls could not load. Check your connection and try again.");
+        document.addEventListener("DOMContentLoaded", () => {
+          if (root.dataset.started || failed.dataset.failure) return;
+          fail("script", "Campus did not start", offline
+            ? "Open a fresh copy of the standalone file with JavaScript enabled."
+            : "The simulator did not load. Check your connection and try again.");
+        });
       }
     </script>
     <script type="module" src="/src/main.ts"></script>

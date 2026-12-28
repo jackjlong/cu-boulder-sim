@@ -53,28 +53,34 @@ async function slowLoad(browser, url, output) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   let release;
   const held = new Promise((resolve) => (release = resolve));
+  const waiting = new Set();
+  page.on("request", (request) => /\/assets\/.*\.(png|jpe?g|webp)$/.test(request.url()) && waiting.add(request.url()));
+  page.on("requestfinished", (request) => waiting.delete(request.url()));
   await page.route(missing.asset, async (route) => {
     await held;
     await route.continue();
   });
   try {
     await page.goto(url + "?inspect", { waitUntil: "domcontentloaded" });
+    // Play has the focus at once. Pressed early, it says how far the campus is.
+    await page.keyboard.press("Enter");
     // WebKit waits for all resources before screenshots. Inspect the live
     // status instead while the terrain request is deliberately pending.
     // Every image arrives except the one held back.
-    await page.waitForFunction(() => {
-      const [, loaded, total] = document.querySelector("#loadingMessage").textContent.match(/(\d+) of (\d+)$/) ?? [];
-      return total > 2 && Number(loaded) === total - 1;
-    });
-    assert(await page.isHidden("#retry"));
+    await page.waitForFunction(() => /^Loading [4-9]\d%$/.test(document.querySelector("#walk").innerText));
+    for (let quiet = 0; quiet < 5; quiet = waiting.size === 1 ? quiet + 1 : 0) await page.waitForTimeout(100);
+    assert.match(await page.innerText("#walk"), /^Loading 7\d%$/);
+    assert(await page.isHidden("#slow") && await page.isHidden("#loading"));
     await page.keyboard.press("m");
     assert(!(await page.isVisible("#panel")));
-    await page.waitForSelector("#retry", { timeout: 25000 });
+    await page.waitForSelector("#slowRetry", { timeout: 25000 });
     assert.equal(await page.getAttribute("#loading", "data-failure"), null);
-    assert.match(await page.textContent("#loadingMessage"), /wait or try again/);
+    assert.match(await page.textContent("#slowMessage"), /wait or try again/);
     release();
+    // The press is remembered, so the game starts by itself.
+    await page.waitForFunction(() => document.body.classList.contains("playing"));
     await playable(page);
-    assert(await page.isHidden("#retry"));
+    assert(await page.isHidden("#slowRetry"));
     await page.screenshot({ path: path.join(output, "resumed.jpg"), quality: 95 });
     console.log("Slow download resumed without reload.");
   } finally {
@@ -111,6 +117,35 @@ async function openingFrame(browser, url, output) {
   }
 }
 
+// The film fills the title screen, and the campus is not drawn behind it. With reduced motion there is only its first
+// picture. The standalone file has no film and shows the live campus.
+async function film(browser, url, reducedMotion) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion });
+  try {
+    await page.goto(url + "?inspect");
+    await playable(page);
+    await page.waitForTimeout(1500);
+    const state = () => page.evaluate(() => ({
+      film: document.querySelector("#film").currentTime,
+      poster: document.querySelector("#cover img").naturalWidth > 0,
+      cover: getComputedStyle(document.querySelector("#cover")).opacity,
+      live: "live" in document.documentElement.dataset,
+    }));
+    const front = await state();
+    const offline = url.startsWith("file:");
+    assert(front.poster);
+    assert.equal(front.film > 0, !offline && reducedMotion !== "reduce", JSON.stringify(front));
+    assert.equal(front.live, offline, JSON.stringify(front));
+    assert.equal(front.cover, offline ? "0" : "1");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#cover", { state: "hidden" });
+    assert(await page.isVisible("#map") && await page.isHidden("#walk"));
+    console.log("Title screen passed:", new URL(url).protocol, reducedMotion);
+  } finally {
+    await page.close();
+  }
+}
+
 // The campus is for computers. A device with only a touchscreen gets a short
 // note and must not fetch or run the game.
 async function touchOnly(browser, url, output) {
@@ -129,7 +164,7 @@ async function touchOnly(browser, url, output) {
     ]);
     assert.deepEqual(game, [0, false, false]);
     await page.screenshot({ path: path.join(output, "computer-only.jpg"), quality: 95 });
-    const fetched = requests.filter((address) => /\.(js|css|webp|png|svg)$/.test(address));
+    const fetched = requests.filter((address) => /\.(js|css|webp|png|svg)$/.test(address) && !address.endsWith("/wordmark.svg"));
     assert.deepEqual(fetched, [], "The game was fetched on a touch-only device");
     console.log("Touch-only device shown the note, game not loaded.", new URL(url).protocol);
   } finally {
@@ -161,6 +196,7 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
       await page.goto((offline ? pathToFileURL(path.resolve(snapshot)).href : url) + "?inspect");
       if (offline) {
         await playable(page);
+        await page.click("#walk");
         await page.click("#map");
         await page.waitForSelector("#panel[open]");
         // Exercise the loss handler without interfering with the host GPU.
@@ -187,8 +223,10 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
         offline ? page.click("#retry") : page.keyboard.press("Enter"),
       ]);
       await playable(page);
-      if (offline) await page.click("#map");
-      else await page.keyboard.press("m");
+      if (offline) {
+        await page.click("#walk");
+        await page.click("#map");
+      } else await page.keyboard.press("m");
       await page.waitForSelector("#panel[open] #plan");
       assert.deepEqual(errors, []);
       console.log("Recovery passed:", kind);
@@ -200,6 +238,9 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
   await together([
     () => slowLoad(browser, url, output),
     () => openingFrame(browser, url, output),
+    () => film(browser, url, "no-preference"),
+    () => film(browser, url, "reduce"),
+    () => film(browser, pathToFileURL(path.resolve(snapshot)).href, "no-preference"),
     () => touchOnly(browser, url, output),
     () => touchOnly(browser, pathToFileURL(path.resolve(snapshot)).href, output),
     ...["style", "script", "webgl", "asset", "context"].map((kind) => () => failure(kind)),

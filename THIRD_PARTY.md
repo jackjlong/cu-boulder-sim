@@ -50,6 +50,14 @@ the data is free for all uses and may be included in products, but may not be re
 form. `scripts/people/motion.py` lists the recordings and turns them into six waves per joint. The original
 files are not in this repository. The figures, clothes and other poses are made by the scripts in `scripts/people/`.
 
+## Lettering
+
+The name on the title screen, `public/wordmark.svg`, is drawn from
+[Cantora One](https://fonts.google.com/specimen/Cantora+One), Copyright (c) 2012, Pablo Impallari
+(www.impallari.com|impallari@gmail.com), Rodrigo Fuenzalida (www.rfuenzalida.com|hello@rfuenzalida.com)
+with Reserved Font Name Cantora, licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).
+The letters are outlines, and the tops of the l and the d were cut. The font itself is not included.
+
 ## Rendering
 
 [Three.js](https://github.com/mrdoob/three.js) powers the renderer.

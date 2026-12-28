@@ -16,6 +16,14 @@ One look covers the whole campus: Boulder as a camera would show it on a clear l
 - **Plain where unknown.** If no photograph shows a side, continue the known pattern simply and say in a comment that it is a guess.
 - **No sponsor boards or team artwork** beyond the CU buffalo at midfield and on the south scoreboard.
 
+## Words on the screen
+
+The title screen sets the tone: the picture first, then the name, one button and as few words as possible.
+
+- The name is always `public/wordmark.svg`, in white. It is never typed in another face or stretched.
+- Shade goes under words only, never over half the picture. Small text keeps a contrast of 4.5 to 1 on the brightest frame of the film.
+- One filled button on a screen. Everything else is plain text.
+
 ## Matching a photograph
 
 1. Find where the photographer stood. Use surveyed corners or painted field lines, and let two photographs share one solve when you can.

@@ -18,6 +18,8 @@ import { createTurn } from "./turn.ts";
 import { createStudent } from "./student.ts";
 import { createRides } from "./rides/index.ts";
 import { startupScreen } from "./startup.ts";
+import { title } from "./title.ts";
+import { createOpening } from "./opening.ts";
 import { setupNavigation } from "./navigation.ts";
 import { hints } from "./screens/hintArea.ts";
 import { onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
@@ -32,12 +34,7 @@ const query = new URLSearchParams(location.search);
 const shot = query.get("shot");
 
 async function start() {
-  // A failed stylesheet can still have an empty CSSStyleSheet in WebKit.
-  // Check the layout the simulator actually needs, including in the inline build.
-  if (getComputedStyle(canvas).position !== "fixed") {
-    startup.fail("style");
-    return;
-  }
+  if (startup.failed) return;
 
   // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that.
   const renderer = new WebGPURenderer({
@@ -101,12 +98,14 @@ async function start() {
   let drawn = { triangles: 0, draws: 0 };
   const flight = addSwifts(world.scene);
   let strideZoom = 0;
-  // Leave the left side clear for the title. Bring the student to centre on play.
-  let openingOffset = 0.36;
+  const opening = createOpening();
+  /** Frames still to draw behind the film, so that the first ones of the game are not the slow ones. */
+  let warm = 8;
 
   let treeX = Infinity,
     treeZ = Infinity;
   const { light, scene } = world;
+  const spawn = walker.position.clone();
   /** The other times of day in Settings, on the date of the campus standard. */
   const hours = { midday: "2025-09-26T19:00:00Z", evening: "2025-09-26T23:20:00Z", golden: "2025-09-26T23:40:00Z" };
   const keepTime = () => light.setTime(settings.hour === "afternoon" ? campusTime : new Date(hours[settings.hour]));
@@ -125,11 +124,17 @@ async function start() {
     Object.assign(window, {
       /** For measuring what each part of the picture costs. */
       campusParts: { world, picture, renderer },
-      campusVisit: walker.teleport,
+      campusVisit: (...place: Parameters<typeof walker.teleport>) => {
+        title.lift();
+        walker.teleport(...place);
+      },
       campusRides: rides,
       campusGameDay: gameday,
       campusHints: hints,
-      campusCamera: (pose?: typeof pinned) => (pinned = pose),
+      campusCamera: (pose?: typeof pinned) => {
+        title.lift();
+        pinned = pose;
+      },
       /** The sun and camera exposure of a reference photo, or the campus standard. */
       campusLight: (when?: string, gain = 1.35) => {
         const moment = when ? new Date(when) : campusTime;
@@ -170,17 +175,18 @@ async function start() {
     // A subtle widening at a sprint eases back out as the runner coasts.
     const desired = rides.on ? rides.widening : reduced.matches ? 0 : Math.max(0, Math.min(1, (walker.speed - WALK) / (RUN - WALK))) * 2.6;
     strideZoom += (desired - strideZoom) * (reduced.matches ? 1 : 1 - Math.exp(-4 * dt));
-    const fov = pinned?.fov ?? settings.view + strideZoom;
+    // Only the view that the film shows leads into the game. After a jump the camera is the player's at once.
+    const elsewhere = rides.on || Math.hypot(feet.x - spawn.x, feet.z - spawn.z) > 40;
+    opening.update(dt, navigation.opening, title.lifted || !!shot || !!navigation.aerial?.active || elsewhere || (reduced.matches && !navigation.opening));
+    const fov = pinned?.fov ?? opening.view(settings.view + strideZoom, camera.aspect);
     const shift = pinned?.shift ?? 0;
-    if (pinned || shot || navigation.aerial?.active) openingOffset = 0;
-    else if (navigation.opening) openingOffset = 0.36;
-    else openingOffset = reduced.matches || openingOffset < 0.001 ? 0 : openingOffset * Math.exp(-10 * dt);
-    if (Math.abs(camera.fov - fov) > 0.01 || shift !== shifted || camera.projectionMatrix.elements[8] !== -openingOffset) {
+    const beside = opening.beside(camera.aspect);
+    if (Math.abs(camera.fov - fov) > 0.01 || shift !== shifted || camera.projectionMatrix.elements[8] !== -beside) {
       camera.fov = fov;
       camera.updateProjectionMatrix();
       shifted = shift;
-      if (shift || openingOffset) {
-        camera.projectionMatrix.elements[8] = -openingOffset;
+      if (shift || beside) {
+        camera.projectionMatrix.elements[8] = -beside;
         camera.projectionMatrix.elements[9] += 2 * shift;
         camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
       }
@@ -195,6 +201,7 @@ async function start() {
     }
     walker.placeCamera(camera);
     rides.placeCamera(camera, dt);
+    if (opening.hold && !reduced.matches) opening.place(camera, feet, title.part);
     if (pinned) {
       camera.position.set(pinned.x, pinned.y, pinned.z);
       camera.rotation.set(pinned.pitch, pinned.yaw, 0, "YXZ");
@@ -234,7 +241,9 @@ async function start() {
       const now = performance.now();
       const dt = Math.min((now - (lastFrame ?? now)) / 1000, 0.1);
       lastFrame = now;
-      if (!studio(dt)) {
+      // Nobody sees the campus behind the film, so leave the graphics chip to the film.
+      const covered = startup.ready && navigation.opening && !title.live && warm-- <= 0;
+      if (!studio(dt) && !covered) {
         if (!navigation.panel.open) render(dt);
         else if (navigation.redraw) render(0);
       }
