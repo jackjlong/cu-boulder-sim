@@ -100,6 +100,8 @@ At night the moon takes the place of the sun, with its shadows. It is placed by 
 
 A distant tree is a flat picture. It arrives leaf by leaf behind the full model, which then goes leaf by leaf. Do not fade a tree by pixels: where only one of the two covers the sky, it shows as a pale ghost.
 
+A shader may read sixteen pictures, and the ground reads all sixteen. With one more, WebGPU leaves the whole ground out and says so only in the console. `src/ground/pictures.test.ts` counts them. `pairedMap()` puts two gray pictures into one.
+
 ### Startup and recovery
 
 The small script in `index.html` runs independently of the application bundle. It can offer a reload if the module never starts. Minimal inline styling keeps the action readable without the site CSS. When serving the static build, preserve these inline blocks and the relative paths. If a host enforces a content security policy, account for the exact inline blocks in that build.

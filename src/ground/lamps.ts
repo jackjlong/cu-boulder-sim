@@ -153,21 +153,21 @@ export function campusLamps(ground: Elevation, roads: GeoCollection<LineProps>, 
       const [hx, hz] = [x + Math.sin(yaw) * arm, z + Math.cos(yaw) * arm];
       taken.put(hx, hz, { x: hx, z: hz });
       addLight(i
-        ? { at: [hx, y + high + 0.22, hz], color: 0xffdcb4, strength: 34, reach: 29, shine: 1.5 }
-        : { at: [hx, y + high + 0.22, hz], color: 0xffd6a8, strength: 14, reach: 21, shine: 1.1 });
+        ? { at: [hx, y + high + 0.22, hz], color: 0xffdcb4, strength: 34, reach: 25, shine: 1.5 }
+        : { at: [hx, y + high + 0.22, hz], color: 0xffd6a8, strength: 14, reach: 18, shine: 1.1 });
     });
     mesh.computeBoundingSphere();
     return mesh;
   });
   for (const { x, y, z, style } of lit.lamps) {
-    addLight({ at: [x, y, z], color: 0xffc98a, strength: style === "wall" ? 3 : 10, reach: style === "wall" ? 9 : 17, shine: style === "wall" ? 0.5 : 1.1 });
+    addLight({ at: [x, y, z], color: 0xffc98a, strength: style === "wall" ? 3 : 10, reach: style === "wall" ? 8 : 15, shine: style === "wall" ? 0.5 : 1.1 });
     taken.put(x, z, { x, z });
   }
   // A light in the ceiling over each entrance, unless a lamp hangs there. Doors side by side share one.
   for (const { x, y, z, wide } of [...lit.doors].sort((a, b) => b.wide - a.wide)) {
     if ([...taken.at(x, z)].some((other) => Math.hypot(other.x - x, other.z - z) < 7)) continue;
     taken.put(x, z, { x, z });
-    addLight({ at: [x, y, z], color: 0xffdcb0, strength: 6, reach: 13 });
+    addLight({ at: [x, y, z], color: 0xffdcb0, strength: 6, reach: 11 });
   }
   return { meshes, posts };
 }

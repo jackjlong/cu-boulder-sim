@@ -17,8 +17,7 @@ export type GlassOptions = {
 export function glass({ room, through, mirror, ...look }: Look & GlassOptions = {}) {
   const { wide, high, deep, floor } = room ?? { wide: 3.1, high: 3.9, deep: 5.5, floor: 0.25 };
   const sash = !!look.map;
-  // The image of the sky is worked out here, so the fill light must not add its own.
-  const material = new SurfaceMaterial("glass", { name: "window-glass", color: 0x43566c, ...look, envMapIntensity: 0 }, shared("glass", sash, () => glassNodes(sash)));
+  const material = new SurfaceMaterial("glass", { name: "window-glass", color: 0x43566c, ...look }, shared("glass", sash, () => glassNodes(sash)));
   return carry(material, "glass", { room: new Vector3(wide, high, deep), floor, through: new Vector3(...(through ?? [0.62, 0.70, 0.66])), mirror: mirror ?? 0.13 });
 }
 
@@ -73,7 +72,8 @@ function glassNodes(sash: boolean) {
   const coated = mix(sky, vec3(luminance(sky)).mul(vec3(0.92, 1.03, 1.0)), 0.5);
   const emissiveNode = mix(seen, coated, fresnel);
   const rest = { roughnessNode: float(0.06), normalNode: tilted(f, lean) };
-  if (!sash) return { colorNode: vec3(0.004), emissiveNode, ...rest };
+  // The image of the sky is worked out here, so the fill light must not add its own. The wood of a painted sash needs it.
+  if (!sash) return { colorNode: vec3(0.004), emissiveNode, envNode: vec3(0), ...rest };
   // A painted sash shows glass where its picture is pale.
   const print = materialReference("map", "texture") as unknown as Node<"vec4">;
   const pane = smoothstep(0.16, 0.3, dot(print.rgb, vec3(0.333)));

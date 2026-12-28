@@ -29,8 +29,10 @@ export type Nodes = {
   throughNode?: V3 | null;
   /** 0 to 1: how much of the glare of sun and sky is seen. Leaves and blades hide most of it from each other. */
   glareNode?: F | null;
+  /** Sky light and reflections in place of the campus's own. */
+  envNode?: Any;
 };
-const names = ["colorNode", "emissiveNode", "normalNode", "roughnessNode", "metalnessNode", "aoNode", "alphaTestNode", "positionNode", "maskNode", "maskShadowNode", "receivedShadowPositionNode", "bumpShadeNode", "throughNode", "glareNode"] as const;
+const names = ["colorNode", "emissiveNode", "normalNode", "roughnessNode", "metalnessNode", "aoNode", "alphaTestNode", "positionNode", "maskNode", "maskShadowNode", "receivedShadowPositionNode", "bumpShadeNode", "throughNode", "glareNode", "envNode"] as const;
 
 type Direct = Parameters<PhysicalLightingModel["direct"]>[0] & { lightDirection: V3; lightColor: V3; reflectedLight: { directDiffuse: V3; directSpecular: V3 } };
 
