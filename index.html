@@ -20,44 +20,14 @@
          On a touchscreen it stays, and nothing after it loads. -->
     <script>
       const touchOnly = matchMedia("(any-pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
-      /** Hands the link to the phone's own share sheet, or copies it. An invitation keeps its room. */
-      function sendLink(button) {
-        const said = (words) => () => (button.textContent = words);
-        if (navigator.share) navigator.share({ title: document.title, url: location.href }).catch(() => {});
-        else navigator.clipboard.writeText(location.href).then(said("Link copied"), said(location.href));
-      }
       document.write(!touchOnly ? "<" + "!--" : `
-        <style>
-          body { margin: 0; background: #10170f; color: #fff; font: 17px/1.5 system-ui; }
-          #computerOnly { display: flex; flex-direction: column; min-height: 100svh; }
-          #computerOnly video { width: 100%; height: 60svh; object-fit: cover; object-position: 68% 50%; -webkit-mask: linear-gradient(#000 72%, #0000); mask: linear-gradient(#000 72%, #0000); }
-          #computerOnly div { flex: 1; display: flex; flex-direction: column; align-items: flex-start; padding: 0 28px 24px; }
-          #computerOnly h1 { margin: 0; font-size: 0; }
-          #computerOnly h1 img { width: min(74vw, 340px); }
-          #computerOnly p { margin: 18px 0 26px; max-width: 24em; text-wrap: pretty; }
-          #computerOnly button { padding: 16px 26px; border: 0; border-radius: 99px; background: #fff; color: #141c12; font: 650 17px system-ui; }
-          #computerOnly small { margin-top: auto; padding-top: 32px; font-size: 13px; opacity: 0.72; }
-        </style>
-        <body>
-          <main id="computerOnly">
-            <video id="trailer" muted loop playsinline></video>
-            <div>
-              <h1><img id="phoneName" alt="CU Boulder Sim" /></h1>
-              <p>Walk, ride and fly around campus with friends. It runs on a computer with a keyboard.</p>
-              <button onclick="sendLink(this)">Send the link to my computer</button>
-              <small>Unofficial fan project by Jack Long</small>
-            </div>
+        <body style="margin: 0; background: #192c32; color: white; font: 18px/1.5 system-ui; text-align: center">
+          <main id="computerOnly" style="max-width: 32em; margin: auto; padding: 22vh 24px 24px">
+            <p style="margin: 0; color: #ffd36b; font-weight: 700">CU Boulder Sim</p>
+            <h1 style="margin: 12px 0; font: 40px/1.1 Georgia, serif">Come back on a computer</h1>
+            <p>You walk around this campus with a keyboard and a mouse or trackpad, so it does not run on phones
+            or tablets. Open this page on a laptop or desktop to explore.</p>
           </main>`);
-      if (touchOnly) {
-        const trailer = document.getElementById("trailer");
-        document.getElementById("phoneName").src = "./wordmark.svg";
-        trailer.poster = "./poster.jpg";
-        // The standalone file carries no film.
-        if (location.protocol !== "file:") {
-          trailer.src = "./loop.mp4";
-          if (!matchMedia("(prefers-reduced-motion: reduce)").matches) trailer.play().catch(() => {});
-        }
-      }
     </script>
     <template> -->
     <link rel="icon" href="./mark.svg" />

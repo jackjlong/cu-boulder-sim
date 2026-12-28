@@ -162,7 +162,7 @@ async function touchOnly(browser, url, output) {
     ]);
     assert.deepEqual(game, [0, false, false]);
     await page.screenshot({ path: path.join(output, "computer-only.jpg"), quality: 95 });
-    const fetched = requests.filter((address) => /\.(js|css|webp|png|svg)$/.test(address) && !address.endsWith("/wordmark.svg"));
+    const fetched = requests.filter((address) => /\.(js|css|webp|png|svg)$/.test(address));
     assert.deepEqual(fetched, [], "The game was fetched on a touch-only device");
     console.log("Touch-only device shown the note, game not loaded.", new URL(url).protocol);
   } finally {

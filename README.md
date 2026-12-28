@@ -38,9 +38,9 @@ This is a single-player desktop playtest. The students you meet are simulated. T
 
 **From source**, follow the [build steps](#develop-locally). On macOS, **Play CU Boulder Sim.command** also builds the site and prints a local URL to paste into Safari. It leaves browser choice to you.
 
-Choose **Create your student** to change facial features, hair and clothing. Under **Outfit**, choose one of five campus looks and adjust individual pieces. Drag to rotate the model, zoom in on the face, or preview a walk or sprint. **Save student** keeps the look in this browser when storage is available. Use **Esc → Edit your student** to change it later.
+Press **Play** to begin. Choose **Your student** to change facial features, hair and clothing. Under **Outfit**, choose one of five campus looks and adjust individual pieces. Drag to rotate the model, zoom in on the face, or preview a walk or sprint. **Save student** keeps the look in this browser when storage is available. Use **Esc** to change it later.
 
-Choose **Explore campus**, **Skateboard**, **Basketball**, **Leeds School of Business** or **Game day at Folsom** to begin. Short tips show the first keys, one at a time. The campus is made for computers, with a keyboard and a mouse or trackpad. A phone or tablet shows a short note instead.
+**Esc** opens the menu, with the campus map, the flight over campus, skateboard, basketball, Quad social, campus walks, Leeds and game day at Folsom. Short tips show the first keys, one at a time. The campus is made for computers, with a keyboard and a mouse or trackpad. A phone or tablet shows a short note instead.
 
 ### If the campus does not open
 
