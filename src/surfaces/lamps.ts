@@ -157,12 +157,19 @@ const lampLight = Fn(([at, n, wrap]: [V3, V3, F]) => {
       const far = dot(way, way).toVar();
       const edge = far.div(place.w.mul(place.w)).toVar();
       If(edge.lessThan(1), () => {
-        const tone = row(id, 1).toVar(), aim = row(id, 2).toVar();
         const toward = way.div(far.sqrt().max(0.01)).toVar();
-        const facing = dot(n, toward).add(wrap).div(wrap.add(1)).max(0);
-        const cone = smoothstep(tone.w, aim.w, dot(toward, aim.xyz).negate());
-        const fade = edge.mul(edge).oneMinus();
-        sum.addAssign(tone.rgb.mul(facing).mul(cone).mul(fade).mul(fade).div(far.add(1.2)));
+        const facing = dot(n, toward).add(wrap).div(wrap.add(1)).toVar();
+        // Most of what a lamp could reach faces away from it. Each reading that is left out counts on a lawn full of blades.
+        If(facing.greaterThan(0), () => {
+          const tone = row(id, 1).toVar();
+          const fade = edge.mul(edge).oneMinus();
+          const share = facing.mul(fade).mul(fade).div(far.add(1.2)).toVar();
+          If(tone.w.greaterThan(-1), () => {
+            const aim = row(id, 2);
+            share.mulAssign(smoothstep(tone.w, aim.w, dot(toward, aim.xyz).negate()));
+          });
+          sum.addAssign(tone.rgb.mul(share));
+        });
       });
     });
   });
