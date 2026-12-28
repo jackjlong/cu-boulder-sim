@@ -1,4 +1,5 @@
 import { advance, landingPoint } from "../motion.ts";
+import { along, type Edge } from "./edges.ts";
 import type { RideInput, RideWorld } from "./hoverboard.ts";
 
 export const skate = { cruise: 6.2, fast: 9, axle: 0.206, wheel: 0.029, deck: 0.092 };
@@ -30,6 +31,17 @@ const ease = (rate: number) => 1 - Math.exp(-rate * STEP);
 const soft = { steer: ease(9), lead: ease(14), load: ease(12), brake: ease(14), foot: 1 - ease(30), manual: ease(13), slope: ease(9) };
 /** How quickly the knees give back a bump, in 1/s. */
 const SPRING = 9;
+/** Pull of the ground in flight, in m/s2. A pop that lasts 0.72 s goes 0.68 m up, and the hardest one 1.15 m. */
+const FALL = 10.5, HARDEST = 4.9;
+/** Seconds of lying down after a bail, and the speed lost at once against a wall that makes one. */
+export const BAIL = 1.35;
+const CRASH = 5.5;
+export type SkateWorld = RideWorld & {
+  pavedAt?: (x: number, z: number) => number;
+  /** What can be ground, and the walls without the low things a board can fly over. */
+  edges?: { around(x: number, z: number): readonly Edge[] };
+  tall?: RideWorld["rings"];
+};
 
 const resting = () => ({
   speed: 0, pitch: 0, lean: 0, steer: 0, roll: 0, push: 0, sweep: 0, brake: 0, braking: false,
@@ -46,9 +58,13 @@ const resting = () => ({
   wobble: 0,
   /** 0 to 1 for a raised nose, its angle, and the balance from -1 (nose drops) to 1 (falls back). */
   manual: 0, tilt: 0, balance: 0, balancing: false,
+  /** On a rail: 0 to 1 as the body settles on it, and 0 to 1 for a deck that lies across it. */
+  grinding: false, grind: 0, slide: 0,
+  /** Seconds since a fall, 0 on the board. */
+  bail: 0,
 });
 
-export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: number) => number }, tell: (words: string) => void = () => {}) {
+export function createSkateboard(world: SkateWorld, tell: (words: string) => void = () => {}) {
   // `s` is the simulation. `state` is what is shown, between its last two steps.
   const s = { x: 0, y: 0, z: 0, yaw: 0, ...resting() };
   const before = { ...s }, state = { ...s };
@@ -59,6 +75,11 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
   let trick: Trick = "kickflip", caught: boolean | undefined, weight = 1, shake = 0;
   // A manual: how fast the balance moves, its length, and what must be let go first.
   let sway = 0, held = 0, side = 1, spent = false, armed = false, first = 0;
+  // The flight: where it left the ground, how fast it went up, the length of a hop on the level, and the edge it is meant for.
+  let from = 0, up = 0, lasts = 0.72, aim: Edge | undefined, dropped = false;
+  // The edge under the board, the metres along it, the way it is ridden and how far it has been ridden.
+  let edge: Edge | undefined, at = 0, way = 1, ridden = 0, across = false, falls = 0;
+  const over = world.tall && { ...world, rings: world.tall };
   const line = { points: 0, count: 0, idle: 0, done: new Set<Trick>() };
   let best = 0;
 
@@ -106,15 +127,110 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
       return;
     }
     if (s.speed < tricks[next].pace) return tell(`Roll faster for a ${tricks[next].name}`);
+    if (s.bail) return;
     if (s.balancing) setDown();
+    const off = s.grinding;
+    if (off) leave();
     trick = next;
+    launch(tricks[next].flight, off ? 0 : Math.tan(s.pitch) * s.speed);
     caught = undefined;
     s.airborne = state.airborne = true;
     s.braking = state.braking = false;
     stride = 0;
   }
-  function land() {
+  /** Leave the ground or a rail for a hop that would last `flight` seconds on the level. */
+  function launch(flight: number, climb: number) {
+    from = s.y;
+    lasts = flight;
+    up = (FALL * flight) / 2;
+    aim = undefined;
+    dropped = false;
+    // Pop harder for a rail straight ahead, as somebody who has seen it would.
+    const dx = -Math.sin(s.yaw), dz = -Math.cos(s.yaw);
+    for (let t = 0.14; t < 0.8 && !aim && s.speed > 1.5; t += 0.04) {
+      const x = s.x + dx * s.speed * t, z = s.z + dz * s.speed * t;
+      for (const e of world.edges?.around(x, z) ?? []) {
+        const { s: far, side: beside, y } = along(e, x, z), need = (y - from + 0.07) / t + (FALL / 2) * t;
+        if (e === edge || far < 0 || far > e.long || Math.abs(beside) > 0.35 || y < from - 2.5 || need > HARDEST || need < 0) continue;
+        aim = e;
+        if (need > up) lasts = (2 * (up = need)) / FALL;
+        break;
+      }
+    }
+    up += climb;
+    edge = undefined;
+  }
+  /** Meet a rail from above with the wheels down. */
+  function catchEdge(sink: number) {
+    if (sink < -0.7) return;
+    for (const e of world.edges?.around(s.x, s.z) ?? []) {
+      const { s: far, side: beside, y, ux, uz } = along(e, s.x, s.z);
+      if (e === edge || far < 0 || far > e.long || Math.abs(beside) > 0.2 || s.y > y + 0.05 || s.y < y - 0.12) continue;
+      const cos = -Math.sin(s.yaw) * ux - Math.cos(s.yaw) * uz;
+      if (s.speed * Math.max(0.55, Math.abs(cos)) < 1.3) continue;
+      // The deck has to be round before it lands on anything.
+      if (s.airTime / lasts < 0.7 && (tricks[trick].flips || tricks[trick].spins)) return bail();
+      edge = e;
+      at = far;
+      way = cos < 0 ? -1 : 1;
+      across = Math.abs(cos) < 0.8;
+      s.speed *= Math.max(0.55, Math.abs(cos));
+      if (!dropped) land(true);
+      s.airborne = false;
+      s.grinding = true;
+      side = -side;
+      s.balance = 0.1 * side;
+      sway = ridden = held = 0;
+      return;
+    }
+  }
+  function leave() {
+    s.grinding = false;
+    score(`${across ? "Boardslide" : "50-50"} ${ridden.toFixed(1)} m`, 50 + Math.round(ridden * 3) * 10);
+  }
+  function bail() {
+    s.airborne = s.grinding = s.balancing = s.braking = false;
+    s.airTime = s.flip = s.pop = s.spin = 0;
+    before.airTime = before.flip = before.pop = before.spin = 0;
+    s.bail = STEP;
+    edge = aim = undefined;
+    stride = 0;
+    clearLine();
+    tell(["Slammed", "Walk it off", "The ground wins", "Nobody saw that"][falls++ % 4]);
+  }
+  /** Slide along the edge, faster downhill, and keep upright with A and D. */
+  function grind(e: Edge, steer: number) {
+    const { ux, uz } = along(e, s.x, s.z), slope = ((e.by - e.ay) / e.long) * way;
+    s.speed = Math.min(11, s.speed - ((e.round ? 0.7 : 1.5) + 6.5 * slope) * STEP);
+    at += way * s.speed * STEP;
+    ridden += s.speed * STEP;
+    held += STEP;
+    s.x = e.ax + ux * at;
+    s.z = e.az + uz * at;
+    s.y = ground = e.ay + (e.by - e.ay) * Math.max(0, Math.min(1, at / e.long));
+    const turn = Math.atan2(-ux * way, -uz * way) - s.yaw;
+    s.yaw += Math.atan2(Math.sin(turn), Math.cos(turn)) * soft.load;
+    s.pitch = Math.atan(slope);
+    sway += ((3.4 + 0.8 * held) * s.balance - 1.1 * sway + 7.5 * steer) * STEP;
+    s.balance += sway * STEP;
+    if (Math.abs(s.balance) >= 1) return bail();
+    if (at > 0 && at < e.long && s.speed > 0.6) return;
+    leave();
+    trick = "ollie";
+    launch(0.24, slope * s.speed);
+    dropped = true;
+    edge = e;
+    s.airborne = true;
+  }
+
+  function land(onRail = false) {
     const { name, spins, points, flips } = tricks[trick];
+    if (dropped) {
+      s.airborne = dropped = false;
+      s.airTime = before.airTime = landed = 0;
+      weight = 0.5;
+      return;
+    }
     const clean = !!caught;
     if (spins % 2) s.facing = -s.facing;
     s.airborne = false;
@@ -122,9 +238,9 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
     // A whole turn looks like none, so do not blend back through it.
     before.airTime = before.flip = before.pop = before.spin = 0;
     landed = 0;
-    weight = clean ? 0.72 : 1;
+    weight = onRail ? 0.45 : clean ? 0.72 : 1;
     // A board that spins and flips at once must be caught.
-    const loose = !clean && !!spins && !!flips;
+    const loose = !clean && !onRail && !!spins && !!flips;
     shake = loose ? 0.16 : 0;
     if (loose) s.speed *= 0.85;
     const again = line.done.has(trick);
@@ -169,15 +285,38 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
     tell(back ? "Fell back, tap W sooner" : "Nose dropped, tap S sooner");
   }
 
+  /** Whether everything low about here is under the wheels. */
+  function clears() {
+    for (const e of world.edges?.around(s.x, s.z) ?? []) {
+      const { s: far, side: beside, y } = along(e, s.x, s.z);
+      if (far > -0.4 && far < e.long + 0.4 && Math.abs(beside) < 0.45 && s.y < y - 0.12) return false;
+    }
+    return s.y > ground + 0.05;
+  }
+  /** Drift onto the line of the rail that the pop was meant for. */
+  function reach(e: Edge) {
+    const { s: far, side: beside, ux, uz } = along(e, s.x, s.z);
+    if (far < -3 || far > e.long || Math.abs(-Math.sin(s.yaw) * ux - Math.cos(s.yaw) * uz) < 0.8) return;
+    const move = Math.max(-1.4 * STEP, Math.min(1.4 * STEP, beside));
+    s.x += uz * move;
+    s.z -= ux * move;
+  }
   function step({ go, steer, fast, manual = false, most = Infinity }: SkateInput) {
     // Knees absorb the landing over the first tenth of a second, then extend.
     landed += STEP;
     s.impact = weight * smooth(landed / 0.095) * smooth((0.42 - landed) / 0.325);
     s.wobble = landed < 1.2 ? shake * Math.sin(21 * landed) * Math.exp(-4.5 * landed) * smooth((1.2 - landed) / 0.3) : 0;
+    s.grind += (Number(s.grinding) - s.grind) * soft.lead;
+    s.slide += (Number(s.grinding && across) - s.slide) * soft.lead;
+    if (s.airborne && aim) reach(aim);
     s.lead += (-steer - s.steer - s.lead) * soft.lead;
     s.steer += (-steer - s.steer) * soft.steer;
     let force = 0;
-    if (!s.airborne) {
+    if (s.bail) {
+      s.speed = Math.max(0, s.speed - 5.5 * STEP);
+      if ((s.bail += STEP) > BAIL) s.bail = s.speed = before.bail = 0;
+    } else if (s.grinding) grind(edge!, steer);
+    else if (!s.airborne) {
       balance(go, manual, most);
       if (s.balancing) go = 0;
       const paved = (world.pavedAt?.(s.x, s.z) ?? 1) > -0.1;
@@ -220,12 +359,14 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
     velocity.z = wish.z = vz;
     p.x = s.x;
     p.z = s.z;
-    advance(p, velocity, wish, STEP, world);
+    if (s.grinding) return void (s.roll -= s.speed * STEP / skate.wheel * 0.2);
+    advance(p, velocity, wish, STEP, over && s.airborne && clears() ? over : world);
     s.x = p.x;
     s.z = p.z;
     // Preserve momentum exactly on a clear run, including during a flip.
     if (velocity.x !== vx || velocity.z !== vz)
       s.speed = Math.max(0, velocity.x * dx + velocity.z * dz);
+    if (Math.hypot(vx, vz) - s.speed > CRASH && !s.bail) bail();
     s.roll -= s.speed * STEP / skate.wheel;
     s.y = surface();
     // The body keeps its height and tilt over a bump, then follows. On a steady slope the knees feel nothing.
@@ -235,14 +376,15 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
     s.bump += rise - giving * STEP;
     s.slope += (s.pitch - s.slope) * soft.slope;
     if (s.airborne) {
-      const { flight, flips, spins, gap } = tricks[trick];
+      const { flips, spins, gap } = tricks[trick];
       s.push *= soft.foot;
       s.sweep *= soft.foot;
       s.airTime += STEP;
-      const t = Math.min(1, s.airTime / flight);
+      const t = Math.min(1, s.airTime / lasts);
       // Pop the nose, flick, then catch the grip tape before touchdown.
-      s.y += 0.5 * 10.5 * flight ** 2 * t * (1 - t);
-      s.pop = 0.32 * smooth(t / 0.14) * smooth((0.42 - t) / 0.28);
+      const high = from + s.airTime * (up - (FALL / 2) * s.airTime), low = s.y;
+      s.y = Math.max(low, high);
+      s.pop = (dropped ? 0.06 : 0.32) * smooth(t / 0.14) * smooth((0.42 - t) / 0.28);
       const flick = smooth((t - 0.16) / 0.62);
       s.flip = 2 * Math.PI * flips * flick;
       s.spin = Math.PI * spins * flick;
@@ -251,7 +393,13 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
       const snap = smooth((t - 0.06) / 0.14) * smooth((0.48 - t) / 0.24);
       s.kick = Math.sign(flips) * snap;
       s.scoop = Math.sign(spins) * snap;
-      if (t === 1) land();
+      catchEdge(FALL * s.airTime - up);
+      // Down when the ground comes up to the wheels: later off a drop, sooner up a bank.
+      if (s.airborne && t > 0.45 && high <= low + 1e-6) {
+        const fall = FALL * s.airTime - up;
+        land();
+        weight = Math.min(1.25, weight * Math.max(1, fall / 4.2));
+      }
     }
   }
   function update(dt: number, input: SkateInput) {
@@ -270,7 +418,9 @@ export function createSkateboard(world: RideWorld & { pavedAt?: (x: number, z: n
   return {
     state, place, hop, update,
     /** The trick in the air now, for other players. */
-    get trick() { return s.airborne ? trick : undefined; },
+    get trick() { return s.airborne && !dropped ? trick : undefined; },
+    /** The line so far: its points, the tricks in it, and what the rail or the manual under the wheels adds. */
+    get line() { return { points: line.points, count: line.count, live: s.grinding ? 50 + Math.round(ridden * 3) * 10 : s.balancing ? Math.round(held * 8) * 10 : 0 }; },
   };
 }
 export type SkateState = ReturnType<typeof createSkateboard>["state"];
