@@ -65,8 +65,8 @@ test("the curved walk joins the porch to the south door", () => {
   close(last, 42.82);
 });
 
-test("the fence, the porch walls and the chimney stop the player", () => {
-  for (const [x, z, way, stop] of [[-655, 585, 1, -653.95 - BODY_RADIUS], [-645.8, 589.7, 1, -641.45 - BODY_RADIUS], [-645.9, 577.4, 1, -645.22 - BODY_RADIUS]]) {
+test("the fence, the porch walls, a shrub and the chimney stop the player", () => {
+  for (const [x, z, way, stop] of [[-655, 585, 1, -653.95 - BODY_RADIUS], [-645.8, 589.5, 1, -644.274 - BODY_RADIUS], [-642.5, 589.5, 1, -641.45 - BODY_RADIUS], [-645.9, 577.4, 1, -645.22 - BODY_RADIUS]]) {
     const p = { x, z }, velocity = { x: 0, z: 0 };
     for (let i = 0; i < 90; i++) advance(p, velocity, { x: way * WALK, z: 0 }, 1 / 30, campusWorld);
     close(p.x, stop);
@@ -92,7 +92,7 @@ for (const far of [false, true]) test(`Pi Beta Phi keeps its ridges and three ch
   close(top(-640, 584, 0.3, 0.3), 51.7, 0.12);
   close(top(-640.65, 616.15, 0.3, 0.3), 54.95, 0.12);
   close(top(-622, 595.2, 0.3, 0.3), 51.15, 0.12);
-  close(top(-641, 589.72, 0.6, 1), 55.92, 0.26);
+  close(top(-641, 589.72, 0.6, 1), far ? 55.92 : 56.57, 0.05); // near, the taller pot stands on it
   close(top(-624.55, 577, 0.9, 1.3), 55.95, 0.08);
   close(top(-628.2, 611.35, 0.9, 1), 56.05, 0.08);
 });
