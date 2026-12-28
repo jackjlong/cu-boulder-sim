@@ -90,7 +90,7 @@ export function court({ door, wall, floor, sill }: { door: number; wall: number;
     }
     block(sink, "steel", f, [door + 0.02, door + 0.06], [sill + 0.86, sill + 0.92], [-0.08, -0.03]);
   };
-  const rails = [west + 0.06, -587.2].map((x) => railing({ path: [[x, floor, wall + 0.02], [x, floor, wall + 0.98], [x, foot + rise * 0.6, wall + 2.05]], high: 0.86, gap: 0.31, finish: "black" }));
+  const rails = [west + 0.06, -587.2].map((x) => railing({ path: [[x, floor, wall + 0.02], [x, floor, wall + 0.98], [x, foot + rise * 0.6, wall + 2.05]], high: 0.86, gap: 0.31, finish: "paintedRail" }));
   const lantern: Part = ({ sink }) => {
     if (sink.far) return;
     const f = facing(door - 0.12, 16.1, wall, 180);

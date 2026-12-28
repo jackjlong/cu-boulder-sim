@@ -1,5 +1,5 @@
 import {
-  beside, block, blocks, box, chimney, facing, flat, gable, hallSite, open, punched, row, scanned, serviceDoor, turnedShaft, woodDoors,
+  asphaltShingles, beside, block, blocks, box, chimney, facing, flat, gable, hallSite, open, punched, row, scanned, serviceDoor, turnedShaft, woodDoors,
   type Edges, type Finish, type Frame, type Mass, type Opening, type Part, type Pt, type Row, type ScanPlane, type Sink, type Vec,
 } from "../kit/index.ts";
 import { ashlar, barge, bayFront, brace, green, letters, pipe, plaster, post, scallops, timber } from "./parts/deltaGammaWood.ts";
@@ -14,22 +14,21 @@ const brick = blocks({
   high: 0.069, long: 0.208, gap: 0.01, rough: 0.05, vary: 0.11, joint: [0.42, 0.35, 0.27],
   mix: [{ color: [0.36, 0.174, 0.105], share: 5 }, { color: [0.45, 0.237, 0.143], share: 3 }, { color: [0.24, 0.114, 0.075], share: 2 }, { color: [0.1, 0.075, 0.065], share: 1 }],
 });
-const roofing = ((c: Vec) => blocks({
-  high: 0.14, long: 0.3, gap: 0.012, rough: 0, vary: 0.2, joint: [c[0] * 0.45, c[1] * 0.45, c[2] * 0.45],
-  mix: [{ color: c, share: 3 }, { color: [c[0] * 1.28, c[1] * 1.26, c[2] * 1.22], share: 2 }, { color: [c[0] * 0.72, c[1] * 0.72, c[2] * 0.74], share: 2 }],
-}))([0.15, 0.142, 0.132]);
+const roofing = asphaltShingles([0.16, 0.15, 0.138]);
 const slopes = (more: Edges = {}): Edges => ({ cover: roofing, over: 0.6, overRake: 0.65, thick: 0.09, edge: timber, soffit: timber, gutter: timber, caps: roofing, ...more });
 
 // Green casements with small panes.
 type Win = { w: number; h: number; cols?: number; lights?: readonly [number, number] };
 const casement = ({ w, h, cols = 2, lights = [2, 4] }: Win, more: Partial<Opening> = {}): Opening => punched({
-  w, h, cols, deep: 0.08, stone: 0.075, stoneFinish: green, surround: null, sill: null, sash: { finish: green, frame: 0.045, lights, bar: 0.022 }, ...more,
+  w, h, cols, deep: 0.08, stone: 0.075, stoneFinish: green, surround: null, sill: null, sash: { finish: green, frame: 0.045, lights, bar: 0.022, glass: "glassHome" }, ...more,
 });
 /** The same set deep in brick or stone, on a stone sill. */
 const inWall = (win: Win) => casement(win, { deep: 0.14, sill: { finish: "buff", high: 0.09, out: 0.05, horn: 0.06 } });
-/** Openings by their place on the map. `line` is the plane of the wall. */
-const on = (side: "n" | "e" | "s" | "w", line: number, places: readonly number[], y: number, put: Opening): Row =>
-  row(v(y), beside(...places.map((p): Pt => (side === "n" || side === "s" ? [p, line] : [line, p]))), put);
+/** Openings by their place on the map. `line` is the plane of the wall. The rooms downstairs are shared ones, and those above are bedrooms. */
+const on = (side: "n" | "e" | "s" | "w", line: number, places: readonly number[], y: number, put: Opening): Row => row(
+  v(y), beside(...places.map((p): Pt => (side === "n" || side === "s" ? [p, line] : [line, p]))),
+  y < 16 && put.fill?.kind === "sash" ? { ...put, fill: { ...put.fill, glass: "glass" } } : put,
+);
 
 const slope = (y: number, at: number, fall: number) => (p: number) => y + (p - at) * fall;
 const roofN = slope(23.153, 16.75, Math.tan((50.7 * Math.PI) / 180)), roofS = slope(22.55, 22.28, -Math.tan((49.2 * Math.PI) / 180));
@@ -153,7 +152,7 @@ const eastGable: Part = ({ sink }) => {
   barge(sink, f.shift(0, 0, 0.64), { apex: [-19.188, 26.03], feet: [[-13.45, 19.02], [-25.86, 18.3]], deep: 0.46, drop: 0.86 });
   // The frieze is one long board. Its lower moulding turns back round each bay.
   block(sink, timber, f, [-24.86, -15.36], [18.84, 19.06], [-0.32, 0.09], { top: false });
-  block(sink, timber, f, [-25.35, -14.1], [19.03, 19.13], [0, 0.15], { left: !sink.far, right: !sink.far });
+  block(sink, timber, f, [-25.05, -14.15], [19.03, 19.13], [0, 0.15], { left: !sink.far, right: !sink.far });
   for (const [a, b] of bays) for (const [lip, y0, y1] of sink.far ? [[0.1, 18.68, 18.86]] : [[0.05, 18.66, 18.72], [0.1, 18.72, 18.79], [0.15, 18.79, 18.86]]) block(sink, timber, f, [-b - lip, -a + lip], [y0, y1], [-0.3, lip]);
   post(sink, f, [-22.84, -15.72], [21.54, 21.8], 0.05);
   studs(sink, f, all([22.3, 21.57, 20.91, 20.31, 19.7, 19.04, 18.39, 17.75, 17.16, 16.5]), 21.8, line);
@@ -236,7 +235,7 @@ const courtyard: Part = ({ sink }) => {
   const f = place(0, south, 180), fall = 1.1504, line = (u: number) => 22.7 - Math.abs(u + 587.7) * fall;
   barge(sink, f.shift(0, 0, 0.44), { apex: [-587.7, 22.61], feet: [[-591.42, 22.61 - 3.72 * fall], [-583.98, 22.61 - 3.72 * fall]], deep: 0.42, drop: 0.7 });
   cornice(sink, f, [-590.45, -584.95], [19.15, 19.43]);
-  post(sink, f, [-590.7, -584.7], [19.15, 19.26], 0.06);
+  post(sink, f, [-590.7, -584.95], [19.15, 19.26], 0.06);
   studs(sink, f, [-590.25, -589.65, -589.05, -588.55, -588, -587.47, -586.95, -586.45, -585.85, -585.25], 19.43, line, 0.13);
   if (!sink.far) for (const path of [[[-588.95, 21.1], [-588.44, 20.4], [-588.05, 19.5]], [[-587.05, 21.1], [-587.49, 20.46], [-587.97, 19.5]]] as Pt[][]) for (const i of [0, 1]) brace(sink, f, path[i], path[i + 1], 0.13, 0.05);
   block(sink, ashlar, f, [-591.1, -590.15], [12.6, 19.15], [0, 0.04], { top: false, bottom: false });
@@ -277,8 +276,14 @@ const eaves: Part = ({ sink }) => {
     ...[[-606.65, -604.7], [-602.5, -601], [-598.8, -596.3], [-590.4, -588], [-585.8, -583.6]].map(([a, b]) => [a, b, north, b > -584 ? 13.5 : 13.68, 0]),
     [-606.65, -605.9, inner, 25.05, 180], [-596.5, -594.52, inner, 25.05, 180], [-592.25, -590.9, inner, 24.5, 180], [-584.72, -583.6, south, 25.86, 180],
   ];
-  for (const [x0, x1, wall, end, way] of pieces) {
-    const f = place(0, 0, way), s = way ? 1 : -1, slope = way ? roofS : roofN, a = wall - s * 0.35, tip = slope(end) + 0.005, u: Pt = way ? [x0, x1] : [-x1, -x0];
+  // Past the street wall the slope of the court wing runs on down to meet the south slope.
+  const wing = (x: number) => 22.705 - Math.abs(x + 587.7) * 1.1504, [x0, x1, z0, z1] = [-584.75, -583.96, 25.2, 25.88], q = (x: number, z: number, down = 0): Vec => [x, wing(x) - down, z];
+  sink.face(roofing, [q(x0, z0), q(x1, z0), q(x1, z1), q(x0, z1)], [1, 1, 0]);
+  sink.face(timber, [q(x0, z0, 0.1), q(x1, z0, 0.1), q(x1, z1, 0.1), q(x0, z1, 0.1)], [0, -1, 0]);
+  sink.face(timber, [q(x1, z0, 0.1), q(x1, z1, 0.1), q(x1, z1), q(x1, z0)], [1, 0, 0]);
+  sink.face(timber, [q(x0, z1, 0.1), q(x1, z1, 0.1), q(x1, z1), q(x0, z1)], [0, 0, 1]);
+  for (const [from, to, wall, end, way] of pieces) {
+    const f = place(0, 0, way), s = way ? 1 : -1, slope = way ? roofS : roofN, a = wall - s * 0.35, tip = slope(end) + 0.005, u: Pt = way ? [from, to] : [-to, -from];
     const p = (i: 0 | 1, y: number, z: number) => f.at(u[i], y, s * z);
     sink.face(roofing, [p(0, slope(a) + 0.005, a), p(1, slope(a) + 0.005, a), p(1, tip, end), p(0, tip, end)], [0, 1, s]);
     sink.face(timber, [p(0, tip - 0.1, end), p(1, tip - 0.1, end), p(1, tip, end), p(0, tip, end)], f.out);
