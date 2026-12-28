@@ -12,11 +12,11 @@ const FADE = 60,
 /** Seconds that words stay. */
 const WORDS = 4;
 /** Lines of sight looked along in one frame. */
-const LOOKS = 3;
+const LOOKS = 2;
 /** From the soles to just over the hair, for somebody of ordinary height. */
 const HEAD = 2.02;
 
-type Tag = { root: HTMLElement; name: HTMLElement; words: HTMLElement; far: string; ends: number; clear: boolean; shown: number; last: string };
+type Tag = { root: HTMLElement; name: HTMLElement; words: HTMLElement; far: string; ends: number; clear: boolean; shown: number; last: string; seen: string };
 
 export function createNames(walker: Walker, roofAt: (x: number, z: number) => number) {
   const layer = document.createElement("div");
@@ -28,7 +28,9 @@ export function createNames(walker: Walker, roofAt: (x: number, z: number) => nu
     eye = new Vector3(),
     head = new Vector3();
   let turn = 0,
-    time = 0;
+    time = 0,
+    wide = 0,
+    high = 0;
   /** The player's own words go under a number that nobody has. */
   const ME = 0;
 
@@ -42,7 +44,7 @@ export function createNames(walker: Walker, roofAt: (x: number, z: number) => nu
     root.append(words, name);
     root.style.opacity = "0";
     layer.append(root);
-    tags.set(id, (tag = { root, name, words, far: "", ends: 0, clear: false, shown: 0, last: "" }));
+    tags.set(id, (tag = { root, name, words, far: "", ends: 0, clear: false, shown: 0, last: "", seen: "0" }));
     return tag;
   }
   const over = (x: number, z: number) => Math.max(roofAt(x, z), walker.outdoorHeight(x, z));
@@ -57,12 +59,11 @@ export function createNames(walker: Walker, roofAt: (x: number, z: number) => nu
     tag.shown += Math.max(-6 * dt, Math.min(6 * dt, (ahead ? strength : 0) - tag.shown));
     if (!ahead) tag.shown = 0;
     const size = Math.max(0.72, Math.min(1, 1.08 - away / 110));
-    const last = tag.shown < 0.02 ? "" : `translate(${((point.x + 1) * innerWidth) / 2}px, ${((1 - point.y) * innerHeight) / 2}px) translate(-50%, -100%) scale(${size.toFixed(3)})`;
+    const last = tag.shown < 0.02 ? "" : `translate(${(((point.x + 1) * wide) / 2).toFixed(1)}px, ${(((1 - point.y) * high) / 2).toFixed(1)}px) translate(-50%, -100%) scale(${size.toFixed(3)})`;
     const { style } = tag.root;
-    if (last) {
-      style.transform = last;
-      style.opacity = tag.shown.toFixed(2);
-    } else if (tag.last) style.opacity = "0";
+    if (last && last !== tag.last) style.transform = last;
+    const seen = last ? tag.shown.toFixed(2) : "0";
+    if (seen !== tag.seen) style.opacity = tag.seen = seen;
     tag.last = last;
   }
   function write(tag: Tag, name: string) {
@@ -81,6 +82,8 @@ export function createNames(walker: Walker, roofAt: (x: number, z: number) => nu
     draw(people: ReadonlyMap<number, Other>, camera: PerspectiveCamera, dt: number, friends: boolean, names: boolean, own: boolean) {
       time += dt;
       eye.copy(camera.position);
+      // Read before anything is written, or the browser lays the page out again.
+      [wide, high] = [innerWidth, innerHeight];
       for (const [id, tag] of tags)
         if (id !== ME && !people.has(id)) {
           tag.root.remove();
