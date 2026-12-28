@@ -94,6 +94,7 @@ async function start() {
   const shared = together?.shared ?? alone();
   // The party on the Hill, for whoever comes near.
   const party = shot ? undefined : createParty({ world, walker, student, shared });
+  if (party) together?.party(party.posed);
   const lake = world.scene.getObjectByName("varsity-lake")!;
 
   // Stills and measurements always get the sharpest picture. `?inspect&fit` measures the fitting itself.
@@ -247,7 +248,7 @@ async function start() {
       people.cull(world.cull(view.probe));
       light.hold(view.capture);
     }
-    const inView = world.cull(camera, pinned?.clear);
+    const inView = world.cull(camera, pinned?.clear, party?.within(camera.position));
     people.cull(inView);
     together?.cull(inView, camera);
     party?.cull(inView, camera.position);

@@ -14,11 +14,12 @@ export function partyMove(beat: number, style: number, move: number): Pose {
   if (move < 3) return danceMove(beat / 1.8, style, move);
   const down = hit(beat - 0.06), sway = sin(beat * PI), lazy = 0.05 * sin(style * 2.1);
   if (move === 3) {
-    // One arm pumps at the sky, and changes after eight beats.
-    const side = Math.floor((beat + style) / 8) % 2 ? -1 : 1, up = 1 - down;
-    const hand = (s: number): Hand => (s === side
-      ? { swing: 2.35 + 0.42 * up, out: 0.22, bend: 1.15 - 0.95 * up, across: 0.1, curl: 1.45 }
-      : { swing: 0.35 - 0.2 * down, out: 0.3, bend: 1.15 + 0.15 * down, across: 0.5, curl: 1 });
+    // One arm pumps at the sky, and changes over a beat after every eight.
+    const eights = (beat + style) / 8, t = Math.min(1, (eights - Math.floor(eights)) * 8), side = (Math.floor(eights) % 2 ? -1 : 1) * (2 * t * t * (3 - 2 * t) - 1), up = 1 - down;
+    const hand = (s: number): Hand => {
+      const k = (1 + s * side) / 2, mix = (rest: number, pump: number) => rest + (pump - rest) * k;
+      return { swing: mix(0.35 - 0.2 * down, 2.35 + 0.42 * up), out: mix(0.3, 0.22), bend: mix(1.15 + 0.15 * down, 1.15 - 0.95 * up), across: mix(0.5, 0.1), curl: mix(1, 1.45) };
+    };
     return shape({
       hips: [0.05 * sway, 0.91, 0.01], straight: 0.955 - 0.05 * down, pelvis: [0, 0.08 * side, 0.03 * sway], trunk: [0.07 + 0.07 * down, 0.16 * side, 0.05 * side],
       head: [-0.1 + 0.16 * down, 0, 0.03 * sway], shrug: 0.12 * up,

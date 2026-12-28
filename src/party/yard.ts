@@ -3,6 +3,7 @@ import {
   MeshStandardMaterial, PlaneGeometry, SphereGeometry, SRGBColorSpace, Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
+import { chapter } from "../hill/chapter.ts";
 import type { Elevation, Ring } from "../site.ts";
 import { booth, fire, poles, table, truss } from "./place.ts";
 
@@ -141,7 +142,7 @@ export function createYard(ground: Elevation) {
   if (typeof document === "undefined") { group.add(solid, shining); return done(); }
   const canvas = document.createElement("canvas"), pen = (canvas.width = 1024, canvas.height = 176, canvas.getContext("2d")!);
   pen.fillStyle = "#121215"; pen.fillRect(0, 0, 1024, 176); pen.strokeStyle = "#cfa24a"; pen.lineWidth = 7; pen.strokeRect(14, 14, 996, 148);
-  pen.fillStyle = "#f3e2b4"; pen.font = "800 100px 'Avenir Next', 'Helvetica Neue', Arial, sans-serif"; pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillText("HOUSE ON THE HILL", 512, 94, 920);
+  pen.fillStyle = "#f3e2b4"; pen.font = "800 100px 'Avenir Next', 'Helvetica Neue', Arial, sans-serif"; pen.textAlign = "center"; pen.textBaseline = "middle"; pen.fillText(chapter.banner, 512, 94, 920);
   const map = new CanvasTexture(canvas); map.colorSpace = SRGBColorSpace; map.anisotropy = 8;
   const banner = new Mesh(new PlaneGeometry(3.9, 0.67).rotateY(-Math.PI / 2), new MeshStandardMaterial({ map, roughness: 0.9 }));
   banner.position.set(truss.x + 0.02, bar + 0.52, (truss.z[0] + truss.z[1]) / 2);

@@ -18,4 +18,7 @@ export const DECK = 13.5, SIDE_DECK = 13.25, PORCH = 10.2;
 export const NEAR = 75, FAR = 95;
 /** The music is out of hearing here. */
 export const HEARD = 130;
+/** From the yard at night the house, the trees and the hedge hide whatever is farther than this many metres. */
+const HIDDEN = 330;
+export const hiddenPast = (x: number, y: number, z: number) => (x > -720 && x < -700.6 && z > -112 && z < -97 && y < 13 ? HIDDEN : Infinity);
 export const onFloor = (x: number, z: number, by = 0) => x > floor[0] - by && x < floor[1] + by && z > floor[2] - by && z < floor[3] + by;

@@ -10,8 +10,9 @@ import { wearing } from "../people/stock.ts";
 import type { Elevation } from "../site.ts";
 import type { Volumes } from "../visibility.ts";
 import { partyMove } from "./moves.ts";
+import { dancePlaces } from "./spots.ts";
 import { STEP, partOf, untilDrop } from "./music.ts";
-import { booth, DECK, fire, floor, middle, PORCH, SIDE_DECK, table } from "./place.ts";
+import { booth, DECK, fire, PORCH, SIDE_DECK, table } from "./place.ts";
 
 // Some ninety guests: most dance on the beat, close together before the DJ. Some talk round the fire, on the porch, on the decks and
 // by the table, and a few come and go.
@@ -29,7 +30,7 @@ type Guest = {
   gone: number; pace: number; wait: number; phase: number; speed: number;
 };
 type Spot = { x: number; z: number };
-const DANCERS = 62, FINE = 7, FAIR = 20, ROOM = 0.72;
+const FINE = 7, FAIR = 20, ROOM = 0.72;
 /** Where hands hold things, in metres from the soles, for somebody of ordinary height. */
 const PHONE = [0.1, 1.86, -0.34] as const, CUP = [-0.23, 1.16, -0.33] as const;
 /** From the street through the gate, between the truss and the hedge, to the fire. */
@@ -55,19 +56,6 @@ function djPose(beat: number): Pose {
   grip(pose, "left", [-0.3 - 0.05 * Math.sin(beat * 0.8), 1.12, -0.42], [-0.8, -0.6, 0.3], handTurn("left", [0.1, -0.1, -1], [0, -1, 0]), 0.35);
   if (!up) grip(pose, "right", [0.14 + 0.05 * Math.sin(beat * 0.5), 1.13, -0.42], [0.8, -0.6, 0.3], handTurn("right", [-0.1, -0.1, -1], [0, -1, 0]), 0.5);
   return pose;
-}
-
-/** Where the dancers stand: shoulder to shoulder by the DJ and looser behind, with a free place in the middle for the player. */
-export function dancePlaces() {
-  const d = dice(4107), places: Spot[] = [], [west, east, north, south] = [floor[0] + 0.6, floor[1] + 0.35, floor[2] + 0.7, floor[3] - 1.3];
-  for (let i = 0; i < 9000 && places.length < DANCERS; i++) {
-    const back = d() ** 1.5, x = east - (east - west) * back, z = north + (south - north) * d(), gap = (0.66 + 0.36 * back) * (i < 5000 ? 1 : 0.85);
-    // The crowd is round before the DJ, and its corners are thin.
-    if (Math.abs(z - booth.z) > 2.6 + 3.2 * Math.sqrt(1 - (back - 0.3) ** 2)) continue;
-    if (Math.hypot(x - middle.x, z - middle.z) < 0.95 || (Math.abs(x - table.x) < 0.95 && Math.abs(z - table.z) < 1.3) || places.some((p) => Math.hypot(p.x - x, p.z - z) < gap)) continue;
-    places.push({ x, z });
-  }
-  return places;
 }
 
 export function createGuests(ground: Elevation, deck: number) {

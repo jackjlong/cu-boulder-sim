@@ -1,5 +1,11 @@
 # CU Boulder Sim history
 
+## December 27, 2026 · A party on the Hill
+
+- **The party.** Night falls as you come near the house on Pleasant Street. A DJ plays on a deck in the yard, under moving lights, smoke and strings of bulbs, with some ninety guests on the lawn, the porch, the two decks and round a fire.
+- **The music.** Three house tracks at 124 beats a minute, worked out in code and mixed into one another without end. From the street only the bass comes through, and it opens up on the way in. X turns it off.
+- **Dancing.** Keys 1 to 8 dance on the floor. Moves on the beat fill a meter that everybody there shares. When it is full, the next drop brings white light, paper and all hands up. Everyone hears the same beat at the same moment.
+
 ## December 27, 2026 · University Hill
 
 - **Pleasant Street.** Walk or ride west across Broadway, past houses, porches, big trees and parked cars, as far as 10th Street. The land follows the public elevation survey.

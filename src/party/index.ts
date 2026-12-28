@@ -14,7 +14,7 @@ import { createMeter } from "./meter.ts";
 import { createMixer } from "./mixer.ts";
 import { moves, partyMove } from "./moves.ts";
 import { BEAT, untilDrop } from "./music.ts";
-import { booth, FAR, HEARD, middle, NEAR, onFloor } from "./place.ts";
+import { booth, FAR, HEARD, hiddenPast, middle, NEAR, onFloor } from "./place.ts";
 import { partyYard } from "./site.ts";
 
 // The party on the Hill. Night falls as somebody comes near, the music opens up on the way in, and on the floor the number keys
@@ -28,13 +28,30 @@ const BIG = 32;
 
 export function createParty({ world, walker, student, shared }: { world: CampusWorld; walker: Walker; student: ReturnType<typeof createStudent>; shared: Shared }) {
   const yard = partyYard()!, lights = createPartyLights(yard), guests = createGuests(world.elevationAt, yard.deck), mixer = createMixer();
-  const meter = createMeter((data) => shared.tell("party", data, true));
+  const meter = createMeter();
+  /** What the others dance, and which way they face. */
+  const dances = new Map<number, { move: number; yaw: number }>();
   world.scene.add(lights.group, guests.group);
   lights.group.visible = guests.group.visible = false;
   let day: (() => void) | undefined, time = 0, beat = 0, before = 0;
   let dance: { move: number; from: number; since: number; yaw: number; pose: () => ReturnType<typeof partyMove> } | undefined;
   let struck = -9, dim = 0, bright = exposure.value;
-  shared.hear("party", (from, data) => meter.hear(from, data, Math.ceil(beat / 4)));
+  let told = "";
+  /** The last big drop, this player's hits since, the dance from 1 or 0 for none, and the way they face. */
+  function tell() {
+    const news = [...meter.own, dance ? dance.move + 1 : 0, dance ? Math.round(dance.yaw * 100) / 100 : 0], text = news.join();
+    if (text === told || (!told && !news[1] && !dance)) return;
+    told = text;
+    shared.tell("party", news, true);
+  }
+  shared.hear("party", (from, data) => {
+    if (data.length !== 4) return;
+    const [when, hits, move, yaw] = data;
+    meter.hear(from, when, hits, Math.ceil(beat / 4));
+    if (Number.isInteger(move) && move > 0 && move <= moves.length && Math.abs(yaw) < 100) dances.set(from, { move: move - 1, yaw });
+    else dances.delete(from);
+  });
+  shared.left((id) => dances.delete(id));
 
   const bar = Object.assign(document.createElement("div"), { id: "partyMeter", hidden: true });
   bar.append(document.createElement("i"));
@@ -73,7 +90,12 @@ export function createParty({ world, walker, student, shared }: { world: CampusW
   return {
     /** For checks and films. */
     get state() { return { beat, bar: beat / 4, level: meter.level, here, dancing: dance?.move, muted: mixer.muted, left: untilDrop(beat / 4) }; },
-    press,
+    press, lights, guests,
+    /** How to draw another player who dances here. */
+    posed(id: number, yaw: number) {
+      const other = dances.get(id);
+      return other && shift(partyMove(beat, id % 7, other.move), other.yaw - yaw);
+    },
     update(dt: number, playing: boolean) {
       const { x, z } = walker.position, away = Math.hypot(x - middle.x, z - middle.z);
       if (!day && playing && away < NEAR) day = holdHour("night");
@@ -93,6 +115,7 @@ export function createParty({ world, walker, student, shared }: { world: CampusW
       here = playing && !walker.ride && !walker.inside && onFloor(x, z, 3.5);
       if (dance && (!here || !free() || !student.holds(dance.pose))) stop();
       const drop = meter.update(beat / 4, before / 4);
+      tell();
       bar.hidden = !here;
       if (here) {
         (bar.firstChild as HTMLElement).style.width = `${meter.level * 100}%`;
@@ -116,6 +139,8 @@ export function createParty({ world, walker, student, shared }: { world: CampusW
       guests.update(dt, beat, time, big, players, { x, z });
       lights.update(dt, beat, big ? Math.exp(-since / 9) : 0, reducedMotion.matches, sight, 1 / (1 + (DARK - 1) * dim));
     },
+    /** How far buildings need drawing from here, in metres. */
+    within: ({ x, y, z }: { x: number; y: number; z: number }) => (day ? hiddenPast(x, y, z) : Infinity),
     cull(view: Volumes, eye: { x: number; z: number }) { sight.x = eye.x; sight.z = eye.z; if (guests.group.visible) guests.cull(view, eye); },
   };
 }

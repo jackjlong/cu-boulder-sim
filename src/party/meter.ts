@@ -15,14 +15,16 @@ export function dropAfter(bar: number) {
   return [...DROPS.map((d) => base + d), base + STEP + DROPS[0]].find((d) => d >= bar)!;
 }
 
-export function createMeter(tell: (data: number[]) => void) {
+export function createMeter() {
   /** The bar of the last big drop, and each player's hits since. 0 is this player. */
-  let since = 0, big = -Infinity, last = -1, told = 0;
+  let since = 0, big = -Infinity, last = -1;
   const hits = new Map<number, number>();
   const sum = () => [...hits.values()].reduce((a, b) => a + b, 0);
-  function begin(bar: number) { since = bar; hits.clear(); told = 0; }
+  function begin(bar: number) { since = bar; hits.clear(); }
   return {
     get level() { return Math.min(1, sum() / FULL); },
+    /** What the others need to know: the bar of the last big drop and this player's hits since. */
+    get own(): [number, number] { return [since, hits.get(0) ?? 0]; },
     /** The bar at which the last big drop came. */
     get big() { return big; },
     /** This player pressed a move. True when it was on the beat. Each beat counts once. */
@@ -34,16 +36,13 @@ export function createMeter(tell: (data: number[]) => void) {
       return true;
     },
     /** News of somebody else: their last big drop and their hits since. */
-    hear(from: number, data: readonly number[], bar: number) {
-      const [when, count] = data;
-      if (!from || data.length !== 2 || !Number.isInteger(when) || !Number.isInteger(count) || count < 0 || when > bar + 1 || when < bar - STEP * 50) return;
+    hear(from: number, when: number, count: number, bar: number) {
+      if (!from || !Number.isInteger(when) || !Number.isInteger(count) || count < 0 || when > bar + 1 || when < bar - STEP * 50) return;
       if (when > since) begin(when);
       if (when === since) hits.set(from, Math.min(FULL, count));
     },
     /** Once a frame. True at the moment of a big drop. */
     update(bar: number, before: number) {
-      const own = hits.get(0) ?? 0;
-      if (own !== told) { told = own; tell([since, own]); }
       const drop = dropAfter(before + 1e-9);
       if (bar < drop || bar - drop > 0.5 || sum() < FULL) return false;
       big = drop;

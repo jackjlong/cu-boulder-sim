@@ -71,7 +71,8 @@ export interface CampusWorld {
   treadAt: (x: number, z: number) => number | null;
   rings: { x: number; z: number }[][];
   cameraRings: { x: number; z: number }[][];
-  cull: (camera: PerspectiveCamera, clear?: boolean) => Volumes;
+  /** `within` leaves out buildings farther than so many metres, for a place that hides them. */
+  cull: (camera: PerspectiveCamera, clear?: boolean, within?: number) => Volumes;
   /** Notes the trunks near the walker. */
   compact: (x: number, z: number) => void;
   /** Draws the pictures that stand in for distant trees. Call once, when the textures are ready. */
@@ -166,9 +167,9 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const sunlight = new Vector3();
   // True while the camera, trees and light stay where the last pass saw them.
   let settled = false;
-  function cull(camera: PerspectiveCamera, clear = false) {
+  function cull(camera: PerspectiveCamera, clear = false, within = Infinity) {
     // Ground and buildings run out into the haze.
-    const limit = clear ? Infinity : massingReach;
+    const limit = Math.min(within, clear ? Infinity : massingReach);
     if (limit !== view.reach) settled = false;
     view.reach = limit;
     // Another hour throws other shadows into the picture, even while the camera stands still.

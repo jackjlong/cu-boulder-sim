@@ -91,6 +91,8 @@ export function createCrowd(world: CampusWorld, walker: Walker, { blow }: Pick<R
   const place = new Matrix4(),
     size = new Vector3();
   let frame = 0;
+  /** How the party poses somebody who dances there. */
+  let posed: ((id: number, yaw: number) => Pose | undefined) | undefined;
   /** Seconds of the clock that everybody dances to. */
   let beat = 0;
 
@@ -150,12 +152,13 @@ export function createCrowd(world: CampusWorld, walker: Walker, { blow }: Pick<R
     level.floor = m.y;
     level.rooms = walker.indoors.places.some((place) => place.distance(m.x, m.z) < 2);
     const ground = seat ? m.y : floorAt(m.x, m.z, level);
+    const party = seat || Math.abs(m.speed) > 0.3 ? undefined : posed?.(p.id, m.yaw);
     const dance = seat ? -1 : danceOf(m.doing);
     level.floor = ground;
     const { body } = p;
     body.position.set(m.x, ground + (seat ? 0 : m.jump), m.z);
     body.rotation.y = m.yaw;
-    p.holding = clamp(p.holding + (seat || dance >= 0 ? dt : -dt) / TAKE, 0, 1);
+    p.holding = clamp(p.holding + (seat || party || dance >= 0 ? dt : -dt) / TAKE, 0, 1);
     const part = ease(p.holding);
     p.x = m.x;
     p.z = m.z;
@@ -170,7 +173,7 @@ export function createCrowd(world: CampusWorld, walker: Walker, { blow }: Pick<R
     p.owed += dt;
     // Whoever is far away or out of the picture moves their limbs in fewer steps.
     if ((frame + p.slot) % (!p.seen ? 3 : p.away > HALF ? 2 : 1) === 0) {
-      move(p, m, seat, dance, part);
+      move(p, m, seat, dance, part, party);
       p.owed = 0;
     }
     if (m.mode !== "jetpack") return;
@@ -183,8 +186,8 @@ export function createCrowd(world: CampusWorld, walker: Walker, { blow }: Pick<R
     if (p.mounted === "jetpack") onBack(shown, p.back);
   }
   /** The limbs. */
-  function move(p: Drawn, m: Moment, seat: Seat | undefined, dance: ReturnType<typeof danceOf>, part: number) {
-    const now = seat ? tip(seat.pose(), seat) : dance === -1 ? undefined : p.dancer(beat, dance);
+  function move(p: Drawn, m: Moment, seat: Seat | undefined, dance: ReturnType<typeof danceOf>, part: number, party?: Pose) {
+    const now = seat ? tip(seat.pose(), seat) : party ?? (dance === -1 ? undefined : p.dancer(beat, dance));
     if (p.act && (p.act.seconds += p.owed) > duration) p.act = undefined;
     if (now) p.held = now;
     // On a ride nothing of the walk is left to see.
@@ -208,6 +211,7 @@ export function createCrowd(world: CampusWorld, walker: Walker, { blow }: Pick<R
     people: people as ReadonlyMap<number, Other>,
     join,
     leave,
+    party: (pose: typeof posed) => void (posed = pose),
     dress(id: number, style: Style) {
       const p = people.get(id);
       if (p) dress(p, style);

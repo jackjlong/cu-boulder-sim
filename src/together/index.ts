@@ -53,10 +53,12 @@ export function createTogether({ world, walker, student, rides, social, prepare 
     gone = Infinity;
   const post = createPost();
 
+  let posed: Parameters<Crowd["party"]>[0];
   /** Built for the first person who is met, so that nobody waits for it at the start. */
   function meet() {
     if (crowd) return crowd;
     crowd = createCrowd(world, walker, rides);
+    crowd.party(posed);
     world.scene.add(crowd.group);
     names = createNames(walker, (x, z) => rides.roofAt(x, z));
     const done = () => (ready = true);
@@ -253,6 +255,8 @@ export function createTogether({ world, walker, student, rides, social, prepare 
     stopTyping: () => chat.close(false),
     /** Called when the player begins to type, and when they go back to the game. */
     onTyping: (tell: (on: boolean) => void) => void (typing = tell),
+    /** How the party on the Hill draws those who dance there. */
+    party: (pose: typeof posed) => void ((posed = pose), crowd?.party(pose)),
     /** What games need to be played together. */
     shared: sharing.shared,
     /** The player waves or cheers. */

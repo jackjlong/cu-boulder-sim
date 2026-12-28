@@ -11,6 +11,8 @@ export const chapter = {
   /** Greek capitals to the left and to the right of the badge on the front wall. */
   letters: ["ΒΥ", "ΦΦ"],
   /** Arms of the badge between them. */
+  /** Over the DJ at the party. A build can give another name in VITE_HOUSE. */
+  banner: ((import.meta as { env?: { VITE_HOUSE?: string } }).env?.VITE_HOUSE ?? "House on the Hill").toUpperCase(),
   arms: 6,
   /** The two small lines of the corner sign. Capitals and spaces only. */
   sign: ["UNIVERSITY HILL", "BOULDER COLORADO"],
