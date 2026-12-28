@@ -1,20 +1,33 @@
 import { advance, landingPoint } from "../motion.ts";
 import type { RideInput, RideWorld } from "./hoverboard.ts";
 
-// How the electric scooter moves. Pure maths, so the tests can ride it.
+// How the electric scooter moves, and the bike with numbers of its own. Pure maths, so the tests can ride them.
 
 export const scooter = {
   /** Metres a second: about 20 and 29 miles an hour, and a slow ride on grass. */
   cruise: 9,
   fast: 13,
   lawn: 5.4,
+  lawnFast: 5.4,
   reverse: 1.1,
   wheelbase: 0.92,
   wheel: 0.127,
   brake: 10,
+  /** Push from a standstill, and how fast it settles to a lower top speed. */
+  pull: 6,
+  settle: 5,
+  /** Rolling drag on paving and on grass, and the drag of the air. */
+  drag: 0.9,
+  lawnDrag: 1.9,
+  air: 0,
+  /** Share of gravity a hill gives it, in metres a second squared. */
+  hill: 1.4,
+  /** The most sideways push its tyres hold. It widens the turn at speed. */
+  grip: 6.2,
+  /** How much of a bump its wheels feel. */
+  bumps: 1,
 } as const;
-/** The most sideways push its tyres hold. It widens the turn at speed. */
-const GRIP = 6.2;
+export type Machine = Record<keyof typeof scooter, number>;
 /** Steeper than this is a stair or a kerb it cannot climb. */
 const TOO_STEEP = 0.42;
 
@@ -26,7 +39,8 @@ function roughness(x: number, z: number, paved: boolean) {
   return wave * (paved ? 0.0004 : 0.011);
 }
 
-export function createScooter(world: ScooterWorld) {
+export function createScooter(world: ScooterWorld, machine: Machine = scooter) {
+  const { wheelbase } = machine;
   const state = {
     x: 0,
     y: 0,
@@ -40,6 +54,8 @@ export function createScooter(world: ScooterWorld) {
     /** Radians the wheels have rolled. */
     roll: 0,
     braking: false,
+    /** Off the ground after a hop or a kerb. */
+    airborne: false,
     paved: true,
     /** How hard it is shaking, 0 to 1. */
     shake: 0,
@@ -55,11 +71,11 @@ export function createScooter(world: ScooterWorld) {
 
   function place(x: number, z: number, yaw: number) {
     const p = landingPoint(x, z, world);
-    Object.assign(state, { x: p.x, z: p.z, yaw, speed: 0, steer: 0, lean: 0, roll: 0, braking: false, shake: 0 });
+    Object.assign(state, { x: p.x, z: p.z, yaw, speed: 0, steer: 0, lean: 0, roll: 0, braking: false, airborne: false, shake: 0 });
     rise = turned = 0;
-    const half = scooter.wheelbase / 2;
+    const half = wheelbase / 2;
     state.y = (heightAt(half) + heightAt(-half)) / 2;
-    state.pitch = Math.atan2(heightAt(half) - heightAt(-half), scooter.wheelbase);
+    state.pitch = Math.atan2(heightAt(half) - heightAt(-half), wheelbase);
   }
 
   function update(dt: number, input: RideInput) {
@@ -69,29 +85,29 @@ export function createScooter(world: ScooterWorld) {
 
   function step(dt: number, { go, steer, fast, most: limit = Infinity }: RideInput) {
     state.paved = (world.pavedAt?.(state.x, state.z) ?? 1) > -0.1;
-    const top = state.paved ? (fast ? scooter.fast : scooter.cruise) : scooter.lawn;
+    const top = state.paved ? (fast ? machine.fast : machine.cruise) : fast ? machine.lawnFast : machine.lawn;
     state.braking = go < 0 && state.speed > 0.05;
-    if (state.braking) state.speed = Math.max(0, state.speed - scooter.brake * dt);
-    else if (go < 0) state.speed = Math.max(-scooter.reverse, state.speed - 1.6 * dt);
+    if (state.braking) state.speed = Math.max(0, state.speed - machine.brake * dt);
+    else if (go < 0) state.speed = Math.max(-machine.reverse, state.speed - 1.6 * dt);
     else if (go > 0) {
-      const pull = 6 * Math.max(0.12, 1 - Math.max(0, state.speed) / (top * 1.12));
-      state.speed = state.speed > top ? Math.max(top, state.speed - 5 * dt) : Math.min(top, state.speed + pull * dt);
+      const pull = machine.pull * Math.max(0.12, 1 - Math.max(0, state.speed) / (top * 1.12));
+      state.speed = state.speed > top ? Math.max(top, state.speed - machine.settle * dt) : Math.min(top, state.speed + pull * dt);
     } else {
       // Rolls to a stop, sooner on grass.
-      const drag = (state.paved ? 0.9 : 1.9) * dt;
+      const drag = ((state.paved ? machine.drag : machine.lawnDrag) + machine.air * state.speed ** 2) * dt;
       state.speed = Math.abs(state.speed) <= drag ? 0 : state.speed - Math.sign(state.speed) * drag;
     }
     if (state.speed > limit) {
       state.braking = true;
       state.speed = Math.max(limit, state.speed - 12 * dt);
     }
-    // Hills help and hold back a little.
-    if (Math.abs(state.speed) > 0.2) state.speed -= Math.sin(state.pitch) * 1.4 * dt;
+    // Hills help and hold back.
+    if (Math.abs(state.speed) > 0.2 && !state.airborne) state.speed -= Math.sin(state.pitch) * machine.hill * dt;
 
     const v = Math.abs(state.speed);
-    const most = Math.min(0.62, Math.atan((GRIP * scooter.wheelbase) / Math.max(1, v * v)));
+    const most = Math.min(0.62, Math.atan((machine.grip * wheelbase) / Math.max(1, v * v)));
     state.steer += (-steer * most - state.steer) * (1 - Math.exp(-(6 + v * 0.4) * dt));
-    const rate = (state.speed * Math.tan(state.steer)) / scooter.wheelbase;
+    const rate = (state.speed * Math.tan(state.steer)) / wheelbase;
     turned += (rate - turned) * (1 - Math.exp(-12 * dt));
     state.yaw += turned * dt;
     // At a standstill a foot goes down and swings it round, so a tree or a wall never traps it.
@@ -108,11 +124,12 @@ export function createScooter(world: ScooterWorld) {
       const front = ahead(way * 0.5),
         next = ahead(way * 0.95);
       const climb = (world.elevationAt(next.x, next.z) - world.elevationAt(front.x, front.z)) / 0.45;
-      if (climb > TOO_STEEP) {
+      const over = state.airborne && state.y > world.elevationAt(next.x, next.z);
+      if (climb > TOO_STEEP && !over) {
         state.speed = 0;
         state.shake = 1;
       } else {
-        if (climb < -TOO_STEEP && v > 2.4) state.speed -= way * 9 * dt;
+        if (climb < -TOO_STEEP && v > 2.4 && !state.airborne) state.speed -= way * 9 * dt;
         const kept = { x: vx, z: vz };
         advance(p, kept, { ...kept }, dt, world);
         const got = Math.hypot(kept.x, kept.z);
@@ -124,22 +141,23 @@ export function createScooter(world: ScooterWorld) {
         }
         if (got < v - 0.01) state.speed = way * Math.min(got, Math.max(0, v - 14 * dt * (1 - got / v)));
         const gone = Math.hypot(p.x - state.x, p.z - state.z);
-        state.roll += (way * gone) / scooter.wheel;
+        state.roll += (way * gone) / machine.wheel;
         state.x = p.x;
         state.z = p.z;
       }
     }
 
-    const half = scooter.wheelbase / 2;
+    const half = wheelbase / 2;
     const f = ahead(half),
       b = ahead(-half);
-    const front = world.elevationAt(f.x, f.z) + roughness(f.x, f.z, state.paved),
-      back = world.elevationAt(b.x, b.z) + roughness(b.x, b.z, state.paved);
+    const front = world.elevationAt(f.x, f.z) + roughness(f.x, f.z, state.paved) * machine.bumps,
+      back = world.elevationAt(b.x, b.z) + roughness(b.x, b.z, state.paved) * machine.bumps;
     const rest = Math.max((front + back) / 2, world.elevationAt(state.x, state.z) - 0.04);
     // Tyres follow the ground up at once and drop off a kerb under gravity.
     const before = state.y;
     rise -= 9.8 * dt;
     state.y += rise * dt;
+    state.airborne = state.y > rest + 0.04;
     if (state.y <= rest) {
       const bump = Math.min(1, Math.max(0, Math.abs((rest - before) / dt - rise) - 0.25) * 0.09 * Math.min(1, v / 3));
       state.shake = Math.max(state.shake, bump);
@@ -147,9 +165,17 @@ export function createScooter(world: ScooterWorld) {
       rise = Math.max(0, Math.min(1.2, (rest - before) / dt)) * 0.6;
     }
     state.shake *= Math.exp(-5 * dt);
-    const pitch = Math.atan2(front - back, scooter.wheelbase);
+    const pitch = Math.atan2(front - back, wheelbase) + (state.airborne ? Math.max(-0.1, Math.min(0.24, rise * 0.09)) : 0);
     state.pitch += (pitch - state.pitch) * (1 - Math.exp(-16 * dt));
   }
 
-  return { state, place, update };
+  /** Up off both wheels, unless it is in the air. */
+  function hop(push: number) {
+    if (state.airborne) return;
+    rise = push;
+    state.y += 0.05;
+    state.airborne = true;
+  }
+
+  return { state, place, update, hop };
 }

@@ -114,7 +114,8 @@ export function createActing({ walker, student, tell, chat, say, people, beat }:
         if (digit >= 0) return speak(digit), true;
         if (code === "Enter" || code === "Escape") return (open = 0), true;
       } else if (code === "Enter") return ask(), true;
-      if (digit >= 0 && digit < DANCES.length) return choose(digit as Dance);
+      // The strip of rides has digits too, and it is open only when asked for.
+      if (digit >= 0 && digit < DANCES.length) return !hints.uses(String(digit + 1), "dance") && choose(digit as Dance);
       return code === "KeyF" && !!partner && !hints.uses("F", "dap") && bump();
     },
     /** Whether the phrases show. The line hides them as soon as it has other words on it. */
