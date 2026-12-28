@@ -3,6 +3,7 @@ import {
   beside, block, box, chimney, even, facing, flat, Frame, hallSite, hip, middle, panel, row,
   type Band, type Mass, type Opening, type Part, type Pt, type Row,
 } from "../kit/index.ts";
+import { lodgeBeds, lowHedges, planting } from "./parts/chiPsiBeds.ts";
 import { ARCH, blindArch, brickPanel, mortar, PANEL, quoin, red, redUpright, soiled, streaks, tan, tanUpright } from "./parts/chiPsiBrick.ts";
 import { lodgeEntry } from "./parts/chiPsiEntry.ts";
 import { portico } from "./parts/chiPsiPortico.ts";
@@ -18,8 +19,8 @@ const white = "whitePaint";
 const bases = [{ to: -0.95, finish: soiled }, { to: -0.2, finish: tan }, { to: 0.02, finish: tanUpright }];
 // Bricks stand on end at the third-floor sills and under the upper cornice.
 const bands: Band[] = [
-  { y: 7.56, high: 0.211, out: 0.022, finish: redUpright }, { y: 9.035, high: 0.195, out: 0.004, finish: redUpright },
-  { y: 10.12, high: 0.17, out: 0.055, finish: white },
+  { y: 7.56, high: 0.211, out: 0.022, finish: redUpright }, { y: 9.035, high: 0.17, out: 0.004, finish: redUpright },
+  { y: 10.2, high: 0.16, out: 0.055, finish: white },
 ];
 
 /** A white sliding window set back in the brick. From afar the kit needs a frame around it instead. */
@@ -32,7 +33,7 @@ const sashes = (sill: Row["sill"], at: Row["at"], put: Opening): Row => {
   return { ...row(sill, at, put), far: { ...put, w: w - 0.16, h: h - 0.06, surround: { finish: white, wide: 0.06, out: 0.02 }, fill: { ...put.fill!, frame: 0.05 } as Opening["fill"] } };
 };
 const FIRST = 0.77, SECOND = 4.7, THIRD = 7.69, HEAD = FIRST + 1.8;
-const first = sash(1.38, 1.8), second = sash(1.36, 1.66), third = sash(1.36, 1.53), cellar = sash(1.13, 0.52, 1, [3, 2], 0.055);
+const first = sash(1.38, 1.8), second = sash(1.36, 1.66), third = sash(1.36, 1.53), cellar = sash(1.13, 0.54, 1, [3, 2], 0.055);
 const blind = (w: number, h: number, deep: number, head: Opening["head"] = "flat"): Opening => ({ w, h, head, deep, surround: null, sill: null, fill: { kind: "blind", finish: mortar } });
 /** The hollows for the blind arch over a first-floor window and for the panel below it. The far view leaves both out. */
 const hollows = (at: Row["at"]): Row[] => [
@@ -53,7 +54,7 @@ const main: Mass = {
       row(0, at(center), { w: 3.05, h: 3.25, surround: null, sill: null, fill: { kind: "void" } }),
       ...floors(at(...centers)), ...hollows(at(...centers)),
       sashes(4.72, at(center), { ...sash(2.7, 1.64, 3, [2, 4], 0.085), cols: [1, 2, 1] }),
-      sashes(THIRD, at(center), third), sashes(-0.85, at(192.1, 195.4, 209.2, 212.4), cellar),
+      sashes(THIRD, at(center), third), sashes(-0.74, at(192.1, 195.4, 209.2, 212.4), cellar),
     ] },
     { on: ["n", "s"], rows: [...floors(middle(-END, END)), ...hollows(middle(-END, END)), sashes(THIRD, middle(), third)] },
     // No east elevation in the photographs. Continue the sash spacing behind the house, without the arches.
@@ -66,32 +67,36 @@ const rear: Mass = {
     { on: ["n", "s"], rows: floors(beside([-311.95, 0])) }],
 };
 
-// White glazed bays on the end walls. The angled returns and flat terraces are visible in the scan.
-// The spacing on the far side of each bay is inferred from the street side.
+// White glazed bays on the end walls. The scan gives their plan. The north-west view gives the heights and the two street faces:
+// pairs of sashes three panes wide below one long light. The outer face has a third sash, which is a guess.
 const bay = (end: number, sign: number, tip: number): Mass => {
   const at = end - sign * 0.55, cut = tip - sign * 1.45;
   const outline: Pt[] = [[-323.7, at], [-323.7, cut], [-321.9, tip], [-318.3, tip], [-316.55, cut], [-316.55, at]];
-  const board = (sill: number, w: number, h: number): Row => ({ ...row(sill, middle(), panel({ w, h, fill: { kind: "blind", finish: white, panel: true } })), far: false });
-  const lights = (w: number, n: number) => [
-    sashes(0.49, middle(), sash(w, 1.82, n, [2, 4], 0.07)), sashes(2.44, middle(), sash(w, 0.32, n, [2, 1], 0.045)), sashes(4.14, middle(), sash(w, 2.06, n, [2, 4], 0.07)),
-    board(3.07, w - 0.32, 0.62), board(7.16, w, 0.4), sashes(-1.1, middle(), cellar),
+  // All the woodwork is white, sills too.
+  const wood = (w: number, h: number, cols: number, lights: readonly [number, number], frame: number): Opening =>
+    ({ ...sash(w, h, cols, lights, frame), stone: 0.09, sill: { finish: white, high: 0.07, out: 0.05, horn: 0.04 } });
+  const lights = (w: number, n: number, where: Row["at"] = middle()): Row[] => [
+    sashes(0.92, where, wood(w, 1.5, n, [3, 4], 0.06)), sashes(2.74, where, { ...wood(w, 0.56, 1, [3 * n, 1], 0.045), sill: null }), sashes(4.84, where, wood(w, 1.44, n, [3, 4], 0.06)),
+    { ...row(3.68, where, panel({ w, h: 0.72, fill: { kind: "blind", finish: white, panel: true } })), far: false },
   ];
+  const cellars = (...us: number[]) => sashes(-0.74, middle(...us), sash(0.52, 0.54, 1, [2, 1], 0.05));
   return {
-    name: sign < 0 ? "north bay" : "south bay", outline, walls: white, bases: [...bases, { to: 0.33, finish: red }],
+    name: sign < 0 ? "north bay" : "south bay", outline, walls: white,
+    bases: [{ to: -0.76, finish: "concrete" }, ...bases.slice(1), { to: 0.72, finish: red }],
     // A solid boarded wall guards the terrace.
     roof: flat({ y: 22.2, parapet: 0.68, wall: 0.14, coping: white, copingHigh: 0.06, copingOut: 0.05 }),
-    bands: [{ y: 0.26, high: 0.13, out: 0.12, finish: "buff" }, { y: 2.74, high: 0.14, out: 0.14, finish: white }, { y: 3.93, high: 0.1, out: 0.08, finish: white }],
-    faces: [{ on: [0, 4], rows: lights(2.44, 3).map(r => ({ ...r, at: beside([0, (cut + end) / 2]) })) },
-      { on: [1, 3], rows: lights(1.9, 2) }, { on: 2, rows: lights(3.13, 4) }],
+    bands: [{ y: 0.72, high: 0.13, out: 0.1, finish: "buff" }, { y: 2.53, high: 0.09, out: 0.07, finish: white }, { y: 3.42, high: 0.13, out: 0.13, finish: white }, { y: 4.62, high: 0.12, out: 0.1, finish: white }],
+    faces: [{ on: [0, 4], rows: lights(1.76, 2, beside([0, (cut + end) / 2])) }, { on: [1, 3], rows: [...lights(1.6, 2), cellars(-0.5, 0.5)] }, { on: 2, rows: [...lights(2.75, 3), cellars(-1.1, 0, 1.1)] }],
   };
 };
 const bays = [bay(north, -1, 185.6), bay(south, 1, 218.7)];
-// The scan gives the middles and tops. Its wide beam blurs their depth, which comes from the two photographs of the south end.
+// The scan gives the middles and tops. Its wide beam blurs their size, which comes from a photograph of the south end.
 const stacks = [
-  [-322.5, 190.22, 1.6, 28.65], [-317.95, 190.25, 1.75, 28.75],
-  [-322.35, 214.37, 1.7, 28.8], [-317.82, 214.3, 1.75, 28.85], [-313.7, 203.58, 1.7, 28.75],
+  [-322.5, 190.22, 1.25, 28.65], [-317.95, 190.25, 1.5, 28.75],
+  [-322.35, 214.37, 1.4, 28.8], [-317.82, 214.3, 1.45, 28.85], [-313.7, 203.58, 1.3, 28.75],
 ].map(([x, z, w, top]): Mass => ({
-  ...chimney({ at: [x, z], size: [w, 0.72], foot: 24.8, top, style: "plain", walls: red }),
+  ...chimney({ at: [x, z], size: [w, 0.68], foot: 24.8, top, style: "plain", walls: red }),
+  roof: flat({ y: top - 0.2, parapet: 0.12, wall: 0.16, coping: red, copingHigh: 0.08, copingOut: 0.05 }),
   // Pale courses step out below the cap, and one red course halfway up.
   bands: [[1.72, 0.073, 0.03, red], [0.62, 0.075, 0.025, tan], [0.53, 0.15, 0.055, tan], [0.37, 0.12, 0.085, tan]]
     .map(([down, high, out, finish]) => ({ y: top - (down as number) - floor, high, out, finish }) as Band),
@@ -114,12 +119,27 @@ const woodwork: Part = ({ sink }) => {
     const path = outline.map(([x, z]) => plan(x, z)), line = i ? path : [...path].reverse();
     sweep(sink, white, front, line, sink.far ? [bayTop[0], bayTop[3], bayTop[7], bayTop[8]] : bayTop);
     if (sink.far) return;
-    // One thin pipe on short posts stands on the boarded wall.
+    // A flat pillar with a sunk panel stands on each side of every corner.
+    for (let k = 1; k < line.length; k++) {
+      const [a, b] = [front.at(line[k - 1][0], 0, line[k - 1][1]), front.at(line[k][0], 0, line[k][1])], long = Math.hypot(b[0] - a[0], b[2] - a[2]);
+      const f = new Frame(a, -(b[2] - a[2]), b[0] - a[0]);
+      for (const u of [k > 1 ? 0.19 : 0.72, k < line.length - 1 ? long - 0.19 : long - 0.72]) {
+        for (const s of [-0.115, 0.115]) block(sink, white, f, [u + s - 0.035, u + s + 0.035], [0.85, 6.36], [0, 0.055], { top: false, bottom: false });
+        for (const [v0, v1, out] of [[0.85, 1.02, 0.085], [2.36, 2.53, 0.055], [3.24, 3.42, 0.055], [3.55, 3.68, 0.055], [4.46, 4.62, 0.055], [4.74, 4.88, 0.075], [6.2, 6.36, 0.055]])
+          block(sink, white, f, [u - 0.15 - (out - 0.055), u + 0.15 + (out - 0.055)], [v0, v1], [0, out + 0.004]);
+      }
+    }
+    // Flat posts divide the boarded wall, and one thin pipe stands on it.
     for (let k = 1; k < line.length; k++) {
       const [a, b] = [front.at(line[k - 1][0], 7.71, line[k - 1][1]), front.at(line[k][0], 7.71, line[k][1])], long = Math.hypot(b[0] - a[0], b[2] - a[2]);
       const f = new Frame(a, -(b[2] - a[2]), b[0] - a[0]).shift(0, 0, -0.07), posts = Math.max(1, Math.round(long / 1.2));
       block(sink, white, f, [0, long], [0.2, 0.24], [-0.02, 0.02], { back: true, left: false, right: false });
-      for (let p = 0; p <= posts; p++) block(sink, white, f, [(p * long) / posts - 0.017, (p * long) / posts + 0.017], [0, 0.2], [-0.017, 0.017], { back: true, top: false, bottom: false });
+      for (let p = 0; p <= posts; p++) {
+        const u = (p * long) / posts;
+        block(sink, white, f, [u - 0.017, u + 0.017], [0, 0.2], [-0.017, 0.017], { back: true, top: false, bottom: false });
+        block(sink, white, f, [Math.max(0, u - 0.09), Math.min(long, u + 0.09)], [-0.7, -0.06], [0.07, 0.1], { top: false, bottom: false });
+      }
+      block(sink, white, f, [0, long], [-0.15, -0.06], [0.07, 0.095], { left: false, right: false, top: false });
     }
   });
 };
@@ -155,12 +175,11 @@ export const chiPsi = hallSite({
   name: "Chi Psi", floor, walls: red, masses: [...solid, ...stacks], parts: [woodwork, facade, lodgeApproach(front)],
 }, {
   footprints: ["way/215335317"], ownWalls: true,
-  // The shrubs and small trees frame the stair in the front views. Species and sizes are estimates.
-  trees: [
-    ...[-1, 1].flatMap(side => [[2.55, 1.84, 0.96], [3.57, 2.04, 1.18], [4.82, 1.73, 1.06], [5.74, 1.48, 0.84]]
-      .map(([offset, height, crown]) => ({ x: -330.36, z: center + side * offset, species: "lilac" as const, height, crown }))),
-    { x: -328.1, z: 193.98, height: 4.58, crown: 1.32 },
-    { x: -328.25, z: 210.67, height: 3.5, crown: 0.96 },
-  ],
+  trees: [...planting,
+    // The scan shows the lowest leaves of these two street trees 3 m up. Species are not surveyed, and these two carry their crowns highest.
+    { x: -343.4, z: 210.6, height: 9.9, crown: 4.4, species: "ash" }, { x: -344.1, z: 219.3, height: 8.6, crown: 2.3, species: "locust" }],
+  // The other surveyed tree, before the south corner, is gone from the newest photograph.
+  clear: [{ x: -343.4, z: 211.1, r: 0.6 }, { x: -344.1, z: 219.3, r: 0.6 }, { x: -333.6, z: 217.3, r: 0.6 }],
+  props: lodgeBeds, low: lowHedges,
   rings: solid.map(({ outline }) => outline.map(([x, z]) => ({ x, z }))),
 });

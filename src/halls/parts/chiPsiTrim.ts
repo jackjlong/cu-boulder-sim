@@ -27,15 +27,15 @@ export function sweep(sink: Sink, finish: Finish, f: Frame, path: readonly Pt[],
 
 // Heights above the main floor, 15.23. The top boards slope back to the brick.
 const lower: Outline = [
-  [0, 6.36], [0.05, 6.36], [0.05, 6.43], [0.065, 6.43], [0.065, 6.51], [0.1, 6.525], [0.1, 6.55], [0.045, 6.555], [0.045, 6.68],
-  [0.09, 6.7], [0.15, 6.74], [0.6, 6.745], [0.6, 6.79], [0.68, 6.8], [0.74, 6.82], [0.8, 6.825], [0.8, 6.85], [0, 7.12],
+  [0, 6.36], [0.05, 6.36], [0.05, 6.43], [0.065, 6.43], [0.065, 6.51], [0.1, 6.525], [0.1, 6.55], [0.045, 6.555], [0.045, 6.66],
+  [0.09, 6.68], [0.15, 6.7], [0.6, 6.705], [0.6, 6.75], [0.68, 6.76], [0.74, 6.785], [0.8, 6.79], [0.8, 6.815], [0, 7.12],
 ];
 const upper: Outline = [
-  [0, 9.23], [0.06, 9.23], [0.06, 9.29], [0.08, 9.29], [0.08, 9.4], [0.15, 9.41], [0.2, 9.44], [0.74, 9.445], [0.74, 9.5],
-  [0.84, 9.515], [0.88, 9.55], [0.93, 9.555], [0.93, 9.58], [0, 9.84],
+  [0, 9.2], [0.06, 9.2], [0.06, 9.25], [0.08, 9.25], [0.08, 9.335], [0.15, 9.345], [0.2, 9.37], [0.74, 9.375], [0.74, 9.42],
+  [0.84, 9.43], [0.88, 9.46], [0.93, 9.465], [0.93, 9.49], [0, 9.83],
 ];
-const farLower: Outline = [[0, 6.36], [0.06, 6.62], [0.72, 6.745], [0.8, 6.85], [0, 7.12]];
-const farUpper: Outline = [[0, 9.23], [0.12, 9.4], [0.8, 9.445], [0.93, 9.58], [0, 9.84]];
+const farLower: Outline = [[0, 6.36], [0.06, 6.62], [0.72, 6.705], [0.8, 6.815], [0, 7.12]];
+const farUpper: Outline = [[0, 9.2], [0.12, 9.34], [0.8, 9.375], [0.93, 9.49], [0, 9.83]];
 export const lowerCornice = (sink: Sink, f: Frame, path: readonly Pt[]) => sweep(sink, white, f, path, sink.far ? farLower : lower);
 export const upperCornice = (sink: Sink, f: Frame, path: readonly Pt[]) => sweep(sink, white, f, path, sink.far ? farUpper : upper);
 
@@ -46,7 +46,7 @@ export function dentils(sink: Sink, f: Frame, long: number) {
   const count = Math.round(long / 0.13);
   for (let i = 0; i < count; i++) {
     const u = ((i + 0.5) * long) / count;
-    block(sink, white, f, [u - 0.038, u + 0.038], [9.3, 9.4], [0.08, 0.15], { top: false });
+    block(sink, white, f, [u - 0.038, u + 0.038], [9.255, 9.337], [0.08, 0.15], { top: false });
   }
   sink.quiet = false;
 }
@@ -56,8 +56,8 @@ export function downpipe(sink: Sink, f: Frame) {
   if (sink.far) { block(sink, white, f, [-0.07, 0.07], [-1.1, 9.1], [0.03, 0.1], { top: false, bottom: false }); return; }
   const box = (half: number, v0: number, v1: number, out: number) => block(sink, white, f, [-half, half], [v0, v1], [0, out]);
   block(sink, white, f, [-0.058, 0.058], [-1.1, 8.72], [0.03, 0.145], { back: true, top: false, bottom: false });
-  block(sink, white, f, [-0.058, 0.058], [9.05, 9.3], [0.03, 0.145], { back: true, top: false, bottom: false });
-  block(sink, white, f, [-0.058, 0.058], [9.7, 10.12], [0.01, 0.13], { bottom: false });
+  block(sink, white, f, [-0.058, 0.058], [9.05, 9.36], [0.03, 0.145], { back: true, top: false, bottom: false });
+  block(sink, white, f, [-0.058, 0.058], [9.7, 10.2], [0.01, 0.13], { bottom: false });
   // The foot turns out over the bed.
   block(sink, white, f, [-0.058, 0.058], [-1.16, -1.05], [0.03, 0.3], { back: true });
   box(0.085, 8.66, 8.71, 0.17);

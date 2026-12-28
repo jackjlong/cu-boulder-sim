@@ -6,13 +6,13 @@ import { block, blocks, type Finish, type Frame, type Pt, type Sink } from "../.
 type Colour = readonly [number, number, number];
 /** Thin brown-red bricks with some orange and some charcoal ones, in wide pale joints. */
 const reds: readonly { color: Colour; share: number }[] = [
-  { color: [0.25, 0.108, 0.074], share: 5 }, { color: [0.325, 0.165, 0.108], share: 3 },
-  { color: [0.18, 0.092, 0.067], share: 2 }, { color: [0.095, 0.062, 0.053], share: 1.3 },
+  { color: [0.204, 0.101, 0.065], share: 5 }, { color: [0.257, 0.14, 0.084], share: 3 },
+  { color: [0.15, 0.086, 0.059], share: 3 }, { color: [0.099, 0.068, 0.053], share: 1.6 },
 ];
 const tans: readonly { color: Colour; share: number }[] = [
   { color: [0.43, 0.32, 0.2], share: 4 }, { color: [0.36, 0.255, 0.155], share: 3 }, { color: [0.28, 0.19, 0.115], share: 1.4 },
 ];
-const laid = { high: 0.073, long: 0.216, gap: 0.009, rough: 0.05, vary: 0.11 };
+const laid = { high: 0.073, long: 0.216, gap: 0.012, rough: 0.05, vary: 0.13 };
 export const red = blocks({ ...laid, joint: [0.45, 0.385, 0.31], mix: reds });
 /** The pale brick of the corners, the chimney tops and the whole foot of the house. */
 export const tan = blocks({ ...laid, joint: [0.47, 0.4, 0.32], mix: tans });
@@ -57,7 +57,7 @@ const tile = (x: number, y: number, long: number, high: number, turn: number): P
   const c = Math.cos((turn * Math.PI) / 180), s = Math.sin((turn * Math.PI) / 180);
   return ([[0, 0], [long, 0], [long, high], [0, high]] as const).map(([u, v]) => [x + u * c - v * s, y + u * s + v * c]);
 };
-const JOINT = 0.009, HIGH = 0.073;
+const JOINT = 0.012, HIGH = 0.073;
 
 /** Size of the hole over a first-floor window: half its width, which is also its height, and how deep it is sunk. */
 export const ARCH = { half: 0.69, deep: 0.1 };
@@ -77,9 +77,9 @@ export function blindArch(sink: Sink, f: Frame, seed: number) {
   const point = (a: number, q: number): Pt => [Math.cos(a) * q, Math.sin(a) * q];
   const ring = (from: number, to: number, count: number, w: number, salt: number) => {
     for (let i = 0; i < count; i++) {
-      const a = (i * Math.PI) / count, b = ((i + 1) * Math.PI) / count, gap = 0.0042 / from;
+      const a = (i * Math.PI) / count, b = ((i + 1) * Math.PI) / count, gap = 0.0055 / from;
       put([point(a, from), point(a, to), point(b, to), point(b, from)], w, MORTAR);
-      put([point(a + gap, from), point(a + gap, to - 0.007), point(b - gap, to - 0.007), point(b - gap, from)], w + 0.004, brick(seed + salt + i));
+      put([point(a + gap, from), point(a + gap, to - 0.01), point(b - gap, to - 0.01), point(b - gap, from)], w + 0.004, brick(seed + salt + i));
     }
   };
   sink.quiet = true;
@@ -106,7 +106,7 @@ export function blindArch(sink: Sink, f: Frame, seed: number) {
   put(tile(base[0], base[1] - 0.008, full + 0.006, full + 0.006, 45), 0.008 - deep, MORTAR);
   const local = (x: number, y: number, l: number, h: number, n: number) => {
     const c = Math.SQRT1_2;
-    put(tile(base[0] + (x - y) * c, base[1] + (x + y) * c, l - JOINT, h - JOINT, 45), 0.012 - deep, toned([0.092, 0.066, 0.055], 0.9 + noise(seed + n) * 0.35));
+    put(tile(base[0] + (x - y) * c, base[1] + (x + y) * c, l - JOINT, h - JOINT, 45), 0.012 - deep, toned([0.105, 0.07, 0.057], 0.9 + noise(seed + n) * 0.35));
   };
   local(0, 0, long, wide, 1); local(long, 0, wide, long, 2); local(wide, long, long, wide, 3); local(0, wide, wide, long, 4); local(wide, wide, long - wide, long - wide, 5);
   // Brick ends stand along the window head.
@@ -153,8 +153,8 @@ export function brickPanel(sink: Sink, f: Frame, seed: number) {
   for (const s of [-1, 1]) for (const t of [-1, 1]) {
     const flip = (shape: readonly Pt[]) => { const ring = shape.map(([u, v]): Pt => [u * s, mid + v * t]); return s * t < 0 ? ring.reverse() : ring; };
     // Ring k lies between two slanting lines. A cross joint splits every second one.
-    for (let k = 2; k < 13; k++) {
-      const a = k * pick + JOINT / 2, b = (k + 1) * pick - JOINT / 2;
+    for (let k = 2; k < 14; k++) {
+      const a = (k - 0.5) * pick + JOINT / 2, b = (k + 0.5) * pick - JOINT / 2;
       const cut = k % 2 ? 0.05 : -0.06, region = box(0.004, wide, 0.004, tall);
       for (const [q0, q1] of [[-1.2, cut - JOINT / 2], [cut + JOINT / 2, 1.2]]) {
         const at = (p: number, q: number): Pt => [(p - q) * c, (p + q) * c];
