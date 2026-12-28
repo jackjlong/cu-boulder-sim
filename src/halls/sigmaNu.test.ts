@@ -30,17 +30,19 @@ test("both Pleasant Street approaches climb to the porch and stop at the closed 
   }
 });
 
-test("the porch and pergola stay open between solid piers and posts", () => {
+test("the porch, pergola and west deck stay open between solid piers and posts", () => {
   const solid = ringSet(campusWorld.rings), camera = ringSet(campusWorld.cameraRings);
-  for (let x = -697.54; x <= -687.14; x += 0.1) {
+  for (let x = -698.1; x <= -686.3; x += 0.1) {
     assert(!solid(x, -107.53, 0.42) && !camera(x, -107.53));
     assert.equal(testGround(x, -107.53), sigmaNu.plan.floor);
   }
-  for (const [x, z] of [[-695.66, -106.5], [-704.38, -110.45], [-682, -117]]) {
+  // An inner pier, the glass-block screen, a pergola post, a pier under the west deck and the sunroom.
+  for (const [x, z] of [[-696.52, -106.2], [-694, -105.95], [-704.38, -110.45], [-704, -113.3], [-682, -117]]) {
     assert(solid(x, z) && camera(x, z));
   }
   assert(!solid(-702.93, -107.45) && !camera(-702.93, -107.45));
-  assert(solid(-697.54, -105) && !camera(-697.54, -105), "low stair rail");
+  assert(solid(-698.1, -105) && !camera(-698.1, -105), "low stair rail");
+  assert(!solid(-702.4, -116.3, 0.42), "the way under the west deck to the chapter room");
 });
 
 test("the distant mesh used for flight clears the ridge, chimney and open pergola", () => {
