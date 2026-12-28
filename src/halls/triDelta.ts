@@ -1,21 +1,22 @@
 import {
-  beside, block, blocks, box, chimney, dormer, facing, flat, gable, hallSite, hip, louvred, middle, plant, punched, row, scanned, serviceDoor,
+  beside, block, blocks, box, chimney, dormer, facing, gable, hallSite, hip, louvred, middle, punched, row, scanned, serviceDoor,
   type Edges, type Finish, type Frame, type Mass, type Opening, type Part, type Pt, type Row, type Sink, type Vec,
 } from "../kit/index.ts";
 import { bay, bayPlan, bayStone } from "./parts/triDeltaBay.ts";
 import { entry, mouth } from "./parts/triDeltaEntry.ts";
+import { overlooking, rear, rearParts, sheet, standing } from "./parts/triDeltaRear.ts";
 import { dress, oriel, stone, stroke } from "./parts/triDeltaStone.ts";
 import { ivy, terrace } from "./parts/triDeltaYard.ts";
 
 // 1025 15th Street. The May 2020 scan gives every wall line, roof plane and chimney, about 0.65 m south of the City
-// outline. Windows and stonework on the street side come from three photographs. The sides and the rear are not in any
-// photograph, so their windows only carry on the pattern of the front.
+// outline. Windows and stonework on the street side come from three photographs, and the back from two aerial ones. No picture
+// shows the north side or the south end, so their windows only carry on the pattern of the front.
 const floor = 12.57, front = -263.75, door = 285.38;
 const v = (y: number) => y - floor;
 const white: Finish = "whitePaint";
 const brick = blocks({
   high: 0.068, long: 0.212, gap: 0.011, rough: 0.05, vary: 0.13, joint: [0.52, 0.45, 0.37],
-  mix: [{ color: [0.43, 0.24, 0.16], share: 4 }, { color: [0.35, 0.155, 0.095], share: 3 }, { color: [0.24, 0.13, 0.1], share: 2 }, { color: [0.11, 0.078, 0.062], share: 2 }, { color: [0.38, 0.29, 0.18], share: 1 }],
+  mix: [{ color: [0.43, 0.24, 0.16], share: 4 }, { color: [0.35, 0.155, 0.095], share: 3 }, { color: [0.24, 0.13, 0.1], share: 2 }, { color: [0.11, 0.078, 0.062], share: 2 }, { color: [0.44, 0.29, 0.19], share: 1 }],
 });
 // The annex is of a later, pinker brick with lighter joints.
 const pink = blocks({
@@ -56,6 +57,7 @@ const hole: Row = {
   far: { w: 1.36, h: 2.4, deep: 0.1, surround: null, fill: { kind: "blind", finish: "black" } },
 };
 
+const overlook = overlooking(v, 279.95, -285.2);
 const gableWing: Mass = {
   name: "gable wing", outline: box(-285.2, front, 272.35, 279.95),
   roof: scanned([[-275, 22.435, 274.35, 51.9, 0], [-275, 22.793, 277.63, 52.2, 180]], slopes(roofing)),
@@ -67,8 +69,7 @@ const gableWing: Mass = {
     ] },
     // Guess: the paired windows of the front, evenly spaced.
     { on: "n", rows: [windows(0, 272.35, [-282, -278.6], 17.15, pair), windows(0, 272.35, [-282, -278.6], 13.8, low)] },
-    { on: "s", rows: [windows(180, 279.95, [-283, -279, -275], 17.6, pair)] },
-    { on: "w", rows: [windows(270, -285.2, [274.4, 278], 19.3, pair)] },
+    { on: "s", rows: overlook.s }, { on: "w", rows: overlook.w },
   ],
 };
 const longWing: Mass = {
@@ -82,7 +83,7 @@ const longWing: Mass = {
       hole,
     ] },
     { on: "s", rows: [windows(180, 292.6, [-269.6, -265.75], 17.15, pair), windows(180, 292.6, [-269.6, -265.75], 13.62, low, { hood: true }), windows(180, 292.6, [-267.6], 20.4, pair)] },
-    { on: "w", rows: [windows(270, -271.6, [289.8], 17.2, pair)] },
+    { on: "w", rows: overlook.deck },
   ],
 };
 const dormers = [289.45, 285.38, 281.38].map((z) => dormer({
@@ -91,46 +92,22 @@ const dormers = [289.45, 285.38, 281.38].map((z) => dormer({
   put: punched({ w: 1.3, h: 0.92, cols: 3, deep: 0.09, stone: 0.07, stoneFinish: white, surround: null, sill: { finish: white, high: 0.05, out: 0.05, horn: 0.08 }, sash: { finish: white, frame: 0.045, lights: [2, 3], bar: 0.018 } }),
 }));
 
-// Rear ranges, from the scan only. Their windows are guesses.
-const rear: Mass[] = [
-  { name: "rear block", outline: box(-291.25, -284.9, 271.2, 284.75), roof: flat({ y: 18.55, coping: stone, parapet: 0.12 }), faces: [
-    { on: "w", rows: [windows(270, -291.25, [273.5, 278, 282.5], 16, pair), windows(270, -291.25, [273.5, 282.5], 13.9, { ...pair, h: 1.2 })] },
-    { on: "n", rows: [windows(0, 271.2, [-289.6, -286.8], 16, pair)] },
-  ] },
-  { name: "terrace block", outline: [[-291.25, 284.3], [-287.3, 291.15], [-271.2, 291.15], [-271.2, 279.5], [-286, 279.5]], roof: flat({ y: 16.2, parapet: 0.55, coping: stone, wall: 0.25 }), faces: [
-    { on: "s", rows: [windows(180, 291.15, [-284.6, -280.2, -275.8], 13.62, low)] },
-  ] },
-  { name: "west gable", outline: box(-273.2, -268, 282.3, 286.9), roof: hip({ eave: 21, pitch: 42, ...slopes(roofing, { over: 0.4 }) }), faces: [
-    { on: "w", rows: [windows(270, -273.2, [284.6], 17.2, pair)] },
-  ] },
-  { name: "west shed", outline: box(-273.2, -268, 279.5, 282.5), roof: scanned([[-271.3, 19.9, 281, 27, 270]], slopes(roofing, { over: 0.25 })) },
-  { name: "north gable", outline: box(-283.45, -278.95, 271.2, 276), roof: gable({ eave: 20.2, ridge: 23.1, along: 0, ...slopes(roofing, { over: 0.3 }) }), faces: [
-    { on: "n", rows: [windows(0, 271.2, [-281.2], 20.3, { ...pair, w: 1, h: 1.15 }), windows(0, 271.2, [-281.2], 17.15, pair), windows(0, 271.2, [-281.2], 13.8, low)] },
-  ] },
-  ...[-282.3, -278.7, -275.2].map((x) => backDormer(x, 279.75, "s", 21.5)), backDormer(-277.7, 272.5, "n", 21.25),
-];
-function backDormer(x: number, z: number, faces: string, eave: number): Mass {
-  return dormer({
-    at: [x, z], faces, wide: 1.6, deep: 2.6, foot: eave - 1.7, sill: eave - 1.3, eave, walls: white, side: roofing,
-    roof: gable({ eave, pitch: 48, along: faces, ...slopes(roofing, { over: 0.16, overRake: 0.14, thick: 0.09, edge: white, soffit: white }) }),
-    put: punched({ w: 1.1, h: 0.95, cols: 2, stone: 0.07, stoneFinish: white, surround: null, sill: null, sash: { finish: white, lights: [2, 3] } }),
-  });
-}
+const back = rear({ roofing, slopes, v });
 
-// The annex with its three window stacks. The west side repeats the street side as a guess.
+// The annex with its three window stacks. The aerial photographs show the same three on the west side.
 const stacks = [268, 264.2, 260.2];
 const cellar = punched({ w: 0.85, h: 0.85, deep: 0.14, surround: { finish: white, wide: 0.05, out: 0.02 }, sill: null, sash: { finish: white, lights: [3, 2] } });
 const sashes = (w: number, cols: number) => punched({ w, h: 1.5, cols, stone: 0.09, stoneFinish: white, surround: null, sill: { finish: stone, high: 0.1 }, sash: { finish: white, lights: [3, 6], hung: true } });
 const annexRoof = slopes(newer, { over: 0.3, overRake: 0.25, thick: 0.2 });
 const annex: Mass[] = [
   // The long slopes run through to both ends. Between them the flat top breaks down to the end walls.
-  { name: "annex middle", outline: box(-276.9, -271.3, 257.05, 270.25), walls: pink, roof: scanned([[-274, 23.256, 258.04, 40.3, 0], [-274, 23.347, 269.92, 43.2, 180]], { ...annexRoof, sideEaves: [["e", 0], ["w", 0]], over: 0.25, flatAt: 24.49, flatCover: "gravel" }), faces: [
+  { name: "annex middle", outline: box(-276.9, -271.3, 257.05, 270.25), walls: pink, roof: scanned([[-274, 23.256, 258.04, 40.3, 0], [-274, 23.347, 269.92, 43.2, 180]], { ...annexRoof, sideEaves: [["e", 0], ["w", 0]], over: 0.25, flatAt: 24.49, flatCover: sheet }), faces: [
     { on: "n", rows: [row([1.4, 4.6, 7.6], middle(), sashes(1.5, 2))] }, { on: ["e", "w"], walls: newer },
   ] },
-  { name: "annex east", outline: box(-271.4, -267.65, 258.2, 270.25), walls: pink, roof: scanned([[-268.48, 21.943, 264, 43.7, 90]], { ...annexRoof, over: 0, flatAt: 24.49, flatCover: "gravel" }), faces: [
+  { name: "annex east", outline: box(-271.4, -267.65, 258.2, 270.25), walls: pink, roof: scanned([[-268.48, 21.943, 264, 43.7, 90]], { ...annexRoof, over: 0, flatAt: 24.49, flatCover: sheet }), faces: [
     { on: "n", rows: [row([1.4, 4.6], middle(), sashes(1, 1))] }, { on: "w", walls: newer },
   ] },
-  { name: "annex west", outline: box(-280.4, -276.8, 258.2, 270.25), walls: pink, roof: scanned([[-279.23, 22.206, 264, 43.8, 270]], { ...annexRoof, over: 0, flatAt: 24.49, flatCover: "gravel" }), faces: [
+  { name: "annex west", outline: box(-280.4, -276.8, 258.2, 270.25), walls: pink, roof: scanned([[-279.23, 22.206, 264, 43.8, 270]], { ...annexRoof, over: 0, flatAt: 24.49, flatCover: sheet }), faces: [
     { on: ["n", "s"], rows: [row([1.4, 4.6], middle(), sashes(1, 1))] }, { on: "e", walls: newer },
   ] },
   ...stacks.flatMap((z) => [-1, 1].map((s): Mass => ({
@@ -162,6 +139,8 @@ const eaves: Part = ({ sink }) => {
   flare(sink, on(-271.6, 286.5, 270), [0, 6.3], [-0.6, 19.57], [0.6, 18.9]);
   flare(sink, on(front, 272.35, 0), [-0.2, 21.4], [-0.35, 20.33], [0.6, 19.65]);
   flare(sink, on(-285.2, 279.95, 180), [-0.2, 13.7], [-0.35, 20.26], [0.6, 19.6]);
+  // The west slope of the north gable runs on down to the flat roof.
+  flare(sink, on(-283.45, 271.2, 270), [-0.3, 2.6], [-0.35, 20.64], [2.1, 18.72]);
   // The deep eaves of the annex stop at every window stack, which rises through them.
   const edges = [257.95, ...stacks.flatMap((z) => [z + 0.87, z - 0.87]).reverse(), 270.5];
   for (let i = 0; i < edges.length; i += 2) {
@@ -235,25 +214,27 @@ const facade: Part = ({ sink }) => {
 const cant = facing(-262.05, 0, 274.8, (Math.atan2(1.4, 1.7) * 180) / Math.PI);
 const cantIvy = [ivy(cant.shift(1.78), 0.42, 12, 16.6), ivy(cant.shift(0.5), 1.7, 15.95, 17.3), ivy(cant.shift(-0.1, 0, 0.1), 1.9, 11.9, 13.55)];
 
-const solid = [gableWing, longWing, ...rear.slice(0, 5), ...annex];
+const solid = [gableWing, longWing, ...back.slice(0, standing), ...annex];
 export const triDelta = hallSite({
   name: "Delta Delta Delta", floor, walls: brick,
-  masses: [gableWing, longWing, bay(brick), ...rear, ...annex, ...dormers, chimney({ at: [-285.5, 275.05], size: [1.4, 2], foot: 17, top: 25.7, style: "plain", walls: buff })],
+  masses: [gableWing, longWing, bay(brick), ...back, ...annex, ...dormers, chimney({ at: [-285.5, 275.05], size: [1.4, 1.7], foot: 17, top: 25.7, style: "plain", walls: brick })],
   parts: [
     facade, eaves, frontStack, bayStone(floor),
     ivy(facing(front, 0, 273.4, 90), 1.12, 12, 17.45), ...cantIvy,
     terrace({ front, door, floor, bed: 12.24, brick }),
-    plant({ at: [-288.2, 274.6], y: 18.55, size: [2.2, 1.4, 1.8] }), plant({ at: [-288.4, 279.6], y: 18.55, size: [1.8, 1.2, 1.6] }),
+    rearParts,
   ],
 }, {
   footprints: ["way/215705006"], ownWalls: true,
   // The scan and the front view show two old trees by the sidewalk. The map's own trees hid the whole front.
   // The survey net blurs the terrace wall into humps on the sidewalk, and the court's steps into a slope. Lower the
-  // corners next to the wall to the sidewalk, and those under the steps to the court.
+  // corners next to the wall to the sidewalk, and those under the steps to the court or to less than the treads above.
   grade: (base) => (x, z) => {
     const y = base(x, z);
     if (x > -262.4 && x < -258.5 && z > 271.6 && z < 275.6) return Math.min(y, 11.14);
-    return x > -259.5 && x < -258.5 && z > 262.5 && z < 297.5 ? Math.min(y, base(-258, z) + 0.02) : y;
+    if (x > -261.4 && x < -259.5 && z > 275.6 && z < 276.4) return Math.min(y, 11.85);
+    // Some corners of the net are missing on the sidewalk, so take the lowest of three places along it.
+    return x > -259.5 && x < -258.5 && z > 262.5 && z < 297.5 ? Math.min(y, ...[-1, 0, 1].map((d) => base(-258, z + d) + 0.02)) : y;
   },
   clear: [[-262, -247, 262, 290]],
   trees: [

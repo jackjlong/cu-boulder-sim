@@ -54,7 +54,12 @@ for (const far of [false, true]) test(`Tri Delta keeps its ridges, flat top and 
   };
   close(top(-267.6, 292.7, 0.6, 0.4), 24.15, 0.12);
   close(top(-263.6, 276.13, 0.2, 0.6), 24.71, 0.12);
-  close(top(-274, 264, 4, 7), 24.49, 0.12);
+  // North of the rooftop unit.
+  close(top(-274, 262, 4, 4), 24.49, 0.12);
   close(top(-267, 272.3, 1.1, 0.6), 25.6);
   close(top(-285.5, 275.05, 0.9, 1.2), 25.7);
+  // The white flat roofs along the alley, and the wall round the sun deck.
+  close(top(-291.25, 284.75, 0.2, 0.2), 18.6, 0.12);
+  close(top(-287.3, 291.2, 0.3, 0.2), 16.1, 0.12);
+  close(top(-278.05, 290.95, 0.2, 0.2), 16.85, 0.12);
 });

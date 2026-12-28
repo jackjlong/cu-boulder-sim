@@ -76,7 +76,7 @@ export function terrace(o: { front: number; door: number; floor: number; bed: nu
   const rows = houseWalks.filter(({ house }) => house === "Delta Delta Delta"), [court, , walk] = rows;
   const landing = { half: 1.8, deep: 1.4 };
   const stairs = [
-    steps({ at: [stair.x, 276.4], faces: "n", wide: stair.half * 2, top: 12.16, landing: 0.6, bottom: 11.14, tread: 0.26, riser: 0.143, finish: flagstone, cheeks: null, rails: null }),
+    steps({ at: [stair.x, 277], faces: "n", wide: stair.half * 2, top: 12.16, landing: 1.2, bottom: 11.14, tread: 0.26, riser: 0.143, finish: flagstone, cheeks: null, rails: null }),
     steps({ at: [stair.x, 271.1], faces: "s", wide: stair.half * 2, top: 11.92, landing: 0.4, bottom: 11.16, tread: 0.28, riser: 0.18, finish: flagstone, cheeks: null, rails: null }),
     steps({ at: [front, door], faces: "e", wide: landing.half * 2, top: floor, landing: landing.deep, bottom: bed, tread: 0.36, riser: 0.165, finish: flagstone, cheeks: null, rails: null }),
   ];
@@ -108,9 +108,9 @@ export function terrace(o: { front: number; door: number; floor: number; bed: nu
         sink.face(soil, [[-260.3, ground(-260.3, p), p], [wallX - 0.15, top(p), p], [wallX - 0.15, top(q), q], [-260.3, ground(-260.3, q), q]], [0, 1, 0]);
       }
       step(box(-260.3, wallX - 0.15, a, b), (x, z) => ground(-260.3, z) + ((top(z) - ground(-260.3, z)) * (x + 260.3)) / 1.45);
-      foliage(sink, Math.round((b - a) * 45), 71 + n, 0.085, [0.085, 0.15, 0.05], (s, t, r) => {
+      foliage(sink, Math.round((b - a) * 85), 71 + n, 0.055, [0.085, 0.15, 0.05], (s, t, r) => {
         const x = -260.2 + s * 1.3, z = a + t * (b - a);
-        return { at: [x, top(z) + 0.02 + r * 0.17, z], out: [s > 0.5 ? 1 : -1, 0, r - 0.5] };
+        return { at: [x, top(z) + 0.01 + r * 0.12, z], out: [s > 0.5 ? 1 : -1, 0, r - 0.5] };
       });
     }
     // Low walls beside the steps hold the beds next to the house.
