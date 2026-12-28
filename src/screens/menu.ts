@@ -92,7 +92,7 @@ export function createMenu(walker: Walker, closed: () => void, changed: () => vo
   slider("mouse", percent);
   slider("view", (value) => Math.round(value) + "°");
   slider("volume", percent);
-  for (const key of ["invert", "capture", "labels", "tips"] as const) {
+  for (const key of ["invert", "capture", "labels", "tips", "together"] as const) {
     const input = el<HTMLInputElement>("set-" + key);
     forms[key] = () => (input.checked = settings[key]);
     input.onchange = () => change(key, input.checked);

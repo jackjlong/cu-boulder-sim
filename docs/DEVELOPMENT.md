@@ -104,12 +104,15 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 
 ### Rides
 
-`src/rides/` holds the jetpack, the hoverboard, the skateboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
+`src/rides/` holds the jetpack, the hoverboard, the bike, the skateboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
 
 - `hoverboard.ts`, `scooter.ts` and `busDriver.ts` are plain maths with no scene, and `rides.test.ts` rides them. `boardModel.ts`, `scooterModel.ts` and `busModel.ts` draw them.
 - `Z` opens the strip of rides, which is the list `choices` in `index.ts`. Add a new ride there and in the rows of `src/screens/controls.ts`.
 - `jetpack.ts` flies the jetpack and `jetpackModel.ts` draws it. On the ground the walker walks as ever with the pack on. In the air, on a roof and on the field at Folsom the pack carries the player. `openSpot` in `hoverboard.ts` finds the ground where a flying player is let off.
 - To draw someone else's jetpack from its state alone, call `create()` on one shared `createJetpackModel()`. Each frame, pose the figure with `onJetpack(t, state)`, place it with `hang(figure, state)`, and put the pack at `onBack(pose)`. A thrust of 0 on the ground means the player is on foot, so draw the walk.
+- `bike.ts` rides the bike on the wheels of `scooter.ts` with its own numbers. `createLegs` turns the pedals, stands the rider up to sprint and puts a foot down at rest.
+- To draw someone else's bike, keep one `createLegs()` for each rider and give it their speed each frame. Put the model at their place with `rock(legs)` added to the lean, call `set({ ...legs, steer })`, and pose the figure with `onBike({ ...legs, steer, speed })` in the frame of the bike.
+- `downwash.ts` is the dust, clippings and leaves a jetpack blows about. One of them serves any number of jetpacks: call `blow` for each and `update` once. `grassWash` in `src/surfaces/grass.ts` bends the drawn grass under the player's own.
 - `loop.json` is the line the front axle of a bus follows. `node --experimental-strip-types scripts/bus-loop.ts` makes it from the mapped streets. Run that again if a street on the loop moves, then run the tests. `clearOfBuses` in `route.ts` drops any tree that stands on the line.
 - The stops are `busStops` in `busDriver.ts`. Those marked `real` are named on CU's pages. The Folsom Field and Leeds stops, and one bus driving this whole circle, are ours.
 - The flying board and the jetpack keep above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and neither can climb until it is done.
@@ -125,6 +128,16 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 - `worker.ts` joins it to Cloudflare. A `Room` holds up to 24 people and sends who moved ten times a second. The `Lobby` seats newcomers in the fullest open room. A link with `?room=` and six letters opens a room of its own, where typed names show.
 - `npm run check --prefix server` runs all of it on this computer with 27 pretend players. `npm run dev --prefix server` keeps it running on port 8787, and `npm run bots --prefix server -- http://127.0.0.1:8787 24 60` fills a room for a minute.
 - Nothing is kept: no accounts, no names, no places. A room is gone when the last person leaves.
+
+The player's side is the rest of `src/together/`. `index.ts` joins it to the walker and the scene. With no server it is never made: in the offline file, on GitHub Pages, and on this computer unless the address names one, as in `http://localhost:5173/?together=ws://127.0.0.1:8787`.
+
+- `line.ts` is the connection. It starts with the first step, comes back by itself after 1, 2, 5, 10 and then every 30 seconds, and says at most one short thing about it.
+- `post.ts` decides when to send a place: ten times a second while something changes, and every five seconds otherwise or when alone.
+- `track.ts` works out where somebody is between two places. It draws them about 150 ms in the past, waits longer on a slow network, carries on for a moment when nothing arrives and then lets them stand.
+- `crowd.ts` draws them with the figures the campus already has. Indoors the height they send picks the floor.
+- `mounts.ts` has one row for each ride another player can be on. A new ride needs a shared model and a row there. Until then its rider is drawn on foot.
+
+`track.test.ts` and `line.test.ts` run without a page. For the rest, open two windows with the address above.
 
 ### Walking destinations
 

@@ -24,6 +24,9 @@ export const jet = {
 /** Room for the body, and how far a step up it takes in its stride. */
 const RADIUS = 0.55,
   STEP = 0.45;
+/** Seconds the engines take to lift a standing wearer, and how long until they pull in full. */
+const SPOOL = 0.42,
+  HEAVE = 0.85;
 /** Something this far over the feet is a roof overhead, not a floor. */
 const OVERHEAD = 1.2;
 /** Height it keeps over the ground while it moves and is not asked to land. */
@@ -66,6 +69,8 @@ export function createJetpack(world: JetWorld) {
     /** 0 on the feet to 1 at full power. */
     thrust: 0,
     on: "ground" as "ground" | "roof" | "air",
+    /** Knees bent under the weight before the feet leave the ground, 0 to 1. */
+    load: 0,
     /** 0 high up to 1 just over the floor. */
     low: 1,
     /** Height of what is under the feet. */
@@ -80,6 +85,9 @@ export function createJetpack(world: JetWorld) {
   /** Velocity on the map. */
   const v = { x: 0, z: 0 };
   let quiet = 0;
+  /** Seconds until the feet leave the ground, and since they did. */
+  let spool = 0,
+    aired = HEAVE;
 
   const roof = (x: number, z: number, reach = 0) => world.roofs?.topAt(x, z, reach) ?? -Infinity;
   const solid = (x: number, z: number) => roof(x, z, RADIUS) > state.y + STEP;
@@ -87,7 +95,7 @@ export function createJetpack(world: JetWorld) {
   const within = (x: number, z: number) => roof(x, z) > state.y + STEP;
 
   function place(x: number, z: number, yaw: number) {
-    Object.assign(state, { x, z, yaw, speed: 0, slide: 0, rise: 0, pitch: 0, lean: 0, steer: 0, turn: 0, thrust: 0, on: "ground", low: 1, impact: 0, landing: undefined, blocked: false });
+    Object.assign(state, { x, z, yaw, speed: 0, slide: 0, rise: 0, pitch: 0, lean: 0, steer: 0, turn: 0, thrust: 0, load: 0, on: "ground", low: 1, impact: 0, landing: undefined, blocked: false });
     state.y = state.floor = world.elevationAt(x, z);
     v.x = v.z = 0;
   }
@@ -103,7 +111,10 @@ export function createJetpack(world: JetWorld) {
     state.impact = 0;
     v.x = vx;
     v.z = vz;
-    state.rise = Math.max(state.rise, 2.5);
+    state.rise = 0;
+    // A run carries the wearer off sooner.
+    spool = SPOOL * (1 - 0.65 * Math.min(1, Math.hypot(vx, vz) / 6));
+    aired = 0;
   }
   /** Come down on open ground, however high and wherever this is. */
   function land() {
@@ -162,6 +173,12 @@ export function createJetpack(world: JetWorld) {
       }
       if (Math.hypot(v.x, v.z) > most) grip = 3.4;
     }
+    const lifting = spool > 0;
+    if (lifting) {
+      spool -= dt;
+      grip = 0;
+    } else aired += dt;
+    state.load += ((lifting ? 1 : 0) - state.load) * (1 - Math.exp(-(lifting ? 11 : 6) * dt));
     const before = { x: v.x, z: v.z };
     const part = 1 - Math.exp(-grip * dt);
     v.x += (goal.x - v.x) * part;
@@ -188,6 +205,12 @@ export function createJetpack(world: JetWorld) {
     state.steer += (steer - state.steer) * (1 - Math.exp(-6 * dt));
     // Flying ahead with a side key down carves round, for players without a mouse.
     state.turn += ((go > 0 ? -steer * (fast ? 0.7 : 0.95) : 0) - state.turn) * (1 - Math.exp(-4 * dt));
+    if (lifting) {
+      // It catches, coughs once and builds.
+      const q = 1 - Math.max(0, spool) / SPOOL;
+      state.thrust = clamp(0.1 + 0.9 * q ** 1.5 + 0.14 * Math.sin(q * 16) * (1 - q), 0, 1);
+      return;
+    }
     const work = up > 0 ? 0.95 : up < 0 ? 0.2 + 0.45 * state.low : go || steer ? (fast ? 1 : 0.68) : 0.45;
     state.thrust += (work - state.thrust) * (1 - Math.exp(-7 * dt));
     settle(dt, up);
@@ -205,6 +228,7 @@ export function createJetpack(world: JetWorld) {
     const fade = Math.exp(-9 * dt);
     state.thrust *= fade;
     if (state.thrust < 0.01) state.thrust = 0;
+    state.load *= fade;
     state.pitch *= fade;
     state.lean *= fade;
     state.steer *= fade;
@@ -312,6 +336,11 @@ export function createJetpack(world: JetWorld) {
     const height = state.y - state.floor;
     state.low = clamp(1 - height / 3, 0, 1);
     state.blocked = covered && up > 0;
+    if (spool > 0) {
+      state.y = state.floor;
+      state.rise = 0;
+      return;
+    }
     let wish = up > 0 ? (fast ? jet.climbFast : jet.climb) : up < 0 ? -Math.min(fast ? jet.sinkFast : jet.sink, 1.1 + height * 1.35) : 0;
     if (up >= 0) {
       // Rise by itself over people, a roof or a bank ahead that is not much higher.
@@ -336,7 +365,9 @@ export function createJetpack(world: JetWorld) {
       }
     }
     if (wish > 0) wish = Math.min(wish, (limit - state.y) * 1.5);
-    state.rise += (wish - state.rise) * (1 - Math.exp(-(wish > 0 ? 3.6 : 4.5 + 4 * state.low) * dt));
+    // Heavy at first: the pull grows over the first second.
+    const pull = 3.6 * Math.min(1, 0.12 + aired / HEAVE);
+    state.rise += (wish - state.rise) * (1 - Math.exp(-(wish > 0 ? pull : 4.5 + 4 * state.low) * dt));
     state.y += state.rise * dt;
     if (state.y < state.floor) {
       state.y = state.floor;
