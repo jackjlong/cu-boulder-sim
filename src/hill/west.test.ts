@@ -42,7 +42,7 @@ test("the westward arrival reaches The Sink beside its patio", () => {
 
 test("the two inset entrances lead to solid doors behind their street walls", () => {
   for (const z of [69.6, 71.8, 73.8]) assert(Math.abs(westFrom(-466, z) + 472.29) < 0.03);
-  for (const z of [54.35, 56.49, 58.64]) assert(Math.abs(westFrom(-466, z) + 472.12) < 0.03);
+  for (const z of [54.91, 56.49, 58.07]) assert(Math.abs(westFrom(-466, z) + 473.17) < 0.03);
   assert(Math.abs(westFrom(-466, 66) + 470.49) < 0.03);
 });
 
@@ -109,5 +109,31 @@ test("the Summit patio protects the seating and leaves the single door accessibl
   for (const z of [40.34, 47.76]) assert(blocked(-469.35, z));
   for (let i = 0; i < 43; i++) {
     assert(!blocked(-469.4, 41.3 + i * 0.13, BODY_RADIUS));
+  }
+});
+
+test("1143 has a clear path to each door between the two patios and along the ramp", () => {
+  const blocked = ringSet(walker), wall = ringSet(camera);
+  for (const z of [51.5, 61.5]) {
+    assert(Math.abs(westFrom(-465, z) + 468.218) < 0.035);
+    assert(!wall(-469.37, z));
+  }
+  for (const z of [54.91, 56.49, 58.07]) {
+    for (let i = 0; i < 60; i++) assert(!blocked(-466.6 - i * 0.1, z, BODY_RADIUS));
+    assert(wall(-473.19, z));
+  }
+  assert(!wall(-470.77, 55.7) && blocked(-470.77, 55.7));
+});
+
+test("the low side of 1143 climbs gently to the same level as the three doors", () => {
+  const target = height(-472.5, 56.49);
+  for (const z of [54.91, 56.49]) {
+    let prev = height(-468.93, z);
+    for (let i = 1; i <= 34; i++) {
+      const next = height(-468.93 - i * 0.1, z);
+      assert(next >= prev - 0.002 && next - prev < 0.055, `ramp at ${z}, step ${i}`);
+      prev = next;
+    }
+    assert(Math.abs(prev - target) < 0.018);
   }
 });
