@@ -85,3 +85,78 @@ function clearOfRoads(points: { x: number; z: number }[], minimumWidth = 0) {
     }
   }
 }
+
+function walkFrom(x: number, z: number, dx: number, dz: number, distance: number) {
+  const p = landingPoint(x, z, campusWorld), velocity = { x: 0, z: 0 };
+  let y = testGround(p.x, p.z);
+  for (let i = 0; i < Math.ceil(30 * distance / WALK) + 2; i++) {
+    advance(p, velocity, { x: dx * WALK, z: dz * WALK }, 1 / 30, campusWorld);
+    const next = testGround(p.x, p.z);
+    assert(Math.abs(next - y) < 0.2, `at ${p.x}, ${p.z} from ${y} to ${next}`);
+    y = next;
+  }
+  return { ...p, y };
+}
+
+test("both lanes of the Ellwood stairs clear the rails, and the middle stops a walker", () => {
+  const middle = walkFrom(-465.5, -34.45, -1, 0, 8);
+  assert(Math.abs(middle.x - (-474.8 + 6.33 + BODY_RADIUS)) < 0.05);
+  for (const z of [-35.35, -33.55]) {
+    const top = walkFrom(-465.5, z, -1, 0, 12);
+    assert(Math.abs(top.x - (-476.85 + BODY_RADIUS)) < 0.08);
+    assert.equal(top.y, 9.04);
+    const bottom = walkFrom(top.x, top.z, 1, 0, 10);
+    assert(bottom.x > -467 && bottom.y < 8.3);
+  }
+});
+
+test("a walker can turn off the landing, pass the chairs and reach Half Fast", () => {
+  const landing = walkFrom(-465.5, -35.35, -1, 0, 8.5);
+  const door = walkFrom(landing.x, landing.z, 0, -1, 4.55);
+  assert(Math.abs(door.z + 39.94) < 0.15);
+  const threshold = walkFrom(door.x, door.z, -1, 0, 1);
+  assert(Math.abs(threshold.x - (-474.82 + BODY_RADIUS)) < 0.06);
+  assert.equal(threshold.y, 9.04);
+  const aisle = walkFrom(-471.65, -35.35, 0, -1, 6.2);
+  assert(aisle.z < -41.4);
+});
+
+test("the rear Ellwood stair follows the wall to the upper door beside the stack", () => {
+  const landing = walkFrom(-501, -44, 0, 1, 9);
+  assert(Math.abs(landing.z + 35.61) < 0.05);
+  assert.equal(landing.y, 13.16);
+});
+
+test("the two Pennsylvania patios leave a route to each street door", () => {
+  const south = walkFrom(-444.2, -6.6, 0, -1, 6);
+  assert(Math.abs(south.z + 10.95) < 0.07);
+  assert.equal(south.y, 9.15);
+  const cafe = walkFrom(-478.58, -7, 0, -1, 6);
+  assert(Math.abs(cafe.z - (-11.13 + BODY_RADIUS)) < 0.08);
+  const blocked = ringSet(campusWorld.rings);
+  for (const [x, z] of [[-449.02, -10.28], [-439.38, -10.28], [-485.88, -9.39]])
+    assert(blocked(x, z));
+});
+
+test("the west ramp at 1301 joins the side entrance to the upper stair", () => {
+  const top = walkFrom(-451.76, -11.75, 0, -1, 13);
+  assert(Math.abs(top.z + 24.22) < 0.05);
+  assert.equal(top.y, 11.82);
+  const bottom = walkFrom(top.x, top.z, 0, 1, 13);
+  assert(bottom.z > -12 && bottom.y < 9.1);
+});
+
+test("both pairs of glass doors are reachable behind the three projecting piers", () => {
+  for (const z of [-22.5, -21.5, -15.78, -14.78]) {
+    const door = walkFrom(-466.4, z, -1, 0, 3);
+    assert(Math.abs(door.x - (-468.82 + BODY_RADIUS)) < 0.05, `door at ${z} stopped at ${door.x}`);
+    const out = walkFrom(door.x, door.z, 1, 0, 2);
+    assert(out.x > -466.7);
+  }
+  const pier = walkFrom(-466.4, -18.64, -1, 0, 3);
+  const stools = walkFrom(-466.4, -24.1, -1, 0, 3);
+  assert(Math.abs(pier.x - (-468.33 + BODY_RADIUS)) < 0.06);
+  assert(Math.abs(stools.x - (-468.01 + BODY_RADIUS)) < 0.06);
+  const walk = walkFrom(-467.2, -25.8, 0, 1, 14.5);
+  assert(walk.z > -11.6);
+});
