@@ -217,6 +217,35 @@ test("retiring keeps all versions of an unresolved merge in the checkout", (t) =
   assert.equal(git("-C", other, "ls-files", "--unmerged"), conflicts);
 });
 
+test("retiring a checkout waits for checkouts that link to its dependencies", (t) => {
+  const { home, game, git, node, write } = sandbox(t);
+  const owner = join(home, "owner"), client = join(home, "client");
+  git("worktree", "add", "--quiet", "-b", "owner", owner, "main");
+  git("worktree", "add", "--quiet", "-b", "client", client, "main");
+  write("node_modules/example/index.js", "dependency", owner);
+  write("checks.local/keep.txt", "local", owner);
+  symlinkSync("../owner/node_modules", join(client, "node_modules"));
+
+  assert.match(node("scripts/retire.mjs", owner), /client.*node_modules/);
+  assert.equal(readFileSync(join(client, "node_modules/example/index.js"), "utf8"), "dependency");
+  assert.ok(!existsSync(join(game, "checks.local/retired/owner")));
+  assert.equal(node("scripts/retire.mjs", client), undefined);
+  assert.equal(node("scripts/retire.mjs", owner), undefined);
+  assert.equal(readFileSync(join(game, "checks.local/retired/owner/checks.local/keep.txt"), "utf8"), "local");
+});
+
+test("a cleanly resolved merge still needs to finish before retirement", (t) => {
+  const { home, git, node, write, save } = sandbox(t);
+  const other = join(home, "other");
+  git("worktree", "add", "--quiet", "-b", "other", other, "main");
+  write("src/change.ts", lines(1));
+  assert.equal(save(), undefined);
+  git("-C", other, "merge", "--no-ff", "--no-commit", "area/feature");
+  assert.match(node("scripts/retire.mjs", other), /MERGE_HEAD/);
+  assert.equal(git("-C", other, "rev-parse", "MERGE_HEAD"), git("rev-parse", "area/feature"));
+  assert.equal(git("branch", "--list", "archive/other"), "");
+});
+
 test("retiring never overwrites, never touches main and tidies what is merged", (t) => {
   const { home, game, git, write, node } = sandbox(t);
   const other = join(home, "other");
