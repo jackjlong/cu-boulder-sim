@@ -71,8 +71,15 @@ async function verify(browser, url, output) {
       assert.match(await page.innerText("#loadingTitle"), /CU Boulder Sim/);
       assert.doesNotMatch(await page.innerText("body"), /Norlin Quad|Norland Quad/i);
       await page.click("#designStudent");
+      await page.selectOption("#style-frame", "Narrow");
+      await page.selectOption("#style-cut", "Tail");
       await page.selectOption("#style-eyes", "Green");
       await page.click('[data-section="outfit"]');
+      assert.equal(await page.inputValue("#style-preset"), "Campus casual");
+      await page.selectOption("#style-preset", "Cool morning");
+      assert.equal(await page.inputValue("#style-top"), "Hoodie");
+      assert.equal(await page.inputValue("#style-fit"), "Jeans");
+      assert.equal(await page.getAttribute('[aria-label="Top color Clay"]', "aria-pressed"), "true");
       await page.selectOption("#style-preset", "Coffee run");
       assert.equal(await page.inputValue("#style-fit"), "Slim pants");
       await page.selectOption("#style-top", "Hoodie");
@@ -81,6 +88,8 @@ async function verify(browser, url, output) {
       await page.click("#studioSave");
       await navigate(page, url);
       await page.click("#designStudent");
+      assert.equal(await page.inputValue("#style-frame"), "Narrow");
+      assert.equal(await page.inputValue("#style-cut"), "Tail");
       assert.equal(await page.inputValue("#style-eyes"), "Green");
       await page.click('[data-section="outfit"]');
       assert.equal(await page.inputValue("#style-top"), "Hoodie");
@@ -307,6 +316,31 @@ async function verify(browser, url, output) {
       const pose = await goToStop(page, i);
       console.log(id, pose.x, pose.z, pose.y, pose.triangles);
       await save(page, id);
+      if (id === "sink") {
+        // Start exactly where the map puts the player. Cross to the west shops, then follow 13th to College.
+        await page.keyboard.down("w");
+        await page.waitForFunction(() => window.campusSnapshot().x < -465);
+        await page.keyboard.up("w");
+        await save(page, "sink-approach");
+        await page.keyboard.down("s");
+        await page.waitForFunction(() => window.campusSnapshot().x > -459);
+        await page.keyboard.up("s");
+        // A quarter turn left at the default mouse sensitivity.
+        await page.mouse.move(950, 400);
+        await page.mouse.down();
+        await page.mouse.move(501, 400);
+        await page.mouse.up();
+        await page.keyboard.down("Shift");
+        await page.keyboard.down("w");
+        await page.waitForFunction(() => window.campusSnapshot().z > 149);
+        await page.keyboard.up("w");
+        await page.keyboard.up("Shift");
+        const corner = await state(page);
+        standing(corner);
+        assert(Math.abs(corner.x + 457) < 4, JSON.stringify(corner));
+        await save(page, "13th-at-college");
+        console.log("Walked from the map stop to The Sink and along 13th to College.", corner.x, corner.z);
+      }
       if (id === "sigma-nu") {
         await page.keyboard.press("q");
         await page.waitForFunction(() => window.campusParts.world.scene.getObjectByName("Ceremonial sword")?.position.y > 1.4);

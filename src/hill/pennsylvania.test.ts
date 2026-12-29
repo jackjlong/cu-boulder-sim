@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { Mesh } from "three";
+import { onForecourt } from "./forecourts.ts";
 import { drawHall } from "../kit/hall.ts";
 import { Sink, type HallSite } from "../kit/index.ts";
 import { stops } from "../map.ts";
@@ -33,10 +35,10 @@ test("the arcade stairs reach the landing and the terrace rails stop the walker"
     assert(Math.abs(y - last) < 0.2, `step at ${p.x} from ${last} to ${y}`);
     last = y;
   }
-  assert(Math.abs(last - 9.37) < 0.02);
-  assert(Math.abs(p.x - (-474.8 + BODY_RADIUS)) < 0.08);
+  assert(Math.abs(last - 9.04) < 0.02);
+  assert(Math.abs(p.x - (-476.85 + BODY_RADIUS)) < 0.08);
   const blocked = ringSet(campusWorld.rings);
-  assert(blocked(-470.23, -39.5) && blocked(-470.23, -29.4));
+  assert(blocked(-468.47, -39.5) && blocked(-468.47, -29.4));
   assert(blocked(-440, -9.2) && !blocked(-444.2, -9.2, BODY_RADIUS));
 });
 
@@ -50,13 +52,36 @@ test("the stop, street furniture and tree trunks clear the streets and parking a
   const { low } = streetFurniture.props!(testGround);
   const at = stops.find(stop => stop.id === "sink")!;
   const points = [at, ...streetFurniture.trees!, ...low!.flat()];
-  for (const { x, z } of points) {
-    for (const [id, { line, width }] of testRoads) {
-      for (let i = 1; i < line.length; i++) {
-        const [a, b] = line[i - 1], dx = line[i][0] - a, dz = line[i][1] - b;
+  clearOfRoads(points);
+});
+
+test("the shop paving follows the grade and stays clear of traffic", () => {
+  const { group } = streetFurniture.props!(testGround);
+  const paving = group.getObjectByName("hill-forecourts");
+  assert(paving instanceof Mesh);
+  const positions = paving.geometry.getAttribute("position");
+  const points = Array.from({ length: positions.count }, (_, i) => {
+    const x = positions.getX(i), z = positions.getZ(i);
+    assert(Math.abs(positions.getY(i) - testGround(x, z) - 0.018) < 0.001);
+    return { x, z };
+  });
+  assert(onForecourt(-467, -34.5) && onForecourt(-469, 10.4) && !onForecourt(-457, 72));
+  clearOfRoads(points, 3); // Public walks meet the front of each shop.
+});
+
+function clearOfRoads(points: { x: number; z: number }[], minimumWidth = 0) {
+  const xs = points.map(p => p.x), zs = points.map(p => p.z);
+  const west = Math.min(...xs), east = Math.max(...xs), north = Math.min(...zs), south = Math.max(...zs);
+  for (const [id, { line, width }] of testRoads) {
+    if (width < minimumWidth) continue;
+    const r = width / 2;
+    for (let i = 1; i < line.length; i++) {
+      const [a, b] = line[i - 1], [c, d] = line[i], dx = c - a, dz = d - b;
+      if (Math.max(a, c) + r < west || Math.min(a, c) - r > east || Math.max(b, d) + r < north || Math.min(b, d) - r > south) continue;
+      for (const { x, z } of points) {
         const t = Math.min(1, Math.max(0, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)));
-        assert(Math.hypot(x - a - t * dx, z - b - t * dz) > width / 2, `${x}, ${z} on road ${id}`);
+        assert(Math.hypot(x - a - t * dx, z - b - t * dz) > r, `${x}, ${z} on road ${id}`);
       }
     }
   }
-});
+}

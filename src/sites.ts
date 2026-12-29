@@ -1,3 +1,4 @@
+import { sites as westShops } from "./hill/west.ts";
 import { lodgeSite } from "./lodge.ts";
 import { artsSite } from "./arts.ts";
 import { bicyclesSite } from "./bicycles.ts";
@@ -38,6 +39,7 @@ import { pennsylvania } from "./hill/pennsylvania.ts";
  * - the order hand-placed trees are stored in
  */
 export const campusSites: readonly Site[] = [
+  ...westShops,
   varsitySite,
   bicyclesSite,
   norlinPlazaSite,
