@@ -26,6 +26,7 @@ const strokes: Record<string, Pt[][]> = {
   H: [[[0, 0], [0, 1]], [[0, 0.51], [0.69, 0.51]], [[0.69, 0], [0.69, 1]]],
   E: [[[0, 0], [0, 1]], [[0, 1], [0.65, 1]], [[0, 0.5], [0.5, 0.5]], [[0, 0], [0.65, 0]]],
   I: [[[0.35, 0], [0.35, 1]]],
+  X: [[[0, 0], [0.71, 1]], [[0, 1], [0.71, 0]]],
 };
 
 export function metalLetters(sink: Sink, finish: Finish, f: Frame, text: string, wide: number, high: number, weight = 0.1) {

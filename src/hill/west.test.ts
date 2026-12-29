@@ -1,11 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { Group } from "three";
+import { lampPosts } from "../ground/lamps.ts";
 import { measured } from "../ground/land.ts";
+import { lit } from "../kit/lit.ts";
 import { drawHall } from "../kit/hall.ts";
 import { Sink, type HallSite } from "../kit/index.ts";
 import { advance, BODY_RADIUS, WALK } from "../motion.ts";
 import { ringSet } from "../rings.ts";
 import { collisionRings, walkingSurface } from "../sites.ts";
+import { withBlankCanvas } from "../testWorld.ts";
+import { foxLights } from "./fox.ts";
 import { sites } from "./west.ts";
 
 const built = sites.map(site => ({ site }));
@@ -41,7 +46,7 @@ test("the westward arrival reaches The Sink beside its patio", () => {
 });
 
 test("the two inset entrances lead to solid doors behind their street walls", () => {
-  for (const z of [69.6, 71.8, 73.8]) assert(Math.abs(westFrom(-466, z) + 472.29) < 0.03);
+  for (const z of [70.85, 71.8, 72.83, 73.8]) assert(Math.abs(westFrom(-466, z) + 472.29) < 0.03);
   for (const z of [54.91, 56.49, 58.07]) assert(Math.abs(westFrom(-466, z) + 473.17) < 0.03);
   assert(Math.abs(westFrom(-466, 66) + 470.49) < 0.03);
 });
@@ -135,5 +140,34 @@ test("the low side of 1143 climbs gently to the same level as the three doors", 
       prev = next;
     }
     assert(Math.abs(prev - target) < 0.018);
+  }
+});
+
+test("the Fox has an angled north counter, four entrance leaves and a south display return", () => {
+  const blocked = ringSet(camera);
+  assert(blocked(-471.55, 69.52) && !blocked(-470.83, 69.52));
+  assert(blocked(-471.58, 75.22) && !blocked(-470.9, 75.22));
+  assert(blocked(-470.54, 77) && !blocked(-470.44, 77));
+  for (const z of [65.9, 71, 77.6]) {
+    assert(blocked(-508.2, z) && !blocked(-508.27, z), "the rear wall continues under the gable");
+  }
+  for (const z of [70.85, 71.8, 72.83, 73.8]) {
+    assert(!blocked(-471.83, z, BODY_RADIUS));
+    assert(blocked(-472.3, z));
+    assert(Math.abs(height(-471.82, z) - height(-471.53, 72.33)) < 0.012);
+  }
+});
+
+test("path lamps keep clear of the Fox marquee before the close hall loads", () => {
+  const start = lit.lamps.length;
+  try {
+    withBlankCanvas(() => foxLights.build!(measured, new Group()));
+    // The path offers a post at the doors first, then four metres either way.
+    const path = { kind: "path", line: [[-467.3, 85.91], [-467.3, 57]], width: 2 };
+    const under = ({ x, z }: { x: number; z: number }) => x < -467.4 - 0.23 * Math.abs(z - 71.8);
+    assert(lampPosts([path], walker, []).some(under));
+    assert(!lampPosts([path], walker, lit.lamps.slice(start)).some(under));
+  } finally {
+    lit.lamps.length = start;
   }
 });
