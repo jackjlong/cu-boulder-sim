@@ -5,9 +5,9 @@
 // Edits and commits that main lacks become the branch archive/<name>, which the pre-push hook keeps on this Mac. Ignored
 // files, such as renders and notes, are copied to checks.local/retired/<name>. The checkout goes once every copy matches.
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync } from "node:fs";
+import { cpSync, existsSync, lstatSync, mkdtempSync, readdirSync, readFileSync, readlinkSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 
 const options = { encoding: "utf8", maxBuffer: 1 << 28, stdio: ["pipe", "pipe", "pipe"] };
 const git = (...args) => execFileSync("git", args, options).trimEnd();
@@ -69,8 +69,27 @@ const index = () => checkout("ls-files", "--stage", "-z");
 const originalIndex = index();
 if (checkout("ls-files", "--unmerged", "-z")) stop(`Resolve the conflicts in ${tree.path} before retiring it.`);
 
+// A resolved merge can still have a second parent that exists only in this checkout.
+const gitDir = checkout("rev-parse", "--absolute-git-dir");
+function checkInUse() {
+  const busy = ["locked", "index.lock", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START", "rebase-apply", "rebase-merge", "sequencer"]
+    .find((entry) => existsSync(join(gitDir, entry)));
+  if (busy) stop(`${tree.path} is in use (${busy}). Finish that work before retiring it.`);
+  for (const other of trees) {
+    if (other === tree) continue;
+    const modules = join(other.path, "node_modules");
+    if (!existsSync(modules) || !lstatSync(modules).isSymbolicLink()) continue;
+    const inside = (path) => path === tree.path || path.startsWith(tree.path + sep);
+    if (inside(resolve(other.path, readlinkSync(modules))) || inside(realpathSync(modules)))
+      stop(`${other.path} uses node_modules from ${tree.path}. Retire or relink it first.`);
+  }
+}
+checkInUse();
+
 // Save every file Git does not ignore, in an index of its own, so the checkout stays as it is.
-const env = { ...process.env, GIT_INDEX_FILE: join(mkdtempSync(join(tmpdir(), "retire-")), "index") };
+const scratch = mkdtempSync(join(tmpdir(), "retire-"));
+process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
+const env = { ...process.env, GIT_INDEX_FILE: join(scratch, "index") };
 const at = (args, more) => execFileSync("git", ["-C", tree.path, ...args], { ...options, env, ...more }).trimEnd();
 at(["read-tree", head]);
 at(["add", "--all"]);
@@ -109,7 +128,8 @@ for (const file of ignored) {
   if (!same(from, to)) stop(`${file} did not copy correctly.`);
 }
 
-if (checkout("rev-parse", "HEAD") !== head || index() !== originalIndex)
+checkInUse();
+if (checkout("rev-parse", "HEAD") !== head || checkout("branch", "--show-current") !== (branch ?? "") || index() !== originalIndex)
   stop(`The commit or staged files in ${tree.path} changed while saving. The checkout stays.`);
 const opened = branch?.startsWith("archive/") && !edited; // An archived branch that was opened to look at.
 const unique = !opened && (edited || !onMain(head));
