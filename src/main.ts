@@ -57,7 +57,7 @@ async function start() {
     return;
   }
   const manager = new LoadingManager();
-  // The images can finish while createRides is still decoding the car.
+  // Subscribe before constructing the campus, even when every image is cached.
   const images = new Promise<void>((resolve) => {
     manager.onLoad = resolve;
   });
@@ -80,7 +80,7 @@ async function start() {
   const turn = createTurn();
   world.scene.add(student.group);
   const people = createPeople(world);
-  const rides = await createRides(world, walker, student, canvas, people);
+  const rides = createRides(world, walker, student, canvas, people);
   const picture = createPipeline(renderer, world.scene, camera);
   const view = quadView(world, picture.drawTo);
   // Game day at Folsom Field. It does nothing until the player starts it.
@@ -252,7 +252,10 @@ async function start() {
     light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
     picture.render();
     drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
-    if (!startup.ready) startup.reveal();
+    if (!startup.ready) {
+      startup.reveal();
+      void rides.loadCar(manager);
+    }
     navigation.afterRender();
   }
 
