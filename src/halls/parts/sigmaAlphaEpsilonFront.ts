@@ -1,4 +1,4 @@
-import { block, paintedWood, turnedShaft, type Finish, type Frame, type Pt, type Sink, type Vec } from "../../kit/index.ts";
+import { block, paintedWood, turnedShaft, type Finish, type Frame, type Pt, type Sink } from "../../kit/index.ts";
 import { lit } from "../../kit/lit.ts";
 import { arch, archWindow, casement, fanlight, front, inArch, iron, oldStone, red, ring, stone, stoneArch, white } from "./sigmaAlphaEpsilonTrim.ts";
 
@@ -63,11 +63,30 @@ function nameStone(sink: Sink) {
   plate(sink, stone, f, oval(-0.04, 16.12, 0.185, 0.29), 0.152, 0.185, 0.05);
 }
 
-const digits: Record<string, readonly (readonly Pt[])[]> = {
-  1: [[[0.28, 0.82], [0.5, 1], [0.5, 0]]],
-  0: [Array.from({ length: 13 }, (_, i): Pt => [0.5 + 0.36 * Math.sin((i * Math.PI) / 6), 0.5 + 0.5 * Math.cos((i * Math.PI) / 6)])],
-  5: [[[0.82, 1], [0.24, 1], [0.2, 0.56], [0.5, 0.62], [0.78, 0.48], [0.82, 0.26], [0.62, 0.03], [0.36, 0], [0.16, 0.12]]],
-};
+/** The 2019 door detail puts 1005 on the white transom, about a fifth of the door width. The dark finish is a guess. */
+function streetNumber(sink: Sink, f: Frame) {
+  // Both edges of each stroke in millimetres. Adjacent faces share the cut at each bend.
+  const at = ([u, v]: Pt, w = 0.006) => f.at(u / 1000, v / 1000, w);
+  const edge = (p: Pt, q: Pt) => sink.face("metal", [at(p), at(p, 0), at(q, 0), at(q)]);
+  const stroke = (left: Pt[], right: Pt[], closed = false) => {
+    const n = left.length;
+    for (let i = 0; i < (closed ? n : n - 1); i++) {
+      const j = (i + 1) % n;
+      sink.face("metal", [at(left[i]), at(right[i]), at(right[j]), at(left[j])], f.out);
+      edge(right[i], right[j]);
+      edge(left[j], left[i]);
+    }
+    if (!closed) { edge(left[0], right[0]); edge(right[n - 1], left[n - 1]); }
+  };
+  sink.quiet = true;
+  stroke([[-165, 76], [-128, 96], [-128, 0]], [[-158, 64], [-142, 73], [-142, 0]]);
+  for (const u of [-67, 29]) stroke(oval(u, 48, 24, 35, 16), oval(u, 48, 38, 48, 16), true);
+  stroke(
+    [[160, 83], [111, 83], [109, 60], [127, 64], [147, 60], [161, 47], [165, 31], [160, 15], [145, 4], [125, 0], [105, 5], [92, 16]],
+    [[160, 96], [98, 96], [94, 41], [126, 51], [140, 47], [149, 40], [151, 31], [148, 22], [139, 15], [126, 13], [112, 17], [103, 25]],
+  );
+  sink.quiet = false;
+}
 
 function frontDoor(sink: Sink) {
   const f = front.shift(door), back = inArch, foot = doorFoot, h = arch.half, leafs = 0.875;
@@ -77,14 +96,18 @@ function frontDoor(sink: Sink) {
     return sink.face(white, [f.at(-h, 11.37, 0.025), f.at(h, 11.37, 0.025), f.at(h, 11.55, 0.025), f.at(-h, 11.55, 0.025)], f.out);
   }
   fanlight(sink, f, back, { u: [-h, h], v: [foot, arch.crown], kind: 0 });
+  streetNumber(sink, f.shift(0, 11.386, back + 0.115));
   for (const s of [-1, 1]) block(sink, white, f, s < 0 ? [-h, -leafs] : [leafs, h], [foot, 11.38], [back, back + 0.08], { top: false, bottom: false });
   // The worn stone sill.
   block(sink, oldStone, f, [-1.39, 1.39], [9.08, 9.17], [0, 0.07]);
   block(sink, stone, f, [-h, h], [9.08, foot], [back - 0.05, 0.05]);
-  block(sink, "steel", f, [-leafs, leafs], [foot, foot + 0.02], [back - 0.02, back + 0.06]);
+  block(sink, "steel", f, [-leafs, leafs], [foot, foot + 0.02], [back - 0.02, back + 0.06], { left: false, right: false, bottom: false });
+  // Close the narrow joint at the back of the two leaves.
+  const joint = 0.004;
+  sink.face("dark", [[-joint, foot + 0.02], [joint, foot + 0.02], [joint, 11.37], [-joint, 11.37]].map(([u, v]) => f.at(u, v, back - 0.02)), f.out);
   for (const s of [-1, 1]) {
-    const a = s < 0 ? -leafs : 0.004, b = a + leafs - 0.004;
-    block(sink, red, f, [a, b], [foot + 0.02, 11.37], [back - 0.02, back + 0.02], { top: false, bottom: false });
+    const a = s < 0 ? -leafs : joint, b = s < 0 ? -joint : leafs;
+    block(sink, red, f, [a, b], [foot + 0.02, 11.37], [back - 0.02, back + 0.02], { left: s > 0, right: s < 0, top: false, bottom: false });
     // Six pressed panels: a groove around a raised field.
     for (const u of [a + 0.255, b - 0.255]) for (const [v0, v1] of [[foot + 0.2, foot + 0.92], [foot + 1.12, foot + 1.72], [foot + 1.86, foot + 2.04]]) {
       const o = [u - 0.125, u + 0.125] as const, w = back + 0.02, quad = (e: number): Pt[] => [[o[0] + e, v0 + e], [o[1] - e, v0 + e], [o[1] - e, v1 - e], [o[0] + e, v1 - e]];
@@ -97,15 +120,11 @@ function frontDoor(sink: Sink) {
       sink.quiet = false;
     }
   }
-  // Lock and lever on the right leaf, near the middle.
+  // A short spindle joins the right-hand lever to the lock plate.
   block(sink, "steel", f, [0.02, 0.095], [foot + 0.96, foot + 1.16], [back + 0.02, back + 0.05]);
-  block(sink, "steel", f, [0.05, 0.19], [foot + 0.94, foot + 0.965], [back + 0.06, back + 0.08], { back: true });
-  // The street number stands on the transom.
-  [..."1005"].forEach((digit, i) => digits[digit].forEach((line) => line.slice(1).forEach((q, k) => {
-    const p = line[k], at = ([u, v]: Pt, d: Pt): Vec => f.at(-0.21 + i * 0.115 + u * 0.1 + d[0], 11.565 + v * 0.14 + d[1], back + 0.05);
-    const dx = (q[0] - p[0]) * 0.1, dy = (q[1] - p[1]) * 0.14, l = Math.hypot(dx, dy) / 0.0065, n: Pt = [-dy / l, dx / l], m: Pt = [dy / l, -dx / l];
-    sink.face("steel", [at(p, n), at(p, m), at(q, m), at(q, n)], f.out);
-  })));
+  block(sink, "metal", f, [0.032, 0.083], [foot + 1.04, foot + 1.145], [back + 0.05, back + 0.053]);
+  block(sink, "steel", f, [0.048, 0.067], [foot + 0.99, foot + 1.01], [back + 0.05, back + 0.06], { front: false });
+  block(sink, "steel", f, [0.04, 0.19], [foot + 0.987, foot + 1.013], [back + 0.06, back + 0.08], { back: true });
   // The heart above the door had the owner's letters on it. Only its gilt rim and dark field are drawn.
   const heart = (k: number): Pt[] => Array.from({ length: 24 }, (_, i) => {
     const t = (i * Math.PI) / 12, x = 16 * Math.sin(t) ** 3, y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);

@@ -1,12 +1,25 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ANKLE, BALL, HEEL, LEG, bone, place, spin, type Placed, type Vec } from "../people/skeleton.ts";
-import { footing, onBoard, onScooter } from "./pose.ts";
+import { driving, footing, onBoard, onScooter } from "./pose.ts";
 import { footrest, grips } from "./scooterModel.ts";
 
 function distance(a: Vec, b: Vec) {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 }
+
+test("both palms follow the tilted M3 wheel through a steering reversal", () => {
+  for (const angle of [-0.59, -0.2, 0, 0.2, 0.59]) {
+    const frame = place(driving(2, angle));
+    for (const [hand, k] of [[bone.handL, -1], [bone.handR, 1]]) {
+      const palm = spin(frame.turns[hand], [0.04 * k, -0.062, -0.006]);
+      const [x, y, z] = frame.at[hand].map((v, i) => v + palm[i] - [0, 0.572, -0.221][i]);
+      assert(Math.abs(Math.hypot(x, y, z) - 0.171) < 0.01);
+      assert(Math.abs(0.306 * y + 0.952 * z) < 0.01);
+      assert(k * x > 0 && (angle === 0 || k * y * angle > 0));
+    }
+  }
+});
 
 // Check contact at both ends of each sole so a planted ankle cannot hide a lifted heel.
 function support(frame: Placed, neutral: Placed, halfWidth: number, front: number, back: number) {

@@ -12,13 +12,14 @@ export const walls = { front: -0.15, rear: -10.55, northwest: 10.45, southeast: 
 /** Each wall as a frame at scene height 0. Along the ends `u` counts w, and at the rear it counts u, both mirrored where it reads so. */
 export const front = turned(0, walls.front, 0), rear = turned(0, walls.rear, 180), northwest = turned(walls.northwest, 0, -90), southeast = turned(walls.southeast, 0, 90);
 
-const tan = [{ color: [0.49, 0.395, 0.255], share: 6 }, { color: [0.54, 0.44, 0.29], share: 4 }, { color: [0.45, 0.355, 0.225], share: 3 }, { color: [0.49, 0.37, 0.225], share: 1 }] as const;
+// Tan against the white window paint beside it, in the 2014 and 2019 photographs.
+const tan = [{ color: [0.481, 0.395, 0.28], share: 6 }, { color: [0.53, 0.44, 0.319], share: 4 }, { color: [0.442, 0.355, 0.247], share: 3 }, { color: [0.481, 0.37, 0.247], share: 1 }] as const;
 const mortar = [0.25, 0.22, 0.175] as const;
 // Every other course has a half brick between the long ones, which are 22.5 cm with their joint. The kit lays one length, so it gets the mean.
 export const brick = blocks({ high: 0.077, long: 0.2, gap: 0.015, rough: 0.05, vary: 0.07, joint: mortar, mix: tan });
 /** The same bricks on end, for sills. */
 export const onEnd = blocks({ high: 40, long: 0.077, gap: 0.011, rough: 0.05, vary: 0.09, joint: mortar, mix: [{ color: [0.3, 0.24, 0.165], share: 2 }, { color: [0.36, 0.285, 0.19], share: 1 }] });
-const header = stucco([0.49, 0.395, 0.255], { coarse: 0.3 });
+const header = stucco(tan[0].color, { coarse: 0.3 });
 const joints = stucco(mortar, { coarse: 0.3 });
 export const stone = stucco([0.5, 0.425, 0.335], { coarse: 0.3 });
 /** The mouldings under the parapet have blackened. */

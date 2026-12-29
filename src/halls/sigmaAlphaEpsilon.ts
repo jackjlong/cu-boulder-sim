@@ -1,4 +1,5 @@
 import { beside, chimney, hallSite, open, paintedWood, punched, row, type Mass, type Opening, type Part, type Row } from "../kit/index.ts";
+import { houseHedges } from "./parts/houseHedges.ts";
 import { arches, band, door, doorFoot, facade, second, small } from "./parts/sigmaAlphaEpsilonFront.ts";
 import { ironwork } from "./parts/sigmaAlphaEpsilonIron.ts";
 import { arch, archWindow, brick, casement, cornice, iron, northwest, onEnd, rear, southeast, spot, stone, walls, white } from "./parts/sigmaAlphaEpsilonTrim.ts";
@@ -84,12 +85,35 @@ const windows: Part = ({ sink }) => {
   for (const [foot, high] of behind.small) for (const u of behind.bath) casement(sink, rear.shift(-u, foot), 0.56, high, { leaves: 1, rows: 1 });
 };
 
-const shrub = (u: number, w: number, height: number, crown: number) => { const [x, z] = spot(u, w); return { x, z, height, crown, species: "lilac" as const }; };
+// Low shrubs beside the patio, from the northwest photograph and low returns in the scan.
+// Each entry gives u, w, height and radius. Depths and the shapes of the crowns are estimates.
+const shrubs = [
+  [2.5, 4.1, 0.78, 0.68], [5.8, 2.6, 1, 0.82], [-6.1, 2.35, 0.95, 1.05], [-2.1, 3.75, 0.8, 0.7],
+  [6.5, 1.4, 0.42, 0.6], [8.2, 1, 0.42, 0.5], [5, 4.4, 0.5, 0.57], [-4.4, 3.7, 0.4, 0.85],
+];
 export const sigmaAlphaEpsilon = hallSite({
   name: "Sigma Alpha Epsilon", floor, walls: brick, masses: [main, ...chimneys],
   parts: [({ sink }) => { cornice(sink); roof(sink); facade(sink); ironwork(sink); }, windows, yard],
 }, {
   footprints: ["way/210256190"], ownWalls: true, grade: patioGrade,
   rings: [main, ...chimneys.slice(0, 2)].map(({ outline }) => outline.map(([x, z]) => ({ x, z }))),
-  trees: [shrub(3.5, 5.1, 1, 0.6), shrub(6.3, 2.7, 1.05, 0.65), shrub(-6.7, 1.9, 1, 0.65), shrub(-2.6, 4.4, 0.95, 0.6), shrub(7.6, 3.5, 0.55, 0.5), shrub(9, 2.6, 0.55, 0.5)],
+  low: shrubs.map(([u, w, , radius]) => {
+    const [x, z] = spot(u, w), r = radius * 0.5;
+    return [{ x: x - r, z: z - r }, { x: x + r, z: z - r }, { x: x + r, z: z + r }, { x: x - r, z: z + r }];
+  }),
+  props: (ground) => {
+    const crowns = shrubs.map(([u, w, h, radius]) => {
+      const [x, z] = spot(u, w), foot = ground(x, z);
+      return { west: x - radius, east: x + radius, north: z - radius, south: z + radius, foot, top: foot + h, rounded: true };
+    });
+    // Overlap a taller centre and two lower clumps. Keep one rounded crown at a distance.
+    const close = crowns.flatMap(({ west, east, north, south, foot, top }) => {
+      const x = (west + east) / 2, z = (north + south) / 2, r = east - x;
+      return [[0, 0, 0.64, 1], [0.54, 0.26, 0.44, 0.76], [-0.51, -0.32, 0.48, 0.83]].map(([dx, dz, size, high]) => ({
+        west: x + (dx - size) * r, east: x + (dx + size) * r, north: z + (dz - size) * r, south: z + (dz + size) * r,
+        foot, top: foot + (top - foot) * high,
+      }));
+    });
+    return { group: houseHedges(close, crowns, 36) };
+  },
 });
