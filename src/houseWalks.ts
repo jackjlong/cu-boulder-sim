@@ -29,6 +29,9 @@ export const houseWalks: readonly HouseWalk[] = [
   { house: "Pi Beta Phi", path: [[-654.6, 573.35], [-652, 574.3], [-650.2, 575.6], [-648.7, 577.3], [-647.8, 579.4], [-647.7, 585], [-647.7, 594], [-647.2, 598.4], [-645.4, 601.6], [-643.4, 605], [-641.6, 608.2], [-639.6, 609.6], [-638.4, 609.6]], half: 0.85 },
   { house: "Pi Beta Phi", path: [[-654.6, 597.2], [-651, 597.6], [-647.3, 598.6]], half: 0.85 },
   { house: "Pi Beta Phi", path: [[-648.1, 579.3], [-644.2, 579.3]], half: 1.7 },
+  // The pale strip in the laser returns runs straight out to Broadway. The patio crosses it at the door.
+  { house: "Sigma Alpha Epsilon", path: [[-174.65, 284.73], [-172.57, 281.91]], half: 0.9 },
+  { house: "Sigma Alpha Epsilon", path: [[-172.01, 288.9], [-179.33, 283.48]], half: 1.88 },
   // On both sides of the steps through the wall, and a strip from there around the porch and along the house.
   { house: "Phi Kappa Psi", path: [[-607.37, -216.9], [-607.37, -219], [-607.09, -220.6], [-607.09, -223.2]], half: 0.85 },
   { house: "Phi Kappa Psi", path: [[-607.4, -220.4], [-608.7, -222], [-610.1, -223.05], [-612.4, -224.15], [-616.6, -224.4]], half: 0.55 },
