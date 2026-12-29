@@ -1,3 +1,4 @@
+import { peckishCovers, peckishFront, peckishGlass, peckishMasses, peckishParts, peckishSigns } from "./peckish.ts";
 import { fitterCovers, fitterHall, fitterParts, fitterSigns, fitterWindows, rowFront } from "./fitter.ts";
 import { addLight } from "../surfaces/index.ts";
 import { tulagiCovers, tulagiHalls, tulagiLamps, tulagiParts, tulagiRing, tulagiSigns } from "./tulagi.ts";
@@ -452,28 +453,13 @@ const foxMasses: Mass[] = [
   ...foxHalls,
   ...tulagiHalls,
   fitterHall,
-  boxOf("1119 rear wing", box(-495.74, -483.75, 109.26, 117.23), 21.42, red, [{ on: "w", rows: [back(["w", -495.74], 113.42)] }]),
-  boxOf("1119 13th", box(-483.75, -470.48, 109.2, 117.24), 19.43, orange, [
-    { on: "e", rows: [
-      row(y(110.69), beside([-470.48, 110.69]), glassDoors({ w: 1.86, h: 2.94, deep: 0.32, surround: null, doors: { finish: "black" } })),
-      row(y(113.55) + 0.54, beside([-470.48, 113.55]), storefront({ w: 3.55, h: 2.36, cols: 4, stoneFinish: "black", sash: { finish: "black", transom: 0.17 } })),
-      row(y(116.12), beside([-470.48, 116.12]), glassDoors({ w: 1.1, h: 2.78, surround: null, doors: { leaves: 1, finish: "black" } })),
-    ] },
-  ]),
+  ...peckishMasses,
 ];
 const foxParts: Part[] = [
   ...foxTrim,
   ...tulagiParts,
   ...fitterParts,
-  // Full mansard with a sign band at 1119.
-  ({ sink }) => {
-    const f = facing(-470.5, 0, 117.1, 90), at = y(113);
-    sink.face("shingle", [f.at(0, at + 3.2, 0.9), f.at(7.8, at + 3.2, 0.9), f.at(7.8, at + 4.7, 0.02), f.at(0, at + 4.7, 0.02)], [1, 1, 0]);
-    sink.face("whitePaint", [f.at(0, at + 3.2, 0), f.at(7.8, at + 3.2, 0), f.at(7.8, at + 3.2, 0.9), f.at(0, at + 3.2, 0.9)], [0, -1, 0]);
-    for (const [u, s] of [[0, -1], [7.8, 1]] as const) sink.face("shingle", [f.at(u, at + 3.2, 0), f.at(u, at + 3.2, 0.9), f.at(u, at + 4.7, 0.02)], [0, 0, -s]);
-  },
-  band(street, 109.3, 117.16, 3.03, 3.2, 1.01, charcoal),
-  band(street, 110.93, 115.48, 3.4, 4.28, 0.87, charcoal),
+  ...peckishParts,
 ];
 
 // 1101 to 1111, three shop fronts of about 1950 before Belser House.
@@ -571,8 +557,8 @@ const foxBlock = hallSite(
   { name: "1101 to 1135 13th Street", floor: 0, walls: orange, masses: [...foxMasses, ...rows1101], parts: [...foxParts, ...parts1101] },
   {
     ...foxClaim,
-    rings: wallsOf(foxRing, tulagiRing, [...rowFront, ...ringOf("1121").slice(2)], ringOf("belser"), ...rows1101.slice(0, 3).map(mass => mass.outline)),
-    covers: [[-472.29, -470.49, 69.08, 76.23, 16.35], [-470.49, -467.66, 64.43, 79.17, 16.4], ...tulagiCovers, ...fitterCovers],
+    rings: wallsOf(foxRing, tulagiRing, [...rowFront, ...peckishFront, ...ringOf("1121").slice(2)], ringOf("belser"), ...rows1101.slice(0, 3).map(mass => mass.outline)),
+    covers: [[-472.29, -470.49, 69.08, 76.23, 16.35], [-470.49, -467.66, 64.43, 79.17, 16.4], ...tulagiCovers, ...fitterCovers, ...peckishCovers],
   },
 );
 
@@ -681,7 +667,7 @@ const lettering = shopSigns("West side of 13th Street", [
   ...loftSigns,
   ...tulagiSigns,
   ...fitterSigns,
-  west("PECKISH", 113.2, 3.68, { out: 0.91, up: 3.84, h: 0.87, ground: "#7e281f" }),
+  ...peckishSigns,
   west("WILD SIDE", 122, 3.62, { out: 0.18, up: 3.86 }),
   west("SCROOGE BANH MI", 129.2, 4.05, { up: 3.87, ground: "#83261f" }),
   west("THE LOVING CUP", 135.6, 3.82, { up: 3.14, out: 1.07, h: 0.35 }),
@@ -697,4 +683,4 @@ const signs: Site = { ...lettering, build(ground, buildings) {
     addLight({ at, strength: 2.7, reach: 5.8, aim: [-0.3, -1, 0], spread: 67, color: 0xffe3bd, shine: 0.356 });
   return lettering.build!(ground, buildings);
 } };
-export const sites = [sinkBlock, foxBlock, flatironsBlock, signs, cornerName, foxLights, fitterWindows, ...marqueeNames];
+export const sites = [sinkBlock, foxBlock, flatironsBlock, signs, cornerName, foxLights, fitterWindows, peckishGlass, ...marqueeNames];

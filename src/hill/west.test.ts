@@ -232,3 +232,19 @@ test("the tree at Nana’s cannot divert a path lamp onto The Fitter's doorstep"
     lit.lamps.length = start;
   }
 });
+
+test("1119 has a recessed double entrance and a separate door inside the low rail", () => {
+  const wall = ringSet(camera), blocked = ringSet(walker);
+  for (const z of [110.04, 111.093]) {
+    assert(Math.abs(westFrom(-466.5, z) + 471.38) < 0.025);
+    assert(wall(-471.4, z) && !wall(-471.32, z));
+    assert(!wall(-470.93, z, BODY_RADIUS));
+  }
+  for (const z of [109.411, 111.755, 113.82, 116.51]) assert(wall(-470.5, z) && !wall(-470.39, z));
+  assert(blocked(-468.835, 115.31) && !wall(-468.835, 115.31));
+  for (let i = 0; i <= 90; i++) {
+    assert(!blocked(-469.68, 112.89 + 0.05 * i, BODY_RADIUS));
+    assert(!blocked(-467.436, 109.11 + 0.1 * i, BODY_RADIUS));
+  }
+  assert(Math.abs(westFrom(-469.61, 116.52) + 470.48) < 0.026);
+});

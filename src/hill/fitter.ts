@@ -1,8 +1,9 @@
+import { bowedRail } from "./shopRail.ts";
 import { BoxGeometry, CylinderGeometry, Mesh, MeshStandardMaterial } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { lit } from "../kit/lit.ts";
 import { addLight } from "../surfaces/index.ts";
-import { beside, block, blocks, box, facing, paintedRail, plant, row, serviceDoor, shed, turnedShaft, type Frame, type Mass, type Part, type Pt, type Vec } from "../kit/index.ts";
+import { beside, block, blocks, box, facing, paintedRail, plant, row, serviceDoor, shed, turnedShaft, type Mass, type Part, type Pt, type Vec } from "../kit/index.ts";
 import type { Site } from "../site.ts";
 import { brick, level, plain, white } from "./kit.ts";
 import { strip } from "./metal.ts";
@@ -106,31 +107,6 @@ const canopies: Part = ({ sink, ground, low }) => {
     turnedShaft(sink, "whitePaint", p, [[0.003, 0.002], [0.003, 0.077]], 12);
   }
 };
-
-function bowedRail(f: Frame, length: number, count: number): Part {
-  return ({ sink, low, ground }) => {
-    const p = (u: number, d: number): Pt => { const [x, , z] = f.at(u, 0, d); return [x, z]; };
-    low([p(0, -0.039), p(length, -0.039), p(length, 0.039), p(0, 0.039)]);
-    const h = (u: number) => ground(...p(u, 0));
-    const span = length / count;
-    for (let i = 0; i <= count; i++) {
-      const u = i * span, v = u + span;
-      block(sink, blackFrame, f, [u - 0.036, u + 0.036], [h(u) - 0.08, h(u) + 0.95], [-0.036, 0.036], { back: true });
-      if (i === count) continue;
-      strip(sink, blackFrame, f, [[u, h(u) + 0.128], [v, h(v) + 0.128]], 0.018);
-      strip(sink, blackFrame, f, Array.from({ length: 11 }, (_, j) => {
-        const t = u + span * j / 10;
-        return [t, h(t) + 0.873 + 0.097 * Math.sin(j * Math.PI / 10)];
-      }), 0.019);
-      if (sink.far) continue;
-      const g = f.shift(u + span / 2, h(u + span / 2));
-      for (const sign of [-1, 1]) {
-        strip(sink, blackFrame, g, [[0, 0.365], [sign * 0.116, 0.348], [sign * 0.194, 0.272], [sign * 0.239, 0.115]], 0.011);
-        strip(sink, blackFrame, g, [[sign * 0.206, 0.252], [sign * 0.122, 0.46], [sign * 0.151, 0.589], [sign * 0.26, 0.763], [sign * 0.248, 0.933]], 0.009);
-      }
-    }
-  };
-}
 
 const tiles = blocks({ high: 0.47, long: 0.47, gap: 0.008, rough: 0.09, vary: 0.04, joint: [0.102, 0.11, 0.12], mix: [{ color: [0.25, 0.27, 0.275], share: 1 }] });
 const dining = facing(x, 14.206, 97.493, 90);

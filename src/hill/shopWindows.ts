@@ -41,7 +41,7 @@ export function dividedGlass(bay: Bay, sill: number, finish: Finish, bar = 0.052
   };
 }
 
-/** Top light, metal shoe, latch and tube pull on a single door. */
+/** Top light, metal shoe, latch and tube pull on one or two leaves. */
 export function shopDoor(bay: Bay, leaf: number, finish: Finish = blackFrame): Part {
   const frame = dividedGlass(bay, bay.base + 0.141, finish);
   return site => {
@@ -52,15 +52,18 @@ export function shopDoor(bay: Bay, leaf: number, finish: Finish = blackFrame): P
     block(sink, finish, f, [0, w], [leaf - 0.045, leaf + 0.052], [-0.17, 0.015], { back: true });
     for (const u of [0.077, w - 0.077])
       block(sink, finish, f, [u - 0.032, u + 0.032], [0.063, leaf], [-0.18, -0.009], { back: true });
-    for (const y of [0.815, 1.266])
-      block(sink, "steel", f, [w - 0.112, w - 0.081], [y, y + 0.029], [-0.024, 0.096], { back: true });
-    block(sink, "steel", f, [w - 0.11, w - 0.079], [0.815, 1.294], [0.08, 0.114], { back: true });
-    block(sink, "steel", f, [w - 0.105, w - 0.049], [0.731, 0.788], [-0.02, 0.032]);
+    for (const u of bay.lights === 2 ? [w / 2 - 0.091, w / 2 + 0.091] : [w - 0.094]) {
+      for (const y of [0.815, 1.266])
+        block(sink, "steel", f, [u - 0.016, u + 0.016], [y, y + 0.029], [-0.024, 0.096], { back: true });
+      block(sink, "steel", f, [u - 0.016, u + 0.016], [0.815, 1.294], [0.08, 0.114], { back: true });
+      block(sink, "steel", f, [u - 0.013, u + 0.023], [0.731, 0.788], [-0.02, 0.032]);
+    }
   };
 }
 
 /** Returns the back, floor, ceiling and jambs across one or more openings. */
-export function shopRoom(f: Frame, span: number, h: number, deep: number, floor: Finish, walls: Finish, ceiling: Finish): Part {
+export function shopRoom(f: Frame, span: number, h: number, deep: number, floor: Finish, walls: Finish, ceiling: Finish,
+  recess?: { from: number; to: number; depth: number }): Part {
   return ({ sink, ground }) => {
     if (sink.far) return;
     const r = span / 2;
@@ -72,11 +75,16 @@ export function shopRoom(f: Frame, span: number, h: number, deep: number, floor:
       const [x, y, z] = f.at(u, 0, -d);
       return [x, Math.max(y + 0.096, ground(x, z) + 0.128), z];
     };
-    for (let i = 0; i < 4; i++) {
-      const a = span * i / 4 - r, b = a + span / 4;
-      const p = point(a, 0.156), q = point(b, 0.156);
+    const cuts = [-r, -r / 2, 0, r / 2, r];
+    if (recess) cuts.push(recess.from, recess.to);
+    cuts.sort((a, b) => a - b);
+    for (let i = 1; i < cuts.length; i++) {
+      const a = cuts[i - 1], b = cuts[i];
+      if (b - a < 0.001) continue;
+      const d = 0.156 + (recess && a >= recess.from && b <= recess.to ? recess.depth : 0);
+      const p = point(a, d), q = point(b, d);
       sink.face(floor, [p, q, point(b, deep), point(a, deep)], [0, 1, 0]);
-      sink.face(floor, [p, q, f.at(b, -0.042, -0.156), f.at(a, -0.042, -0.156)], f.out);
+      sink.face(floor, [p, q, f.at(b, -0.042, -d), f.at(a, -0.042, -d)], f.out);
     }
     block(sink, ceiling, f, [-r, r], [h, h + 0.068], [-deep, -0.146]);
   };
