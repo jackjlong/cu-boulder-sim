@@ -6,6 +6,7 @@ const { chromium } = require("playwright");
 const path = require("node:path");
 const fs = require("node:fs");
 const os = require("node:os");
+const { imagesFirst } = require("./images-first.cjs");
 
 const software = ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--use-angle=swiftshader", "--disable-gpu-watchdog"];
 // Name, x, z and yaw.
@@ -139,9 +140,7 @@ function prepare() {
     page.on("pageerror", (error) => problems.add(error.message));
     page.on("console", (message) => message.type() === "error" && problems.add(message.text().slice(0, 1500)));
     await page.addInitScript(prepare);
-    await page.goto(server.resolvedUrls.local[0] + "?inspect");
-    const ended = () => window.__campusReady || window.graphicsLost || document.querySelector("#loading")?.dataset.failure;
-    await page.waitForFunction(ended, null, { timeout: 150000, polling: 100 });
+    await imagesFirst(page, server.resolvedUrls.local[0] + "?inspect");
     const state = await page.evaluate(() => [window.__campusReady ? "ready" : document.querySelector("#loadingTitle").textContent, window.campusSnapshot?.().backend]);
     say("Opened:", ...state);
     if (state[0] !== "ready") problems.add("The game stopped at its own error screen: " + state[0]);
