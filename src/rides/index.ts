@@ -1,4 +1,4 @@
-import { MathUtils, Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from "three";
+import { type LoadingManager, MathUtils, Matrix4, type PerspectiveCamera, Quaternion, Vector3 } from "three";
 import perimeter from "../../data/processed/boulder/main-campus/core/perimeter.json";
 import plazasRaw from "../../data/processed/boulder/main-campus/grounds/plazas.geojson?raw";
 import { type CampusWorld, roads } from "../campus.ts";
@@ -53,7 +53,7 @@ const SLICE = 3.5,
 
 type Key = readonly [key: string, does: string, run?: () => void];
 
-export async function createRides(world: CampusWorld, walker: Walker, figure: ReturnType<typeof createStudent>, canvas: HTMLCanvasElement, people: Pick<ReturnType<typeof createPeople>, "places">) {
+export function createRides(world: CampusWorld, walker: Walker, figure: ReturnType<typeof createStudent>, canvas: HTMLCanvasElement, people: Pick<ReturnType<typeof createPeople>, "places">) {
   const { scene } = world;
   const student = figure.group;
   const reduced = reducedMotion;
@@ -96,12 +96,24 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
 
   const lots = pavedDepth([], [...surfaces.parking, ...perimeter.parking.map(p => p.ring)]);
   const car = createCar({ ...ground, streetAt: (x, z) => Math.max(streets(x, z), lots(x, z)) });
-  const sedan = await createCarModel(height);
+  let sedan: Awaited<ReturnType<typeof createCarModel>> | undefined;
+  let carFailed = false;
   const parked = [-1.47, 0, 1.47].map(back => ({ x: 1e9, z: 1e9, r: 0.95, back }));
   const besideCar = () => parked.some(p => Math.hypot(p.x - walker.position.x, p.z - walker.position.z) < 2.3);
   const dash = document.getElementById("driveMeter")!;
   const dial = dash.querySelector("b")!, readout = dash.querySelector("small")!;
-  scene.add(sedan.group, sedan.tracks);
+
+  // The first playable frame starts this work. Finishing it never changes the player's ride.
+  async function loadCar(manager: LoadingManager) {
+    try {
+      const model = await createCarModel(height, manager);
+      scene.add(model.group, model.tracks);
+      sedan = model;
+    } catch (error) {
+      carFailed = true;
+      console.warn("M3 is unavailable", error);
+    }
+  }
 
   // Hoverboard
   const board = createHoverboard(ground);
@@ -243,6 +255,7 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     return !mode;
   }
   function drive(startAt: "nearest" | "colorado" | "parked" = "nearest") {
+    if (!sedan) return say(carFailed ? "The M3 is unavailable" : "The M3 is still loading");
     if (walker.inside) return say("Go outside to drive");
     if (mode === "bus") return say("Get off the bus to drive");
     if (mode !== "car" && !swap()) return;
@@ -448,7 +461,7 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
   }
 
   function stepOff() {
-    if (mode === "car") {
+    if (mode === "car" && sedan) {
       const { x, z, yaw } = car.state;
       finish();
       car.place({ x, z, yaw });
@@ -483,7 +496,7 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     figure.hold(null, mode === "car" ? 0 : undefined);
     if (mode === "car") {
       dash.hidden = true;
-      sedan.hide();
+      sedan?.hide();
     }
     mode = undefined;
     leaving = dropping = false;
@@ -855,8 +868,9 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     eye = new Vector3();
 
   return {
+    loadCar,
     get coveredByCar() {
-      return sedan.group.visible ? car.covers : undefined;
+      return sedan?.group.visible ? car.covers : undefined;
     },
     get on() {
       return !!mode;
@@ -882,7 +896,8 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     },
     /** For scripts and tests. */
     get state() {
-      return { mode, car: car.state, trick: skateboard.trick, skateboard: skateboard.state, board: board.state, bike: bike.state, scooter: scooter.state, jetpack: jetpack.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
+      const carStatus = sedan ? "ready" : carFailed ? "unavailable" : "loading";
+      return { mode, car: car.state, carStatus, trick: skateboard.trick, skateboard: skateboard.state, board: board.state, bike: bike.state, scooter: scooter.state, jetpack: jetpack.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
     },
     toggleSkateboard,
     route: fleet.route,
@@ -960,7 +975,7 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     pose(dt: number) {
       const { position } = walker;
       for (const item of scooters) if (item !== mount) item.model.group.visible = item.shown && Math.hypot(item.x - position.x, item.z - position.z) < 95;
-      if (mode === "car") {
+      if (mode === "car" && sedan) {
         sedan.draw(car.state);
         // The left seat moves with the sprung body, independently of the chase camera.
         sedan.body.localToWorld(student.position.set(-0.38, 0.225, 0.117));
@@ -1065,4 +1080,4 @@ export async function createRides(world: CampusWorld, walker: Walker, figure: Re
     hint,
   };
 }
-export type Rides = Awaited<ReturnType<typeof createRides>>;
+export type Rides = ReturnType<typeof createRides>;
