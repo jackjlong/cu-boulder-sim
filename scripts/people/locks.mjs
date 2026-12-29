@@ -63,7 +63,7 @@ export function locks(style, f, above, level) {
     if (far >= 0.24) continue;
     let p = onto(add(centre, dir, far), 0);
     const up = above(...p);
-    if (up < 0.002) continue;
+    if (up < 0.002 || (lay.curl && f(...p) > 0.001)) continue;
     if (style === "beard" && p[2] > 0.0) continue;
     // Locks of long hair start near the parting, or they would only repeat what lies above them.
     if (lay.flow === "long" && (p[1] < 1.66 ? roll() < 0.85 : p[1] < 1.7 && roll() < 0.35)) continue;
@@ -111,9 +111,12 @@ export function locks(style, f, above, level) {
     for (let i = 0; i < many; i++) {
       const a = (i / many) * 6.283 + roll() * 0.2, own = roll() * 0.97 + 0.01, points = [], normals = [], stop = end + roll() * 0.07, k1 = level ? 6 : 10, curl = roll() * 0.012;
       for (let k = 0; k <= k1; k++) {
-        const v = k / k1, y = lerp(1.69, stop, v), z0 = v < 0.12 ? lerp(0.106, 0.142, v / 0.12) : lerp(0.146, 0.128, (v - 0.12) / 0.88), r = lerp(0.014, 0.029, smooth(0, 0.3, v)) * lerp(1, 0.35, smooth(0.6, 1, v)) + 0.002;
-        const g = unit([Math.sin(a), v < 0.1 ? 0.8 : 0.05, Math.cos(a)]);
-        points.push([Math.sin(a) * r + curl * v, y, z0 + Math.cos(a) * r]); normals.push(g);
+        const v = k / k1, y = lerp(1.69, stop, v) + 0.029 * Math.sin(Math.min(1, 3.6 * v) * Math.PI);
+        const drop = smooth(0.03, 0.32, v), wave = 0.008 * Math.sin(v * 18 + a * 3) * drop;
+        const z0 = 0.107 + 0.057 * smooth(0, 0.23, v) - 0.014 * v * v;
+        const r = (0.016 + 0.033 * drop) * lerp(1, 0.48, smooth(0.53, 1, v)) + wave;
+        const g = unit([Math.sin(a), v < 0.12 ? 0.8 : 0.05, Math.cos(a)]);
+        points.push([Math.sin(a) * r + 0.014 * Math.sin((1.69 - y) * 38) + curl * v, y, z0 + Math.cos(a) * r]); normals.push(g);
       }
       strip(out, points, normals, 0.0125 * fat, own, (v) => lerp(0.7, 1, smooth(0, 0.3, v)) * lerp(1, 0.55, smooth(0.6, 1, v)));
     }

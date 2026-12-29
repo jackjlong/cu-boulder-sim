@@ -1,6 +1,8 @@
+import { sites as westShops } from "./hill/west.ts";
 import { lodgeSite } from "./lodge.ts";
 import { artsSite } from "./arts.ts";
 import { bicyclesSite } from "./bicycles.ts";
+import { sites as eastShops } from "./hill/east.ts";
 import { courtsSite } from "./courts.ts";
 import { dalWardSite } from "./dalWard.ts";
 import { banks, rails, ringOf, wallsWithout } from "./districts.ts";
@@ -26,6 +28,8 @@ import { balch } from "./stadium/balch.ts";
 import { practice } from "./stadium/practice.ts";
 import { bridgeSite } from "./ground/bridges.ts";
 import { wallSite } from "./ground/walls.ts";
+import { streetFurniture } from "./hill/furniture.ts";
+import { pennsylvania } from "./hill/pennsylvania.ts";
 
 /**
  * Every site on campus. To add a building, add its line at the end. To replace
@@ -36,6 +40,7 @@ import { wallSite } from "./ground/walls.ts";
  * - the order hand-placed trees are stored in
  */
 export const campusSites: readonly Site[] = [
+  ...westShops,
   varsitySite,
   bicyclesSite,
   norlinPlazaSite,
@@ -43,6 +48,7 @@ export const campusSites: readonly Site[] = [
   historicSite,
   northSite,
   southSite,
+  ...eastShops,
   courtsSite,
   sewallSite,
   folsomSite,
@@ -62,6 +68,8 @@ export const campusSites: readonly Site[] = [
   sigmaNuGrounds,
   sigmaNuYard,
   sigmaNuParty,
+  ...pennsylvania,
+  streetFurniture,
 ];
 
 const covers = campusSites.flatMap(site => site.covers ?? []);
