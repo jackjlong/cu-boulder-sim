@@ -128,13 +128,16 @@ const breath = (t: number) => 0.012 * sin(t, 4);
 export function stand(t = 0, { hip = 1, look = 0 } = {}): Pose {
   const sway = sin(t, 8), w = hip * (0.75 + 0.25 * sway);
   return shape({
-    hips: [0.022 * w, 0.95, 0.006],
+    hips: [0.043 * w, 0.95, 0.006],
     straight: 0.996,
-    pelvis: [-0.02, 0.05 * hip, -0.05 * w],
-    trunk: [0.03 + breath(t), -0.05 * hip, 0.055 * w],
+    pelvis: [-0.02, 0.05 * hip, -0.069 * w],
+    trunk: [0.033 + breath(t), -0.07 * hip, 0.11 * w],
     head: [0.05 - breath(t), look + 0.1 * sin(t, 16, 0.2), -0.02 * w],
-    feet: [{ x: -0.115, z: hip > 0 ? -0.05 : 0.02, out: 0.15 }, { x: 0.115, z: hip > 0 ? 0.02 : -0.05, out: 0.15 }],
-    hands: [{ swing: 0.05 + 0.02 * sway, out: 0.13, bend: 0.24 }, { swing: 0.02 - 0.02 * sway, out: 0.13, bend: 0.28 }],
+    feet: [{ x: -0.115, z: hip > 0 ? -0.085 : 0.02, out: 0.15 }, { x: 0.115, z: hip > 0 ? 0.02 : -0.085, out: 0.15 }],
+    hands: [
+      { swing: 0.02 * sway, out: 0.135, bend: 0.19, across: 0.15, curl: 0.09 },
+      { swing: -0.04 - 0.02 * sway, out: 0.135, bend: 0.21, across: 0.15, curl: 0.12 },
+    ],
   });
 }
 /** Talking in a group. Origin: the ground between the feet. Loops every 8 s. */
