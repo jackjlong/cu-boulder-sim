@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
+import { fullness, teeCuff } from "./fit.ts";
 import { readPieces, type Level } from "./pieces.ts";
 import { bone, BONES } from "./skeleton.ts";
 // @ts-expect-error The carving scripts are plain JavaScript.
@@ -9,6 +10,49 @@ import { eyeOpening, hairline, shapes } from "../../scripts/people/body.mjs";
 const { pieces } = readPieces(readFileSync(new URL("./data/pieces.bin", import.meta.url)));
 const level = (name: string, at = 0) => pieces.get(name)!.levels[at]!;
 const points = (l: Level) => Array.from({ length: l.position.length / 3 }, (_, i) => [...l.position.subarray(i * 3, i * 3 + 3)] as [number, number, number]);
+
+/** Width of the right limb at a horizontal cut through the fitted mesh. */
+function width(l: Level, height: number, full: number) {
+  const p = points(l).map(([x, y, z], i) => {
+    const shift = full * fullness("skin", x, y, z);
+    return [x + shift * l.normal[i * 3], y + shift * l.normal[i * 3 + 1]];
+  });
+  const crossings: number[] = [];
+  for (let i = 0; i < l.index.length; i++) {
+    const [x, y] = p[l.index[i]], [u, v] = p[l.index[i % 3 === 2 ? i - 2 : i + 1]];
+    if ((y < height) === (v < height)) continue;
+    const at = x + (u - x) * (height - y) / (v - y);
+    if (at > 0) crossings.push(at);
+  }
+  assert.ok(crossings.length >= 2, `no section at ${height}`);
+  return Math.max(...crossings) - Math.min(...crossings);
+}
+
+test("both builds taper at the knee, ankle and wrist without filling the socks", () => {
+  for (const build of ["m", "f"]) {
+    const legs = level(build + "-legs"), arms = level(build + "-arms");
+    const sock = width(level(build + "-socks"), 0.16, 0);
+    for (const full of [-0.008, 0, 0.009, 0.02]) {
+      const calf = width(legs, 0.35, full), knee = width(legs, 0.47, full);
+      assert.ok(calf > knee && width(legs, 0.625, full) > calf, build);
+      assert.ok(width(legs, 0.2, full) < calf * 0.75, build);
+      assert.ok(width(legs, 0.16, full) < sock, build);
+      assert.ok(width(arms, 1, full) < width(arms, 1.115, full) * 0.77, build);
+    }
+    for (const p of points(level(build + "-hands"))) assert.equal(fullness("skin", ...p), 0);
+  }
+});
+
+test("tees end at the cuff and shorts leave the knee and lower thigh clear", () => {
+  for (const build of ["m", "f"]) {
+    const hem = Math.min(...points(level(build + "-shorts")).map(([, y]) => y));
+    assert.ok(hem > 0.64 && hem < 0.7, `${build} shorts end at ${hem}`);
+    const sleeve = points(level(build + "-tee")).filter(([x]) => x > 0.22);
+    const end = Math.max(...sleeve.map(([x, y]) => (x - 0.172) * 0.574 - (y - 1.408) * 0.819));
+    assert.ok(Math.abs(end - teeCuff) < 0.005, `${build} cuff at ${end}`);
+  }
+});
+
 /** How far forward a head reaches at a height and width, in metres. */
 const front = (head: (x: number, y: number, z: number) => number, x: number, y: number) => {
   let z = -0.16;

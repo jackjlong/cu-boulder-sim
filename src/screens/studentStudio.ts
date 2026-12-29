@@ -9,7 +9,7 @@ import type { createStudent } from "../student.ts";
 import { store } from "./store.ts";
 import { reducedMotion } from "./settings.ts";
 
-const colors = ["18191d", "f5eee0", "e1bb68", "6b8caf", "35466a", "576444", "8e292d", "d288a3", "9f8dbd", "774938"];
+const colors = ["18191d", "f5eee0", "e1bb68", "6b8caf", "35466a", "576444", "8e292d", "d288a3", "9f8dbd", "774938", "586784", "36363c", "a85941", "627d99"];
 const skin = ["f1ceaf", "dfb08e", "c68c66", "a46948", "77482e", "533324"];
 const hair = ["1b1512", "40271c", "775033", "ab7747", "dbb477", "8c392a"];
 const cuts = ["short", "neat", "buzz", "curls", "afro", "long", "wavy", "bob", "bun", "tail", "braids"] as const;
@@ -34,7 +34,10 @@ const choices = {
 type Key = keyof typeof choices;
 type Style = Record<Key, number>;
 // Outfit changes leave the student's face, hair and glasses alone.
+const casual = { top: 1, shirt: 10, fit: 0, pants: 11, shoes: 1, headwear: 0, carry: 0 };
 const looks = [
+  { name: "Campus casual", ...casual },
+  { name: "Cool morning", top: 2, shirt: 12, fit: 1, pants: 13, shoes: 1, headwear: 0, carry: 0 },
   { name: "Game day", top: 0, shirt: 0, fit: 1, pants: 3, shoes: 1, headwear: 1, carry: 0 },
   { name: "The Hill", top: 3, shirt: 6, fit: 1, pants: 0, shoes: 1, headwear: 0, carry: 0 },
   { name: "Coffee run", top: 4, shirt: 1, fit: 2, pants: 9, shoes: 1, headwear: 0, carry: 2 },
@@ -43,20 +46,14 @@ const looks = [
 ];
 const initial: Style = {
   frame: 0,
-  face: 1,
+  face: 0,
   eyes: 0,
   freckles: 0,
   facialHair: 0,
   skin: 1,
   cut: 3,
   hair: 1,
-  top: 0,
-  shirt: 0,
-  fit: 0,
-  pants: 0,
-  shoes: 1,
-  headwear: 0,
-  carry: 0,
+  ...casual,
   glasses: 0,
 };
 function readStyle() {
@@ -129,7 +126,7 @@ export function createStudio(student: ReturnType<typeof createStudent>, renderer
   scene.add(new HemisphereLight(0xfffaff, 0xc9beb6, 1.55), key, rim);
   let saved = readStyle(),
     draft = { ...saved },
-    active = false,
+    changed = false,
     yaw = Math.PI - 0.28,
     speed = 0,
     time = 0,
@@ -159,6 +156,7 @@ export function createStudio(student: ReturnType<typeof createStudent>, renderer
   const fields = el("studioFields");
   const refresh: (() => void)[] = [];
   function redraw() {
+    changed = true;
     student.dress(outfit(draft));
     refresh.forEach((fn) => fn());
   }
@@ -202,7 +200,7 @@ export function createStudio(student: ReturnType<typeof createStudent>, renderer
   const names = new Map<string[], string[]>([
     [skin, ["Porcelain", "Sand", "Honey", "Caramel", "Chestnut", "Umber"]],
     [hair, ["Black", "Brunette", "Chestnut", "Copper", "Blond", "Auburn"]],
-    [colors, ["Black", "Ivory", "Gold", "Sky", "Navy", "Olive", "Crimson", "Rose", "Lilac", "Brown"]],
+    [colors, ["Black", "Ivory", "Gold", "Sky", "Navy", "Olive", "Crimson", "Rose", "Lilac", "Brown", "Slate", "Charcoal", "Clay", "Stonewash"]],
   ]);
   for (const k of Object.keys(labels) as Key[]) {
     const row = document.createElement("div");
@@ -234,6 +232,8 @@ export function createStudio(student: ReturnType<typeof createStudent>, renderer
     }
     (appearance.includes(k) ? groups.appearance : groups.outfit).append(row);
   }
+  // Set controls before the first frame so an immediate selection survives opening the studio.
+  refresh.forEach((fn) => fn());
   el("studioSave").onclick = () => {
     saved = { ...draft };
     store.set("student", saved);
@@ -263,16 +263,13 @@ export function createStudio(student: ReturnType<typeof createStudent>, renderer
   };
   return (dt: number) => {
     if (!panel.open || studio.hidden) {
-      if (active) {
-        active = false;
+      if (changed) {
+        changed = false;
+        draft = { ...saved };
         student.dress(outfit(saved));
+        refresh.forEach((fn) => fn());
       }
       return false;
-    }
-    if (!active) {
-      active = true;
-      draft = { ...saved };
-      change("frame", saved.frame);
     }
     time += dt;
     // Accumulate distance through changes of speed so a new pace keeps the same leading foot.
