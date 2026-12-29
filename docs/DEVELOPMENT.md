@@ -110,6 +110,12 @@ The small script in `index.html` runs independently of the application bundle. I
 
 A failed image can still trigger the loading manager’s completion callback. Preserve the first error and prevent both late completion and queued animation callbacks from revealing a broken scene. Losing the graphics device also closes the dialog. Retry reloads the same URL and creates a fresh renderer and walk.
 
+### Students
+
+The player and other students wear the same two builds at four distances. Change their shapes in `scripts/people/body.mjs`, the hair strands in `scripts/people/locks.mjs` and the bone weights in `scripts/people/build.mjs`. The standing pose is in `src/people/postures.ts`. Cuffs, hems and the amount each part grows with the build live in `src/people/fit.ts`. Keep the order of the choices and colours in `src/screens/studentStudio.ts` when adding to them. Saves and other players use their numbers.
+
+Run `node scripts/people/build.mjs` to rebuild `src/people/data/pieces.bin` and commit it with the source. For a quick iteration, a name like `m-tee` rebuilds just matching parts and reuses the rest from `PEOPLE_CACHE` (default `/tmp/people-cache`). Rebuild everything before checking the result since nearby pieces affect shading. Look at both builds in the student editor, turn them round, run, then check the view from behind on campus.
+
 ### Rides
 
 `src/rides/` holds the jetpack, the hoverboard, the bike, the skateboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
