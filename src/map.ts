@@ -46,6 +46,7 @@ export const stops: readonly Stop[] = [
   { id: "leeds", title: "Leeds School of Business", of: "Koelbel Building/Leeds School of Business", x: 632, z: 408, yaw: 0, pitch: 0.18 },
   { id: "lodge", title: "The Lodge", of: "The Lodge", ...lodgeView },
   { id: "hill", title: "University Hill", x: -824, z: 154, yaw: -Math.PI / 2, pitch: 0.065 },
+  { id: "sink", title: "The Sink · 13th Street", x: -448.2, z: 10.4, yaw: Math.PI / 2, pitch: 0.075 },
   { id: "sigma-nu", title: sigmaNu.name, of: sigmaNu.name, ...gateView },
   { id: "fiske", title: "Fiske Planetarium", of: "Fiske Planetarium", x: 588, z: 567, yaw: -Math.PI / 2, pitch: 0.14 },
 ];

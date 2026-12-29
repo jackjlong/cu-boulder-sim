@@ -109,7 +109,15 @@ export const band = (wall: Wall, from: number, to: number, low: number, high: nu
 
 /** A black patio rail through these places, with its foot on the pavement. Leave a gap in the path to walk in. */
 export const patio = (...paths: (readonly Pt[])[]): Part => (site) => {
-  for (const path of paths) railing({ path: path.map((p) => [p[0], step(p), p[1]] as const), high: 1.05, gap: 0.14, finish: "black" })(site);
+  for (const path of paths) {
+    // hallOutlines uses the distant model, where the kit omits fine ironwork.
+    for (let i = 1; i < path.length; i++) {
+      const [x, z] = path[i - 1], [u, v] = path[i];
+      const scale = 0.05 / Math.hypot(u - x, v - z), dx = (v - z) * scale, dz = (x - u) * scale;
+      site.low([[x + dx, z + dz], [u + dx, v + dz], [u - dx, v - dz], [x - dx, z - dz]]);
+    }
+    railing({ path: path.map((p) => [p[0], step(p), p[1]] as const), high: 1.05, gap: 0.14, finish: "black", stops: false })(site);
+  }
 };
 
 /** Stone or brick piers from the ground to a height above the pavement, standing `out` from the wall. */
