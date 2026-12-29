@@ -58,6 +58,42 @@ test("an ordinary branch goes to GitHub", (t) => {
   assert.equal(send("area/feature"), undefined);
 });
 
+test("a public commit still needs an ordinary branch and approval for Pages", (t) => {
+  const { git, send, game } = sandbox(t);
+  assert.equal(send("area/feature"), undefined);
+  assert.match(send("HEAD:refs/tags/v1"), /stays on this Mac/);
+  assert.match(send("HEAD:refs/heads/archive/copy"), /stays on this Mac/);
+  assert.match(send("HEAD:refs/heads/gh-pages"), /only after approval/);
+  git("branch", "archive/old");
+  assert.match(send("archive/old:refs/heads/recovered"), /stays on this Mac/);
+  assert.match(send("HEAD:refs/heads/new", "HEAD:refs/tags/v2"), /stays on this Mac/);
+  assert.equal(git("ls-remote", "--refs", "origin", "refs/heads/new", "refs/tags/*", "refs/heads/gh-pages", "refs/heads/archive/*", "refs/heads/recovered"), "");
+  assert.equal(send(":area/feature"), undefined);
+  const approved = git("rev-parse", "HEAD");
+  execFileSync("git", ["push", "--quiet", "origin", "HEAD:refs/heads/gh-pages"], {
+    cwd: game, env: { ...env, PUBLISH: approved },
+  });
+  assert.equal(git("ls-remote", "origin", "refs/heads/gh-pages"), approved + "\trefs/heads/gh-pages");
+});
+
+test("a private path stays private when its content already exists on GitHub", (t) => {
+  const { game, git, write, save, send } = sandbox(t);
+  write("docs/buildings/notes.md", readFileSync(join(game, ".gitignore")));
+  git("add", "--force", "docs/buildings/notes.md");
+  assert.equal(save(), undefined);
+  git("rm", "--quiet", "docs/buildings/notes.md");
+  assert.equal(save("Remove the copy"), undefined);
+  assert.match(send("area/feature"), /docs\/buildings\/notes.md is private/);
+});
+
+test("a tracking ref for another remote does not clear a commit for origin", (t) => {
+  const { git, write, save, send } = sandbox(t);
+  write("private.jpg", "photo");
+  assert.equal(save(), undefined);
+  git("update-ref", "refs/remotes/other/backup", "HEAD");
+  assert.match(send("area/feature"), /private.jpg is a picture outside/);
+});
+
 test("private files, stray pictures and photographs are held back, also when a later commit removes them", (t) => {
   for (const [path, data, says] of [
     ["docs/buildings/HALE.md", "notes", /private/],

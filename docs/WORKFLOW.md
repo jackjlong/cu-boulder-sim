@@ -39,9 +39,9 @@ The report also gives the distance from main, the changed files, and the number 
 
 Open a pull request. GitHub runs the tests on four machines, builds the game and opens that build in a browser. The job `ready` passes when all of them do.
 
-Merge with the button on GitHub, or push the tested commit with `git push origin HEAD:main`. GitHub accepts that push only when the commit has an open pull request, `ready` passed and nothing newer is on main. The button puts your account's email address into the merge commit unless **Keep my email addresses private** is on in GitHub's email settings.
+Use a draft while work is in progress. Before merging, bring the branch up to date with main, review the combined changes and wait for `ready` again. Merge the approved pull request on GitHub. Keep **Keep my email addresses private** on in GitHub's email settings to avoid publishing a personal address in the merge commit.
 
-Then delete the branch and update main in the main checkout.
+If another pull request depends on this branch, check its base and diff again after the merge. GitHub can delete merged branches automatically. Update main in the primary checkout and retire the local branch after checking that its work is preserved.
 
 ## Extra checkouts
 
@@ -71,7 +71,7 @@ To look at an archived experiment, run `git worktree add ../try archive/<name>`.
 | No commits on main, past 1,000 undecided lines, or with credit lines | Commit hooks | With `--no-verify` |
 | Review at 500 lines, one feature to a branch, finish before starting | The report and this page | It is advice |
 
-`npm ci` turns the hooks on for every checkout of the repository. They run from the main checkout, so keep that one on a current branch. Nothing here can recognize every photograph or secret, so read `git diff --cached` before a commit.
+`npm ci` turns the hooks on for every checkout of the repository. They run from the main checkout, so keep that one on a current branch. The push hook checks branch names and Pages approval even for commits already on GitHub. For commits new to the destination, it checks each changed path, including files removed by a later commit. Nothing here can recognize every photograph or secret, so read `git diff --cached` before a commit.
 
 ## Release and rollback
 
