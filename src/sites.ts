@@ -1,6 +1,8 @@
+import { sites as westShops } from "./hill/west.ts";
 import { lodgeSite } from "./lodge.ts";
 import { artsSite } from "./arts.ts";
 import { bicyclesSite } from "./bicycles.ts";
+import { sites as eastShops } from "./hill/east.ts";
 import { courtsSite } from "./courts.ts";
 import { dalWardSite } from "./dalWard.ts";
 import { banks, rails, ringOf, wallsWithout } from "./districts.ts";
@@ -8,6 +10,7 @@ import { farrandFieldSite, franklinFieldSite } from "./fields.ts";
 import { halls } from "./halls.ts";
 import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
+import { sites as collegeSites } from "./hill/college.ts";
 import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
 import { sewallSite } from "./sewall.ts";
@@ -37,6 +40,7 @@ import { pennsylvania } from "./hill/pennsylvania.ts";
  * - the order hand-placed trees are stored in
  */
 export const campusSites: readonly Site[] = [
+  ...westShops,
   varsitySite,
   bicyclesSite,
   norlinPlazaSite,
@@ -44,9 +48,11 @@ export const campusSites: readonly Site[] = [
   historicSite,
   northSite,
   southSite,
+  ...eastShops,
   courtsSite,
   sewallSite,
   folsomSite,
+  ...collegeSites,
   leedsSite,
   dalWardSite,
   umcSite,
