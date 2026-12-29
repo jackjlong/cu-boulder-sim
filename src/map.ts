@@ -1,4 +1,6 @@
+import { gateView } from "./sigmaNuWalks.ts";
 import { lodgeLocation, lodgeView } from "./lodge.ts";
+import { sigmaNu, sigmaNuApproaches, sigmaNuId } from "./halls/sigmaNu.ts";
 import { poolYard } from "./halls/recCenter.ts";
 import buildingCodes from "../data/processed/boulder/codes.json" with { type: "json" };
 import { sites as districts } from "./districts.ts";
@@ -6,7 +8,8 @@ import { basinRing } from "./trumbo.ts";
 import { historicRings } from "./historic.ts";
 import { northRings } from "./north.ts";
 import { franklinField } from "./perimeter.ts";
-import { SPAWN } from "./campus.ts";
+import { SPAWN } from "./motion.ts";
+import { chapterHouses } from "./chapterHouses.ts";
 import { folsomOutline, folsomNorth, folsomPitch } from "./folsom.ts";
 import { lakeOutline } from "./varsitySite.ts";
 import { sewallHall, sewallField, sewallCourt } from "./sewall.ts";
@@ -42,6 +45,8 @@ export const stops: readonly Stop[] = [
   { id: "cinc", title: "CINC", of: "Center for Innovation and Creativity", x: 2045, z: -940, yaw: 0, pitch: 0.13 },
   { id: "leeds", title: "Leeds School of Business", of: "Koelbel Building/Leeds School of Business", x: 632, z: 408, yaw: 0, pitch: 0.18 },
   { id: "lodge", title: "The Lodge", of: "The Lodge", ...lodgeView },
+  { id: "hill", title: "University Hill", x: -824, z: 154, yaw: -Math.PI / 2, pitch: 0.065 },
+  { id: "sigma-nu", title: sigmaNu.name, of: sigmaNu.name, ...gateView },
   { id: "fiske", title: "Fiske Planetarium", of: "Fiske Planetarium", x: 588, z: 567, yaw: -Math.PI / 2, pitch: 0.14 },
 ];
 
@@ -50,7 +55,23 @@ export const stops: readonly Stop[] = [
 export type Landmark = Place & {
   extra?: number[][][];
   aliases?: string;
+  chapter?: (typeof chapterHouses)[number];
 };
+
+// A house can be in the core survey or the districts. Name its existing
+// outline once and use the sidewalk for both the walking pin and the jump.
+export const chapterById = new Map<string | number, (typeof chapterHouses)[number]>(chapterHouses.map((h) => [h.id, h]));
+function chapterSite({ id, ring }: { id: string | number; ring: number[][] }): Landmark | undefined {
+  const chapter = chapterById.get(id);
+  if (!chapter) return;
+  const { name, address, kind, x, z } = chapter;
+  // A survey name may refer to a different chapter. Keep only known nicknames.
+  const street = address.replace(/ St$/, " Street").replace(/ Ave$/, " Avenue");
+  const aliases = [street, kind + " houses", "greek houses"];
+  if (name === "Delta Delta Delta") aliases.push("Tri Delta");
+  return { name, ring, chapter, aliases: aliases.join(" "), entrances: [{ x, z }] };
+}
+
 const bronze = northRings[0].map(({ x, z }) => [x, z]);
 const theater = historicRings.map((r) => r.map(({ x, z }) => [x, z]));
 export const sites: Landmark[] = [
@@ -69,7 +90,7 @@ export const sites: Landmark[] = [
   },
   { name: "Buff Pool", ring: poolYard, entrances: [{ x: 77, z: -107.6 }] },
   { name: "Monarch of the Plains", aliases: "buffalo bison bronze", ring: bronze },
-  ...coreBuildings.map((building) => ({
+  ...coreBuildings.map((building) => chapterSite(building) ?? ({
     ...building,
     aliases: (
       {
@@ -94,8 +115,8 @@ export const sites: Landmark[] = [
     )[building.name],
   })),
   ...districts
-    .filter((b) => b.name)
-    .map((b) => ({
+    .filter((b) => b.name || chapterById.has(b.id))
+    .map((b) => chapterSite(b) ?? ({
       ...b,
       aliases: (
         {
@@ -123,6 +144,12 @@ export const sites: Landmark[] = [
         } as Record<string, string>
       )[b.name],
     })),
+  {
+    name: sigmaNu.name,
+    ring: districts.find(({ id }) => id === sigmaNuId)!.ring,
+    aliases: "Gamma Kappa 1043 Pleasant Street University Hill chapter room sword",
+    entrances: sigmaNuApproaches,
+  },
   lodgeLocation,
   franklinField,
   { ...sewallHall, extra: [sewallCourt] },
@@ -204,6 +231,11 @@ export function placeName(x: number, z: number) {
   if (x > 2362 && x < 2398 && z > -110 && z < -70) return "SEEC";
   if (x > 79 && x < 145 && z > -473 && z < -427) return "Code Talker Hall";
   if (closest) return closest;
+  // Some front walks are more than 12 m from the wall. Keep the name at
+  // the guide's arrival point without displacing another nearby building.
+  for (const house of chapterHouses)
+    if ((x - house.x) ** 2 + (z - house.z) ** 2 <= 4 ** 2) return house.name;
+  if (x < -420 && z > -658 && z < 977 && x < Math.min(-315, z * 0.46 - 400)) return "University Hill";
   if (x > -228 && x < -203 && z > 18 && z < 46) return "University Theatre";
   if (x > -218 && x < -199 && z > -133 && z < -93) return "McKenna Languages";
   if (x > -227 && x < -204 && z > 153 && z < 175) return "Lucile Berkeley Buchanan Building";

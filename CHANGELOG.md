@@ -1,5 +1,20 @@
 # CU Boulder Sim history
 
+## December 28, 2026 · Light and ground
+
+- Porches, eaves and the foot of walls on University Hill now fall into shade, as on campus. Windows show darker rooms, and the sky overhead has the deep blue of high altitude.
+- Lawns grow in uneven tufts with dry and lush patches in place of mower stripes, and end in a clean line along walks. Concrete walks carry stains and worn spots. Fallen leaves lie under the broadleaf trees, most of them where the crown has turned.
+
+## December 27, 2026 · University Hill
+
+- Search the map for **Sigma Nu** to face the house from Pleasant Street. Wave with **Q** for a sword salute from the lawn. The students on the balcony wave back.
+- Take the west door under the pergola or choose **Go inside** to visit the chapter room. Press **F** by the stage to cheer. The pancake show and the party mess inside and out are fictional.
+- Explore 935 more neighborhood buildings, with rooflines and backyard trees drawn from the 2020 survey where available.
+- Walk west from the buffalo and three flags to the pergola, basketball court, sand court and putting green. Four neighboring chapter houses have their own porches and rooflines.
+- Search for University Hill on the map to start on College Avenue. The streets between Arapahoe and Baseline now run west to 9th. [Survey and route checks](docs/BOULDER_STREETS.md) cover the new streets, alleys and their connections to campus.
+- Find 20 fraternity and sorority houses on University Hill by name or street address. Pin a walk to the sidewalk or jump there facing the house. Names come from published chapter and council listings. Current tenants may differ.
+- Walk up the seven steps at Chi Psi, 1080 14th Street. The lodge now has paired columns, a carved doorway, brick arches and glass bays at both ends.
+
 ## December 27, 2026 · Rides
 
 - **Jetpack.** Hold Space to climb, let go to hover, C to come down, and Shift for a burst of 30 m/s. The engines take a moment to build, bend the grass and blow leaves and dust about. It climbs to 120 m and lands on lawns, roofs and the field at Folsom. Walls and trees turn it aside. Taking it off in the air or on a roof brings you down to open ground first.

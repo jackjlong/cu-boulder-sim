@@ -30,7 +30,9 @@ const HEIGHT = 1.76;
 /** A lower floor than this is a fall, not a step. */
 const LEDGE = 0.5;
 // Keep the camera and the moving grass patch on the surveyed mesh.
-export const WALK_LIMITS = { left: -505, right: 2720, top: -1100, bottom: 1740 } as const;
+export const WALK_LIMITS = { left: -1140, right: 2720, top: -1100, bottom: 1740 } as const;
+/** Norlin Quadrangle, on the open lawn west of the library. */
+export const SPAWN = { x: -100.75, z: -1.12 };
 
 export function stepLength(speed: number): number {
   return 0.91 + 0.94 * Math.max(0, Math.min(1, (speed - WALK) / (RUN - WALK)));
@@ -143,7 +145,7 @@ function localRings(rings: Point[][], p: Point) {
   return grid.get(cell(p.x) + cell(p.z) * 4096) ?? [];
 }
 
-function resolve(p: Point, world: Ground, radius: number, rings = world.rings) {
+export function resolve(p: Point, world: Ground, radius: number, rings = world.rings) {
   let hit = false;
   const inside = world.indoors?.within(p.x, p.z);
   for (const ring of localRings(rings, p)) {

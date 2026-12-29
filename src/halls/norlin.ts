@@ -545,6 +545,9 @@ export const norlin = hallSite(
       // The ends of the porch reach past the steps.
       if (x >= -27 && x <= -23 && z >= -16 && z <= 13) return Math.min(y, 1.5);
       if (z < -13.1 || z > 9.2 || x < -35 || x > -23) return y;
+      // Keep the foot of the steps at the measured walk even when the terrain
+      // mesh puts a vertex here. Recess the ground only beneath the treads.
+      if (x <= -34.9) return Math.min(y, 0.66);
       return Math.min(y, x < -31.8 ? 0.55 : 1.5);
     },
   },

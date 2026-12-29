@@ -17,20 +17,21 @@ import { sunDirection } from "../frame.ts";
 import type { SurfaceMaterial } from "../material.ts";
 import { barkMaterial, foliageMaterial } from "./foliage.ts";
 import { growTree, randomFrom, type Species, type TreeModel } from "./grow.ts";
+import { liftOf, withLift, type Crown } from "./lift.ts";
 import { createPortraits, treeEye, type Portrait } from "./portraits.ts";
 import { windBefore, windNow } from "./wind.ts";
 
-export type Planting = {
-  species: Species;
+export type Planting = Crown & {
   x: number;
   /** Ground height at the trunk. */
   y: number;
   z: number;
-  height: number;
   /** Crown radius in metres. Left out, the species' own shape is kept. */
   radius?: number;
   /** 0 summer green to 1 fully turned. */
   turned?: number;
+  /** Turns red and not yellow. */
+  red?: boolean;
 };
 
 type Placed = { matrix: Matrix4; season: [number, number, number]; root: Vector3; centre: Vector3; reach: number };
@@ -43,9 +44,15 @@ export const SHADE = { near: 1, middle: 2, far: 3 };
 export const SHADE_LAYER = 4;
 /** Trees nearer than this can shade the first 16 m while the sun is well up. Under a low sun light.ts takes them all. */
 const NEAR_SHADE = 40;
+/** The leaves of a flat picture come in this many metres before the model's go. Its leaves do not lie quite over the model's, so
+ * without a start the crown thins halfway, and with a long one it swells. */
+const LEAD = 1;
+
+/** Kinds that need just one shape: few of them stand on the map, or their shapes look alike from a few metres. */
+const PLAIN: Species[] = ["ash", "spruce", "lilac"];
 
 export type ForestOptions = {
-  /** Different shapes grown per species. */
+  /** Different shapes grown per species. Every shape has a row in the picture of far trees, which takes 8 MB. */
   shapes?: number;
   /** Metres at which trees change from the full model to the lighter one, and then to a flat picture. */
   steps?: [number, number];
@@ -73,7 +80,7 @@ export function createForest(
   const turn = new Quaternion();
   const axis = new Vector3(0, 1, 0);
   for (const plant of plantings) {
-    const shape = Math.floor(random() * shapes);
+    const shape = Math.floor(random() * (PLAIN.includes(plant.species) ? 1 : shapes));
     const key = plant.species + shape;
     let kind = kinds.get(key);
     if (!kind) kinds.set(key, (kind = { model: growTree(plant.species, shape + 1), species: plant.species, placed: [] }));
@@ -82,23 +89,24 @@ export function createForest(
     const yaw = random() * Math.PI * 2;
     turn.setFromAxisAngle(axis, yaw);
     const root = new Vector3(plant.x, plant.y, plant.z);
-    const season: Placed["season"] = [plant.turned ?? 0, (random() - 0.5) * 0.3, 0.88 + random() * 0.24];
+    const season: Placed["season"] = [plant.turned ?? 0, (random() - 0.5) * 0.3 + (plant.red ? 1 : 0), 0.88 + random() * 0.24];
+    const lift = liftOf(plant);
     kind.placed.push({
       matrix: new Matrix4().compose(root, turn, new Vector3(wide, tall, wide)),
-      season,
+      season: withLift(season, lift, yaw),
       root,
       centre: root.clone().setY(plant.y + plant.height / 2),
       reach: Math.hypot(plant.height / 2, kind.model.radius * wide * 1.15),
     });
-    portraits.push({ x: plant.x, y: plant.y, z: plant.z, yaw, wide, tall, season, species: plant.species, model: kind.model });
+    portraits.push({ x: plant.x, y: plant.y, z: plant.z, yaw, wide, tall, season, lift, species: plant.species, model: kind.model });
   }
   const [close, middle] = steps;
-  const bands = [3, 6];
-  const far = createPortraits(portraits, { from: middle, band: bands[1], until, shadowRange, shadeLayer: SHADE.far });
+  const bands = [3, 5];
+  const far = createPortraits(portraits, { from: middle, band: bands[1], lead: LEAD, until, shadowRange, shadeLayer: SHADE.far });
   group.add(far.group);
 
   /** Trees farther than this are flat pictures only. */
-  const reach = middle + bands[1];
+  const reach = middle;
   const materials = new Map<Species, [SurfaceMaterial, SurfaceMaterial]>();
   const masked = (material: SurfaceMaterial & { maskNode?: unknown; maskShadowNode?: unknown }) => {
     if (mask) {
@@ -151,9 +159,9 @@ export function createForest(
     for (const mesh of batch.meshes) tree.matrix.toArray(mesh.instanceMatrix.array, batch.count * 16);
     batch.season.setXYZW(batch.count++, ...tree.season, share);
   };
-  /** 0 before a change of model, 1 after it. The flat picture is whole by `middle`, and only then does the model go. */
+  /** 0 before a change of model, 1 after it. The flat picture has taken over by `middle`, each leaf coming in as the model's goes. */
   const past = (away: number, step: number) => {
-    const from = step ? middle : close - bands[0];
+    const from = step ? middle - bands[1] : close - bands[0];
     const t = Math.min(1, Math.max(0, (away - from) / (step ? bands[1] : 2 * bands[0])));
     return t * t * (3 - 2 * t);
   };

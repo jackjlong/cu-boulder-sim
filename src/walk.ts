@@ -3,17 +3,17 @@ import { SPAWN, type CampusWorld } from "./campus.ts";
 import { createRoomCamera, ROOM_CHASE } from "./interiors/camera.ts";
 import { interiors } from "./interiors/list.ts";
 import { createIndoors } from "./interiors/world.ts";
+import { walkView } from "./walkView.ts";
+import { cameraCeiling } from "./sites.ts";
 import { reducedMotion, settings } from "./screens/settings.ts";
 import {
   advance,
   cameraReach,
   createJump,
   landingPoint,
-  jumpFollow,
   travelTarget,
   CHASE,
   CLOSE,
-  followCamera,
   GRIP,
   MAX_ZOOM,
   MIN_ZOOM,
@@ -282,7 +282,11 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     const reach = Math.cos(0.2) * arm;
     const rooms =
       indoors.placeAt(feet.x, feet.z) ??
-      indoors.placeAt(position.x + Math.sin(viewYaw) * reach, position.z + Math.cos(viewYaw) * reach) ??
+      // A porch above a basement must use its own walls even if the far end
+      // of the arm is over a downstairs room.
+      (cameraCeiling(feet.x, feet.z) === Infinity
+        ? indoors.placeAt(position.x + Math.sin(viewYaw) * reach, position.z + Math.cos(viewYaw) * reach)
+        : undefined) ??
       // On the way out, keep to the rooms until the camera itself has left them.
       (roomEye && indoors.placeAt(roomEye.x, roomEye.z));
     if (rooms && !ride) {
@@ -297,13 +301,9 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     }
     roomCamera.reset();
     roomEye = undefined;
-    const pose = followCamera(arm, viewTilt, clearance, camera.fov);
-    const x = position.x + Math.sin(viewYaw) * pose.back;
-    const z = position.z + Math.cos(viewYaw) * pose.back;
-    const up = Math.max(pose.up, world.elevationAt(x, z) + 0.45 - groundY);
-    const correction = Math.atan2(pose.up, pose.back) - Math.atan2(up, pose.back);
-    camera.position.set(x, groundY + up + jumpFollow(pose.back, jump.height), z);
-    camera.rotation.set(pose.pitch + correction, viewYaw, 0, "YXZ");
+    const eye = walkView(position, groundY, jump.height, viewYaw, arm, viewTilt, clearance, camera.fov, world.elevationAt);
+    camera.position.set(eye.x, groundY + eye.up, eye.z);
+    camera.rotation.set(eye.pitch, viewYaw, 0, "YXZ");
     if (!held) indoors.see(camera, dt);
   }
 

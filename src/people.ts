@@ -12,6 +12,7 @@ import { gaitPose, strideAt } from "./people/gait.ts";
 import { dice } from "./people/dice.ts";
 import { someone } from "./people/look.ts";
 import { createPaths, createWalkers } from "./people/paths.ts";
+import { chapterScene } from "./people/sigmaNu.ts";
 import { benches, createSpots, type Spot } from "./people/spots.ts";
 import { cycle, lawn, phone, sit, stand, talk, walkHolding } from "./people/postures.ts";
 import type { GeoCollection, GreenProps } from "./worlds/boulder/main-campus/grounds/types.ts";
@@ -65,6 +66,7 @@ export function createPeople(world: CampusWorld) {
   group.name = "campus-pedestrians";
   group.add(cast.group, bicycles.group);
   world.scene.add(group);
+  const chapter = chapterScene(group, world.elevationAt);
 
   // Bags set down beside people on the lawn.
   const bags = new InstancedMesh(new BoxGeometry(0.3, 0.42, 0.18, 2, 2, 2), Object.assign(new MeshStandardMaterial({ roughness: 0.9 }), { maskNode: mask, maskShadowNode: shadowMask }), 40);
@@ -88,6 +90,7 @@ export function createPeople(world: CampusWorld) {
   let time = 0, tick = 0;
   let reply: { person: Person; trip: number; start: number } | undefined;
   function greet(you: { x: number; y: number; z: number }, facing: number) {
+    if (chapter.greet(you, facing, time)) return;
     const person = respondent(people, you, facing, paths.blocked);
     if (person) reply = { person, trip: person.trips, start: time + 0.45 };
   }
@@ -245,10 +248,11 @@ export function createPeople(world: CampusWorld) {
 
   const empty = () => BUILDS.map(() => [[], [], []] as number[][]);
   /** Choose who is drawn, and how finely, for one view. */
-  function cull(view: Volumes) {
+  function cull(view: Volumes, covered?: (p: Person) => boolean) {
+    chapter.cull(view, eye.x, eye.z, time);
     const seen = empty(), unseen = empty(), rolling: number[] = [];
     for (const [i, p] of people.entries()) {
-      if (!p.on) continue;
+      if (!p.on || covered?.(p)) continue;
       ball.center.set(p.x, p.y + 0.9, p.z);
       const away = Math.hypot(p.x - eye.x, p.z - eye.z);
       if (away > FAR) continue;

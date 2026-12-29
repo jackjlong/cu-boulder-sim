@@ -16,6 +16,9 @@ const gone: Box[] = [];
 /** Kinds from the City of Boulder's inventory (public domain, CC0) for trees within 3 m of a scanned one. */
 const named = JSON.parse(readFileSync(new URL("city-trees.json", import.meta.url), "utf8")) as [x: number, z: number, kind: Species][];
 
+/** Trees that the scan has and neither list does, seen one by one: place, height and crown. This one is a street tree before Sigma Nu. */
+const missed: [x: number, z: number, height: number, crown: number][] = [[-727.5, -92.4, 7.5, 2.2]];
+
 export function chooseTrees({ street, walk, hall, halls, pitches, main, extent }: {
   street: At; walk: At; hall: At; halls: Line[]; pitches: Line[]; main: Box; extent: { left: number; top: number; right: number; bottom: number };
 }) {
@@ -48,13 +51,23 @@ export function chooseTrees({ street, walk, hall, halls, pitches, main, extent }
     placed.push({ x, z, height, crown: radius, scanned: true, kind: near.kind ?? (conifer ? "conifer" : height < 5.2 && slim > 0.36 ? "lilac" : "broadleaf") });
     count.scanned++;
   }
-  // Beyond the scan the trees are invented, one in a square of 19 m where there is room.
+  // Keep the old seed and origin beyond the scan. The new strip uses inventoried trees instead.
+  // The inventory measures trunk diameter in inches. Height and crown spread are estimates.
+  const hill = JSON.parse(readFileSync(new URL("hillTrees.json", import.meta.url), "utf8")) as [number, number, number, Placed["kind"]][];
+  for (const [x, z, diameter, kind] of hill) {
+    if (street(x, z) < 0.9 || walk(x, z) < 0.15) continue;
+    if (boxes.some((h) => x >= h.x0 && x <= h.x1 && z >= h.z0 && z <= h.z1 && inRing(h.ring, x, z))) continue;
+    const height = Math.min(22, 1.8 + 2.65 * Math.sqrt(diameter));
+    const pine = kind === "conifer" || kind === "pine" || kind === "spruce";
+    placed.push({ x, z, height, crown: height * (pine ? 0.22 : 0.32), kind, scanned: false });
+  }
   let seed = 213;
   const random = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
-  for (let a = extent.left + 6; a < extent.right - 6; a += 19)
+  for (let a = -576 + 6; a < extent.right - 6; a += 19)
     for (let b = extent.top + 6; b < extent.bottom - 6; b += 19) {
       const x = a + random() * 11, z = b + random() * 11;
       const [skip, pine, tall] = [random(), random() < 0.18, 6 + random() * 11];
+      if (x < -546 && z > -658 && z < 977) continue;
       if (x > main.x0 + 14 && x < main.x1 - 4 && z > main.z0 + 30 && z < main.z1 - 4) continue;
       if (x > 2150 && z > 200 && skip < 0.7) continue;
       if (street(x, z) < 1.2 || walk(x, z) < 0.8 || pitches.some((ring) => inRing(ring, x, z))) continue;
@@ -62,6 +75,8 @@ export function chooseTrees({ street, walk, hall, halls, pitches, main, extent }
       placed.push({ x, z, height: tall, crown: tall * (pine ? 0.23 : 0.31), kind: pine ? "conifer" : "broadleaf", scanned: false });
       count.invented++;
     }
+  // Last, so that every other tree keeps its number.
+  for (const [x, z, height, crown] of missed) placed.push({ x, z, height, crown, kind: "broadleaf", scanned: false });
   // Decimetres: x, z, height, crown, and the kind with 8 added where the scan has the tree.
   const packed = placed.flatMap((t) => [Math.round(t.x * 10), Math.round(t.z * 10), Math.round(t.height * 10), Math.round(t.crown * 10), kinds.indexOf(t.kind) + (t.scanned ? 8 : 0)]);
   return { placed, packed, report: count };
