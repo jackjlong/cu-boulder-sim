@@ -246,6 +246,40 @@ test("a cleanly resolved merge still needs to finish before retirement", (t) => 
   assert.equal(git("branch", "--list", "archive/other"), "");
 });
 
+// The scratch index first sees the marker when the snapshot has been staged.
+// Exercise a concurrent write at that point without depending on a timer.
+function duringSnapshot(t, change) {
+  const box = sandbox(t);
+  const { home, game, git, write } = box;
+  const other = join(home, "other");
+  git("worktree", "add", "--quiet", "-b", "other", other, "main");
+  write("marker", "work in progress", other);
+  write(".githooks/post-index-change", `#!/bin/sh
+git ls-files --error-unmatch marker >/dev/null 2>&1 || exit 0
+[ ! -e ../triggered ] || exit 0
+touch ../triggered
+${change}
+`);
+  chmodSync(join(game, ".githooks/post-index-change"), 0o755);
+  return { ...box, other };
+}
+
+test("retiring keeps a new file written during the snapshot", (t) => {
+  const { other, node } = duringSnapshot(t, "echo later > late.txt");
+  assert.match(node("scripts/retire.mjs", other), /changed while/);
+  assert.equal(readFileSync(join(other, "late.txt"), "utf8"), "later\n");
+});
+
+test("retiring sees a checkout linked during the snapshot", (t) => {
+  const { other, home, node, write } = duringSnapshot(t, `
+unset $(git rev-parse --local-env-vars)
+git worktree add --quiet -b client ../client main && ln -s ../other/node_modules ../client/node_modules
+`);
+  write("node_modules/example/index.js", "dependency", other);
+  assert.match(node("scripts/retire.mjs", other), /client.*node_modules/);
+  assert.equal(readFileSync(join(home, "client/node_modules/example/index.js"), "utf8"), "dependency");
+});
+
 test("retiring never overwrites, never touches main and tidies what is merged", (t) => {
   const { home, game, git, write, node } = sandbox(t);
   const other = join(home, "other");

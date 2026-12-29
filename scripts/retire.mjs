@@ -31,15 +31,13 @@ const onMain = (commit) => holds("merge-base", "--is-ancestor", commit, base);
 
 const path = resolve(process.env.INIT_CWD ?? ".", target);
 const folder = existsSync(path) && realpathSync(path);
-const trees = git("worktree", "list", "--porcelain")
+const checkouts = () => git("worktree", "list", "--porcelain")
   .split("\n\n")
   .map((entry) => ({ path: /^worktree (.*)/.exec(entry)[1], branch: /^branch refs\/heads\/(.*)/m.exec(entry)?.[1] }));
-const tree = trees.find((one) => one.path === folder || one.branch === target);
+const tree = checkouts().find((one) => one.path === folder || one.branch === target);
 const branch = tree ? tree.branch : target;
 if (tree?.path === main || branch === "main") stop("The main checkout and main stay.");
 if (tree && process.cwd() === tree.path) stop("Run this from the main checkout.");
-const inside = tree && trees.find((one) => one.path.startsWith(tree.path + "/"));
-if (inside) stop(`${inside.path} is another checkout inside this one. Put that away first.`);
 if (!tree && !holds("rev-parse", "--verify", "--quiet", "refs/heads/" + target)) stop(`${target} is neither a checkout nor a branch here.`);
 
 const name = (given ?? branch?.replace(/^(t3|archive)\//, "") ?? basename(tree.path)).replaceAll("/", "-");
@@ -75,11 +73,12 @@ function checkInUse() {
   const busy = ["locked", "index.lock", "MERGE_HEAD", "CHERRY_PICK_HEAD", "REVERT_HEAD", "BISECT_START", "rebase-apply", "rebase-merge", "sequencer"]
     .find((entry) => existsSync(join(gitDir, entry)));
   if (busy) stop(`${tree.path} is in use (${busy}). Finish that work before retiring it.`);
-  for (const other of trees) {
-    if (other === tree) continue;
+  const inside = (path) => path === tree.path || path.startsWith(tree.path + sep);
+  for (const other of checkouts()) {
+    if (other.path === tree.path) continue;
+    if (inside(other.path)) stop(`${other.path} is another checkout inside this one. Put that away first.`);
     const modules = join(other.path, "node_modules");
     if (!existsSync(modules) || !lstatSync(modules).isSymbolicLink()) continue;
-    const inside = (path) => path === tree.path || path.startsWith(tree.path + sep);
     if (inside(resolve(other.path, readlinkSync(modules))) || inside(realpathSync(modules)))
       stop(`${other.path} uses node_modules from ${tree.path}. Retire or relink it first.`);
   }
@@ -91,12 +90,15 @@ const scratch = mkdtempSync(join(tmpdir(), "retire-"));
 process.on("exit", () => rmSync(scratch, { recursive: true, force: true }));
 const env = { ...process.env, GIT_INDEX_FILE: join(scratch, "index") };
 const at = (args, more) => execFileSync("git", ["-C", tree.path, ...args], { ...options, env, ...more }).trimEnd();
-at(["read-tree", head]);
-at(["add", "--all"]);
+function snapshotFiles() {
+  at(["read-tree", head]);
+  at(["add", "--all"]);
+  return at(["write-tree"]);
+}
+const snapshot = snapshotFiles();
 const files = at(["ls-files", "--stage", "-z"]).split("\0").filter(Boolean).map((row) => ({ mode: row.slice(0, 6), id: row.slice(7, 47), path: row.slice(50) }));
 const nested = files.find(({ mode }) => mode === "160000");
 if (nested) stop(`${nested.path} is a Git repository of its own. Move it out first.`);
-const snapshot = at(["write-tree"]);
 const edited = snapshot !== at(["rev-parse", head + "^{tree}"]);
 
 // A staged path is safe if either HEAD or the snapshot already holds its version.
@@ -120,21 +122,27 @@ function same(a, b) {
   return readFileSync(a).equals(readFileSync(b));
 }
 const rebuilt = /(^|\/)(node_modules|dist|\.vite|__pycache__|\.DS_Store)\/?$/;
-const ignored = at(["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"]).split("\0").filter((file) => file && !rebuilt.test(file));
+const privateFiles = () => at(["ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"]).split("\0").filter((file) => file && !rebuilt.test(file));
+const ignored = privateFiles();
+const saved = (file) => join(main, "checks.local/retired", name, file);
 for (const file of ignored) {
-  const [from, to] = [join(tree.path, file), join(main, "checks.local/retired", name, file)];
+  const [from, to] = [join(tree.path, file), saved(file)];
   if (existsSync(to)) stop(`${to} exists already. Give this another name: npm run retire -- ${target} <name>`);
   cpSync(from, to, { recursive: true, preserveTimestamps: true, verbatimSymlinks: true });
-  if (!same(from, to)) stop(`${file} did not copy correctly.`);
 }
 
+// Recheck the folder after copying. The real index cannot see late, unstaged edits.
+if (snapshotFiles() !== snapshot || privateFiles().join("\0") !== ignored.join("\0"))
+  stop(`Files in ${tree.path} changed while saving. The checkout stays.`);
+for (const file of ignored)
+  if (!same(join(tree.path, file), saved(file))) stop(`${file} did not copy correctly.`);
 checkInUse();
 if (checkout("rev-parse", "HEAD") !== head || checkout("branch", "--show-current") !== (branch ?? "") || index() !== originalIndex)
   stop(`The commit or staged files in ${tree.path} changed while saving. The checkout stays.`);
 const opened = branch?.startsWith("archive/") && !edited; // An archived branch that was opened to look at.
 const unique = !opened && (edited || !onMain(head));
 if (unique) keep(edited ? git("commit-tree", snapshot, "-p", head, "-m", `Snapshot of ${name} when its checkout was retired`) : head);
-git("worktree", "remove", "--force", tree.path);
+git("worktree", "remove", ...(edited ? ["--force"] : []), tree.path);
 if (branch && !opened) git("branch", "-D", branch);
 console.log(`Removed ${tree.path}. ${unique ? `Its work is in ${archive}. ${reopen}` : "Everything in it was saved already."}`);
 if (ignored.length) console.log(`Copied ${ignored.join(", ")} to checks.local/retired/${name}`);
