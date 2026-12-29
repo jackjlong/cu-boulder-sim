@@ -1,9 +1,10 @@
+import { booth, foxHalls, foxLights, foxRing, foxTrim } from "./fox.ts";
 import { strip } from "./metal.ts";
 import { loftMasses, loftParts, loftPorch, loftSigns } from "./lofts.ts";
 import { kinsleyFront, kinsleyMasses, kinsleyParts, shops, shopNames, shopDetails, studioDoor } from "./kinsley.ts";
 import type { Site } from "../site.ts";
 import { arc, arched, beside, block, box, chimney, dormer, facing, gable, glassDoors, hallSite, hip, middle, paintedRail, plant, punched, railing, row, scanned, serviceDoor, shed, storefront, turnedShaft, type Finish, type Frame, type Mass, type Part, type Pt } from "../kit/index.ts";
-import { awning, band, boxOf, brick, brown, buffBrick, charcoal, creamBrick, crest, green, level, on, orange, piers, plain, red, shopfront, stucco, tan, white, windows, type Wall } from "./kit.ts";
+import { awning, band, boxOf, brick, brown, buffBrick, charcoal, crest, green, level, on, orange, piers, plain, red, shopfront, stucco, tan, white, windows, type Wall } from "./kit.ts";
 import { claim, ringOf } from "./plan.ts";
 import { shopSigns, type Sign } from "./signs.ts";
 
@@ -62,7 +63,6 @@ function lobby(x: number, z: number, width: number, depth: number, high: number)
   };
   return { corners, threshold, cover: [back, x, a, b, y(z) + high] as const };
 }
-const foxEntry = lobby(-470.49, 71.8, 5.8, 1.8, 3.08);
 const studioEntry = lobby(-470.52, studioDoor, 2.24, 1.08, 2.36);
 const loftEntry = lobby(...loftPorch);
 const wallsOf = (...rings: (readonly Pt[])[]) => rings.map(ring => ring.map(([x, z]) => ({ x, z })));
@@ -417,10 +417,9 @@ const sinkBlock = hallSite(
 // The Fox Theatre and its neighbours.
 
 // Two folding faces meet above the centre of the doors. The ribs carry the changeable letters.
-// Both theatres still have a marquee, though their trim and pitches differ.
+// The Flatirons theater has blue trim and a smaller pitch than the Fox.
 const blue = plain([0.04, 0.095, 0.23]);
 type Marquee = { x: number; z: number; span: number; end: number; nose: number; foot: number; trim: Finish };
-const foxBoard: Marquee = { x: -470.47, z: 71.8, span: 7.37, end: 1.36, nose: 3.08, foot: 16.48, trim: white };
 function marquee({ x, z, span, end, nose, foot, trim }: Marquee): Part {
   return ({ sink }) => {
     const f = facing(x, foot, z, 90);
@@ -437,10 +436,6 @@ function marquee({ x, z, span, end, nose, foot, trim }: Marquee): Part {
       for (let i = 1; i <= 5; i++) block(sink, steel, g, range(0, w), [i * 0.206, i * 0.206 + 0.019], [0, 0.024]);
       for (let u = w / 4; u <= w; u += w / 4)
         block(sink, trim, g, range(u - 0.035, u), [0, 1.25], [0, 0.033]);
-      if (trim === white) for (let u = 0.1; u < w; u += 0.19) for (const h of [1.35, 1.5]) {
-        block(sink, "metal", g, range(u - 0.034, u + 0.034), [h - 0.034, h + 0.034], [0.025, 0.048]);
-        block(sink, "whitePaint", g, range(u - 0.023, u + 0.023), [h - 0.023, h + 0.023], [0.048, 0.086]);
-      }
       for (let u = 0.37; u < w - 0.32; u += 0.67)
         turnedShaft(sink, "whitePaint", g.at(side * u, -0.12, -0.28), [[0, 0.003], [0.01, 0.064], [0.06, 0.086]], 8);
     }
@@ -450,20 +445,8 @@ function marquee({ x, z, span, end, nose, foot, trim }: Marquee): Part {
   };
 }
 const sandstone = "sandstoneThin" as const;
-const night = plain([0.056, 0.07, 0.089]);
 const foxMasses: Mass[] = [
-  { name: "Fox Theatre", outline: ringOf("fox"), walls: creamBrick,
-    roof: gable({ eave: 20.48, along: "e", pitch: 12.8, over: 0, overRake: 0, cover: "gravel", gutter: null, caps: null }),
-    faces: [
-    { on: "e", walls: night, rows: [
-      row(y(66), beside([-470.5, 66]), serviceDoor({ w: 1.1, doors: { finish: "black" } })),
-      row(y(71.8), beside([-470.5, 71.8]), { w: 5.8, h: 3.08, surround: null, fill: { kind: "room", deep: 1.8, walls: night, floor: "concrete",
-        back: [1.56, 4.24].map(at => ({ at, put: glassDoors({ w: 2.37, h: 2.86, surround: null, doors: { leaf: 2.15, finish: "metal" } }) })),
-      } }),
-      ...shopfront(street, { from: 75.1, to: 78.97, sill: 0.94, head: 2.8, frame: "metal" }),
-    ] },
-    { on: "w", rows: [back(["w", -508.24], 71)] },
-  ] },
+  ...foxHalls,
   // A shallow ridge continues at a lower level over the back of Tulagi.
   ...[[-504.59, -485.4, 17.11], [-485.4, -470.49, 20.38]].map(([a, b, eave]): Mass => ({
     name: "Tulagi", outline: box(a, b, 79.46, 94.31), walls: brown,
@@ -489,39 +472,7 @@ const foxMasses: Mass[] = [
   ]),
 ];
 const foxParts: Part[] = [
-  foxEntry.threshold,
-  plant({ at: [-491, 71.5], y: 21.9, size: [7.8, 1.14, 2.6] }),
-  plant({ at: [-494.5, 77.82], y: 20.72, size: [3.35, 1.35, 1.63] }),
-  marquee(foxBoard),
-  ({ sink, wall }) => {
-    const f = facing(-470.49, 0, 71.8, 90);
-    block(sink, white, f, [-7.61, 7.61], [16.56, 22.84], [-0.19, 0.16], { back: true });
-    if (!sink.far) for (let i = -45; i <= 45; i++) {
-      const u = i * 0.167;
-      block(sink, white, f, [u, u + 0.023], [18.23, 22.84], [0.16, 0.19]);
-    }
-    // Ticket window, angled back toward the doors, with a projecting counter.
-    const booth = f.shift(-3.61, y(75.4), -0.04).turned(-24);
-    wall([[-0.73, -0.34], [-0.73, 0.36], [0.73, 0.36], [0.73, -0.34]].map(([u, w]) => {
-      const [x, , z] = booth.at(u, 0, w);
-      return [x, z];
-    }));
-    block(sink, night, booth, [-0.73, 0.73], [0, 3.16], [-0.39, 0.32], { back: true });
-    block(sink, "glassOffice", booth, [-0.62, 0.62], [1, 2.76], [0.32, 0.36]);
-    block(sink, steel, booth, [-0.69, 0.69], [0.94, 1], [0.32, 0.56]);
-    block(sink, "metal", booth, [-0.62, 0.62], [2.2, 2.26], [0.36, 0.39]);
-    if (!sink.far) {
-      for (const u of [-0.63, -0.29, 0.29, 0.63])
-        block(sink, steel, booth, [u - 0.022, u + 0.022], [1, 2.79], [0.34, 0.405]);
-      for (const h of [1.01, 2.74]) block(sink, steel, booth, [-0.65, 0.65], [h, h + 0.042], [0.35, 0.405]);
-      block(sink, "dark", booth, [-0.195, 0.195], [1.05, 1.14], [0.36, 0.38]);
-      block(sink, "metal", booth, [-0.24, 0.24], [1.14, 1.17], [0.36, 0.45]);
-      // Metal lintel and jambs frame the recessed lobby.
-      block(sink, steel, f, [-2.9, 2.9], [16.26, 16.37], [-0.06, 0.055]);
-      for (const u of [-2.86, 2.86]) block(sink, steel, f, [u - 0.034, u + 0.034], [y(71.8), 16.26], [-0.07, 0.05]);
-    }
-    for (const u of [3.37, 4.12, 4.87]) block(sink, "black", f, [u - 0.3, u + 0.3], [15.06, 15.52], [0, 0.04]);
-  },
+  ...foxTrim,
   band(street, 79.47, 94.3, 6.42, 8.14, 0.14, sandstone),
   band(street, 79.44, 94.34, 8.14, 8.26, 0.2, "limestone"),
   awning(street, 79.86, 81.55, { cloth: charcoal, up: 3.51, drop: 0.42 }),
@@ -661,13 +612,12 @@ const parts1101: Part[] = [
 ];
 // Follow the actual walls through the recessed lobby and around the cut-off corner at College.
 const foxClaim = claim("fox", "1129", "1121", "belser", "1101");
-const foxRing = [...ringOf("fox").slice(0, 2), ...foxEntry.corners, ...ringOf("fox").slice(2)];
 const foxBlock = hallSite(
   { name: "1101 to 1135 13th Street", floor: 0, walls: orange, masses: [...foxMasses, ...rows1101], parts: [...foxParts, ...parts1101] },
   {
     ...foxClaim,
     rings: wallsOf(foxRing, ringOf("1129"), ringOf("1121"), ringOf("belser"), ...rows1101.slice(0, 3).map(mass => mass.outline)),
-    covers: [foxEntry.cover],
+    covers: [[-472.29, -470.49, 69.08, 76.23, 16.35], [-470.49, -467.66, 64.43, 79.17, 16.4]],
   },
 );
 
@@ -765,7 +715,7 @@ function boardNames(board: Marquee, name: string, text: string, width: number, i
 }
 const marqueeNames = [
   angledName("Tulagi canopy", "THE BROSKIS", -467.21, 88.94, 16.92, 3.87, 15.09 * Math.PI / 180, 0.42, "#f3ead8", "#2b2a2c"),
-  ...boardNames(foxBoard, "Fox marquee ", "FOX THEATRE", 5.42, "#97221e"),
+  angledName("Fox box office", "1135", booth.origin[0], booth.origin[2], 16.1, 0.7, -Math.atan2(booth.nz, booth.nx), 0.227, "#edcf8f", "#302e31"),
   ...boardNames(flatironsBoard, "Flatirons marquee ", "ROSE HILL WINE & SPIRITS", 4.08, "#293555"),
 ];
 const signs = shopSigns("West side of 13th Street", [
@@ -775,7 +725,6 @@ const signs = shopSigns("West side of 13th Street", [
   ...shopNames,
   west("SUMMIT TACOS", 44.06, 3.92, { up: 16.23 - y(44.06), h: 0.8, out: 0.117, ground: "#71362b" }),
   ...loftSigns,
-  west("FOX", 71.8, 5.4, { up: 7.14, h: 3.04, out: 0.219, ink: "#a02b23", ground: "#dededf" }),
   west("COREPOWER YOGA", 81.89, 3.37, { up: 3.81, h: 0.59 }),
   west("TULAGI", 87, 6.6, { up: 7.31, h: 1.44, out: 0.18, ground: "#50352a" }),
   west("NANA'S DIM SUM", 97.2, 4.32, { out: 0.11 }),
@@ -789,4 +738,4 @@ const signs = shopSigns("West side of 13th Street", [
   west("PRIME NUTRITION", 183.5, 3.4, { at: [-470.05, 183.5], up: 3.82, out: 0.08 }),
   { text: "CHIPOTLE", at: [-492.4, 164.43], up: 3.7, w: 3.56, h: 0.75, faces: "n", out: 0.18, ground: "#8d3a2e" },
 ]);
-export const sites = [sinkBlock, foxBlock, flatironsBlock, signs, cornerName, ...marqueeNames];
+export const sites = [sinkBlock, foxBlock, flatironsBlock, signs, cornerName, foxLights, ...marqueeNames];
