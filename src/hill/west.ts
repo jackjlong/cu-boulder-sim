@@ -1,3 +1,4 @@
+import { fitterCovers, fitterHall, fitterParts, fitterSigns, fitterWindows, rowFront } from "./fitter.ts";
 import { addLight } from "../surfaces/index.ts";
 import { tulagiCovers, tulagiHalls, tulagiLamps, tulagiParts, tulagiRing, tulagiSigns } from "./tulagi.ts";
 import { booth, foxHalls, foxLights, foxRing, foxTrim } from "./fox.ts";
@@ -5,7 +6,7 @@ import { strip } from "./metal.ts";
 import { loftMasses, loftParts, loftPorch, loftSigns } from "./lofts.ts";
 import { kinsleyFront, kinsleyMasses, kinsleyParts, shops, shopNames, shopDetails, studioDoor } from "./kinsley.ts";
 import type { Site } from "../site.ts";
-import { arc, arched, beside, block, box, chimney, dormer, facing, gable, glassDoors, hallSite, hip, middle, paintedRail, plant, punched, railing, row, scanned, serviceDoor, shed, storefront, turnedShaft, type Finish, type Frame, type Mass, type Part, type Pt } from "../kit/index.ts";
+import { arc, arched, beside, block, box, chimney, dormer, facing, glassDoors, hallSite, hip, middle, paintedRail, plant, punched, railing, row, scanned, serviceDoor, shed, storefront, turnedShaft, type Finish, type Frame, type Mass, type Part, type Pt } from "../kit/index.ts";
 import { awning, band, boxOf, brick, brown, buffBrick, charcoal, crest, green, level, on, orange, piers, plain, red, shopfront, stucco, tan, white, windows, type Wall } from "./kit.ts";
 import { claim, ringOf } from "./plan.ts";
 import { shopSigns, type Sign } from "./signs.ts";
@@ -450,10 +451,7 @@ const sandstone = "sandstoneThin" as const;
 const foxMasses: Mass[] = [
   ...foxHalls,
   ...tulagiHalls,
-  boxOf("1121 13th", [[-495.75, 94.34], [-470.49, 94.31], [-470.48, 109.2], [-495.74, 109.2]], 18.92, red, [
-    { on: "e", rows: [...shopfront(street, { from: 95, to: 99.4, doors: [98.4] }), ...shopfront(street, { from: 99.9, to: 104, doors: [102] }), ...shopfront(street, { from: 104.5, to: 108.7, doors: [106.2] })] },
-    { on: "w", rows: [back(["w", -495.75], 102)] },
-  ]),
+  fitterHall,
   boxOf("1119 rear wing", box(-495.74, -483.75, 109.26, 117.23), 21.42, red, [{ on: "w", rows: [back(["w", -495.74], 113.42)] }]),
   boxOf("1119 13th", box(-483.75, -470.48, 109.2, 117.24), 19.43, orange, [
     { on: "e", rows: [
@@ -466,22 +464,7 @@ const foxMasses: Mass[] = [
 const foxParts: Part[] = [
   ...foxTrim,
   ...tulagiParts,
-  // An arched steel hood over the middle shop at 1121.
-  ({ sink }) => {
-    const f = facing(-470.5, 0, 104.2, 90), at = y(102) + 3.0, n = sink.far ? 4 : 12;
-    const p = (i: number, w: number, d = 0) => f.at((4.4 * i) / n, at + d + 0.75 * Math.sin((Math.PI * i) / n), w);
-    for (let i = 0; i < n; i++) {
-      sink.face(steel, [p(i, 1), p(i + 1, 1), p(i + 1, 0), p(i, 0)], [0, 1, 0]);
-      sink.face(steel, [p(i, 1, -0.05), p(i + 1, 1, -0.05), p(i + 1, 0, -0.05), p(i, 0, -0.05)], [0, -1, 0]);
-      sink.face(steel, [p(i, 1, -0.05), p(i + 1, 1, -0.05), p(i + 1, 1), p(i, 1)], f.out);
-    }
-  },
-  ...[99.85, 104.15].map((z): Part => ({ sink }) => {
-    const f = facing(-470.48, y(102), z, 90);
-    block(sink, steel, f, [-0.05, 0.05], [2.27, 3.12], [0, 0.11]);
-    strip(sink, steel, f.turned(90), [[0.08, 2.3], [0.89, 3.07]], 0.04);
-  }),
-  band(street, 94.6, 109, 3.25, 4.1, 0.07, charcoal),
+  ...fitterParts,
   // Full mansard with a sign band at 1119.
   ({ sink }) => {
     const f = facing(-470.5, 0, 117.1, 90), at = y(113);
@@ -491,7 +474,6 @@ const foxParts: Part[] = [
   },
   band(street, 109.3, 117.16, 3.03, 3.2, 1.01, charcoal),
   band(street, 110.93, 115.48, 3.4, 4.28, 0.87, charcoal),
-  plant({ at: [-484, 102], y: 18.28, size: [2.2, 1.1, 1.6] }),
 ];
 
 // 1101 to 1111, three shop fronts of about 1950 before Belser House.
@@ -589,8 +571,8 @@ const foxBlock = hallSite(
   { name: "1101 to 1135 13th Street", floor: 0, walls: orange, masses: [...foxMasses, ...rows1101], parts: [...foxParts, ...parts1101] },
   {
     ...foxClaim,
-    rings: wallsOf(foxRing, tulagiRing, ringOf("1121"), ringOf("belser"), ...rows1101.slice(0, 3).map(mass => mass.outline)),
-    covers: [[-472.29, -470.49, 69.08, 76.23, 16.35], [-470.49, -467.66, 64.43, 79.17, 16.4], ...tulagiCovers],
+    rings: wallsOf(foxRing, tulagiRing, [...rowFront, ...ringOf("1121").slice(2)], ringOf("belser"), ...rows1101.slice(0, 3).map(mass => mass.outline)),
+    covers: [[-472.29, -470.49, 69.08, 76.23, 16.35], [-470.49, -467.66, 64.43, 79.17, 16.4], ...tulagiCovers, ...fitterCovers],
   },
 );
 
@@ -698,8 +680,7 @@ const lettering = shopSigns("West side of 13th Street", [
   west("SUMMIT TACOS", 44.06, 3.92, { up: 16.23 - y(44.06), h: 0.8, out: 0.117, ground: "#71362b" }),
   ...loftSigns,
   ...tulagiSigns,
-  west("NANA'S DIM SUM", 97.2, 4.32, { out: 0.11 }),
-  west("THE FITTER", 106.7, 3.66, { out: 0.11 }),
+  ...fitterSigns,
   west("PECKISH", 113.2, 3.68, { out: 0.91, up: 3.84, h: 0.87, ground: "#7e281f" }),
   west("WILD SIDE", 122, 3.62, { out: 0.18, up: 3.86 }),
   west("SCROOGE BANH MI", 129.2, 4.05, { up: 3.87, ground: "#83261f" }),
@@ -716,4 +697,4 @@ const signs: Site = { ...lettering, build(ground, buildings) {
     addLight({ at, strength: 2.7, reach: 5.8, aim: [-0.3, -1, 0], spread: 67, color: 0xffe3bd, shine: 0.356 });
   return lettering.build!(ground, buildings);
 } };
-export const sites = [sinkBlock, foxBlock, flatironsBlock, signs, cornerName, foxLights, ...marqueeNames];
+export const sites = [sinkBlock, foxBlock, flatironsBlock, signs, cornerName, foxLights, fitterWindows, ...marqueeNames];
