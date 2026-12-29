@@ -73,6 +73,7 @@ test("a public commit still needs an ordinary branch and approval for Pages", (t
   execFileSync("git", ["push", "--quiet", "origin", "HEAD:refs/heads/gh-pages"], {
     cwd: game, env: { ...env, PUBLISH: approved },
   });
+  assert.match(send(":gh-pages"), /cannot be deleted/);
   assert.equal(git("ls-remote", "origin", "refs/heads/gh-pages"), approved + "\trefs/heads/gh-pages");
 });
 
@@ -92,6 +93,20 @@ test("a tracking ref for another remote does not clear a commit for origin", (t)
   assert.equal(save(), undefined);
   git("update-ref", "refs/remotes/other/backup", "HEAD");
   assert.match(send("area/feature"), /private.jpg is a picture outside/);
+});
+
+test("fetching from one repository does not clear private work for a different push URL", (t) => {
+  const { home, game, git, write, save, send } = sandbox(t);
+  const destination = join(home, "public.git");
+  git("init", "--quiet", "--bare", destination);
+  git("remote", "set-url", "--push", "origin", destination);
+  write("private.jpg", "photo");
+  assert.equal(save(), undefined);
+  git("-C", join(home, "github.git"), "fetch", "--quiet", game, "area/feature:refs/heads/private");
+  git("fetch", "--quiet", "origin");
+  assert.equal(git("rev-parse", "origin/private"), git("rev-parse", "HEAD"));
+  assert.match(send("area/feature"), /private.jpg is a picture outside/);
+  assert.equal(git("ls-remote", "--refs", destination), "");
 });
 
 test("private files, stray pictures and photographs are held back, also when a later commit removes them", (t) => {

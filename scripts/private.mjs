@@ -37,7 +37,7 @@ function files(list, place = home) {
 // A file can be committed under a private name and later removed, even if Git
 // already knows its bytes. Inspect every new path, including merge resolutions.
 function changedFiles(range) {
-  const raw = git("log", "--format=", "--raw", "-z", "--no-abbrev", "--root", "-m", "--no-renames", "--diff-filter=AMT", ...range);
+  const raw = git("log", "--format=", "--raw", "-z", "--no-color", "--no-abbrev", "--root", "-m", "--no-renames", "--diff-filter=AMT", ...range);
   const fields = raw.toString().split("\0");
   const changes = [];
   for (let i = 0; i < fields.length - 1; i += 2) {
@@ -51,20 +51,24 @@ function changedFiles(range) {
 }
 
 /** What is wrong with a push. Each line is what Git gives the hook: local name, commit, name on GitHub, commit there. */
-function push(lines, remote) {
+function push(lines, remote, destination) {
   const archived = new Set(rows("for-each-ref", "--format=%(objectname)", "refs/archive", "refs/heads/archive"));
+  // Tracking branches belong to the fetch URL. A separate push URL can be a different repository.
+  const sameRepository = rows("remote").includes(remote) && rows("remote", "get-url", "--", remote)[0] === destination;
   return lines.flatMap((line) => {
-    const [source, tip, name] = line.split(" ");
-    if (/^0+$/.test(tip)) return []; // The branch is being deleted there.
+    const [source, tip, name, previous] = line.split(" ");
+    const site = name === "refs/heads/gh-pages";
+    if (/^0+$/.test(tip)) return site ? ["The public copy on GitHub Pages cannot be deleted"] : [];
     // A new branch name or a publication can reuse an already public commit.
     const localOnly = /^refs\/(tags|archive|heads\/archive)(\/|$)/;
     const blocked = [source, name].find((ref) => localOnly.test(ref));
     if (blocked || !name.startsWith("refs/heads/"))
       return [`${blocked || name} stays on this Mac. Only ordinary branches are sent`];
     // The old public copy. After approval, name the one commit that may replace it: PUBLISH=<commit> git push ...
-    const site = name === "refs/heads/gh-pages";
     if (site && process.env.PUBLISH !== tip) return ["The copy on GitHub Pages is public. It changes only after approval"];
-    const unsent = [tip, "--not", "--remotes=" + remote];
+    const unsent = [tip];
+    if (sameRepository) unsent.push("--not", "--remotes=" + remote);
+    else if (!/^0+$/.test(previous)) unsent.push("^" + previous);
     const commits = rows("rev-list", ...unsent);
     if (!commits.length) return [];
     if (commits.some((commit) => commit === checkpoint || archived.has(commit)))
@@ -87,7 +91,7 @@ function tracked() {
 }
 
 const sending = process.argv[2] === "--push";
-const wrong = sending ? push(readFileSync(0, "utf8").split("\n").filter(Boolean), process.argv[3] || "origin") : files(tracked());
+const wrong = sending ? push(readFileSync(0, "utf8").split("\n").filter(Boolean), process.argv[3], process.argv[4]) : files(tracked());
 if (wrong.length) {
   console.error([sending ? "Nothing was sent to GitHub." : "These do not belong in a public repository.", ...wrong.slice(0, 20)].join("\n  "));
   process.exitCode = 1;
