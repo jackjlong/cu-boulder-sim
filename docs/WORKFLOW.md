@@ -52,7 +52,9 @@ Agents get a checkout only when someone asks for one. One owner joins their work
 3. **Integrate.** Open the pull request.
 4. **Retire.** `npm run retire -- <folder>` saves edits and commits that main lacks as `archive/<name>`, copies ignored files such as renders to `checks.local/retired/<name>`, compares every copy, and only then removes the checkout. Give it a branch name instead of a folder to put away a branch.
 
-A checkout may link `node_modules` to another one. Never run `npm ci` or `npm install` through that link.
+A checkout may link `node_modules` to another one. Retire or relink the checkout using the link first. Retirement stops if another checkout still uses its dependencies, if the checkout is locked or if a Git operation is unfinished. Never run `npm ci` or `npm install` through that link.
+
+Check that nobody is still using the checkout and stop any processes writing to it. The tool rechecks the files and linked dependencies before removal, but it cannot lock out other writers. If a staged file differs from both the last commit and the files on disk, retirement stops. Compare `git diff --cached` with `git diff` and save both versions you need before trying again. Resolve any merge conflicts there first.
 
 To look at an archived experiment, run `git worktree add ../try archive/<name>`. To bring one back, start a new branch from main and copy over what you want. Its own base is usually old.
 
