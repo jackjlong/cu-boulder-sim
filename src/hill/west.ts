@@ -1,6 +1,8 @@
+import { strip } from "./metal.ts";
+import { loftMasses, loftParts, loftPorch, loftSigns } from "./lofts.ts";
 import { kinsleyFront, kinsleyMasses, kinsleyParts, shops, shopNames, shopDetails, studioDoor } from "./kinsley.ts";
 import type { Site } from "../site.ts";
-import { arc, arched, balcony, beside, block, box, chimney, dormer, facing, gable, glassDoors, hallSite, hip, middle, paintedRail, plant, punched, railing, row, scanned, serviceDoor, shed, storefront, turnedShaft, type Sink, type Finish, type Frame, type Mass, type Part, type Pt } from "../kit/index.ts";
+import { arc, arched, beside, block, box, chimney, dormer, facing, gable, glassDoors, hallSite, hip, middle, paintedRail, plant, punched, railing, row, scanned, serviceDoor, shed, storefront, turnedShaft, type Finish, type Frame, type Mass, type Part, type Pt } from "../kit/index.ts";
 import { awning, band, boxOf, brick, brown, buffBrick, charcoal, creamBrick, crest, green, level, on, orange, piers, plain, red, shopfront, stucco, tan, white, windows, type Wall } from "./kit.ts";
 import { claim, ringOf } from "./plan.ts";
 import { shopSigns, type Sign } from "./signs.ts";
@@ -13,23 +15,8 @@ const back = (wall: Wall, u: number) => row(level(wall, u), beside(on(wall, u)),
 const y = (u: number) => level(street, u);
 const slate = plain([0.07, 0.072, 0.08]);
 const steel = plain([0.3, 0.31, 0.32]);
-const tiles = plain([0.3, 0.09, 0.045]);
 const painted = brick([0.036, 0.041, 0.05], [0.055, 0.054, 0.058]);
 const oldRoof = { pitch: 34, over: 0.55, cover: "shingle", edge: "boarding", soffit: "boarding", gutter: null, caps: null } as const;
-
-// Bend a rectangular strip in a vertical plane. The bends are shared by
-// consecutive segments, including those on the underside of the hoods.
-function strip(sink: Sink, finish: Finish, f: Frame, path: readonly Pt[], r: number) {
-  const ends = path.map(([u, v], i) => {
-    const a = path[Math.max(0, i - 1)], b = path[Math.min(path.length - 1, i + 1)];
-    const theta = Math.atan2(b[1] - a[1], b[0] - a[0]);
-    return [[-r, -r], [r, -r], [r, r], [-r, r]].map(([d, w]) => f.at(u - d * Math.sin(theta), v + d * Math.cos(theta), w));
-  });
-  for (let i = 1; i < ends.length; i++) for (let j = 0; j < 4; j++) {
-    const k = (j + 1) % 4, a = ends[i - 1], b = ends[i];
-    sink.face(finish, [a[j], a[k], b[k], b[j]]);
-  }
-}
 
 // Corrugated deck on two riveted triangular brackets. The deep hoods over
 // The Sink have a second line of suspended heater boxes under the front beam.
@@ -77,7 +64,7 @@ function lobby(x: number, z: number, width: number, depth: number, high: number)
 }
 const foxEntry = lobby(-470.49, 71.8, 5.8, 1.8, 3.08);
 const studioEntry = lobby(-470.52, studioDoor, 2.24, 1.08, 2.36);
-const loftEntry = lobby(-470.5, 56.49, 5.54, 1.62, 2.79);
+const loftEntry = lobby(...loftPorch);
 const wallsOf = (...rings: (readonly Pt[])[]) => rings.map(ring => ring.map(([x, z]) => ({ x, z })));
 
 // Matching arched rails at the two restaurant corners. The Sink has café
@@ -402,72 +389,20 @@ const summitParts: Part[] = [
   },
 ];
 
-const clayBoard = plain([0.31, 0.103, 0.063]);
-const roseBoard = plain([0.29, 0.095, 0.09]);
 const labMasses: Mass[] = [
   ...kinsleyMasses,
   summit,
-  boxOf("1143 13th", [[-489.62, 48.92], [-470.51, 48.92], [-470.49, 64.04], [-489.62, 64.05]], 18.03, orange, [
-    { on: "e", rows: [
-      row(13.29, beside([-470.5, 51.46], [-470.5, 61.56]), storefront({ w: 3.86, h: 2.7, cols: 3, stoneFinish: "whitePaint", sash: { finish: "whitePaint", transom: 0.23 } })),
-      row(y(56.49), beside([-470.5, 56.49]), { w: 5.54, h: 2.79, surround: null, fill: { kind: "room", deep: 1.62, walls: stucco, floor: "concrete",
-        back: [0.96, 2.77, 4.58].map(at => ({ at, put: glassDoors({ w: 1.21, h: 2.37, surround: null, doors: { leaves: 1, leaf: 2.14, finish: "whitePaint" } }) })),
-      } }),
-      row(y(56.49) + 2.81, beside([-470.5, 56.49]), storefront({ w: 5.54, h: 0.57, cols: 7, stoneFinish: "whitePaint", sash: { finish: "whitePaint", lights: [1, 1] } })),
-    ] },
-  ]),
-  boxOf("Lofts on the Hill", box(-508.24, -478.1, 48.94, 64.05), 23.55, stucco, [
-    { on: "e", rows: [18, 20.84].map(h => row(h, middle(), glassDoors({ w: 1.28, h: 2.25, surround: null }))) },
-    { on: "w", rows: [...[17.9, 20.95].map(h => windows(["w", -508.25], h, [51, 54.3, 58.6, 62], 1.4, 1.5, "metal")), back(["w", -508.25], 56.5)] },
-  ]),
-  ...[49.17, 52.22, 57.61, 60.71].map((z, i) => {
-    const outer = i === 0 || i === 3, x = outer ? -476.23 : -475.49;
-    return boxOf("Loft bay", box(-478.29, x, z, z + 3.08), outer ? 23.36 : 23.85, i < 2 ? clayBoard : roseBoard, [
-      { on: "e", rows: [17.88, 20.73].map(h => row(h, middle(), storefront({ w: 1.98, h: 2.12, cols: 2, stoneFinish: "whitePaint", sash: { finish: "whitePaint", lights: [1, 1] } }))) },
-    ]);
-  }),
+  ...loftMasses,
 ];
 const labParts: Part[] = [
   loftEntry.threshold,
-  terrace(-468.64, 63.48, 90, 4.45),
-  terrace(-468.64, 53.74, 90, 4.38),
-  ...[50.71, 53.76, 59.15, 62.25].map((z, i) => balcony({ at: [i === 0 || i === 3 ? -476.23 : -475.49, z], faces: "e", y: 20.7, wide: 2.72, deep: 1.12, finish: "steel", guard: i === 0 || i === 3 ? "wall" : "rail" })),
-  ({ sink }) => {
-    const f = facing(-478.1, 23.36, 56.44, 90);
-    for (const u of [-1, 0, 1]) block(sink, "metal", f, [u - 0.075, u + 0.075], [-0.19, 0], [-0.04, 3.31], { back: true });
-    for (let d = 0; d < 3.3; d += 0.44) block(sink, "steel", f, [-1.18, 1.18], [0, 0.052], [d, d + 0.18], { back: true });
-  },
+  ...loftParts,
   ...kinsleyParts,
   terrace(-469.27, 34.98, 90, 6.1, "cafe"),
   terrace(-471.26, 28.88, 180, 1.99),
   terrace(-469.27, 37.65, 90, 1.03),
   terrace(-469.27, 37.65, 0, 1.34),
-  // Each side display has six lights in its transom, against seven over the entry.
-  band(street, 49.15, 63.84, 3.48, 3.69, 0.1, buffBrick),
-  ({ sink }) => {
-    if (sink.far) return;
-    const f = facing(-470.5, 0, 56.49, 90);
-    for (const z of [51.46, 61.56]) {
-      const g = f.shift(56.49 - z);
-      block(sink, tan, g, [-1.98, 1.98], [13.19, 13.29], [-0.03, 0.15]);
-      for (const k of [-1, 0, 1]) {
-        const u = k * 1.31;
-        block(sink, "whitePaint", g, [u - 0.025, u + 0.025], [15.39, 15.95], [-0.253, -0.19]);
-      }
-    }
-    for (const u of [-2.59, -0.92, 0.92, 2.59]) {
-      const width = Math.abs(u) === 0.92 ? 0.25 : 0.14;
-      block(sink, "whitePaint", f, [u - width, u + width], [12.73, 15.03], [-1.65, -1.56]);
-      block(sink, "glass", f, [u - width + 0.04, u + width - 0.04], [12.86, 14.96], [-1.56, -1.55]);
-    }
-    for (const u of [-2.42, 2.42]) block(sink, buffBrick, f, [u - 0.05, u + 0.05], [17.04, 17.76], [0, 0.12]);
-    for (const v of [17, 17.76]) block(sink, buffBrick, f, [-2.47, 2.47], [v, v + 0.08], [0, 0.12]);
-  },
-  band(street, 53.1, 59.9, 5.2, 5.35, 0.11, creamBrick),
   ...summitParts,
-  crest(street, [[53, 18.03], [53.01, 18.47], [60, 18.47], [60.01, 18.03]], 17.35, orange),
-  ...[50.0, 60.19].map(z => awning(street, z, z + 2.74, { up: 5.29, out: 0.43, drop: 0.16, cloth: tiles })),
-  ...[49.5, 63.47].map(z => band(street, z - 0.43, z + 0.43, 4.3, 5.31, 0.08, tan)),
 ];
 
 const sinkBlock = hallSite(
@@ -839,8 +774,7 @@ const signs = shopSigns("West side of 13th Street", [
   { text: "SUSHI HANA", at: [-502.2, 7.3], up: 3.55, w: 4.4, h: 0.75, faces: "n", out: 0.14 },
   ...shopNames,
   west("SUMMIT TACOS", 44.06, 3.92, { up: 16.23 - y(44.06), h: 0.8, out: 0.117, ground: "#71362b" }),
-  west("BLAZING BIRD", 56.5, 4.68, { up: 4.08, h: 0.56, ground: "#8a331e" }),
-  west("LOFTS ON THE HILL", 56.5, 4.51, { up: 4.82, h: 0.57, ink: "#4a3834", ground: "#c39a7a" }),
+  ...loftSigns,
   west("FOX", 71.8, 5.4, { up: 7.14, h: 3.04, out: 0.219, ink: "#a02b23", ground: "#dededf" }),
   west("COREPOWER YOGA", 81.89, 3.37, { up: 3.81, h: 0.59 }),
   west("TULAGI", 87, 6.6, { up: 7.31, h: 1.44, out: 0.18, ground: "#50352a" }),
