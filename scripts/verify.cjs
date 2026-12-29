@@ -316,6 +316,31 @@ async function verify(browser, url, output) {
       const pose = await goToStop(page, i);
       console.log(id, pose.x, pose.z, pose.y, pose.triangles);
       await save(page, id);
+      if (id === "sink") {
+        // Start exactly where the map puts the player. Cross to the west shops, then follow 13th to College.
+        await page.keyboard.down("w");
+        await page.waitForFunction(() => window.campusSnapshot().x < -465);
+        await page.keyboard.up("w");
+        await save(page, "sink-approach");
+        await page.keyboard.down("s");
+        await page.waitForFunction(() => window.campusSnapshot().x > -459);
+        await page.keyboard.up("s");
+        // A quarter turn left at the default mouse sensitivity.
+        await page.mouse.move(950, 400);
+        await page.mouse.down();
+        await page.mouse.move(501, 400);
+        await page.mouse.up();
+        await page.keyboard.down("Shift");
+        await page.keyboard.down("w");
+        await page.waitForFunction(() => window.campusSnapshot().z > 149);
+        await page.keyboard.up("w");
+        await page.keyboard.up("Shift");
+        const corner = await state(page);
+        standing(corner);
+        assert(Math.abs(corner.x + 457) < 4, JSON.stringify(corner));
+        await save(page, "13th-at-college");
+        console.log("Walked from the map stop to The Sink and along 13th to College.", corner.x, corner.z);
+      }
       if (id === "sigma-nu") {
         await page.keyboard.press("q");
         await page.waitForFunction(() => window.campusParts.world.scene.getObjectByName("Ceremonial sword")?.position.y > 1.4);
