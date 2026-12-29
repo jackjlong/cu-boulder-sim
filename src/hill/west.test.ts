@@ -10,6 +10,7 @@ import { advance, BODY_RADIUS, WALK } from "../motion.ts";
 import { ringSet } from "../rings.ts";
 import { collisionRings, walkingSurface } from "../sites.ts";
 import { withBlankCanvas } from "../testWorld.ts";
+import { fitterWindows } from "./fitter.ts";
 import { foxLights } from "./fox.ts";
 import { sites } from "./west.ts";
 
@@ -174,7 +175,7 @@ test("path lamps keep clear of the Fox marquee before the close hall loads", () 
 
 test("Tulagi has its own stair door and two doors along a slanted screen", () => {
   const wall = ringSet(camera);
-  for (const [z, back] of [[80.525, -471.57], [82.91, -470.49], [85.85, -470.833], [88.405, -471.535], [92.49, -470.49]]) {
+  for (const [z, back] of [[80.525, -471.57], [82.91, -470.49], [85.85, -470.833], [88.405, -471.535], [92.35, -470.49]]) {
     assert(wall(back - 0.022, z) && !wall(back + 0.022, z), `wall at ${z}`);
   }
   assert(Math.abs(westFrom(-466, 80.525) + 471.57) < 0.035);
@@ -200,5 +201,34 @@ test("the north table stays behind the patio rail with an aisle back to the door
   for (let i = 0; i <= 30; i++) {
     assert(!blocked(-468.68, 82 + i * 0.1, BODY_RADIUS));
     assert(!blocked(-467.44, 81.42 + i * 0.1, BODY_RADIUS));
+  }
+});
+
+test("Nana’s and The Fitter keep clear paths between the posts, rail and glazing", () => {
+  const blocked = ringSet(walker), wall = ringSet(camera);
+  for (const z of [99.212, 103.51]) {
+    assert(Math.abs(westFrom(-466, z) + 471.24) < 0.03);
+    assert(wall(-471.26, z) && !wall(-471.17, z));
+  }
+  for (const z of [95.24, 99.865, 104.16, 108.697]) {
+    assert(blocked(-469.55, z) && !wall(-469.55, z));
+  }
+  assert(blocked(-468.32, 97) && !wall(-468.32, 97));
+  for (let i = 0; i < 34; i++) assert(!blocked(-469.04, 94.49 + 0.09 * i, BODY_RADIUS));
+  for (let i = 0; i < 101; i++) assert(!blocked(-467.65, 94.25 + 0.15 * i, BODY_RADIUS));
+  assert(wall(-471.27, 106.2) && !wall(-471.13, 106.2));
+});
+
+test("the tree at Nana’s cannot divert a path lamp onto The Fitter's doorstep", () => {
+  const start = lit.lamps.length;
+  try {
+    withBlankCanvas(() => fitterWindows.build!(measured, new Group()));
+    const path = { kind: "path", width: 2, line: [[-464.9, 8.36], [-465.11, 11.78], [-467.07, 16], [-467.45, 109.76], [-467.22, 147.31]] };
+    const trees = [{ x: -465.7, z: 97.5 }];
+    const doorway = ({ x, z }: { x: number; z: number }) => x < -468 && Math.abs(z - 103.5) < 1;
+    assert(lampPosts([path], walker, trees).some(doorway));
+    assert(!lampPosts([path], walker, [...trees, ...lit.lamps.slice(start)]).some(doorway));
+  } finally {
+    lit.lamps.length = start;
   }
 });

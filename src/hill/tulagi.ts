@@ -45,7 +45,7 @@ export const tulagiHalls: Mass[] = [
           ? glassDoors({ w, h, surround: null, deep: 0.097, doors: { leaves: 1, finish: dark, leaf } })
           : storefront({ w, h, cols: 1, deep: 0.079, fill: { kind: "sash", glass: "glassOffice", finish: alloy, frame: 0.033, transom: 1 - leaf / h } }));
       }) },
-      { on: 8, rows: [row(14.19, beside([x, 92.49]), light(2.39, 2.12))] },
+      { on: 8, rows: [row(14.19, beside([x, 92.35]), light(1.78, 2.12))] },
       { on: [0, 9], walls: blockwork },
     ] },
   { name: "Tulagi sandstone front", outline: box(x - 0.36, x, north, south), walls: stone, foot: 16.52, soffit: "concrete",
@@ -77,7 +77,7 @@ const entrance: Part = ({ sink, ground, step }) => {
   }
   const f = facing(x, 0, 87.1, 90);
   block(sink, "limestone", f, [-7.25, 7.71], [21.9, 22.036], [-0.42, 0.062], { back: true });
-  for (const [z, w, h] of [[82.91, 1.262, 16.22], [92.49, 1.267, 16.31]])
+  for (const [z, w, h] of [[82.91, 1.262, 16.22], [92.35, 0.957, 16.31]])
     block(sink, reveal, facing(x, h, z, 90), [-w, w], [0, 16.5 - h], [-0.008, 0.026]);
   const run = (b - a) / angled.nx;
   for (const y of [floor + 0.039, 15.91, 16.457])
