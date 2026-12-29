@@ -171,3 +171,34 @@ test("path lamps keep clear of the Fox marquee before the close hall loads", () 
     lit.lamps.length = start;
   }
 });
+
+test("Tulagi has its own stair door and two doors along a slanted screen", () => {
+  const wall = ringSet(camera);
+  for (const [z, back] of [[80.525, -471.57], [82.91, -470.49], [85.85, -470.833], [88.405, -471.535], [92.49, -470.49]]) {
+    assert(wall(back - 0.022, z) && !wall(back + 0.022, z), `wall at ${z}`);
+  }
+  assert(Math.abs(westFrom(-466, 80.525) + 471.57) < 0.035);
+  assert(!wall(-470.9, 88.4, BODY_RADIUS));
+  for (const z of [85.85, 88.405]) {
+    const start = -470.49 - (z - 84.6) * 1.4 / 5.1;
+    const door = { x: start, z }, length = Math.hypot(5.1, 1.4), dx = 5.1 / length, dz = 1.4 / length;
+    const pos = { x: door.x + 3 * dx, z: door.z + 3 * dz }, speed = { x: 0, z: 0 };
+    let y = height(pos.x, pos.z);
+    for (let i = 0; i < 65; i++) {
+      advance(pos, speed, { x: -WALK * dx, z: -WALK * dz }, 1 / 30, world);
+      const next = height(pos.x, pos.z);
+      assert(Math.abs(y - next) < 0.09);
+      y = next;
+    }
+    assert(Math.abs(Math.hypot(pos.x - door.x, pos.z - door.z) - BODY_RADIUS) < 0.04);
+  }
+});
+
+test("the north table stays behind the patio rail with an aisle back to the doors", () => {
+  const blocked = ringSet(walker);
+  assert(blocked(-469.81, 82.89) && !ringSet(camera)(-469.81, 82.89));
+  for (let i = 0; i <= 30; i++) {
+    assert(!blocked(-468.68, 82 + i * 0.1, BODY_RADIUS));
+    assert(!blocked(-467.44, 81.42 + i * 0.1, BODY_RADIUS));
+  }
+});

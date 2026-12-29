@@ -1,3 +1,5 @@
+import { addLight } from "../surfaces/index.ts";
+import { tulagiCovers, tulagiHalls, tulagiLamps, tulagiParts, tulagiRing, tulagiSigns } from "./tulagi.ts";
 import { booth, foxHalls, foxLights, foxRing, foxTrim } from "./fox.ts";
 import { strip } from "./metal.ts";
 import { loftMasses, loftParts, loftPorch, loftSigns } from "./lofts.ts";
@@ -447,17 +449,7 @@ function marquee({ x, z, span, end, nose, foot, trim }: Marquee): Part {
 const sandstone = "sandstoneThin" as const;
 const foxMasses: Mass[] = [
   ...foxHalls,
-  // A shallow ridge continues at a lower level over the back of Tulagi.
-  ...[[-504.59, -485.4, 17.11], [-485.4, -470.49, 20.38]].map(([a, b, eave]): Mass => ({
-    name: "Tulagi", outline: box(a, b, 79.46, 94.31), walls: brown,
-    roof: gable({ eave, along: 90, pitch: 13, over: 0, overRake: 0, cover: "gravel", gutter: null, caps: null }),
-    faces: b < -480 ? [{ on: "w", rows: [back(["w", a], 86)] }] : [{ on: "e", walls: sandstone, rows: [
-      ...shopfront(street, { from: 79.93, to: 84.19, doors: [80.7], frame: "black", head: 3 }),
-      ...shopfront(street, { from: 84.63, to: 93.76, doors: [88.24, 89.6], frame: "black", head: 3.03 }),
-      ...[80.98, 82.34, 83.7, 85.67, 87.86, 90.05, 92.24].map((z, i) => row(17.68, beside([-470.49, z]),
-        storefront({ w: i < 3 ? 0.86 : 1.86, h: 1.56, cols: 1, deep: 0.16, sash: { finish: "metal", lights: [i < 3 ? 2 : 4, 4] } }))),
-    ] }],
-  })),
+  ...tulagiHalls,
   boxOf("1121 13th", [[-495.75, 94.34], [-470.49, 94.31], [-470.48, 109.2], [-495.74, 109.2]], 18.92, red, [
     { on: "e", rows: [...shopfront(street, { from: 95, to: 99.4, doors: [98.4] }), ...shopfront(street, { from: 99.9, to: 104, doors: [102] }), ...shopfront(street, { from: 104.5, to: 108.7, doors: [106.2] })] },
     { on: "w", rows: [back(["w", -495.75], 102)] },
@@ -473,25 +465,7 @@ const foxMasses: Mass[] = [
 ];
 const foxParts: Part[] = [
   ...foxTrim,
-  band(street, 79.47, 94.3, 6.42, 8.14, 0.14, sandstone),
-  band(street, 79.44, 94.34, 8.14, 8.26, 0.2, "limestone"),
-  awning(street, 79.86, 81.55, { cloth: charcoal, up: 3.51, drop: 0.42 }),
-  ({ sink }) => {
-    // Tulagi's metal lip wraps around the far end. The canopy reaches
-    // furthest into the street near 92 m, not over the centre of the doors.
-    const f = facing(-470.47, 16.81, 93.9, 90);
-    const outline = [[0.51, 0], [0.51, 1.88], [0.61, 2.49], [0.87, 3.1], [1.2, 3.62],
-      [1.65, 3.9], [2.12, 3.96], [2.7, 3.85], [12.23, 1.28], [12.56, 1.06], [12.65, 0.67], [12.65, 0]];
-    for (const h of [0, 0.21]) sink.face(steel, outline.map(([u, d]) => f.at(u, h, d)), [0, h ? 1 : -1, 0]);
-    for (let i = 1; i < outline.length; i++) {
-      const [a, d] = outline[i - 1], [b, e] = outline[i];
-      sink.face(steel, [f.at(a, 0, d), f.at(b, 0, e), f.at(b, 0.21, e), f.at(a, 0.21, d)], [b - a, 0, e - d]);
-    }
-    const board = f.shift(4.96, 0, 3.26).turned(-15.09);
-    block(sink, charcoal, board, [-2.03, 2.03], [-0.12, 0.34], [-0.22, 0.04], { back: true });
-    if (!sink.far) for (const u of [2.2, 5.4, 8.6, 11.8])
-      turnedShaft(sink, "whitePaint", f.at(u, -0.055, 3.88 - u * 0.27), [[0, 0.002], [0.02, 0.08], [0.06, 0.095]], 8);
-  },
+  ...tulagiParts,
   // An arched steel hood over the middle shop at 1121.
   ({ sink }) => {
     const f = facing(-470.5, 0, 104.2, 90), at = y(102) + 3.0, n = sink.far ? 4 : 12;
@@ -517,7 +491,6 @@ const foxParts: Part[] = [
   },
   band(street, 109.3, 117.16, 3.03, 3.2, 1.01, charcoal),
   band(street, 110.93, 115.48, 3.4, 4.28, 0.87, charcoal),
-  plant({ at: [-482, 87], y: 21.75, size: [3, 1.4, 2] }),
   plant({ at: [-484, 102], y: 18.28, size: [2.2, 1.1, 1.6] }),
 ];
 
@@ -616,8 +589,8 @@ const foxBlock = hallSite(
   { name: "1101 to 1135 13th Street", floor: 0, walls: orange, masses: [...foxMasses, ...rows1101], parts: [...foxParts, ...parts1101] },
   {
     ...foxClaim,
-    rings: wallsOf(foxRing, ringOf("1129"), ringOf("1121"), ringOf("belser"), ...rows1101.slice(0, 3).map(mass => mass.outline)),
-    covers: [[-472.29, -470.49, 69.08, 76.23, 16.35], [-470.49, -467.66, 64.43, 79.17, 16.4]],
+    rings: wallsOf(foxRing, tulagiRing, ringOf("1121"), ringOf("belser"), ...rows1101.slice(0, 3).map(mass => mass.outline)),
+    covers: [[-472.29, -470.49, 69.08, 76.23, 16.35], [-470.49, -467.66, 64.43, 79.17, 16.4], ...tulagiCovers],
   },
 );
 
@@ -714,19 +687,17 @@ function boardNames(board: Marquee, name: string, text: string, width: number, i
     foot + 0.62, width, side * Math.atan2(nose - end, span), 0.71, ink, "#dfdfdb"));
 }
 const marqueeNames = [
-  angledName("Tulagi canopy", "THE BROSKIS", -467.21, 88.94, 16.92, 3.87, 15.09 * Math.PI / 180, 0.42, "#f3ead8", "#2b2a2c"),
   angledName("Fox box office", "1135", booth.origin[0], booth.origin[2], 16.1, 0.7, -Math.atan2(booth.nz, booth.nx), 0.227, "#edcf8f", "#302e31"),
   ...boardNames(flatironsBoard, "Flatirons marquee ", "ROSE HILL WINE & SPIRITS", 4.08, "#293555"),
 ];
-const signs = shopSigns("West side of 13th Street", [
+const lettering = shopSigns("West side of 13th Street", [
   west("THE SINK", 12.34, 2.68, { up: 3.1, h: 0.43, out: 0.09, ground: "#211e21" }),
   { text: "THE SINK", at: [-475, 7.1], up: 3.18, w: 2.94, h: 0.46, faces: "n", ground: "#211e21", out: 0.08 },
   { text: "SUSHI HANA", at: [-502.2, 7.3], up: 3.55, w: 4.4, h: 0.75, faces: "n", out: 0.14 },
   ...shopNames,
   west("SUMMIT TACOS", 44.06, 3.92, { up: 16.23 - y(44.06), h: 0.8, out: 0.117, ground: "#71362b" }),
   ...loftSigns,
-  west("COREPOWER YOGA", 81.89, 3.37, { up: 3.81, h: 0.59 }),
-  west("TULAGI", 87, 6.6, { up: 7.31, h: 1.44, out: 0.18, ground: "#50352a" }),
+  ...tulagiSigns,
   west("NANA'S DIM SUM", 97.2, 4.32, { out: 0.11 }),
   west("THE FITTER", 106.7, 3.66, { out: 0.11 }),
   west("PECKISH", 113.2, 3.68, { out: 0.91, up: 3.84, h: 0.87, ground: "#7e281f" }),
@@ -738,4 +709,11 @@ const signs = shopSigns("West side of 13th Street", [
   west("PRIME NUTRITION", 183.5, 3.4, { at: [-470.05, 183.5], up: 3.82, out: 0.08 }),
   { text: "CHIPOTLE", at: [-492.4, 164.43], up: 3.7, w: 3.56, h: 0.75, faces: "n", out: 0.18, ground: "#8d3a2e" },
 ]);
+// Set up under-canopy lighting once with the sign atlas. The near
+// hall is discarded and rebuilt as a player walks around the district.
+const signs: Site = { ...lettering, build(ground, buildings) {
+  for (const at of tulagiLamps)
+    addLight({ at, strength: 2.7, reach: 5.8, aim: [-0.3, -1, 0], spread: 67, color: 0xffe3bd, shine: 0.356 });
+  return lettering.build!(ground, buildings);
+} };
 export const sites = [sinkBlock, foxBlock, flatironsBlock, signs, cornerName, foxLights, ...marqueeNames];
