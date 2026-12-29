@@ -8,7 +8,7 @@ import { drawHall } from "../kit/hall.ts";
 import { Sink, type HallSite } from "../kit/index.ts";
 import { advance, BODY_RADIUS, WALK } from "../motion.ts";
 import { ringSet } from "../rings.ts";
-import { collisionRings, walkingSurface } from "../sites.ts";
+import { collisionRings, drawnTreads, walkingSurface } from "../sites.ts";
 import { withBlankCanvas } from "../testWorld.ts";
 import { fitterWindows } from "./fitter.ts";
 import { foxLights } from "./fox.ts";
@@ -32,7 +32,7 @@ test("west shop walls and openings draw at both distances", () => {
 function westFrom(x: number, z: number) {
   const p = { x, z }, speed = { x: 0, z: 0 };
   let last = height(x, z);
-  for (let i = 0; i < 300; i++) {
+  for (let i = 0; i < 360; i++) {
     advance(p, speed, { x: -WALK, z: 0 }, 1 / 30, world);
     const next = height(p.x, p.z);
     assert(Math.abs(next - last) < 0.21, `step at ${p.x}, ${p.z} from ${last} to ${next}`);
@@ -219,7 +219,7 @@ test("Nana’s and The Fitter keep clear paths between the posts, rail and glazi
   assert(wall(-471.27, 106.2) && !wall(-471.13, 106.2));
 });
 
-test("the tree at Nana’s cannot divert a path lamp onto The Fitter's doorstep", () => {
+test("a displaced path lamp keeps clear of The Fitter's doorstep", () => {
   const start = lit.lamps.length;
   try {
     withBlankCanvas(() => fitterWindows.build!(measured, new Group()));
@@ -247,4 +247,47 @@ test("1119 has a recessed double entrance and a separate door inside the low rai
     assert(!blocked(-467.436, 109.11 + 0.1 * i, BODY_RADIUS));
   }
   assert(Math.abs(westFrom(-469.61, 116.52) + 470.48) < 0.026);
+});
+
+test("both three-step crossings lead from the road to the upper shop walk", () => {
+  const sole = drawnTreads(measured, built);
+  for (const [x, z, door] of [[-463.418, 72.131, -472.29], [-464.426, 103.51, -471.24]]) {
+    assert(Math.abs(westFrom(-448, z) - door) < 0.04);
+    let last = height(x - 0.025, z);
+    for (const u of [0.18, 0.53, 0.882]) {
+      const y = sole(x + u, z);
+      assert(y !== null && last - y > 0.1 && last - y < 0.15);
+      last = y;
+    }
+    assert(Math.abs(last - height(x + 1.08, z)) < 0.015);
+  }
+});
+
+test("the walk passes behind the trees, bins and bicycles, and the north ramp opens at both ends", () => {
+  const blocked = ringSet(walker);
+  for (let i = 0; i <= 709; i++) {
+    const z = 48.76 + 0.1 * i;
+    const x = -467.27 - 0.92 * Math.min(1, Math.max(0, (2.86 - Math.abs(z - 110)) / 1.55));
+    assert(!blocked(x, z, BODY_RADIUS), `walk at ${x} ${z}`);
+    assert(Math.hypot(x + 467.25, z - 110) > BODY_RADIUS + 0.37);
+    assert(Math.abs(height(x, z) - height(x, z - 0.1)) < 0.063);
+  }
+  for (let i = 0; i <= 59; i++) {
+    const x = -463.59, z = 62.24 + 0.1 * i;
+    assert(!blocked(x, z, BODY_RADIUS));
+    assert(Math.abs(height(x, z) - height(x, z + 0.1)) < 0.019);
+  }
+  assert(blocked(-464.43, 55.3) && !ringSet(camera)(-464.43, 55.3));
+  assert(!blocked(-463.5, 68.83, BODY_RADIUS));
+});
+
+test("the raised walk meets the lower pavement without an unguarded curb", () => {
+  const blocked = ringSet(walker);
+  for (const [a, b] of [[47, 49.2], [93.9, 94.5], [99.4, 99.9], [116.7, 119.4]])
+    for (let z = a; z < b; z += 0.1) for (let x = -464.627; x < -462; x += 0.139) {
+      if (blocked(x, z, BODY_RADIUS)) continue;
+      for (const [dx, dz] of [[0.1, 0], [0, 0.1]]) if (!blocked(x + dx, z + dz, BODY_RADIUS)) {
+        assert(Math.abs(height(x + dx, z + dz) - height(x, z)) < 0.055, `drop at ${x} ${z}`);
+      }
+    }
 });

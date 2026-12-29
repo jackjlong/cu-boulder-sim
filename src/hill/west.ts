@@ -1,3 +1,4 @@
+import { terraceTrees, upperWalk } from "./terrace.ts";
 import { peckishCovers, peckishFront, peckishGlass, peckishMasses, peckishParts, peckishSigns } from "./peckish.ts";
 import { fitterCovers, fitterHall, fitterParts, fitterSigns, fitterWindows, rowFront } from "./fitter.ts";
 import { addLight } from "../surfaces/index.ts";
@@ -459,7 +460,7 @@ const foxParts: Part[] = [
   ...foxTrim,
   ...tulagiParts,
   ...fitterParts,
-  ...peckishParts,
+  ...peckishParts, upperWalk,
 ];
 
 // 1101 to 1111, three shop fronts of about 1950 before Belser House.
@@ -556,7 +557,7 @@ const foxClaim = claim("fox", "1129", "1121", "belser", "1101");
 const foxBlock = hallSite(
   { name: "1101 to 1135 13th Street", floor: 0, walls: orange, masses: [...foxMasses, ...rows1101], parts: [...foxParts, ...parts1101] },
   {
-    ...foxClaim,
+    ...foxClaim, ...terraceTrees,
     rings: wallsOf(foxRing, tulagiRing, [...rowFront, ...peckishFront, ...ringOf("1121").slice(2)], ringOf("belser"), ...rows1101.slice(0, 3).map(mass => mass.outline)),
     covers: [[-472.29, -470.49, 69.08, 76.23, 16.35], [-470.49, -467.66, 64.43, 79.17, 16.4], ...tulagiCovers, ...fitterCovers, ...peckishCovers],
   },
