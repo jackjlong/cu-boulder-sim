@@ -34,26 +34,49 @@ function files(list, place = home) {
   });
 }
 
+// A file can be committed under a private name and later removed, even if Git
+// already knows its bytes. Inspect every new path, including merge resolutions.
+function changedFiles(range) {
+  const raw = git("log", "--format=", "--raw", "-z", "--no-color", "--no-abbrev", "--root", "-m", "--no-renames", "--diff-filter=AMT", ...range);
+  const fields = raw.toString().split("\0");
+  const changes = [];
+  for (let i = 0; i < fields.length - 1; i += 2) {
+    // Each raw record is a mode/ID header followed by a NUL-delimited path.
+    const [, , , id] = fields[i].split(" ");
+    const path = fields[i + 1];
+    if (!id || !path) throw new Error("Could not read the paths in the push");
+    changes.push([id, path]);
+  }
+  return changes;
+}
+
 /** What is wrong with a push. Each line is what Git gives the hook: local name, commit, name on GitHub, commit there. */
-function push(lines) {
+function push(lines, remote, destination) {
   const archived = new Set(rows("for-each-ref", "--format=%(objectname)", "refs/archive", "refs/heads/archive"));
+  // Tracking branches belong to the fetch URL. A separate push URL can be a different repository.
+  const sameRepository = rows("remote").includes(remote) && rows("remote", "get-url", "--", remote)[0] === destination;
   return lines.flatMap((line) => {
-    const [, tip, name] = line.split(" ");
-    if (/^0+$/.test(tip)) return []; // The branch is being deleted there.
-    const unsent = [tip, "--not", "--remotes"];
+    const [source, tip, name, previous] = line.split(" ");
+    const site = name === "refs/heads/gh-pages";
+    if (/^0+$/.test(tip)) return site ? ["The public copy on GitHub Pages cannot be deleted"] : [];
+    // A new branch name or a publication can reuse an already public commit.
+    const localOnly = /^refs\/(tags|archive|heads\/archive)(\/|$)/;
+    const blocked = [source, name].find((ref) => localOnly.test(ref));
+    if (blocked || !name.startsWith("refs/heads/"))
+      return [`${blocked || name} stays on this Mac. Only ordinary branches are sent`];
+    // The old public copy. After approval, name the one commit that may replace it: PUBLISH=<commit> git push ...
+    if (site && process.env.PUBLISH !== tip) return ["The copy on GitHub Pages is public. It changes only after approval"];
+    const unsent = [tip];
+    if (sameRepository) unsent.push("--not", "--remotes=" + remote);
+    else if (!/^0+$/.test(previous)) unsent.push("^" + previous);
     const commits = rows("rev-list", ...unsent);
-    if (!commits.length) return []; // GitHub has all of it already.
-    if (!name.startsWith("refs/heads/") || name.startsWith("refs/heads/archive/"))
-      return [`${name} stays on this Mac. Only ordinary branches are sent`];
+    if (!commits.length) return [];
     if (commits.some((commit) => commit === checkpoint || archived.has(commit)))
       return [`${name} contains archived or private work. Start a new branch from main and bring over what you need`];
-    // The old public copy. After approval, name the one commit that may replace it: PUBLISH=<commit> git push ...
-    const site = name === "refs/heads/gh-pages";
-    if (site && process.env.PUBLISH !== tip) return ["The copy on GitHub Pages is public. It changes only after approval"];
     const emails = new Set(rows("log", "--format=%ae%n%ce", ...unsent));
     return [
       ...[...emails].filter((email) => !/@users\.noreply\.github\.com$|^noreply@github\.com$/.test(email)).map((email) => `${email} would become public`),
-      ...files(rows("rev-list", "--objects", ...unsent).map((row) => [row.slice(0, 40), row.slice(41)]), site ? /^assets\// : home),
+      ...files(changedFiles(unsent), site ? /^assets\// : home),
     ];
   });
 }
@@ -68,7 +91,7 @@ function tracked() {
 }
 
 const sending = process.argv[2] === "--push";
-const wrong = sending ? push(readFileSync(0, "utf8").split("\n").filter(Boolean)) : files(tracked());
+const wrong = sending ? push(readFileSync(0, "utf8").split("\n").filter(Boolean), process.argv[3], process.argv[4]) : files(tracked());
 if (wrong.length) {
   console.error([sending ? "Nothing was sent to GitHub." : "These do not belong in a public repository.", ...wrong.slice(0, 20)].join("\n  "));
   process.exitCode = 1;

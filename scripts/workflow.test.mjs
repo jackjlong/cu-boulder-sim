@@ -58,6 +58,57 @@ test("an ordinary branch goes to GitHub", (t) => {
   assert.equal(send("area/feature"), undefined);
 });
 
+test("a public commit still needs an ordinary branch and approval for Pages", (t) => {
+  const { git, send, game } = sandbox(t);
+  assert.equal(send("area/feature"), undefined);
+  assert.match(send("HEAD:refs/tags/v1"), /stays on this Mac/);
+  assert.match(send("HEAD:refs/heads/archive/copy"), /stays on this Mac/);
+  assert.match(send("HEAD:refs/heads/gh-pages"), /only after approval/);
+  git("branch", "archive/old");
+  assert.match(send("archive/old:refs/heads/recovered"), /stays on this Mac/);
+  assert.match(send("HEAD:refs/heads/new", "HEAD:refs/tags/v2"), /stays on this Mac/);
+  assert.equal(git("ls-remote", "--refs", "origin", "refs/heads/new", "refs/tags/*", "refs/heads/gh-pages", "refs/heads/archive/*", "refs/heads/recovered"), "");
+  assert.equal(send(":area/feature"), undefined);
+  const approved = git("rev-parse", "HEAD");
+  execFileSync("git", ["push", "--quiet", "origin", "HEAD:refs/heads/gh-pages"], {
+    cwd: game, env: { ...env, PUBLISH: approved },
+  });
+  assert.match(send(":gh-pages"), /cannot be deleted/);
+  assert.equal(git("ls-remote", "origin", "refs/heads/gh-pages"), approved + "\trefs/heads/gh-pages");
+});
+
+test("a private path stays private when its content already exists on GitHub", (t) => {
+  const { game, git, write, save, send } = sandbox(t);
+  write("docs/buildings/notes.md", readFileSync(join(game, ".gitignore")));
+  git("add", "--force", "docs/buildings/notes.md");
+  assert.equal(save(), undefined);
+  git("rm", "--quiet", "docs/buildings/notes.md");
+  assert.equal(save("Remove the copy"), undefined);
+  assert.match(send("area/feature"), /docs\/buildings\/notes.md is private/);
+});
+
+test("a tracking ref for another remote does not clear a commit for origin", (t) => {
+  const { git, write, save, send } = sandbox(t);
+  write("private.jpg", "photo");
+  assert.equal(save(), undefined);
+  git("update-ref", "refs/remotes/other/backup", "HEAD");
+  assert.match(send("area/feature"), /private.jpg is a picture outside/);
+});
+
+test("fetching from one repository does not clear private work for a different push URL", (t) => {
+  const { home, game, git, write, save, send } = sandbox(t);
+  const destination = join(home, "public.git");
+  git("init", "--quiet", "--bare", destination);
+  git("remote", "set-url", "--push", "origin", destination);
+  write("private.jpg", "photo");
+  assert.equal(save(), undefined);
+  git("-C", join(home, "github.git"), "fetch", "--quiet", game, "area/feature:refs/heads/private");
+  git("fetch", "--quiet", "origin");
+  assert.equal(git("rev-parse", "origin/private"), git("rev-parse", "HEAD"));
+  assert.match(send("area/feature"), /private.jpg is a picture outside/);
+  assert.equal(git("ls-remote", "--refs", destination), "");
+});
+
 test("private files, stray pictures and photographs are held back, also when a later commit removes them", (t) => {
   for (const [path, data, says] of [
     ["docs/buildings/HALE.md", "notes", /private/],
@@ -158,6 +209,126 @@ test("retiring a checkout keeps its edits, commits and private files", (t) => {
   assert.equal(readFileSync(join(game, "checks.local/retired/try/checks.local/notes.txt"), "utf8"), "private");
   assert.ok(!existsSync(join(game, "checks.local/retired/try/dist")));
   assert.ok(existsSync(join(game, "scripts/status.mjs")), "the folder behind node_modules is untouched");
+});
+
+test("retiring leaves a staged version alone when the file on disk differs", (t) => {
+  const { home, game, git, write, node } = sandbox(t);
+  const other = join(home, "other");
+  git("worktree", "add", "--quiet", "-b", "t3/try", other, "main");
+  const at = (...args) => git("-C", other, ...args);
+  const original = readFileSync(join(other, ".gitignore"), "utf8");
+  write(".gitignore", "only in the index\n", other);
+  at("add", ".gitignore");
+  write(".gitignore", original, other);
+  write("checks.local/notes.txt", "private", other);
+  assert.match(node("scripts/retire.mjs", other), /staged.*\.gitignore/);
+  assert.equal(at("show", ":.gitignore"), "only in the index");
+  assert.equal(readFileSync(join(other, ".gitignore"), "utf8"), original);
+  assert.equal(git("branch", "--list", "archive/try"), "");
+  assert.ok(!existsSync(join(game, "checks.local/retired/try")));
+
+  at("restore", "--worktree", ".gitignore");
+  write("other.txt", "an unrelated edit", other);
+  assert.equal(node("scripts/retire.mjs", other), undefined);
+  assert.equal(git("show", "archive/try:.gitignore"), "only in the index");
+  assert.equal(git("show", "archive/try:other.txt"), "an unrelated edit");
+});
+
+test("retiring protects a staged addition removed from disk and a staged deletion recreated on disk", (t) => {
+  const { home, git, write, node } = sandbox(t);
+  const other = join(home, "other");
+  git("worktree", "add", "--quiet", "-b", "t3/try", other, "main");
+  const at = (...args) => git("-C", other, ...args);
+  write("new file.ts", "staged only", other);
+  at("add", "new file.ts");
+  rmSync(join(other, "new file.ts"));
+  assert.match(node("scripts/retire.mjs", "t3/try"), /staged.*new file\.ts/);
+  assert.equal(at("show", ":new file.ts"), "staged only");
+  at("restore", "--staged", "new file.ts");
+  at("rm", "--quiet", ".gitignore");
+  write(".gitignore", "replacement", other);
+  assert.match(node("scripts/retire.mjs", "t3/try"), /staged.*\.gitignore/);
+  assert.equal(at("ls-files", ".gitignore"), "");
+  assert.equal(readFileSync(join(other, ".gitignore"), "utf8"), "replacement");
+});
+
+test("retiring keeps all versions of an unresolved merge in the checkout", (t) => {
+  const { home, git, write, save, node, refused } = sandbox(t);
+  const other = join(home, "other");
+  git("worktree", "add", "--quiet", "-b", "t3/try", other, "main");
+  write("src/a.ts", lines(1));
+  assert.equal(save(), undefined);
+  write("src/a.ts", lines(2), other);
+  git("-C", other, "add", "src/a.ts");
+  git("-C", other, "commit", "--quiet", "--message", "Other version");
+  assert.notEqual(refused("git", ["-C", other, "merge", "area/feature"]), undefined);
+  const conflicts = git("-C", other, "ls-files", "--unmerged");
+  assert.ok(conflicts.includes("src/a.ts"));
+  assert.match(node("scripts/retire.mjs", other), /Resolve the conflicts/);
+  assert.equal(git("-C", other, "ls-files", "--unmerged"), conflicts);
+});
+
+test("retiring a checkout waits for checkouts that link to its dependencies", (t) => {
+  const { home, game, git, node, write } = sandbox(t);
+  const owner = join(home, "owner"), client = join(home, "client");
+  git("worktree", "add", "--quiet", "-b", "owner", owner, "main");
+  git("worktree", "add", "--quiet", "-b", "client", client, "main");
+  write("node_modules/example/index.js", "dependency", owner);
+  write("checks.local/keep.txt", "local", owner);
+  symlinkSync("../owner/node_modules", join(client, "node_modules"));
+
+  assert.match(node("scripts/retire.mjs", owner), /client.*node_modules/);
+  assert.equal(readFileSync(join(client, "node_modules/example/index.js"), "utf8"), "dependency");
+  assert.ok(!existsSync(join(game, "checks.local/retired/owner")));
+  assert.equal(node("scripts/retire.mjs", client), undefined);
+  assert.equal(node("scripts/retire.mjs", owner), undefined);
+  assert.equal(readFileSync(join(game, "checks.local/retired/owner/checks.local/keep.txt"), "utf8"), "local");
+});
+
+test("a cleanly resolved merge still needs to finish before retirement", (t) => {
+  const { home, git, node, write, save } = sandbox(t);
+  const other = join(home, "other");
+  git("worktree", "add", "--quiet", "-b", "other", other, "main");
+  write("src/change.ts", lines(1));
+  assert.equal(save(), undefined);
+  git("-C", other, "merge", "--no-ff", "--no-commit", "area/feature");
+  assert.match(node("scripts/retire.mjs", other), /MERGE_HEAD/);
+  assert.equal(git("-C", other, "rev-parse", "MERGE_HEAD"), git("rev-parse", "area/feature"));
+  assert.equal(git("branch", "--list", "archive/other"), "");
+});
+
+// The scratch index first sees the marker when the snapshot has been staged.
+// Exercise a concurrent write at that point without depending on a timer.
+function duringSnapshot(t, change) {
+  const box = sandbox(t);
+  const { home, game, git, write } = box;
+  const other = join(home, "other");
+  git("worktree", "add", "--quiet", "-b", "other", other, "main");
+  write("marker", "work in progress", other);
+  write(".githooks/post-index-change", `#!/bin/sh
+git ls-files --error-unmatch marker >/dev/null 2>&1 || exit 0
+[ ! -e ../triggered ] || exit 0
+touch ../triggered
+${change}
+`);
+  chmodSync(join(game, ".githooks/post-index-change"), 0o755);
+  return { ...box, other };
+}
+
+test("retiring keeps a new file written during the snapshot", (t) => {
+  const { other, node } = duringSnapshot(t, "echo later > late.txt");
+  assert.match(node("scripts/retire.mjs", other), /changed while/);
+  assert.equal(readFileSync(join(other, "late.txt"), "utf8"), "later\n");
+});
+
+test("retiring sees a checkout linked during the snapshot", (t) => {
+  const { other, home, node, write } = duringSnapshot(t, `
+unset $(git rev-parse --local-env-vars)
+git worktree add --quiet -b client ../client main && ln -s ../other/node_modules ../client/node_modules
+`);
+  write("node_modules/example/index.js", "dependency", other);
+  assert.match(node("scripts/retire.mjs", other), /client.*node_modules/);
+  assert.equal(readFileSync(join(home, "client/node_modules/example/index.js"), "utf8"), "dependency");
 });
 
 test("retiring never overwrites, never touches main and tidies what is merged", (t) => {

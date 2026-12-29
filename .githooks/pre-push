@@ -1,4 +1,4 @@
 #!/bin/sh
 # Private files, photographs, personal email addresses and archived work stay on this Mac.
 PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"
-exec node "$(dirname "$0")/../scripts/private.mjs" --push
+exec node "$(dirname "$0")/../scripts/private.mjs" --push "$1" "$2"
