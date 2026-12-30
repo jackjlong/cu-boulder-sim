@@ -132,7 +132,6 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   }
 
   el("walk").onclick = play;
-  el("designStudent").onclick = () => open("studio");
   function activity(kind: "hoops" | "social") {
     if (walker.ride || gameday?.play?.on) return hints.notice("Step off your ride or finish the kick first");
     if (kind === "hoops") {

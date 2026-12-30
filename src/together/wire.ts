@@ -58,7 +58,7 @@ export type Moment = {
   doing: Doing;
 };
 
-/** The choices in the student studio, in the order that file lists them. */
+/** What somebody looks like: the choices in `src/people/style.ts`, in the order that file lists them. */
 export type Style = number[];
 export const STYLE_LENGTH = 16;
 

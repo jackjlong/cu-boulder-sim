@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { readPieces } from "./pieces.ts";
 
-test("both student builds have every selectable garment at all four viewing distances", () => {
+test("both student builds have every garment at all four viewing distances", () => {
   const { pieces } = readPieces(readFileSync(new URL("./data/pieces.bin", import.meta.url)));
   for (const build of ["m", "f"]) {
     for (const item of ["tee", "jacket", "sweater", "hoodie", "shorts", "jeans", "slim"]) {

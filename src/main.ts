@@ -2,7 +2,6 @@ import { picturesAsked } from "./early.ts";
 import { canopyFocus } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 import { breezeTime } from "./breeze.ts";
 import { addSwifts } from "./air.ts";
-import { createStudio } from "./screens/studentStudio.ts";
 import { createBasketball } from "./basketball/index.ts";
 import { createSocial } from "./social/index.ts";
 import { createPeople } from "./people.ts";
@@ -72,7 +71,6 @@ async function start() {
   picturesAsked();
   const walker = createWalker(canvas, world);
   const student = createStudent(world.elevationAt, walker.treads);
-  const studio = createStudio(student, renderer);
   const hoops = createBasketball(world, walker, student);
   const social = createSocial(world, walker, student);
   const navigation = setupNavigation(canvas, walker, shot, world, hoops, social);
@@ -279,7 +277,7 @@ async function start() {
       if (fitting && settings.picture === "fit") fit.frame(gap, !navigation.opening && !navigation.panel.open);
       // Nobody sees the campus behind the film, so leave the graphics chip to the film.
       const covered = startup.ready && navigation.opening && !title.live && warm-- <= 0;
-      if (!studio(dt) && !covered) {
+      if (!covered) {
         if (!navigation.panel.open) render(dt);
         else if (navigation.redraw) render(0);
       }
