@@ -4,17 +4,20 @@ npm run candidate                                     build this clean checkout 
 npm run verify:release                                check dist/ against its own list and this revision
 python3 scripts/release.py --stage                    lay the verified build out in server/site, for local testing
 python3 scripts/release.py --live [--all]             which version the public address serves, or compare every file
+python3 scripts/release.py --live --all --staged    compare the homepage and any following addresses with server/site
 python3 scripts/release.py --publish [--approved]     what publishing dist/ would change, then do it
 python3 scripts/release.py --rollback [--approved]    go back to the version before the one that is live
 """
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
-from urllib.error import HTTPError, URLError
+from http.client import HTTPException
+from urllib.error import HTTPError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -27,7 +30,7 @@ limit = 25 * 1024 * 1024
 manifest = root / "version.json"
 staged = Path("server/site")
 # The one public address. The page's share card uses the same line.
-site = json.loads(Path("package.json").read_text())["homepage"]
+site = json.loads(Path("package.json").read_text())["homepage"].rstrip("/") + "/"
 
 
 def command(*args, **more):
@@ -82,15 +85,21 @@ def fetch(path, address=site):
     return urlopen(Request(address + quote(path) + "?" + os.urandom(4).hex(), headers={"User-Agent": "photo-measure/1.0"}), timeout=60).read()
 
 
+def parse_version(data):
+    info = json.loads(data)
+    if (not isinstance(info, dict) or not isinstance(info.get("source"), str) or not info["source"]
+            or not isinstance(info.get("sha256"), dict) or "index.html" not in info["sha256"]):
+        raise ValueError("Invalid version.json")
+    return info
+
+
 def served(address=site):
-    """What a public address says about itself, or None while nothing is there."""
+    """Only a missing version file means there may be no release yet."""
     try:
-        return json.loads(fetch("version.json", address))
+        return parse_version(fetch("version.json", address))
     except HTTPError as error:
         if error.code != 404:
             raise
-    except URLError as error:
-        print("No answer from", address, error.reason)
 
 
 def cloudflare(*args):
@@ -103,7 +112,7 @@ def cloudflare(*args):
         subprocess.run(["npx", "wrangler", *args], check=True, cwd="server",
                        env={**os.environ, "WRANGLER_SEND_METRICS": "false", "WRANGLER_OUTPUT_FILE_PATH": str(notes)})
         rows = [json.loads(line) for line in notes.read_text().splitlines()] if notes.exists() else []
-    return [address if "://" in address else "https://" + address for row in rows if row["type"] == "deploy" for address in row["targets"]]
+    return [address if "://" in address else "https://" + address for row in rows if row["type"] == "deploy" for address in (row.get("targets") or []) if address]
 
 
 def publish(approved):
@@ -117,45 +126,93 @@ def publish(approved):
     changed = [path for path in {**old, **new} if old.get(path) != new.get(path) and path != game]
     if now and now["source"] == source and not changed:
         sys.exit("That version is live already.")
-    print(f"Publish {source[:9]} from main. {len(changed)} files change at {site}, which serves {now['source'][:9] if now else 'nothing'} now")
+    current = now["source"][:9] if now else "no version.json (404)"
+    print(f"Publish {source[:9]} from main. {len(changed)} files change at {site}. Currently: {current}")
     if not approved:
         cloudflare("deploy", "--dry-run")
         return print("Nothing has been published. Once it is approved, run this again with --approved.")
-    for address in cloudflare("deploy", "--strict", "--tag", source[:9], "--message", f"Publish {source[:9]} from main"):
-        address = address.rstrip("/") + "/"
-        # A new version takes a few seconds to reach every Cloudflare location.
-        for _ in range(30):
-            if (served(address) or {}).get("source") == source:
-                break
-            time.sleep(2)
-        check_live(True, address)
-        if address != site:
-            print(f"{address} works, but the page names {site} as its address. That is homepage in package.json.")
+    addresses = cloudflare("deploy", "--strict", "--tag", source[:9], "--message", f"Publish {source[:9]} from main")
+    confirm(addresses, expected=info)
+
+
+def confirm(addresses, expected=None, previous=None):
+    addresses = [address.rstrip("/") + "/" for address in addresses]
+    try:
+        if not addresses:
+            raise ValueError("Cloudflare reported no published address.")
+        if site not in addresses:
+            raise ValueError(f"Cloudflare named {', '.join(addresses)}, but share links use homepage in package.json ({site}).")
+        for address in addresses:
+            check_live(True, address, expected, previous)
+    except (ValueError, OSError, HTTPException) as error:
+        retry = "python3 scripts/release.py --live --all"
+        if expected:
+            retry += " --staged" + "".join(" " + shlex.quote(url) for url in addresses if url != site)
+        elif previous:
+            print(f"Before rollback: {previous['source']}, index.html {previous['sha256']['index.html']}")
+        sys.exit(f"{error}\nThe new version may still arrive. Check again without deploying: {retry}")
 
 
 def rollback(approved):
     if not approved:
         cloudflare("deployments", "list")
         return print("Nothing has changed. Once it is approved, run this again with --approved to go back one version.")
+    previous = served()
+    if not previous:
+        sys.exit(f"No version.json at {site}. Cannot verify a rollback.")
     cloudflare("rollback", "--yes", "--message", "Go back one version")
-    check_live(False)
+    confirm([site], previous=previous)
 
 
-def check_live(everything, address=site):
-    info = served(address)
-    if not info:
-        sys.exit(f"{address} does not name its version.")
-    command("git", "fetch", "--quiet", "origin")
-    behind = command("git", "rev-list", "--count", info["source"] + "..origin/main")
-    print(f"Live: {info['source'][:9]}, {behind} commits behind main")
+def wait_for_change(address, expected, previous):
+    for attempt in range(30):
+        if attempt:
+            time.sleep(2)
+        info = served(address)
+        if not info:
+            problem = "no version.json"
+        elif expected:
+            if info["source"] == expected["source"]:
+                if info["sha256"] != expected["sha256"]:
+                    raise ValueError(f"{address} serves a different file list from the staged copy.")
+                return info
+            problem = f"expected {expected['source']}, found {info['source']}"
+        elif any(info[key] != previous[key] for key in ("source", "sha256")):
+            return info
+        else:
+            problem = f"no change from {previous['source']}"
+    raise ValueError(f"Timed out at {address}: {problem}.")
+
+
+def check_live(everything, address=site, expected=None, previous=None):
+    print("Checking", address)
+    if expected or previous:
+        info = wait_for_change(address, expected, previous)
+        print("Live:", info["source"])
+    else:
+        info = served(address)
+        if not info:
+            raise ValueError(f"No version.json at {address}")
+        command("git", "fetch", "--quiet", "origin")
+        behind = command("git", "rev-list", "--count", info["source"] + "..origin/main")
+        print(f"Live: {info['source'][:9]}, {behind} commits behind main")
     if everything:
-        files = {path: want for path, want in info["sha256"].items() if path != game}
+        files = expected["sha256"] if expected else {path: want for path, want in info["sha256"].items() if path != game}
+
+        def read(path):
+            try:
+                return fetch(path, address)
+            except (OSError, HTTPException) as error:
+                raise ValueError(f"Cannot read {address}{path}: {error}") from error
+
         with ThreadPoolExecutor(8) as pool:
-            wrong = [path for path, data in zip(files, pool.map(lambda path: fetch(path, address), files)) if sha256(data).hexdigest() != files[path]]
-        sys.exit("These files differ: " + ", ".join(wrong) if wrong else print(f"All {len(files)} files match"))
+            wrong = [path for path, data in zip(files, pool.map(read, files)) if sha256(data).hexdigest() != files[path]]
+        if wrong:
+            raise ValueError("These files differ: " + ", ".join(wrong))
+        print(f"All {len(files)} files match")
 
 
-if __name__ == "__main__":
+def main():
     what, *more = sys.argv[1:] or ["--candidate"]
     if what == "--candidate":
         if command("git", "status", "--porcelain"):
@@ -167,8 +224,19 @@ if __name__ == "__main__":
     elif what == "--stage":
         stage()
     elif what == "--live":
-        check_live("--all" in more)
+        if "--staged" in more:
+            addresses = [site] + [arg for arg in more if not arg.startswith("--")]
+            confirm(addresses, expected=parse_version((staged / manifest.name).read_text()))
+        else:
+            check_live("--all" in more)
     elif what in ("--publish", "--rollback"):
         (publish if what == "--publish" else rollback)("--approved" in more)
     else:
         sys.exit(__doc__)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (ValueError, OSError, HTTPException) as error:
+        sys.exit(f"Could not check {site}: {error}")

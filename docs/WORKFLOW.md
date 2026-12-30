@@ -79,15 +79,17 @@ The push hook checks branch names and Pages approval even for commits already on
 
 ## Release and rollback
 
-Cloudflare serves the solo game as static files using `server/wrangler.jsonc`. The release script uses `homepage` in `package.json` for live comparisons. It still points at the older GitHub Pages preview. Confirm the actual Cloudflare address before publishing. Merging to main publishes nothing. The GitHub Pages and Vercel previews are separate.
+Cloudflare serves the solo game as static files using `server/wrangler.jsonc`. The release script uses `homepage` in `package.json` for live comparisons. It still points at the older GitHub Pages preview. Set it to the actual Cloudflare address before building so share links work. Merging to main publishes nothing. The GitHub Pages and Vercel previews are separate.
 
 Every build names its revision in the page source. The local manifest in `dist/version.json` verifies the browser files and the standalone file used by the tests. Staging creates the browser site in `server/site/` with a manifest covering only the public game files. GitHub saves that site as the main build artifact. No ZIP is built.
 
 1. **Build.** On a clean, current main run `npm ci`, `npm ci --prefix server`, `npm run check` and `npm run candidate`. Keep a copy of `dist/` outside the repository.
 2. **Try it.** Run `npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"`. Then play the standalone file with the network off. `python3 scripts/release.py --stage` and `npm run dev --prefix server` serve the browser release at <http://127.0.0.1:8787>.
 3. **Sign in.** Once on each computer: `npx wrangler login` in `server/`. Or give the script a token in `CLOUDFLARE_API_TOKEN`.
-4. **Ask.** `python3 scripts/release.py --publish` says what would change and publishes nothing. Publishing needs approval for that revision.
-5. **Publish.** `python3 scripts/release.py --publish --approved` refuses a build that was changed afterwards or is not from main. Then it compares every public file with the list.
-6. **Look later.** `python3 scripts/release.py --live --all` does that comparison at any time.
+4. **Ask.** `python3 scripts/release.py --publish` says what would change and publishes nothing. A missing version.json (HTTP 404) allows a first release. DNS and certificate errors stop the check. Publishing needs approval for that revision.
+5. **Publish.** `python3 scripts/release.py --publish --approved` refuses a build that was changed afterwards or is not from main. Cloudflare must report at least one address and include the homepage. At each address the script waits for the staged revision, compares the file list with the staged copy and checks every public file against it.
+6. **Look later.** `python3 scripts/release.py --live --all` checks the homepage against its own live list. Add `--staged` to require the revision and file list still in `server/site/`. Additional addresses can follow `--staged`.
 
-To go back, `python3 scripts/release.py --rollback --approved` puts the version before the live one back. Without `--approved` it lists the versions, and `npx wrangler rollback <version>` in `server/` picks an older one.
+If verification fails after publishing, the new version may still arrive. Keep the staged copy and use the printed check command without publishing again. If the homepage was missing from the reported addresses, check the deployment settings and share links too.
+
+To go back, `python3 scripts/release.py --rollback --approved` requests the previous version. The script waits for the revision or file list to change and checks the files against the new live list. If it times out, use `--live --all` and compare with the version before rollback. Without `--approved` it lists the versions, and `npx wrangler rollback <version>` in `server/` picks an older one.
