@@ -873,8 +873,16 @@ async function verify(browser, url, output) {
     standing(initial, -100.75, -1.12);
     assert(initial.x === -100.75);
     assert.equal(await page.title(), "CU Boulder Sim");
-    assert.match(await page.locator(".brand").textContent(), /CU Boulder Sim/);
-    assert.equal(await page.locator(".brand small").textContent(), "By Jack Long");
+    const welcome = await page.evaluate(() => {
+      const name = document.querySelector("#title h1 img");
+      return {
+        name: name?.naturalWidth > 0 && name.alt,
+        play: document.querySelector("#title #walk")?.textContent,
+        focus: document.activeElement.id,
+        maker: document.querySelector("#title footer span")?.textContent,
+      };
+    });
+    assert.deepEqual(welcome, { name: "CU Boulder Sim", play: "Play", focus: "walk", maker: "Unofficial fan project by Jack Long" });
     await save(page, "start");
     await guideControls(page);
     await page.keyboard.down("Shift");
