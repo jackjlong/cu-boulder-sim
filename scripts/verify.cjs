@@ -38,6 +38,7 @@ async function together(jobs, most = 4) {
 }
 
 async function verify(browser, url, output) {
+  if (process.env.FIRST_VISIT) return require("./firstVisit.cjs")(browser, url, output);
   if (process.env.RECOVERY_ONLY) return require("./recovery.cjs")(browser, url, output, snapshot, together);
   const errors = [];
   const ready = async (page, location, backend) => {
@@ -72,8 +73,15 @@ async function verify(browser, url, output) {
       assert.equal(await page.evaluate(() => document.activeElement.id), "walk");
       assert.doesNotMatch(await page.innerText("body"), /Norlin Quad|Norland Quad/i);
       await page.click("#designStudent");
+      await page.selectOption("#style-frame", "Narrow");
+      await page.selectOption("#style-cut", "Tail");
       await page.selectOption("#style-eyes", "Green");
       await page.click('[data-section="outfit"]');
+      assert.equal(await page.inputValue("#style-preset"), "Campus casual");
+      await page.selectOption("#style-preset", "Cool morning");
+      assert.equal(await page.inputValue("#style-top"), "Hoodie");
+      assert.equal(await page.inputValue("#style-fit"), "Jeans");
+      assert.equal(await page.getAttribute('[aria-label="Top color Clay"]', "aria-pressed"), "true");
       await page.selectOption("#style-preset", "Coffee run");
       assert.equal(await page.inputValue("#style-fit"), "Slim pants");
       await page.selectOption("#style-top", "Hoodie");
@@ -82,6 +90,8 @@ async function verify(browser, url, output) {
       await page.click("#studioSave");
       await navigate(page, url);
       await page.click("#designStudent");
+      assert.equal(await page.inputValue("#style-frame"), "Narrow");
+      assert.equal(await page.inputValue("#style-cut"), "Tail");
       assert.equal(await page.inputValue("#style-eyes"), "Green");
       await page.click('[data-section="outfit"]');
       assert.equal(await page.inputValue("#style-top"), "Hoodie");
@@ -187,8 +197,11 @@ async function verify(browser, url, output) {
     ["leeds", "Leeds School of Business", 632, 408],
     ["fiske-stop", "Fiske Planetarium", 588, 567],
     ["lodge", "The Lodge", 1408.4, 598.85],
+    ["hill", "University Hill", -824, 154],
+    ["sink", "The Sink · 13th Street", -448.2, 10.4],
+    ["sigma-nu", "Sigma Nu", -692.75, -96.28],
   ];
-  const farther = new Set(["creek", "east", "seec", "village", "cinc"]);
+  const farther = new Set(["creek", "east", "seec", "village", "cinc", "hill", "sink", "sigma-nu"]);
   // The map lists the stops of the other campuses on a tab of their own.
   async function countStops(page) {
     assert.match(await page.locator('#panel [data-visit="game"]').textContent(), /game day/i);
@@ -225,6 +238,51 @@ async function verify(browser, url, output) {
   }
   // Pictures of the campus have no tips on them.
   const quiet = require("./quiet.cjs");
+  if (process.env.CHAPTERS) {
+    const { chapterHouses } = await import("../src/chapterHouses.ts");
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, reducedMotion: "reduce" });
+    await ready(page, url);
+    await page.click("#walk");
+    // A core neighbor, an older district building and a City footprint.
+    const insides = new Map([["Delta Delta Delta", [-275, 277]], ["Theta Xi", [-540, 51]], ["Phi Kappa Psi", [-607, -235]]]);
+    for (const [i, { name, address, x, z, yaw }] of chapterHouses.entries()) {
+      await page.click("#map");
+      if (!i) {
+        await page.fill("#lookup", "Tri Delta");
+        assert.equal(await page.textContent("#matches button"), "Delta Delta Delta");
+        await page.fill("#lookup", "Greek houses");
+        assert.equal(await page.locator("#matches button").count(), chapterHouses.length);
+      }
+      if (name === "Phi Kappa Psi") for (let zoom = 0; zoom < 3; zoom++) await page.click("#zoomIn");
+      for (const term of [name, address]) {
+        await page.fill("#lookup", term);
+        const results = await page.locator("#matches button").allTextContents();
+        assert.equal(results[0], name, term);
+        assert.equal(results.filter((title) => title === name).length, 1, term);
+      }
+      assert(await page.isVisible("#pinDestination"));
+      assert(await page.isHidden("#goInside"));
+      if (!i) await save(page, "chapter-map");
+      if (insides.has(name)) {
+        await page.fill("#lookup", "");
+        await clickPlan(page, ...insides.get(name));
+        assert((await page.textContent("#mapLabel")).startsWith(name + " · "), name);
+        if (name === "Phi Kappa Psi") await save(page, "chapter-block");
+      }
+      await page.click("#jump");
+      await drawn(page);
+      const pose = await state(page);
+      standing(pose, x, z);
+      assert(Math.abs(pose.yaw - yaw) < 0.01, name);
+      assert.equal(await page.textContent("#place"), name);
+      assert.equal(await page.textContent("#nearby"), name);
+      await save(page, "chapter-" + i);
+      console.log(i, name, pose.x, pose.z, pose.backend);
+    }
+    await page.close();
+    assert.deepEqual(errors, []);
+    return;
+  }
   if (process.env.CROSS_CAMPUS) {
     const page = await browser.newPage();
     await ready(page, pathToFileURL(path.resolve(snapshot)).href);
@@ -262,6 +320,48 @@ async function verify(browser, url, output) {
       const pose = await goToStop(page, i);
       console.log(id, pose.x, pose.z, pose.y, pose.triangles);
       await save(page, id);
+      if (id === "sink") {
+        // Start exactly where the map puts the player. Cross to the west shops, then follow 13th to College.
+        await page.keyboard.down("w");
+        await page.waitForFunction(() => window.campusSnapshot().x < -465);
+        await page.keyboard.up("w");
+        await save(page, "sink-approach");
+        await page.keyboard.down("s");
+        await page.waitForFunction(() => window.campusSnapshot().x > -459);
+        await page.keyboard.up("s");
+        // A quarter turn left at the default mouse sensitivity.
+        await page.mouse.move(950, 400);
+        await page.mouse.down();
+        await page.mouse.move(501, 400);
+        await page.mouse.up();
+        await page.keyboard.down("Shift");
+        await page.keyboard.down("w");
+        await page.waitForFunction(() => window.campusSnapshot().z > 149);
+        await page.keyboard.up("w");
+        await page.keyboard.up("Shift");
+        const corner = await state(page);
+        standing(corner);
+        assert(Math.abs(corner.x + 457) < 4, JSON.stringify(corner));
+        await save(page, "13th-at-college");
+        console.log("Walked from the map stop to The Sink and along 13th to College.", corner.x, corner.z);
+      }
+      if (id === "sigma-nu") {
+        await page.keyboard.press("q");
+        await page.waitForFunction(() => window.campusParts.world.scene.getObjectByName("Ceremonial sword")?.position.y > 1.4);
+        await save(page, "salute");
+        await page.click("#map");
+        await page.click('#groups [data-group="far"]');
+        await page.click('#stops [data-id="sigma-nu"]');
+        await page.click("#goInside");
+        await drawn(page);
+        standing(await state(page), -695.2, -115.09);
+        await page.keyboard.down("w");
+        await page.waitForFunction(() => window.campusSnapshot().x > -694);
+        await page.keyboard.up("w");
+        await page.keyboard.press("f");
+        await page.waitForFunction(() => document.querySelector("#hint").innerText.includes("crowd goes wild"));
+        await save(page, "chapter-room");
+      }
     }
     for (const [name, x, z, yaw, pitch] of [
       ["engineering-passage", 796, 156, 1.57, 0.17],
@@ -444,7 +544,13 @@ async function verify(browser, url, output) {
   // Each part of the desktop check gets its own page. `share` is one quarter of a long list.
   async function desktop(part, share) {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    await ready(page, url);
+    // Even an old room link with a saved preference must stay solo in the production build.
+    const sockets = [];
+    if (part === "avenue") {
+      page.on("websocket", socket => sockets.push(socket.url()));
+      await page.addInitScript(() => localStorage.setItem("cu-boulder-sim", JSON.stringify({ settings: { together: true, chat: "everyone" } })));
+    }
+    await ready(page, url, part === "avenue" ? "room=abc234&together=" + encodeURIComponent(url.replace(/^http/, "ws")) : undefined);
     const mine = (_, i) => i % 4 === share;
     async function closeCamera() {
       await page.keyboard.press("v");
@@ -752,6 +858,11 @@ async function verify(browser, url, output) {
     if (part === "avenue") {
       await closeCamera();
       await avenueRun();
+      assert.deepEqual(sockets, []);
+      assert(await page.evaluate(() => !window.campusTogether && window.campusShared.me === 0));
+      assert.equal(await page.locator("#set-together, #set-chat, #chat").count(), 0);
+      assert.doesNotMatch(await page.textContent("#keys"), /other players|say a phrase/);
+      console.log("Solo play, saved settings and old room links passed.");
       await page.goto(url + "?shot=west");
       await page.waitForFunction(() => window.__campusReady);
       await save(page, "west");
@@ -1005,6 +1116,31 @@ async function verify(browser, url, output) {
       await goToStop(page, i);
       await save(page, "portable-" + stops[i][0]);
     }
+    // Drive out from Norlin, reset on Colorado Avenue and park the same car.
+    await page.keyboard.press("r");
+    await page.waitForFunction(() => Math.abs(window.campusSnapshot().x + 100.75) < 1);
+    await page.keyboard.press("z");
+    await page.keyboard.press("6");
+    await page.waitForFunction(() => window.campusRides.state.mode === "car");
+    const car = () => page.evaluate(() => window.campusRides.state.car);
+    const first = await car();
+    assert(first.asphalt && Math.hypot(first.x + 102, first.z + 84) < 20);
+    for (const key of ["2", "3", "4"]) await page.keyboard.press(key);
+    assert.deepEqual(await car(), first);
+    await page.keyboard.press("1");
+    await page.waitForFunction(() => window.campusRides.state.car.x > 220);
+    const avenue = await car();
+    assert(avenue.asphalt && Math.hypot(avenue.x - 255, avenue.z - 50) < 25);
+    await page.keyboard.down("w");
+    await page.waitForFunction(() => window.campusRides.state.car.speed > 3);
+    await page.keyboard.up("w");
+    await page.keyboard.press("e");
+    await page.waitForSelector("#driveMeter", { state: "hidden" });
+    const parked = await car();
+    await page.keyboard.press("e");
+    await page.waitForSelector("#driveMeter");
+    const back = await car();
+    assert(Math.hypot(back.x - parked.x, back.z - parked.z) < 0.05);
     await page.close();
     console.log("Offline controls and movement passed.");
   }

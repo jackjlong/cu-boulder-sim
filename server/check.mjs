@@ -19,7 +19,7 @@ const port = await new Promise((done) => {
 });
 const address = `http://127.0.0.1:${port}`;
 const log = [];
-const worker = spawn(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "dev", "--ip", "127.0.0.1", "--port", String(port), "--assets", folder, "--persist-to", join(folder, "state"), "--show-interactive-dev-session=false"], {
+const worker = spawn(process.execPath, ["node_modules/wrangler/bin/wrangler.js", "dev", "--config", "wrangler.rooms.jsonc", "--ip", "127.0.0.1", "--port", String(port), "--assets", folder, "--persist-to", join(folder, "state"), "--show-interactive-dev-session=false"], {
   cwd: import.meta.dirname,
   env: { ...process.env, WRANGLER_SEND_METRICS: "false", CI: "1" },
   detached: true,

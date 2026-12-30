@@ -1,6 +1,8 @@
+import { sites as westShops } from "./hill/west.ts";
 import { lodgeSite } from "./lodge.ts";
 import { artsSite } from "./arts.ts";
 import { bicyclesSite } from "./bicycles.ts";
+import { sites as eastShops } from "./hill/east.ts";
 import { courtsSite } from "./courts.ts";
 import { dalWardSite } from "./dalWard.ts";
 import { banks, rails, ringOf, wallsWithout } from "./districts.ts";
@@ -8,9 +10,13 @@ import { farrandFieldSite, franklinFieldSite } from "./fields.ts";
 import { halls } from "./halls.ts";
 import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
+import { sites as collegeSites } from "./hill/college.ts";
 import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
 import { sewallSite } from "./sewall.ts";
+import { sigmaNuGrounds } from "./sigmaNu.ts";
+import { sigmaNuYard } from "./sigmaNuYard.ts";
+import { sigmaNuParty } from "./sigmaNuParty.ts";
 import type { Elevation, Outlines, Props, Ring, Site, Treads } from "./site.ts";
 import { southSite } from "./south.ts";
 import { norlinPlazaSite } from "./terrace.ts";
@@ -22,6 +28,8 @@ import { balch } from "./stadium/balch.ts";
 import { practice } from "./stadium/practice.ts";
 import { bridgeSite } from "./ground/bridges.ts";
 import { wallSite } from "./ground/walls.ts";
+import { streetFurniture } from "./hill/furniture.ts";
+import { pennsylvania } from "./hill/pennsylvania.ts";
 
 /**
  * Every site on campus. To add a building, add its line at the end. To replace
@@ -32,6 +40,7 @@ import { wallSite } from "./ground/walls.ts";
  * - the order hand-placed trees are stored in
  */
 export const campusSites: readonly Site[] = [
+  ...westShops,
   varsitySite,
   bicyclesSite,
   norlinPlazaSite,
@@ -39,9 +48,11 @@ export const campusSites: readonly Site[] = [
   historicSite,
   northSite,
   southSite,
+  ...eastShops,
   courtsSite,
   sewallSite,
   folsomSite,
+  ...collegeSites,
   leedsSite,
   dalWardSite,
   umcSite,
@@ -54,7 +65,24 @@ export const campusSites: readonly Site[] = [
   wallSite,
   ...halls,
   lodgeSite,
+  sigmaNuGrounds,
+  sigmaNuYard,
+  sigmaNuParty,
+  ...pennsylvania,
+  streetFurniture,
 ];
+
+const covers = campusSites.flatMap(site => site.covers ?? []);
+
+/** Keep the lens below a low roof, easing back up as the camera clears the eave. */
+export function cameraCeiling(x: number, z: number) {
+  let limit = Infinity;
+  for (const [west, east, north, south, beam] of covers) {
+    const gap = Math.max(west - x, x - east, north - z, z - south);
+    if (gap < 2.5) limit = Math.min(limit, beam - 0.19 + 2 * Math.max(0, gap - 0.28) ** 2);
+  }
+  return limit;
+}
 
 /** The site that draws each claimed footprint, by core name, core id or district number. */
 export function claims(sites = campusSites) {

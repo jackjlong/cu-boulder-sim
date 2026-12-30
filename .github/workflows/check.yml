@@ -49,12 +49,13 @@ jobs:
       - run: npm ci
       - name: Build and verify static and standalone output
         run: npm run candidate
-      - name: Save the offline game and static site
+      - run: python3 scripts/release.py --stage
+      - name: Save the browser site
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v4
         with:
           name: cu-boulder-sim-${{ github.sha }}
-          path: dist/
+          path: server/site/
           if-no-files-found: error
 
   # Opens the built game with software WebGPU. It runs beside the job above, so that one still answers first.
@@ -81,7 +82,7 @@ jobs:
           path: pictures/
           if-no-files-found: ignore
 
-  # The rooms people play together in, run as Cloudflare would run them.
+  # Keep exercising the development room worker independently of the solo site.
   server:
     runs-on: ubuntu-latest
     timeout-minutes: 5

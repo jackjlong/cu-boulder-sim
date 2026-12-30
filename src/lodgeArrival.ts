@@ -214,7 +214,7 @@ function monument(shiny: Batch, matte: Batch, base: Batch) {
 
 /** Mounded shrubs behind and beside the sign, with fine grass and low flowers in front. Leaves sway with the campus trees. */
 function planting(matte: Batch, random: () => number) {
-  const list = { position: [] as number[], normal: [] as number[], uv: [] as number[], across: [] as number[], leaf: [] as number[], season: [] as number[] };
+  const list = { position: [] as number[], normal: [] as number[], uv: [] as number[], tangent: [] as number[], leaf: [] as number[], season: [] as number[] };
   const index: number[] = [];
   for (const [dx, dz, r, h] of [[-2.12, 0.12, 0.36, 0.62], [2.12, 0.16, 0.38, 0.66], [-1.1, 0.68, 0.36, 0.7], [0.05, 0.72, 0.36, 0.64], [1.15, 0.68, 0.37, 0.72]]) {
     const x = SIGN.x + dx, z = SIGN.z + dz;
@@ -230,7 +230,7 @@ function planting(matte: Batch, random: () => number) {
       for (const [c, t] of [[-0.5, 0], [0.5, 0], [0.5, 1], [-0.5, 1]]) {
         list.position.push(...at.clone().addScaledVector(side, c * size).addScaledVector(along, (t - 0.4) * size).toArray());
         list.normal.push(...face.toArray());
-        list.across.push(...side.toArray());
+        list.tangent.push(...side.toArray(), 1);
         list.uv.push(u + (c + 0.5) / 4, t / 4);
         list.leaf.push(0.6 + rise * 0.38, tone, 0, t);
         list.season.push(0, -0.1, 0.95, 1);
@@ -239,7 +239,7 @@ function planting(matte: Batch, random: () => number) {
     }
   }
   const shrubs = new BufferGeometry();
-  for (const [name, values] of Object.entries(list)) shrubs.setAttribute(name, new Float32BufferAttribute(values, name === "uv" ? 2 : name === "leaf" || name === "season" ? 4 : 3));
+  for (const [name, values] of Object.entries(list)) shrubs.setAttribute(name, new Float32BufferAttribute(values, name === "uv" ? 2 : name === "normal" || name === "position" ? 3 : 4));
   shrubs.setIndex(index);
 
   // Arching blades, each a bent strip that narrows to a point.

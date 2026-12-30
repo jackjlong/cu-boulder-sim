@@ -3,7 +3,7 @@
 export type Control = { does: string; keys: string[]; codes: string[] };
 const row = (does: string, keys: string | string[], ...codes: string[]): Control => ({ does, keys: [keys].flat(), codes });
 
-export const controls: readonly { title: string; rows: Control[] }[] = [
+export const controlsFor = (rooms: boolean): readonly { title: string; rows: Control[] }[] => [
   {
     title: "On foot",
     rows: [
@@ -16,10 +16,10 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
       row("Basketball on or off", "O", "KeyO"),
       row("Hold and release to shoot", "Space", "Space"),
       row("Join or leave the Quad social", "U", "KeyU"),
-      row("Dance, at the social or with other players", ["1", "2", "3"], "Digit1", "Digit2", "Digit3"),
-      row("Dap up, at the social or beside another player", "F", "KeyF"),
+      row(rooms ? "Dance, at the social or with other players" : "Dance at the social", ["1", "2", "3"], "Digit1", "Digit2", "Digit3"),
+      row(rooms ? "Dap up, at the social or beside another player" : "Dap up at the social", "F", "KeyF"),
       row("Dance off at the social", "N", "KeyN"),
-      row("Type to other players, or say a phrase", ["Enter", "then", "1", "to", "8"], "Enter", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8"),
+      ...(rooms ? [row("Type to other players, or say a phrase", ["Enter", "then", "1", "to", "8"], "Enter", "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6", "Digit7", "Digit8")] : []),
       row("Camera distance", ["Wheel", "or", "V"], "KeyV"),
       row("Doors", "open by themselves"),
     ],
@@ -28,7 +28,7 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
     title: "Rides",
     rows: [
       row("Pick a ride, or step off", "Z", "KeyZ"),
-      row("Take one from the strip", ["1", "to", "5"], "Digit1", "Digit2", "Digit3", "Digit4", "Digit5"),
+      row("Take one from the strip", ["1", "to", "6"], "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6"),
       row("Bike: sprint", "Shift", "ShiftLeft", "ShiftRight"),
       row("Bike: hop", "Space", "Space"),
       row("Jetpack: climb", ["Hold", "Space"], "Space"),
@@ -50,6 +50,19 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
     ],
   },
   {
+    title: "Driving",
+    rows: [
+      row("Call the M3 on the nearest street", ["Z", "then", "6"], "KeyZ", "Digit6"),
+      row("Accelerate", "W", "KeyW"),
+      row("Steer", ["A", "D"], "KeyA", "KeyD"),
+      row("Brake, then reverse", "S", "KeyS"),
+      row("Drive faster", "Shift", "ShiftLeft", "ShiftRight"),
+      row("Tap while turning to drift, hold W to keep sliding", "Space", "Space"),
+      row("Restart on Colorado Avenue", "1", "Digit1"),
+      row("Park or get back in", "E", "KeyE"),
+    ],
+  },
+  {
     title: "Game day at Folsom",
     rows: [
       row("Start or end, at a gate", "G", "KeyG"),
@@ -65,6 +78,7 @@ export const controls: readonly { title: string; rows: Control[] }[] = [
     rows: [
       row("Campus map", "M", "KeyM"),
       row("Photo mode", "P", "KeyP"),
+      row("Take a photo in photo mode", "Enter", "Enter"),
       row("Hide or show the small map and names", "H", "KeyH"),
       row("Back to Norlin Quad", "R", "KeyR"),
       row("Menu", "Esc", "Escape"),

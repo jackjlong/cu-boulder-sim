@@ -1,10 +1,19 @@
-import sites from "../data/processed/boulder/districts/sites.json" with { type: "json" };
-import surfaces from "../data/processed/boulder/districts/surfaces.json" with { type: "json" };
+import { districtParts } from "./ground/boulderRoads.ts";
+import hill from "../data/processed/boulder/districts/hill.json" with { type: "json" };
+import existing from "../data/processed/boulder/districts/sites.json" with { type: "json" };
+import survey from "../data/processed/boulder/districts/surfaces.json" with { type: "json" };
 
-export { sites, surfaces };
+// Surveyed Hill building envelopes. Window layout and floor count are inferred. See hillHomes.ts for roof measurements.
+export const sites = [
+  ...existing,
+  ...hill.map(({ id, ring, height }) => ({
+    id, ring, height, district: 0, name: "", entrances: [], levels: Math.max(1, Math.round((height - 2) / 3.1)),
+  })),
+];
+export const surfaces = { ...survey, streets: survey.streets.flatMap(districtParts) };
 
 // The mapped area. Its paint covers this much.
-export const extent = { left: -576, top: -1170, right: 2781, bottom: 1818 };
+export const extent = { left: -1216, top: -1170, right: 2781, bottom: 1818 };
 export const width = extent.right - extent.left,
   depth = extent.bottom - extent.top;
 export const works = [

@@ -10,7 +10,7 @@
 | One feature in progress | A short branch from main, such as `rec/stair-landing` | Yes, as a pull request |
 | Archived experiments | `archive/*` branches on this Mac | No |
 | Research, photographs, renders and notes | `checks.local/` and `HANDOFF.md` | No |
-| The published site, its rooms and the ZIP | Cloudflare, written only by a release. `gh-pages` holds the older public copy | No |
+| The solo browser game | Cloudflare, written only by a release. `gh-pages` holds the older public copy | No |
 
 ## Start a session
 
@@ -39,9 +39,9 @@ The report also gives the distance from main, the changed files, and the number 
 
 Open a pull request. GitHub runs the tests on four machines, builds the game and opens that build in a browser. The job `ready` passes when all of them do.
 
-Merge with the button on GitHub, or push the tested commit with `git push origin HEAD:main`. GitHub accepts that push only when the commit has an open pull request, `ready` passed and nothing newer is on main. The button puts your account's email address into the merge commit unless **Keep my email addresses private** is on in GitHub's email settings.
+Use a draft while work is in progress. Before merging, bring the branch up to date with main, review the combined changes and wait for `ready` again. Merge the approved pull request on GitHub. To keep a personal address out of the merge commit, enable **Keep my email addresses private** in GitHub's email settings.
 
-Then delete the branch and update main in the main checkout.
+If another pull request depends on this branch, check its base and diff again after the merge. GitHub can delete merged branches automatically. Update main in the primary checkout and retire the local branch after checking that its work is preserved.
 
 ## Extra checkouts
 
@@ -52,7 +52,9 @@ Agents get a checkout only when someone asks for one. One owner joins their work
 3. **Integrate.** Open the pull request.
 4. **Retire.** `npm run retire -- <folder>` saves edits and commits that main lacks as `archive/<name>`, copies ignored files such as renders to `checks.local/retired/<name>`, compares every copy, and only then removes the checkout. Give it a branch name instead of a folder to put away a branch.
 
-A checkout may link `node_modules` to another one. Never run `npm ci` or `npm install` through that link.
+A checkout may link `node_modules` to another one. Retire or relink the checkout using the link first. Retirement stops if another checkout still uses its dependencies, if the checkout is locked or if a Git operation is unfinished. Never run `npm ci` or `npm install` through that link.
+
+Check that nobody is still using the checkout and stop any processes writing to it. The tool rechecks the files and linked dependencies before removal, but it cannot lock out other writers. If a staged file differs from both the last commit and the files on disk, retirement stops. Compare `git diff --cached` with `git diff` and save both versions you need before trying again. Resolve any merge conflicts there first.
 
 To look at an archived experiment, run `git worktree add ../try archive/<name>`. To bring one back, start a new branch from main and copy over what you want. Its own base is usually old.
 
@@ -71,19 +73,21 @@ To look at an archived experiment, run `git worktree add ../try archive/<name>`.
 | No commits on main, past 1,000 undecided lines, or with credit lines | Commit hooks | With `--no-verify` |
 | Review at 500 lines, one feature to a branch, finish before starting | The report and this page | It is advice |
 
-`npm ci` turns the hooks on for every checkout of the repository. They run from the main checkout, so keep that one on a current branch. Nothing here can recognize every photograph or secret, so read `git diff --cached` before a commit.
+`npm ci` turns the hooks on for every checkout of the repository. They run from the main checkout, so keep that one on a current branch.
+
+The push hook checks branch names and Pages approval even for commits already on GitHub. It refuses to delete the Pages branch. It checks each changed path in outgoing commits, including files removed by a later commit. If Git fetches from one URL and pushes to another, only the destination branch's previous history is excluded. Nothing here can recognize every photograph or secret, so read `git diff --cached` before a commit.
 
 ## Release and rollback
 
-Cloudflare serves the game and the rooms people play together in, as one site. `server/` holds its settings. The address is `homepage` in `package.json`, which the page's share card uses too. Merging to main publishes nothing. An older copy on GitHub Pages, from the `gh-pages` branch, and one on Vercel are not updated.
+Cloudflare serves the solo game as static files using `server/wrangler.jsonc`. The release script uses `homepage` in `package.json` for live comparisons. It still points at the older GitHub Pages preview. Confirm the actual Cloudflare address before publishing. Merging to main publishes nothing. The GitHub Pages and Vercel previews are separate.
 
-Every build names its revision in the page source, in `<meta name="version">`, and `dist/version.json` lists the SHA-256 of every file. One revision builds to the same bytes on a Mac and on GitHub, so a candidate can be compared with the artifact of its main run, which GitHub keeps for 90 days.
+Every build names its revision in the page source. The local manifest in `dist/version.json` verifies the browser files and the standalone file used by the tests. Staging creates the browser site in `server/site/` with a manifest covering only the public game files. GitHub saves that site as the main build artifact. No ZIP is built.
 
 1. **Build.** On a clean, current main run `npm ci`, `npm ci --prefix server`, `npm run check` and `npm run candidate`. Keep a copy of `dist/` outside the repository.
-2. **Try it.** Run `npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"`. Then play the standalone file with the network off. `python3 scripts/release.py --stage` and `npm run dev --prefix server` run the whole site with its rooms at <http://127.0.0.1:8787>.
+2. **Try it.** Run `npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"`. Then play the standalone file with the network off. `python3 scripts/release.py --stage` and `npm run dev --prefix server` serve the browser release at <http://127.0.0.1:8787>.
 3. **Sign in.** Once on each computer: `npx wrangler login` in `server/`. Or give the script a token in `CLOUDFLARE_API_TOKEN`.
 4. **Ask.** `python3 scripts/release.py --publish` says what would change and publishes nothing. Publishing needs approval for that revision.
 5. **Publish.** `python3 scripts/release.py --publish --approved` refuses a build that was changed afterwards or is not from main. Then it compares every public file with the list.
 6. **Look later.** `python3 scripts/release.py --live --all` does that comparison at any time.
 
-Publishing restarts the rooms. Players stay where they are and join again within seconds. To go back, `python3 scripts/release.py --rollback --approved` puts the version before the live one back. Without `--approved` it lists the versions, and `npx wrangler rollback <version>` in `server/` picks an older one.
+To go back, `python3 scripts/release.py --rollback --approved` puts the version before the live one back. Without `--approved` it lists the versions, and `npx wrangler rollback <version>` in `server/` picks an older one.

@@ -1,4 +1,4 @@
-import { advance, landingPoint } from "../motion.ts";
+import { advance, landingPoint, WALK_LIMITS } from "../motion.ts";
 import { type Crown, leaveCrown, type Roofs } from "./ground.ts";
 import type { Point } from "./route.ts";
 
@@ -358,7 +358,10 @@ export function createHoverboard(world: RideWorld) {
 }
 
 /** The mapped ground, as the walker keeps to it. */
-export const edge = { left: -500, right: 2715, top: -1095, bottom: 1735 };
+export const edge = {
+  left: WALK_LIMITS.left + 5, right: WALK_LIMITS.right - 5,
+  top: WALK_LIMITS.top + 5, bottom: WALK_LIMITS.bottom - 5,
+};
 const landingEdge = ({ x, z }: Point) => ({
   x: Math.max(edge.left, Math.min(edge.right, x)),
   z: Math.max(edge.top, Math.min(edge.bottom, z)),

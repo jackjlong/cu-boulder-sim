@@ -1,4 +1,4 @@
-// Sparse, stationary vehicles in the marked Euclid and Regent bays.
+// Sparse, stationary vehicles in the marked Euclid, Regent and Hill bays.
 // Each row uses the corresponding stall spacing and bearing from perimeter.ts.
 type Part = (
   x: number,
@@ -110,4 +110,14 @@ export function parking(grade: (x: number, z: number) => number, box: Part, roun
   row(397.575, 448.375, Math.PI / 2, [6, 10, 11]);
   row(410.575, 448.375, Math.PI / 2, [7, 8, 11]);
   row(416.575, 448.375, Math.PI / 2, [6, 7, 9]);
+}
+
+export function hillParking(grade: (x: number, z: number) => number, box: Part, round: Part, footprints: Corner[][]) {
+  const row = parkingRows(grade, box, round, footprints);
+  // The alley between Pleasant and University. Keep both drives and
+  // the entrances to the two courts open.
+  row(-717, -134.67, 0, [0, 1, 3, 6]);
+  row(-748.82, -134.78, 0, [0, 1, 3, 4]);
+  row(-745.1, -148.6, 0, [0, 3, 6, 7]);
+  row(-700, -148.5, 0, [1, 3, 6]);
 }

@@ -1,3 +1,4 @@
+import { chapterRoomEntry } from "../interiors/sigmaNu/index.ts";
 import { lobbyEntry } from "../interiors/rec/roof.ts";
 import { hellemsEntry } from "../interiors/hellems/index.ts";
 import { c4cEntry } from "../interiors/c4c/index.ts";
@@ -26,7 +27,7 @@ export type Choice = {
   inside?: View;
 };
 
-const FAR = new Set(["creek", "east", "seec", "village", "cinc"]);
+const FAR = new Set(["creek", "east", "seec", "village", "cinc", "hill", "sink", "sigma-nu"]);
 /** The first things to see, best first. The rest follow in the order of the list. */
 const FIRST = ["leeds", "quad", "folsom", "portico", "old-main", "umc", "varsity"];
 const named = new Map(sites.map((site) => [site.name, site]));
@@ -39,6 +40,7 @@ const rooms: Record<string, View> = {
   rec: lobbyEntry,
   c4c: c4cEntry,
   portico: norlinEntry,
+  "sigma-nu": chapterRoomEntry,
   // The walk above the south stands, with the whole field ahead.
   folsom: { x: 336.3, z: 20, yaw: 0, pitch: -0.05 },
 };
@@ -92,6 +94,10 @@ export function choiceFor(site: Landmark): Choice {
 /** Somewhere to stand with the front of a place in view. */
 export function viewOf(choice: Choice, rings: { x: number; z: number }[][]): View | undefined {
   if (choice.stop) return choice.stop;
+  if (choice.landmark?.chapter) {
+    const { x, z, yaw } = choice.landmark.chapter;
+    return { x, z, yaw, pitch: 0.16 };
+  }
   const { ring, entrances } = choice.place;
   const middle = { x: 0, z: 0 };
   for (const [x, z] of ring) (middle.x += x / ring.length), (middle.z += z / ring.length);

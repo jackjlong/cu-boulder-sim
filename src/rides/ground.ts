@@ -10,6 +10,7 @@ const key = (i: number, j: number) => i + j * 8192;
 export function pavedDepth(strips: Iterable<RoadLine>, courts: number[][][] = []) {
   type Piece = { ax: number; az: number; dx: number; dz: number; half: number };
   const grid = new Map<number, Piece[]>();
+  const surveys = new Set<NonNullable<RoadLine["survey"]>>();
   const areas = new Map<number, number[][][]>();
   const put = <T>(map: Map<number, T[]>, x0: number, z0: number, x1: number, z1: number, item: T) => {
     for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i++)
@@ -19,7 +20,11 @@ export function pavedDepth(strips: Iterable<RoadLine>, courts: number[][][] = []
         else map.set(key(i, j), [item]);
       }
   };
-  for (const { line, width } of strips) {
+  for (const { line, width, survey } of strips) {
+    if (survey) {
+      surveys.add(survey);
+      continue;
+    }
     const half = width / 2,
       r = half + 1.5;
     for (let i = 1; i < line.length; i++) {
@@ -37,6 +42,9 @@ export function pavedDepth(strips: Iterable<RoadLine>, courts: number[][][] = []
   return (x: number, z: number) => {
     const cell = key(Math.floor(x / CELL), Math.floor(z / CELL));
     let best = -Infinity;
+    // The measured outlines include turnarounds beyond the last centreline
+    // and islands that a neighbouring street's round end cap would cover.
+    for (const { ring, depthAt } of surveys) if (inside(ring, x, z)) return depthAt(x, z);
     for (const { ax, az, dx, dz, half } of grid.get(cell) ?? []) {
       const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
       best = Math.max(best, half - Math.hypot(x - ax - t * dx, z - az - t * dz));

@@ -6,7 +6,7 @@ import { extname, join, relative, sep } from "node:path";
 const read = (file, encoding = "utf8") => readFileSync(join("dist", file), encoding);
 const html = read("index.html");
 const output = "CU Boulder Sim.html";
-const kinds = { ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".webp": "image/webp", ".png": "image/png", ".gz": "application/gzip" };
+const kinds = { ".svg": "image/svg+xml", ".jpg": "image/jpeg", ".webp": "image/webp", ".png": "image/png", ".gz": "application/gzip", ".bin": "application/octet-stream" };
 const kind = (file) => kinds[extname(file)] ?? assert.fail("No media type for " + file);
 /** Folders whose files the code imports by name. */
 const interiorTextures = readdirSync("src/interiors", { recursive: true, withFileTypes: true })
@@ -40,10 +40,10 @@ for (const file of ["THIRD_PARTY.md", "node_modules/three/LICENSE", "node_module
   assert(js.includes(readFileSync(file, "utf8").trim()), "Missing bundle notice from " + file);
 }
 
-// Textures and survey data that the code imports. Vite adds a hash to each name. Every built file must match its
+// Textures, survey data and the car. Vite adds a hash to each name. Every built file must match its
 // source byte for byte, be used by the bundle, and no source may be left out or built twice.
 const imported = readdirSync("dist/assets").filter((name) => extname(name) in kinds);
-const sources = new Map();
+const sources = new Map([["m3.bin", "src/rides/m3.bin"]]);
 for (const folder of IMPORTED) {
   for (const name of readdirSync(folder)) if (extname(name) in kinds) {
     assert(!sources.has(name), "Two source assets share a name: " + name);
@@ -98,4 +98,4 @@ const page = shell
   );
 writeFileSync(join("dist", output), page);
 assert.equal(read(output) === page, true, "Standalone file verification failed");
-console.log("Verified relative static files and embedded notices, JS, CSS and images in dist/" + output);
+console.log("Verified relative static files and embedded notices, JS, CSS, images and M3 in dist/" + output);

@@ -1,4 +1,4 @@
-import { parking, parkingRows } from "./parking.ts";
+import { hillParking, parking, parkingRows } from "./parking.ts";
 import { basin, fountainWater } from "./trumbo.ts";
 import {
   BoxGeometry,
@@ -86,8 +86,8 @@ export function publicCourts(grade: Grade) {
       mesh.setColorAt(mesh.count++, new Color(tint));
     };
   }
-  const box = batch(new BoxGeometry(), 1500),
-    round = batch(new CylinderGeometry(1, 1, 1, 12), 540);
+  const box = batch(new BoxGeometry(), 1875),
+    round = batch(new CylinderGeometry(1, 1, 1, 12), 660);
   const crown = batch(new IcosahedronGeometry(1, 0), 800);
   const shade = batch(new ConeGeometry(1, 1, 8), 8);
   const canvas = document.createElement("canvas");
@@ -210,6 +210,7 @@ export function publicCourts(grade: Grade) {
   }
   const parked: typeof rings = [];
   parking(grade, box, round, parked);
+  hillParking(grade, box, round, parked);
   // Leave the central drive to The Lodge clear from Aurora Avenue to the pool.
   const lodge = parkingRows(grade, box, round, parked);
   lodge(1401.1, 564, Math.PI / 2, [1, 3, 4, 7]);

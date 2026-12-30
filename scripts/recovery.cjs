@@ -2,6 +2,7 @@
 const assert = require("node:assert/strict");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { imagesFirst, carFile } = require("./images-first.cjs");
 
 const missing = {
   script: /\/assets\/[^/]+\.js$/,
@@ -44,6 +45,61 @@ async function playable(page) {
   assert(pose.avatar && pose.triangles > 50000, JSON.stringify(pose));
   assert(pose.headNdc < 1 && pose.feetNdc > -1 && pose.headNdc > pose.feetNdc, JSON.stringify(pose));
   assert(Math.hypot(pose.x + 100.75, pose.z + 1.12) < 0.02, JSON.stringify(pose));
+}
+
+// A failed or delayed M3 must leave the student in control of walking and flying.
+async function optionalCar(browser, url, output, kind) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.setDefaultTimeout(60000);
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  async function explore() {
+    await playable(page);
+    await page.click("#walk");
+    await page.keyboard.press("z");
+    await page.keyboard.press("6");
+    await page.locator("#hint").getByText(kind === "slow" ? /M3 is still loading/ : /M3 is unavailable/).waitFor();
+    assert.equal(await page.evaluate(() => window.campusRides.state.mode), undefined);
+    await page.keyboard.down("w");
+    await page.waitForFunction(() => window.campusSnapshot().x > -99);
+    await page.keyboard.up("w");
+    await page.waitForFunction(() => window.campusRides.state.surveyed);
+    await page.keyboard.press("z");
+    await page.keyboard.press("1");
+    const ground = await page.evaluate(() => window.campusSnapshot().y);
+    await page.keyboard.down("Space");
+    await page.waitForFunction((y) => window.campusRides.state.jetpack.on === "air" && window.campusSnapshot().y > y + 2, ground);
+    await page.keyboard.up("Space");
+    if (kind === "slow") await page.screenshot({ path: path.join(output, "flight-without-car.jpg") });
+    assert.deepEqual(errors, []);
+    console.log("Walked and flew with the M3", kind);
+  }
+  try {
+    if (kind !== "slow") {
+      await page.route(carFile, (route) => route.fulfill(kind === "missing"
+        ? { status: 404, body: "" }
+        : { status: 200, body: "not gzip data" }));
+      await page.goto(url + "?inspect", { waitUntil: "domcontentloaded" });
+      await page.waitForFunction(() => window.campusRides?.state.carStatus === "unavailable");
+      await explore();
+      return;
+    }
+    await imagesFirst(page, url + "?inspect", explore);
+    assert.equal(await page.evaluate(() => window.campusRides.state.mode), "jetpack");
+    await page.keyboard.press("z");
+    await page.waitForFunction(() => !window.campusRides.state.mode);
+    await page.keyboard.press("z");
+    await page.keyboard.press("6");
+    await page.waitForFunction(() => window.campusRides.state.mode === "car");
+    await page.keyboard.down("w");
+    await page.waitForFunction(() => window.campusRides.state.car.speed > 3);
+    await page.keyboard.up("w");
+    await page.screenshot({ path: path.join(output, "drive-late-car.jpg") });
+    assert.deepEqual(errors, []);
+    console.log("Drove the late M3 without a reload.");
+  } finally {
+    await page.close();
+  }
 }
 
 // A slow image must not cause a forced reload or leave a retry button over play.
@@ -162,7 +218,7 @@ async function touchOnly(browser, url, output) {
     ]);
     assert.deepEqual(game, [0, false, false]);
     await page.screenshot({ path: path.join(output, "computer-only.jpg"), quality: 95 });
-    const fetched = requests.filter((address) => /\.(js|css|webp|png|svg)$/.test(address));
+    const fetched = requests.filter((address) => /\.(js|css|webp|png|svg|bin)$/.test(address));
     assert.deepEqual(fetched, [], "The game was fetched on a touch-only device");
     console.log("Touch-only device shown the note, game not loaded.", new URL(url).protocol);
   } finally {
@@ -236,6 +292,7 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
   // The slow download waits 15 seconds, so start it first.
   await together([
     () => slowLoad(browser, url, output),
+    ...["slow", "missing", "malformed"].map((kind) => () => optionalCar(browser, url, output, kind)),
     () => openingFrame(browser, url, output),
     () => film(browser, url, "no-preference"),
     () => film(browser, url, "reduce"),

@@ -9,6 +9,12 @@ The source tree includes processed records in `data/processed/boulder/main-campu
 and local coordinates in `src/`. The simulation adapts heights, entrances and
 surfaces for walking. Distances and routes are approximate.
 
+The [University Hill street survey](docs/BOULDER_STREETS.md) uses City of Boulder
+street centerlines, city limits, impervious areas, bicycle and pedestrian routes,
+building footprints and street trees under the [City’s CC0 terms](https://bouldercolorado.gov/services/open-data).
+The City does not endorse the simulation. Clipped OpenStreetMap paths and streets
+remain under the ODbL.
+
 ## Elevation
 
 Campus ground heights use [USGS 3DEP](https://www.usgs.gov/3d-elevation-program)

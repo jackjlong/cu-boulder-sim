@@ -100,15 +100,25 @@ At night the moon takes the place of the sun, with its shadows. It is placed by 
 
 A distant tree is a flat picture. It arrives leaf by leaf behind the full model, which then goes leaf by leaf. Do not fade a tree by pixels: where only one of the two covers the sky, it shows as a pale ghost.
 
+A shader may read sixteen pictures, and the ground reads all sixteen. With one more, WebGPU leaves the whole ground out and says so only in the console. `src/ground/pictures.test.ts` counts them. `pairedMap()` puts two gray pictures into one.
+
 ### Startup and recovery
 
 The title screen is a film over the campus. `public/loop.mp4` runs from the first moment, with its own first picture, `public/poster.jpg`, in front until it does. On Play it fades into the campus. Any calm film that ends where it begins will do. The campus is not drawn behind the film once it is ready. A copy without a film, such as the standalone file, shows the live campus with the slow camera of `src/opening.ts`. Reduced motion shows the picture alone. `?inspect` calls such as `campusVisit` take the film away.
 
 The small script in `index.html` runs independently of the application bundle. It starts the film and keeps a press on Play until the campus is ready, while the button fills. `src/title.ts` then carries the press out. The script can also offer a reload if the module never starts. Minimal inline styling keeps the action readable without the site CSS. When serving the static build, preserve these inline blocks and the relative paths. If a host enforces a content security policy, account for the exact inline blocks in that build.
 
-`src/startup.ts` controls the messages about a failure, retry focus and whether the campus can receive input. The canvas, controls and dialog start inert. The window keyboard handlers also check this state. `src/main.ts` counts completed image requests, then has `src/programs.ts` start every shader program together and holds the opening draw until they are built. It releases the controls after that draw and its one-time redraw. The library reflection uses a wider set of tree instances than the player sees. The redraw lets Three.js upload the filtered instance buffers, including for stills. Somebody who pressed Play is offered a choice to wait or reload after 15 seconds. It does not cancel pending requests.
+`src/startup.ts` controls the status text, retry focus and whether the campus can receive input. The canvas, controls and dialog start inert. The window keyboard handlers also check this state. `src/main.ts` registers for image completion before creating the campus. `src/programs.ts` builds the campus shaders while the images load. The game waits for both before drawing a hidden frame to prepare the shadows. The first visible frame captures the library reflection, then filters the trees for the player's view before releasing the controls. A 15-second delay offers a choice to wait or reload. It does not cancel pending requests.
+
+The M3 downloads after the first playable frame. It uses the loading manager only to resolve the URL of its model, so a failed car never enters the campus image error handler. The static site serves the compressed model separately. The offline build embeds a byte-checked copy in the same asset table as the pictures. If the model is pending or unavailable, selecting the car explains why and leaves the player in control. A late arrival never changes the current ride.
 
 A failed image can still trigger the loading manager’s completion callback. Preserve the first error and prevent both late completion and queued animation callbacks from revealing a broken scene. Losing the graphics device also closes the dialog. Retry reloads the same URL and creates a fresh renderer and walk.
+
+### Students
+
+The player and other students wear the same two builds at four distances. Change their shapes in `scripts/people/body.mjs`, the hair strands in `scripts/people/locks.mjs` and the bone weights in `scripts/people/build.mjs`. The standing pose is in `src/people/postures.ts`. Cuffs, hems and the amount each part grows with the build live in `src/people/fit.ts`. Keep the order of the choices and colours in `src/screens/studentStudio.ts` when adding to them. Saves and other players use their numbers.
+
+Run `node scripts/people/build.mjs` to rebuild `src/people/data/pieces.bin` and commit it with the source. For a quick iteration, a name like `m-tee` rebuilds just matching parts and reuses the rest from `PEOPLE_CACHE` (default `/tmp/people-cache`). Rebuild everything before checking the result since nearby pieces affect shading. Look at both builds in the student editor, turn them round, run, then check the view from behind on campus.
 
 ### Rides
 
@@ -121,20 +131,23 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 - `bike.ts` rides the bike on the wheels of `scooter.ts` with its own numbers. `createLegs` turns the pedals, stands the rider up to sprint and puts a foot down at rest.
 - To draw someone else's bike, keep one `createLegs()` for each rider and give it their speed each frame. Put the model at their place with `rock(legs)` added to the lean, call `set({ ...legs, steer })`, and pose the figure with `onBike({ ...legs, steer, speed })` in the frame of the bike.
 - `downwash.ts` is the dust, clippings and leaves a jetpack blows about. One of them serves any number of jetpacks: call `blow` for each and `update` once. `grassWash` in `src/surfaces/grass.ts` bends the drawn grass under the player's own.
+- **Z** then **6** calls the M3 on the nearest clear street. While driving, **1** restarts on Colorado Avenue and **E** parks or gets back in. `carStart.ts` chooses a lane, `car.ts` handles grip and drifting, and `carModel.ts` draws the Blender mesh in `m3.bin`. Pedestrians keep moving through the car without affecting its speed. Only the local player sees the car.
 - `loop.json` is the line the front axle of a bus follows. `node --experimental-strip-types scripts/bus-loop.ts` makes it from the mapped streets. Run that again if a street on the loop moves, then run the tests. `clearOfBuses` in `route.ts` drops any tree that stands on the line.
 - The stops are `busStops` in `busDriver.ts`. Those marked `real` are named on CU's pages. The Folsom Field and Leeds stops, and one bus driving this whole circle, are ours.
 - The flying board and the jetpack keep above `roofs.ts`, a height map of every solid taken from the drawn triangles. It fills over the first few seconds, a few milliseconds a frame, and neither can climb until it is done.
 - `pose.ts` fits the poses in `src/people/postures.ts` to the rides. `people.places` lists the people near the player. Buses stop for them, and `courtesy.ts` steers boards and scooters around them.
 
-### Playing together
+### Playing together in development
+
+Built copies always run solo. The room client and its chat controls are available in Vite development. To try them locally, run `npm run rooms --prefix server` and open the Vite development URL with `?together=ws://127.0.0.1:8787`. The room tests use the same separate `wrangler.rooms.jsonc` configuration.
 
 `src/together/wire.ts` is everything players tell one another: where they are, what they ride, what they wear, a wave or a phrase. The game and the server both read it. It touches no page and no scene, and it rebuilds every message from the parts that are allowed. Add new rides, dances and phrases at the end of their list, because only the place in the list is sent.
 
 `server/` runs the rooms on Cloudflare and has its own packages, so the game does not need them: `npm ci --prefix server` once.
 
 - `room.ts` is one room as plain logic. `room.test.ts` fills it without a network, as part of `npm run check`.
-- `worker.ts` joins it to Cloudflare. A `Room` holds up to 24 people and sends who moved ten times a second. The `Lobby` seats newcomers in the fullest open room. A link with `?room=` and six letters opens a room of its own, where typed names show.
-- `npm run check --prefix server` runs all of it on this computer with 27 pretend players. `npm run dev --prefix server` keeps it running on port 8787, and `npm run bots --prefix server -- http://127.0.0.1:8787 24 60` fills a room for a minute.
+- `worker.ts` joins it to Cloudflare. A `Room` holds up to 24 people and sends who moved ten times a second. The `Lobby` seats newcomers in the fullest open room. The server supports invited rooms through a six-character code on the WebSocket URL. The game does not yet offer an invite flow.
+- `npm run check --prefix server` runs all of it on this computer with 27 pretend players. `npm run rooms --prefix server` keeps it running on port 8787, and `npm run bots --prefix server -- http://127.0.0.1:8787 24 60` fills a room for a minute.
 - Nothing is kept: no accounts, no names, no places, no messages. A room is gone when the last person leaves.
 
 People type to one another in an open chat. `words.ts` decides what may be sent. Ordinary swearing may. Slurs, threats, sexual messages, links and phone numbers may not, and the writer hears why. `blocked.ts` holds the words as numbers, because this repository is public. Add more with `node --experimental-strip-types block.mjs < words.txt` in `server/`, one on each line. Several people who report the same player take that player out of the room. The rule is in `room.ts`.
@@ -287,6 +300,12 @@ BENCHMARK=districts npm run check:browser -- "$PWD/checks.local/timing" "dist/CU
 
 The district run captures two map scales, every numbered stop and seven extra views at 1440 × 900. For timings, the runner drives one eastbound sprint in each of four districts, with a 10 m warmup followed by 32 m of sampling. Keep timing runs separate from other graphics workloads. Use multiple matched rounds in both orders for comparisons.
 
+### Timing a first visit
+
+After building, use `FIRST_VISIT=1 npm run check:browser -- "$PWD/checks.local/visits"` with the Chromium setup below. The runner measures the browser build over HTTP at 1440 × 900 with automatic resolution scaling. It records the time until the controls unlock, first movement, transferred files, frame intervals, canvas sizes and JavaScript heap use in `visits.json`. The repeat visit uses the local preview server's cache policy.
+
+Run several rounds in sequence. The slower connection and CPU profiles are Chrome simulations on the same GPU. A new browser context clears the HTTP cache, while the OS and driver may reuse work. Frame intervals measure animation callbacks. JavaScript heap size excludes video memory.
+
 ### Comparing Norlin Quad rendering
 
 Build each revision separately and save its portable file outside `dist/`. Use the same runner revision for both files and separate absolute output paths. Close other graphics workloads and run each command to completion before starting the next. The runner defaults to headless WebKit. Set `CHROME_PATH` to the Chrome executable and point `NODE_PATH` to a separate installation of playwright-core for Chromium. Set `SERIAL=1` for one regular browser job at a time. The benchmark records the native backend, uses a separate WebGL pass for upload counters and blocks HTTP and HTTPS requests from the portable file.
@@ -312,7 +331,9 @@ Run this separately after the production build using the same WebKit installatio
 RECOVERY_ONLY=1 npm run check:browser -- "$PWD/checks.local/recovery" "dist/CU Boulder Sim.html"
 ```
 
-The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each case checks disabled gameplay, a retry, a rendered avatar and a working map. The last case holds the terrain request past the retry prompt and then lets it finish. The event test leaves the host graphics device alone. Two more pages imitate a phone, one for the site and one for the standalone file. They must show the note about using a computer without requesting any game file. GitHub Actions runs the source and packaging checks and `check:open`. These WebKit checks run locally.
+One case holds the terrain request past the retry prompt, then lets it finish. Three more delay the M3, return a missing file or send invalid compressed data. Each checks walking and jetpack flight. The delayed case also verifies that the player can land and drive without reloading. GitHub Actions runs `check:open` with the car request held until the campus opens.
+
+The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each failure case checks disabled gameplay, a retry, a rendered avatar and a working map. The event test leaves the host graphics device alone. Two more pages imitate a phone, one for the site and one for the standalone file. They must show the note about using a computer without requesting any game file. GitHub Actions runs the source and packaging checks and `check:open`. These WebKit checks run locally.
 
 ## Coordinating a change
 
