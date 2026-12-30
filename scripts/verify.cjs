@@ -850,7 +850,11 @@ async function verify(browser, url, output) {
       await avenueRun();
       assert.deepEqual(sockets, []);
       assert(await page.evaluate(() => !window.campusTogether && window.campusShared.me === 0));
-      assert.equal(await page.locator("#set-together, #set-chat, #chat").count(), 0);
+      // The release has no rooms, chat, student editor, tours or flight.
+      const left = await page.evaluate(() =>
+        ["#set-together", "#set-chat", "#chat", "#designStudent", "#studio", '[data-screen="studio"]', "#aerial", "#menuOverview", "#historicTour", "#southTour"]
+          .filter((name) => document.querySelector(name)));
+      assert.deepEqual(left, [], "The release still has parts that were taken out");
       assert.doesNotMatch(await page.textContent("#keys"), /other players|say a phrase/);
       console.log("Solo play, saved settings and old room links passed.");
       await page.goto(url + "?shot=west");
