@@ -266,7 +266,7 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
       await page.keyboard.press("m");
       assert(await page.evaluate(() => document.querySelector("#panel").open === false));
       assert(
-        await page.evaluate(() => ["hud", "view", "panel"].every((id) => document.getElementById(id).inert)),
+        await page.evaluate(() => ["title", "hud", "view", "panel"].every((id) => document.getElementById(id).inert)),
       );
       await page.screenshot({ path: path.join(output, "recovery-" + kind + ".jpg"), quality: 95 });
 
