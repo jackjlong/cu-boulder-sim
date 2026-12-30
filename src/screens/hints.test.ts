@@ -83,4 +83,6 @@ test("tips and settings survive storage that is blocked, damaged or full", () =>
   }
   assert.deepEqual(tidy({ mouse: "fast", view: 900, motion: "odd", tips: 3 }), { ...defaults, view: 72 });
   assert.deepEqual(tidy(null), defaults);
+  // Golden hour is for people who never chose. An hour that was chosen stays.
+  assert.deepEqual([tidy({}).hour, tidy({ hour: "afternoon" }).hour], ["golden", "afternoon"]);
 });

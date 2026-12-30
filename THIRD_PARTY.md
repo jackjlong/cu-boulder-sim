@@ -56,6 +56,18 @@ the data is free for all uses and may be included in products, but may not be re
 form. `scripts/people/motion.py` lists the recordings and turns them into six waves per joint. The original
 files are not in this repository. The figures, clothes and other poses are made by the scripts in `scripts/people/`.
 
+## Lettering
+
+The name in `public/logo.svg` is drawn from [Big Shoulders](https://github.com/xotypeco/big_shoulders) Black,
+Copyright 2019 The Big Shoulders Project Authors. The letters are outlines, and the font itself is not included.
+
+`src/title.woff2` holds the basic Latin letters of [Archivo](https://github.com/Omnibus-Type/Archivo),
+Copyright 2020 The Archivo Project Authors. It sets the words on the title screen.
+
+Both are licensed under the [SIL Open Font License 1.1](https://openfontlicense.org).
+
+The buffalo in `public/logo.svg` and `public/mark.svg` is a registered trademark of the University of Colorado.
+
 ## Rendering
 
 [Three.js](https://github.com/mrdoob/three.js) powers the renderer.

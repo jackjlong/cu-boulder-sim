@@ -5,6 +5,13 @@
 - Porches, eaves and the foot of walls on University Hill now fall into shade, as on campus. Windows show darker rooms, and the sky overhead has the deep blue of high altitude.
 - Lawns grow in uneven tufts with dry and lush patches in place of mower stripes, and end in a clean line along walks. Concrete walks carry stains and worn spots. Fallen leaves lie under the broadleaf trees, most of them where the crown has turned.
 
+## December 27, 2026 · Front door
+
+- **Title screen.** A film of campus fills the window, with the logo, one sentence and Play in the middle. Play works from the first moment. If the campus is still loading, the button fills and the game starts by itself, and the film fades into the campus.
+- **Golden hour** is the time of day for everybody who has not chosen another in Settings.
+- **The rest of the old title** is in the Esc menu: the flight over campus, the campus walks, skateboard, basketball, Quad social, game day and Leeds.
+- **Shared links** have a picture and a line about the game.
+
 ## December 27, 2026 · University Hill
 
 - Search the map for **Sigma Nu** to face the house from Pleasant Street. Wave with **Q** for a sword salute from the lawn. The students on the balcony wave back.

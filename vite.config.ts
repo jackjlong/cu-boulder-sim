@@ -21,8 +21,29 @@ function version(): Plugin {
   return { name: "version", apply: "build", transformIndexHtml: () => [{ tag: "meta", attrs: { name: "version", content }, injectTo: "head" }] };
 }
 
+/** Share cards need the full address of the page and its picture. It is `homepage` in package.json, which a release publishes to. */
+const address: Plugin = {
+  name: "address",
+  transformIndexHtml: (html) => html.replaceAll("%homepage%", JSON.parse(readFileSync("package.json", "utf8")).homepage),
+};
+
+/** Names the campus pictures in the page, the largest first, so that they can arrive while the game is being built. */
+const early: Plugin = {
+  name: "early",
+  apply: "build",
+  transformIndexHtml: {
+    order: "post",
+    handler(html, { bundle = {} }) {
+      const pictures = Object.values(bundle).flatMap((file) =>
+        file.type === "asset" && /\.(png|jpe?g|webp)$/.test(file.fileName) ? [[file.fileName, file.source.length] as const] : [],
+      );
+      return html.replace("[/* pictures */]", JSON.stringify(pictures.sort((a, b) => b[1] - a[1]).map(([name]) => "./" + name)));
+    },
+  },
+};
+
 export default defineConfig({
-  plugins: [version()],
+  plugins: [version(), address, early],
   base: "./",
   // One character past Latin-1 makes the browser keep the whole script at two bytes a character. Write those as escapes.
   esbuild: { charset: "ascii" },

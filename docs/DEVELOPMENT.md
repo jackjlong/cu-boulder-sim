@@ -104,7 +104,9 @@ A shader may read sixteen pictures, and the ground reads all sixteen. With one m
 
 ### Startup and recovery
 
-The small script in `index.html` runs independently of the application bundle. It can offer a reload if the module never starts. Minimal inline styling keeps the action readable without the site CSS. When serving the static build, preserve these inline blocks and the relative paths. If a host enforces a content security policy, account for the exact inline blocks in that build.
+The title screen is a film over the campus. `public/loop.mp4` runs from the first moment, with its own first picture, `public/poster.jpg`, in front until it does. On Play it fades into the campus. Any calm film that ends where it begins will do. The campus is not drawn behind the film once it is ready. A copy without a film, such as the standalone file, shows the live campus with the slow camera of `src/opening.ts`. Reduced motion shows the picture alone. `?inspect` calls such as `campusVisit` take the film away.
+
+The small script in `index.html` runs independently of the application bundle. It starts the film and keeps a press on Play until the campus is ready, while the button fills. `src/title.ts` then carries the press out. The script can also offer a reload if the module never starts. Minimal inline styling keeps the action readable without the site CSS. When serving the static build, preserve these inline blocks and the relative paths. If a host enforces a content security policy, account for the exact inline blocks in that build.
 
 `src/startup.ts` controls the status text, retry focus and whether the campus can receive input. The canvas, controls and dialog start inert. The window keyboard handlers also check this state. `src/main.ts` registers for image completion before creating the campus. `src/programs.ts` builds the campus shaders while the images load. The game waits for both before drawing a hidden frame to prepare the shadows. The first visible frame captures the library reflection, then filters the trees for the player's view before releasing the controls. A 15-second delay offers a choice to wait or reload. It does not cancel pending requests.
 
@@ -282,7 +284,7 @@ npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"
 
 The runner serves the production build on loopback, checks keyboard pinning, turning, walking to Norlin, arrival, cancellation, resets, map stops, doors and postcards, then opens the standalone file in a 1280 × 800 window with HTTP requests blocked. Use `GUIDE_ONLY=1` for the desktop walk from the quad to the library, `SKIP_TOUR=1` to omit the extra stills, `PORTABLE_ONLY=1` for the standalone file or `PROFILE=1` for six short route samples. Each map stop must show its own name and place. The default run uses up to four pages at once, so take the frame intervals it prints from `GUIDE_ONLY=1` instead. Run timings sequentially. Callback intervals alone cannot establish sustained frame rate on a physical device.
 
-Use `STUDENT_ONLY=1` to check the welcome screen, saved appearance and outfit, skateboard shortcuts, kickflip landing and sprint speed.
+Use `STUDENT_ONLY=1` to check the title screen, saved appearance and outfit, skateboard shortcuts, kickflip landing and sprint speed.
 
 The runner stops if `dist/` is older than the source it was built from. A portable file from another path skips this check. The runner serves on port 5187, or the next free port when another run has it.
 

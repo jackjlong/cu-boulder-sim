@@ -69,7 +69,8 @@ async function verify(browser, url, output) {
     const page = await browser.newPage({ viewport: { width: 1366, height: 820 } });
     try {
       await ready(page, url);
-      assert.match(await page.innerText("#loadingTitle"), /CU Boulder Sim/);
+      assert.equal(await page.getAttribute("#title h1 img", "alt"), "CU Boulder Sim");
+      assert.equal(await page.evaluate(() => document.activeElement.id), "walk");
       assert.doesNotMatch(await page.innerText("body"), /Norlin Quad|Norland Quad/i);
       await page.click("#designStudent");
       await page.selectOption("#style-frame", "Narrow");
@@ -95,7 +96,9 @@ async function verify(browser, url, output) {
       await page.click('[data-section="outfit"]');
       assert.equal(await page.inputValue("#style-top"), "Hoodie");
       await page.click("#close");
-      await page.click("#startSkate");
+      // What left the title screen is in the menu, also before the first step.
+      await page.keyboard.press("Escape");
+      await page.click("#menuSkate");
       await page.waitForFunction(() => window.campusRides.state.mode === "skateboard");
       await page.keyboard.down("w");
       await page.waitForFunction(() => window.campusRides.state.skateboard.speed > 1);

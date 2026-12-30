@@ -18,6 +18,7 @@ import { recCenterRooms } from "./interiors/rec/index.ts";
 import { deckEntry, lobbyEntry, roofCourts } from "./interiors/rec/roof.ts";
 import type { Together } from "./together/index.ts";
 import type { Walker } from "./walk.ts";
+import { title } from "./title.ts";
 
 // Joins the screens to the walk: the first screen, the bar at the top, the menu, the map, photo mode and the tips.
 
@@ -54,6 +55,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   });
 
   function play() {
+    if (!playing) title.leave();
     playing = true;
     body.classList.add("playing");
     menu.begun(true);
@@ -94,7 +96,8 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   }
 
   const menu = createMenu(walker, () => {
-    if (!playing || aerial.active) return;
+    if (!playing) return el("walk").focus();
+    if (aerial.active) return;
     canvas.focus();
     hold();
   }, () => (fresh = 24));
@@ -140,17 +143,16 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     if (id === "leeds") guide.startLeeds();
     if (id === "umc") hints.notice("The grand stair is ahead. Turn left into the corridor for North Dining and the grill", 4);
   });
-  el("overview").onclick = el("menuOverview").onclick = () => {
+  el("menuOverview").onclick = () => {
     if (walker.ride || gameday?.play?.on) {
       play();
       return hints.notice("Step off your ride or finish the kick first");
     }
-    menu.close();
+    play();
     aerial.open();
   };
-  // Ways in: from the first screen, and again in the menu.
   el("walk").onclick = play;
-  el("startTour").onclick = el("historicTour").onclick = () => { stopActivity(); guide.startTour("historic"); };
+  el("historicTour").onclick = () => { stopActivity(); guide.startTour("historic"); };
   el("southTour").onclick = () => { stopActivity(); guide.startTour("south"); };
   el("designStudent").onclick = () => open("studio");
   function activity(kind: "hoops" | "social") {
@@ -165,7 +167,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       social.toggle();
     }
   }
-  el("startHoops").onclick = el("menuHoops").onclick = () => {
+  el("menuHoops").onclick = () => {
     stopActivity();
     play();
     if (!walker.ride && !gameday?.play?.on) {
@@ -174,7 +176,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     }
     activity("hoops");
   };
-  el("startSocial").onclick = el("menuSocial").onclick = () => { play(); activity("social"); };
+  el("menuSocial").onclick = () => { play(); activity("social"); };
   window.addEventListener("keyup", e => { if (e.code === "Space") hoops.release(); });
   window.addEventListener("blur", hoops.cancelCharge);
   hints.beforeAction = key => {
@@ -338,7 +340,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     },
     /** Rides and game day are made after this, because they add their keys to the walk. */
     connect(rides: Rides, day: GameDay | undefined, act: typeof gesture) {
-      el("startSkate").onclick = el("menuSkate").onclick = () => {
+      el("menuSkate").onclick = () => {
         play();
         if (day?.play?.on) return;
         stopActivity();

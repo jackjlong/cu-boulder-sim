@@ -15,7 +15,15 @@ One look covers the whole campus: Boulder as a camera would show it on a clear l
 - **Stone keeps its courses.** Sandstone, tile and board-formed concrete stay readable from across a quad and calm down far away.
 - **Glass mirrors the sky** over a dim room, so windows read as openings.
 - **Plain where unknown.** If no photograph shows a side, continue the known pattern simply and say in a comment that it is a guess.
-- **No sponsor boards or team artwork** beyond the CU buffalo at midfield and on the south scoreboard.
+- **No sponsor boards or team artwork** beyond the CU buffalo at midfield, on the south scoreboard and in the logo of the game.
+
+## Words on the screen
+
+The title screen sets the tone: the film, the logo in the middle, one gold button and as few words as possible.
+
+- The logo is always `public/logo.svg`, never stretched or typed in another face. The words are Archivo, in `src/title.woff2`, which has the basic Latin letters only.
+- Shade goes behind the words, and the edges of the picture stay bright. Small text keeps a contrast of 4.5 to 1 on the brightest frame of the film.
+- One filled button on a screen. Everything else is plain text.
 
 ## Matching a photograph
 

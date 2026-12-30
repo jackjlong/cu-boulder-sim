@@ -1,3 +1,5 @@
+import { title } from "./title.ts";
+
 const offline = location.protocol === "file:";
 const failures = {
   webgl: [
@@ -18,57 +20,53 @@ const failures = {
     "Campus unavailable",
     "The scene could not be drawn. Try again to restart the simulator.",
   ],
-  style: [
-    "Layout unavailable",
-    "The campus controls could not load. Check your connection and try again.",
-  ],
 };
 
 export function startupScreen(canvas: HTMLCanvasElement) {
   const screen = document.getElementById("loading")!;
-  const title = document.getElementById("loadingTitle")!;
-  const message = document.getElementById("loadingMessage")!;
-  const retry = document.getElementById("retry")!;
-  const bar = document.querySelector<HTMLElement>("#loadingBar i")!;
   const hud = document.getElementById("hud")!;
   const panel = document.querySelector<HTMLDialogElement>("#panel")!;
-  screen.dataset.started = "true";
+  let ready = false;
+  document.documentElement.dataset.started = "";
 
   function fail(reason: keyof typeof failures) {
     // LoadingManager still reports completion after an asset error. Only a
     // fresh page may restart the scene, even if the GPU later recovers.
     if (screen.dataset.failure) return;
     screen.dataset.failure = reason;
+    ready = false;
     Object.assign(window, { __campusReady: false });
     panel.close();
     canvas.inert = hud.inert = panel.inert = true;
+    document.getElementById("title")!.inert = true;
+    document.querySelector<HTMLVideoElement>("#film")!.pause();
+    document.getElementById("slow")!.hidden = true;
+    [document.getElementById("loadingTitle")!.textContent, document.getElementById("loadingMessage")!.textContent] = failures[reason];
     screen.hidden = false;
-    [title.textContent, message.textContent] = failures[reason];
-    retry.hidden = false;
-    retry.focus();
+    document.getElementById("retry")!.focus();
   }
 
   canvas.addEventListener("webglcontextlost", () => fail("context"));
   return {
     fail,
+    /** The page's own script may have failed the start already, over a missing stylesheet. */
     get failed() {
       return !!screen.dataset.failure;
     },
     get ready() {
-      return screen.hidden;
+      return ready;
     },
     progress(loaded: number, total: number) {
-      if (screen.dataset.failure) return;
-      // The images are most of the wait. Building the shaders and the first picture are the rest.
-      bar.style.transform = `scaleX(${(0.75 * loaded) / total})`;
-      if (!retry.hidden) return;
-      message.textContent = loaded === total ? "Drawing campus…" : `Loading campus images · ${loaded} of ${total}`;
+      // The script itself was the first part of the wait. Building the shaders and the first picture are the last.
+      if (!screen.dataset.failure) title.progress(0.3 + (0.6 * loaded) / total);
     },
     reveal() {
       if (screen.dataset.failure) return;
       canvas.inert = hud.inert = panel.inert = false;
-      screen.hidden = true;
+      document.getElementById("slow")!.hidden = true;
+      ready = true;
       Object.assign(window, { __campusReady: true });
+      title.ready();
     },
   };
 }

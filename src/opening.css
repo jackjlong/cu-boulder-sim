@@ -1,233 +1,243 @@
-/* Opening screen. Every rule stops applying once the player starts walking (body.playing), so the name shown on
-   arrival, the header and the guides keep their looks from style.css. The html prefix lets these rules win
-   whichever stylesheet loads first. */
-html body:not(.playing) {
-  --cream: #fff3d9;
-  --cu-gold: #e5bd68;
-  --bark: #1d140b;
-  --display: "Avenir Next Condensed", "Bahnschrift", "Roboto Condensed", "Arial Narrow", Impact, sans-serif;
+/* Title screen. The film fills the window. The logo, one sentence and Play stand in the middle. */
+@font-face {
+  font-family: Archivo;
+  src: url("./title.woff2?inline") format("woff2");
+  font-weight: 500 900;
+  font-display: block;
 }
-
-/* Warm shade under the words only. The right side of the campus stays clear. */
-html body:not(.playing) #hud {
-  color: var(--cream);
-  background:
-    linear-gradient(#1d140b8c, #1d140b00 20%), linear-gradient(#1d140b00 74%, #1d140bb3),
-    linear-gradient(78deg, #1d140bf0, #1d140bc7 26%, #1d140b57 46%, #1d140b00 64%);
+#cover,
+#title,
+#loading {
+  position: fixed;
+  inset: 0;
 }
-html body:not(.playing) #hud:not([inert])::before {
-  background: var(--bark);
+/* The colors of the poster, for the moment before it arrives. */
+#cover {
+  pointer-events: none;
+  background: linear-gradient(#33431f, #4a5a35 48%, #2f4420 56%, #26361b);
+  transition: opacity 0.7s ease-in-out;
 }
-
-/* Header */
-html body:not(.playing) .brand small {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0;
-  text-shadow: 0 1px 6px #1d140bb0;
+#cover > * {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
-html body:not(.playing) nav button {
-  border-color: #fff3d94d;
-  background: #1d140bb8;
-  backdrop-filter: none;
+[data-live] #cover,
+.playing #cover {
+  opacity: 0;
 }
-html body:not(.playing) nav button:hover {
-  background: #4a3517;
-}
-
-/* Title */
-html body:not(.playing) #intro {
-  bottom: max(56px, 8vh);
-  max-width: 860px;
-  text-shadow: none;
-}
-#intro .title {
-  margin: 0 0 clamp(24px, 5vh, 54px) -0.03em;
-  color: var(--cream);
-  font: italic 800 clamp(64px, min(11.5vw, 21vh), 188px)/0.8 var(--display);
-  font-stretch: 75%;
-  letter-spacing: -0.035em;
-  text-transform: uppercase;
-}
-#intro .title span {
-  display: block;
-  width: max-content;
-}
-#intro .title .sim {
-  margin-left: 0.06em;
-  color: var(--cu-gold);
-}
-html body:not(.playing) #place,
-#loading[data-failure] .loadingBrand span {
-  display: none;
-}
-#intro .welcome {
+#title {
+  /* One measure for everything, from the smaller side of the window. */
+  --m: min(1vw, 1.62vh);
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  margin-bottom: 20px;
-  color: var(--cu-gold);
-  font-size: 14px;
-  font-weight: 750;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
+  justify-content: center;
+  padding: 0 24px 4.4vh;
+  pointer-events: none;
+  user-select: none;
+  color: white;
+  font: 700 clamp(15px, calc(1.28 * var(--m)), 30px) / 1.2 Archivo, system-ui;
+  text-align: center;
+  transition: opacity 0.25s, visibility 0s 0.25s;
 }
-#intro .welcome::before {
+/* Shade behind the words. The edges of the film stay bright. */
+#title::before {
   content: "";
-  width: 42px;
-  height: 2px;
-  background: currentColor;
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    linear-gradient(#06080400 80%, #060804a6),
+    radial-gradient(ellipse 58% 62% at 50% 52%, #060804a8, #06080466 58%, #0608041f);
 }
-#loading:not([data-failure]) #loadingTitle {
-  font: italic 800 clamp(42px, 7vw, 92px)/1 var(--display);
-  color: #fff3d9;
-  text-transform: uppercase;
-  letter-spacing: -0.035em;
+#title h1 {
+  margin: 0;
+  line-height: 0;
 }
-#loadingTitle span {
-  color: #e5bd68;
+#title h1 img {
+  width: min(88vw, calc(63 * var(--m)));
+  filter: drop-shadow(0 0.25vh 1.4vh #0608048c);
 }
-#loading:not([data-failure]) .loadingContent {
-  max-width: 94vw;
+#title .says {
+  margin: calc(2.1 * var(--m)) 0 calc(2.2 * var(--m));
+  font-size: 1.32em;
+  text-shadow: 0 1px 10px #060804b3;
 }
-#loading:not([data-failure]) .loadingBrand {
-  color: #e5bd68;
+#start {
+  display: grid;
+  justify-items: center;
+  gap: 1.35em;
 }
-#loadingBar i {
-  transition: transform 250ms ease-out;
-}
-/* Ways in */
-html body:not(.playing) #intro .actions {
-  gap: 12px;
-}
-html body:not(.playing) #intro .actions button {
-  height: 56px;
-  padding: 0 26px;
+#walk {
+  position: relative;
+  overflow: hidden;
+  min-width: 9.6em;
+  height: 2.55em;
+  padding: 0 1.4em;
   border: 0;
-  border-radius: 10px;
+  border-radius: 0.36em;
+  background: #e3c67f;
+  color: #12100a;
   backdrop-filter: none;
-  font-size: 17px;
-  font-weight: 700;
-  transition:
-    background 0.18s,
-    transform 0.18s;
+  box-shadow: 0 0.2em 1.3em #06080473;
+  font: 900 1.72em/1 Archivo, system-ui;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
 }
-html body:not(.playing) #intro #overview:hover { background: #f4d48c; }
-html body:not(.playing) #intro #walk svg {
-  transition: transform 0.18s;
+#walk:hover {
+  background: #f2dba0;
 }
-html body:not(.playing) #intro #walk:hover svg {
-  transform: translateX(4px);
+#start .more {
+  display: flex;
+  gap: 2.4em;
 }
-html body:not(.playing) #intro #designStudent {
-  background: var(--cream);
-  color: var(--bark);
+#title footer {
+  position: absolute;
+  inset: auto 24px 2.4vh;
+  display: flex;
+  justify-content: center;
+  gap: 0.8em;
+  font-size: max(12px, 0.74em);
+  font-weight: 500;
 }
-html body:not(.playing) #intro #designStudent:hover {
-  background: #fff;
+/* Play fills from the left with how much of the campus is here. It shows once somebody waits for it. */
+#walk span {
+  position: relative;
 }
-html body:not(.playing) #intro .actions button:active {
-  transform: translateY(1px);
+[data-wanted] #walk {
+  background: #a8915a;
 }
-html body:not(.playing) #intro .modes {
-  gap: 8px;
-  margin-top: 12px;
+#playFill {
+  position: absolute;
+  inset: 0;
+  background: #e3c67f;
+  opacity: 0;
+  transform: scaleX(0.02);
+  transform-origin: 0 50%;
+  transition: transform 5s cubic-bezier(0.2, 0.7, 0.3, 1), opacity 0.2s;
 }
-html body:not(.playing) #intro .modes button {
-  height: 46px;
-  padding: 0 14px;
-  background: #1d140bc7;
-  box-shadow: inset 0 0 0 1px #fff3d959;
-  color: var(--cream);
-  font-size: 15px;
-  font-weight: 600;
+[data-started] #playFill {
+  transition-duration: 0.9s, 0.2s;
 }
-html body:not(.playing) #intro .modes button:hover {
-  background: #4a3517;
-  box-shadow: inset 0 0 0 1px var(--cu-gold);
+[data-wanted] #playFill {
+  opacity: 1;
 }
-html body:not(.playing) .tip {
-  margin-top: 20px;
+/* Play has the focus from the start. Its ring waits until somebody moves with the keyboard. */
+html:not([data-keys]) #walk:focus-visible {
+  outline: none;
 }
-html body:not(.playing) .tip kbd {
-  background: #1d140bcc;
-  color: var(--cu-gold);
+#title .quiet {
+  height: auto;
+  margin: -0.7em 0;
+  padding: 0.7em 0;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  backdrop-filter: none;
+  font: inherit;
+  text-decoration: underline transparent;
+  text-underline-offset: 0.35em;
+  transition: text-decoration-color 0.18s;
 }
-
-/* The words slide in once, after the campus appears. */
-html body:not(.playing) #hud:not([inert]) #intro > * {
-  animation: opening 0.6s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+#title .quiet:hover {
+  text-decoration-color: currentColor;
 }
-html body:not(.playing) #hud:not([inert]) #intro > .title {
-  animation-delay: 0s;
+#onCampus {
+  font-variant-numeric: tabular-nums;
 }
-@keyframes opening {
+/* Below Play, without moving it. */
+#slow {
+  position: absolute;
+  inset: auto 24px calc(2.4vh + 2.4em);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0 1.2em;
+  margin: 0;
+}
+#slow .quiet {
+  text-decoration-color: currentColor;
+}
+#title footer a {
+  text-decoration: none;
+}
+#title footer a:hover {
+  text-decoration: underline;
+}
+.playing #title,
+body:has(dialog[open]) #title,
+body:has(#loading:not([hidden])) #title {
+  opacity: 0;
+  visibility: hidden;
+}
+/* The words come up out of the picture, the logo first. */
+#title > * {
+  animation: up 0.9s 0.15s ease-out backwards;
+}
+#title > h1 ~ * {
+  animation-delay: 0.35s;
+}
+@keyframes up {
   from {
     opacity: 0;
-    transform: translateX(-28px);
   }
 }
 
-/* Small windows and zoomed pages */
-@media (max-width: 760px) {
-  html body:not(.playing) #hud {
-    background: linear-gradient(#1d140b99, #1d140b33 22%, #1d140bbf 52%, #1d140be6);
-  }
-  html body:not(.playing) #intro .title {
-    font-size: clamp(48px, min(17vw, 20vh), 110px);
-  }
-  html body:not(.playing) #intro .actions {
-    gap: 8px;
-  }
-  html body:not(.playing) #intro .actions button {
-    height: 46px;
-    padding: 0 16px;
-    font-size: 15px;
-  }
-  html body:not(.playing) #intro .modes {
-    margin-top: 8px;
-  }
-  html body:not(.playing) #intro .modes button {
-    height: 40px;
-    padding: 0 12px;
-    font-size: 14px;
-  }
+/* The interface waits for the film to fade. */
+body:not(.playing) #hud {
+  visibility: hidden;
 }
-@media (max-height: 600px) {
-  html body:not(.playing) #intro {
-    bottom: 40px;
-  }
-  #intro .welcome {
-    margin-bottom: 12px;
-    font-size: 12px;
-  }
-  #intro .title {
-    margin-bottom: 20px;
-    font-size: min(10.8vw, 18vh);
-  }
-  html body:not(.playing) #intro .actions button {
-    height: 44px;
-  }
-  html body:not(.playing) #intro .modes button {
-    height: 38px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  html body:not(.playing) #hud:not([inert]) #intro > * {
-    animation: none;
-  }
+.playing #hud {
+  animation: up 0.5s 0.65s ease-out backwards;
 }
 
-html body:not(.playing) #intro #overview, #aerial [data-land="leeds"] {
+/* Something failed. The words stand in the middle, where the title stood. */
+#loading {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  background: #0a0c08e6;
+  font-family: Archivo, system-ui;
+  text-align: center;
+}
+#loading h2 {
+  font: 900 clamp(28px, 2.9vw, 60px) / 1.1 Archivo, system-ui;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+#loading p {
+  max-width: 44ch;
+  margin: 16px auto 30px;
+  font-size: clamp(16px, 1.3vw, 24px);
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+#retry {
+  height: 3em;
+  margin: auto;
+  padding: 0 2em;
+  border: 0;
+  border-radius: 0.36em;
+  background: #e3c67f;
+  color: #12100a;
+  font: 900 clamp(17px, 1.35vw, 26px) Archivo, system-ui;
+  text-transform: uppercase;
+}
+#retry:hover {
+  background: #f2dba0;
+}
+
+/* Flight over campus */
+#aerial [data-land="leeds"] {
   background: #edc674;
   color: #21190d;
 }
-html body:not(.playing) #intro #walk {
-  background: #302519db;
-  color: #fff3d9;
-}
-html body:not(.playing) #intro #walk:hover { background: #503b20; }
 body:has(#aerial[open]) :is(#hud, #basketballScore) { visibility: hidden; }
 #aerial {
   inset: 0;

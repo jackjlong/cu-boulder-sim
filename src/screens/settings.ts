@@ -12,7 +12,7 @@ export const defaults = {
   view: 52,
   volume: 0.5,
   /** Where the sun stands. */
-  hour: "afternoon" as "midday" | "afternoon" | "evening" | "golden" | "night",
+  hour: "golden" as "midday" | "afternoon" | "evening" | "golden" | "night",
   /** How many dots the picture has. `fit` lets the game find out what this computer draws smoothly. */
   picture: "fit" as "fit" | "sharp" | "smooth",
   motion: "system" as "system" | "less" | "full",
@@ -38,7 +38,7 @@ export function tidy(saved: unknown): Settings {
     if (typeof value === "number" && Number.isFinite(value)) out[key] = Math.min(limits[key][1], Math.max(limits[key][0], value));
   }
   for (const key of ["invert", "capture", "labels", "tips", "together"] as const) if (typeof from[key] === "boolean") out[key] = from[key];
-  if (from.hour === "midday" || from.hour === "evening" || from.hour === "golden" || from.hour === "night") out.hour = from.hour;
+  if (from.hour === "midday" || from.hour === "afternoon" || from.hour === "evening" || from.hour === "golden" || from.hour === "night") out.hour = from.hour;
   if (from.picture === "sharp" || from.picture === "smooth") out.picture = from.picture;
   if (from.chat === "off") out.chat = "off";
   if (from.motion === "less" || from.motion === "full") out.motion = from.motion;
