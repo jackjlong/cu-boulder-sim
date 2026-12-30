@@ -21,6 +21,7 @@ import { createRideCamera } from "./camera.ts";
 import { createCar } from "./car.ts";
 import { createCarModel } from "./carModel.ts";
 import { coloradoAvenue, nearestCarStart } from "./carStart.ts";
+import { rideChoices } from "./choices.ts";
 import { courtesy, createStillness } from "./courtesy.ts";
 import { createDownwash } from "./downwash.ts";
 import { type Coach, createFleet, doorway } from "./fleet.ts";
@@ -102,6 +103,17 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   const besideCar = () => parked.some(p => Math.hypot(p.x - walker.position.x, p.z - walker.position.z) < 2.3);
   const dash = document.getElementById("driveMeter")!;
   const dial = dash.querySelector("b")!, readout = dash.querySelector("small")!;
+  const ridesButton = document.getElementById("rides")!;
+  const menuRides = document.getElementById("menuRides")!;
+  const menuDrive = document.getElementById("menuDrive") as HTMLButtonElement;
+
+  // Z only opens the picker on foot. On the bus, E requests a stop instead.
+  function rideButtons() {
+    ridesButton.hidden = !!mode;
+    menuRides.querySelector("span")!.textContent = mode === "bus" ? "Bus stop" : mode === "car" ? "Park" : mode ? "Step off" : "Rides";
+    menuRides.querySelector("kbd")!.textContent = mode === "bus" ? "E" : "Z";
+    menuDrive.querySelector("span")!.hidden = !!mode || !sedan;
+  }
 
   // The first playable frame starts this work. Finishing it never changes the player's ride.
   async function loadCar(manager: LoadingManager) {
@@ -109,8 +121,12 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       const model = await createCarModel(height, manager);
       scene.add(model.group, model.tracks);
       sedan = model;
+      menuDrive.disabled = false;
+      menuDrive.querySelector("small")!.hidden = true;
+      rideButtons();
     } catch (error) {
       carFailed = true;
+      menuDrive.querySelector("small")!.textContent = "Unavailable";
       console.warn("M3 is unavailable", error);
     }
   }
@@ -215,6 +231,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   }
   function begin(kind: NonNullable<typeof mode>, heading: number) {
     mode = kind;
+    rideButtons();
     since = picking = noticeEnds = 0;
     from.copy(walker.position);
     last.copy(walker.position);
@@ -499,6 +516,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       sedan?.hide();
     }
     mode = undefined;
+    rideButtons();
     leaving = dropping = false;
     boardModel.group.visible = false;
     skateModel.group.visible = bikeModel.group.visible = false;
@@ -717,18 +735,12 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     else rideSkateboard();
   }
   /** The strip that Z opens. A digit or a click picks one. */
-  const choices: readonly [does: string, ride: () => void][] = [
-    ["Jetpack", wearJetpack],
-    ["Hoverboard", rideBoard],
-    ["Bike", rideBike],
-    ["Scooter", callScooter],
-    ["Skateboard", rideSkateboard],
-    ["Car", drive],
-  ];
+  const choices = { jetpack: wearJetpack, board: rideBoard, bike: rideBike, scooter: callScooter, skateboard: rideSkateboard, car: drive };
   function pick(n: number) {
     picking = 0;
-    if (walker.inside && !(n === 0 && !indoors())) say("Go outside to ride");
-    else choices[n]?.[1]();
+    const [kind] = rideChoices[n];
+    if (walker.inside && !(kind === "jetpack" && !indoors())) say("Go outside to ride");
+    else choices[kind]();
   }
   const pop = (n: number, trick?: Trick) => () => {
     if (picking) pick(n);
@@ -800,7 +812,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     if (picking) {
       if (clock > picking || indoors()) picking = 0;
       // Buttons for the mouse too, before anything else that could be said.
-      else return hints.put("ride", "notice", { keys: [...choices.map(([does], n) => ({ key: String(n + 1), does, run: () => pick(n) })), { key: "Z", does: "Close", run: keys.KeyZ }] });
+      else return hints.put("ride", "notice", { keys: [...rideChoices.map(([, does], n) => ({ key: String(n + 1), does, run: () => pick(n) })), { key: "Z", does: "Close", run: keys.KeyZ }] });
     }
     if (mode === "car") {
       if (!words) {
@@ -900,6 +912,15 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       return { mode, car: car.state, carStatus, trick: skateboard.trick, skateboard: skateboard.state, board: board.state, bike: bike.state, scooter: scooter.state, jetpack: jetpack.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
     },
     toggleSkateboard,
+    toggleRides: keys.KeyZ,
+    menuRides() {
+      if (mode === "bus") act();
+      else if (!picking) keys.KeyZ();
+    },
+    menuDrive() {
+      picking = 0;
+      if (mode !== "car") drive();
+    },
     route: fleet.route,
     topAt,
     /** The highest solid thing over a point, without anything that moves. */

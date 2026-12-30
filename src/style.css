@@ -140,10 +140,16 @@ nav {
   display: flex;
   gap: 10px;
 }
-nav button:not(#map),
+nav button:not(#map, #rides),
 button.close {
   width: 44px;
   padding: 0;
+}
+/* Keep the free-throw meter clear of the toolbar. The menu still has every ride. */
+@media (max-width: 1450px) {
+  body:has(#basketballScore:not([hidden])) nav :is(#rides, #map span) {
+    display: none;
+  }
 }
 #intro {
   position: absolute;
@@ -509,7 +515,7 @@ body:not(.playing) #chat {
   left: 50%;
   transform: translateX(-50%);
   width: max-content;
-  max-width: min(440px, 100vw - 660px);
+  max-width: min(440px, 100vw - 2 * var(--gutter) - 980px);
   background: var(--glass);
   border-radius: 24px;
   font-weight: 600;
@@ -574,7 +580,7 @@ body:not(.playing) #chat {
 .playing:has(dialog[open]) :is(#buildingName, #dock) {
   visibility: hidden;
 }
-@media (max-width: 1100px) {
+@media (max-width: 1370px) {
   .playing #destinationGuide,
   .playing #buildingName {
     left: auto;
@@ -688,10 +694,18 @@ dialog small {
 #pause button:not(.gold) {
   justify-content: flex-start;
 }
-#pause button kbd {
+#pause button > kbd,
+#menuDrive > :is(small, span) {
   margin-left: auto;
 }
-#pause button:not(.gold):hover,
+#menuDrive span {
+  font-size: 13px;
+  color: #d3ddd6;
+}
+#menuDrive:disabled {
+  cursor: default;
+}
+#pause button:not(.gold):enabled:hover,
 #result button:hover {
   background: #ffffff26;
 }
@@ -734,15 +748,13 @@ dialog[data-screen="instructions"] {
 }
 dl {
   margin: 8px 0 0;
-}
-dl {
   display: grid;
   grid-template-columns: 1fr auto;
-  align-items: center;
   font-size: 14px;
 }
 dt,
 dd {
+  align-content: center;
   min-height: 31px;
   margin: 0;
   padding: 4px 0;
@@ -1084,13 +1096,18 @@ dialog[data-screen="destinations"]:not([open]) {
     gap: 5px;
   }
   nav button,
-  nav button:not(#map) {
+  nav button:not(#map, #rides) {
     width: 38px;
     height: 38px;
     padding: 0;
   }
   #map span {
     display: none;
+  }
+  #rides {
+    width: auto;
+    padding: 0 10px;
+    gap: 6px;
   }
   #place,
   #place.long,
@@ -1125,6 +1142,14 @@ dialog[data-screen="destinations"]:not([open]) {
   }
   .legend {
     display: none;
+  }
+}
+@media (max-width: 430px) {
+  /* Below the small map when the whole toolbar cannot fit beside it. */
+  #rides {
+    position: absolute;
+    left: var(--gutter);
+    top: calc(var(--top) + 94px);
   }
 }
 @media (min-width: 580px) {

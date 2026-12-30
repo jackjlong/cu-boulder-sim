@@ -1,9 +1,18 @@
+import { rideChoices } from "../rides/choices.ts";
+
 // Every key of the game, for the Controls sheet. hints.test.ts compares it with the code that listens for them.
 
 export type Control = { does: string; keys: string[]; codes: string[] };
 const row = (does: string, keys: string | string[], ...codes: string[]): Control => ({ does, keys: [keys].flat(), codes });
 
 export const controlsFor = (rooms: boolean): readonly { title: string; rows: Control[] }[] => [
+  {
+    title: "Choose a ride",
+    rows: [
+      row("Open or close the ride picker", "Z", "KeyZ"),
+      ...rideChoices.map(([, name], i) => row(name, ["Z", "then", String(i + 1)], "KeyZ", "Digit" + (i + 1))),
+    ],
+  },
   {
     title: "On foot",
     rows: [
@@ -25,10 +34,32 @@ export const controlsFor = (rooms: boolean): readonly { title: string; rows: Con
     ],
   },
   {
-    title: "Rides",
+    title: "Everywhere",
     rows: [
-      row("Pick a ride, or step off", "Z", "KeyZ"),
-      row("Take one from the strip", ["1", "to", "6"], "Digit1", "Digit2", "Digit3", "Digit4", "Digit5", "Digit6"),
+      row("Campus map", "M", "KeyM"),
+      row("Photo mode", "P", "KeyP"),
+      row("Take a photo in photo mode", "Enter", "Enter"),
+      row("Hide or show the small map and names", "H", "KeyH"),
+      row("Back to Norlin Quad", "R", "KeyR"),
+      row("Menu", "Esc", "Escape"),
+    ],
+  },
+  {
+    title: "Driving the BMW M3",
+    rows: [
+      row("Accelerate", "W", "KeyW"),
+      row("Steer", ["A", "D"], "KeyA", "KeyD"),
+      row("Brake, then reverse", "S", "KeyS"),
+      row("Drive faster", "Shift", "ShiftLeft", "ShiftRight"),
+      row("Tap while turning to drift, hold W to keep sliding", "Space", "Space"),
+      row("Restart on Colorado Avenue", "1", "Digit1"),
+      row("Park or get back in", "E", "KeyE"),
+    ],
+  },
+  {
+    title: "While riding",
+    rows: [
+      row("Step off", "Z", "KeyZ"),
       row("Bike: sprint", "Shift", "ShiftLeft", "ShiftRight"),
       row("Bike: hop", "Space", "Space"),
       row("Jetpack: climb", ["Hold", "Space"], "Space"),
@@ -50,19 +81,6 @@ export const controlsFor = (rooms: boolean): readonly { title: string; rows: Con
     ],
   },
   {
-    title: "Driving",
-    rows: [
-      row("Call the M3 on the nearest street", ["Z", "then", "6"], "KeyZ", "Digit6"),
-      row("Accelerate", "W", "KeyW"),
-      row("Steer", ["A", "D"], "KeyA", "KeyD"),
-      row("Brake, then reverse", "S", "KeyS"),
-      row("Drive faster", "Shift", "ShiftLeft", "ShiftRight"),
-      row("Tap while turning to drift, hold W to keep sliding", "Space", "Space"),
-      row("Restart on Colorado Avenue", "1", "Digit1"),
-      row("Park or get back in", "E", "KeyE"),
-    ],
-  },
-  {
     title: "Game day at Folsom",
     rows: [
       row("Start or end, at a gate", "G", "KeyG"),
@@ -71,17 +89,6 @@ export const controlsFor = (rooms: boolean): readonly { title: string; rows: Con
       row("Aim", ["Mouse", "or", "A", "D"], "KeyA", "KeyD", "ArrowLeft", "ArrowRight"),
       row("Power, let go to kick", "Space", "Space"),
       row("Leave the contest", "Esc", "Escape"),
-    ],
-  },
-  {
-    title: "Everywhere",
-    rows: [
-      row("Campus map", "M", "KeyM"),
-      row("Photo mode", "P", "KeyP"),
-      row("Take a photo in photo mode", "Enter", "Enter"),
-      row("Hide or show the small map and names", "H", "KeyH"),
-      row("Back to Norlin Quad", "R", "KeyR"),
-      row("Menu", "Esc", "Escape"),
     ],
   },
 ];

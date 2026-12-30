@@ -116,6 +116,9 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     hoops.cancelCharge();
     photo.set(false);
     free();
+    // Closing a dialog restores its opener before the close event. The very next
+    // key belongs to the walk, even if the player clicked a toolbar button.
+    if (playing && !menu.panel.open) canvas.focus();
     menu.show(screen, from);
   }
   const pause = () => open("pause");
@@ -340,12 +343,16 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     },
     /** Rides and game day are made after this, because they add their keys to the walk. */
     connect(rides: Rides, day: GameDay | undefined, act: typeof gesture) {
-      el("menuSkate").onclick = () => {
-        play();
+      const ride = (start: () => void) => () => {
         if (day?.play?.on) return;
         stopActivity();
-        rides.toggleSkateboard();
+        play();
+        start();
       };
+      el("rides").onclick = ride(rides.toggleRides);
+      el("menuRides").onclick = ride(rides.menuRides);
+      el("menuDrive").onclick = ride(rides.menuDrive);
+      el("menuSkate").onclick = ride(rides.toggleSkateboard);
       gesture = act;
       gameday = day;
       tips.connect(rides, day);
