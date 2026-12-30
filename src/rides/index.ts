@@ -48,9 +48,9 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 const STANDING = 1.64,
   SEATED = 1.2;
 const REACH = 2.4;
-/** Milliseconds a frame may spend on the roof survey, in play and behind the title. */
+/** Milliseconds per frame for the roof survey. Give it longer behind the title or while waiting to fly. */
 const SLICE = 3.5,
-  IDLE_SLICE = 12;
+  LONG_SLICE = 12;
 
 type Key = readonly [key: string, does: string, run?: () => void];
 
@@ -381,6 +381,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     if (walker.inside && !open) return say("Go outside to fly");
     // The doors shut behind a rider, and on the field that comes first.
     walker.indoors.locked = true;
+    space = false; // A jump held before putting on the pack is not a request to fly.
     jetpack[open ? "perch" : "place"](x, z, walker.yaw);
     wearing.carry = open ? fly : undefined;
     walker.ride = wearing;
@@ -388,9 +389,12 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     if (!open) figure.hold(null);
     pack.group.visible = true;
   }
+  function cancelTakeoff() {
+    if (mode === "jetpack" && !surveyed) space = false;
+  }
   /** Off the ground with a run, or back in charge on the way down. */
   function takeOff() {
-    if (!surveyed) return say("Warming up. Try again in a moment");
+    if (!surveyed) return;
     if (dropping) {
       dropping = false;
       jetpack.stay();
@@ -507,6 +511,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     finish();
   }
   function finish() {
+    cancelTakeoff();
     walker.ride = null;
     figure.hold(null, mode === "car" ? 0 : undefined);
     if (mode === "car") {
@@ -788,11 +793,16 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   };
   const playing = () => document.body.classList.contains("playing") && !canvas.inert;
   window.addEventListener("keydown", (event) => {
-    if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || !(event.code in keys) || !playing()) return;
+    if (event.metaKey || event.ctrlKey || event.altKey || event.code === "Escape") return cancelTakeoff();
+    if (event.repeat || !(event.code in keys) || !playing()) return;
     if (event.target instanceof HTMLElement && event.target.closest("dialog[open], input, textarea, select, button:focus-visible")) return;
     keys[event.code]();
   });
   window.addEventListener("keyup", (event) => event.code === "Space" && (space = false));
+  document.addEventListener("visibilitychange", cancelTakeoff);
+  document.addEventListener("focusin", (event) => {
+    if (event.target !== canvas) cancelTakeoff();
+  });
   for (const type of ["blur", "pagehide"]) window.addEventListener(type, () => {
     space = false;
     spaceTime = -Infinity;
@@ -820,7 +830,10 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       const { on, landing, low } = jetpack.state;
       // Beside the key of game day, not under it.
       if (on !== "ground" && !words) rank = "action";
-      if (landing) list = [["Space", "Keep flying"]], (words ||= "Bringing you down");
+      if (!surveyed && (space || !door)) {
+        words ||= "Preparing for flight…";
+        list = space ? [["Space", "Keep holding"]] : [["Hold Space", "Fly when ready"], ["Z", "Take it off"]];
+      } else if (landing) list = [["Space", "Keep flying"]], (words ||= "Bringing you down");
       else if (on === "roof") list = [["Hold Space", "Take off"], ["Z", yard(x, z) ? "Take it off" : "Land and take it off"]];
       else if (on === "air") list = early || low > 0 ? [["Hold Space", "Climb"], ["C", "Come down"], ["Shift", "Burst"]] : since < 20 ? [["C", "Come down"], ["Shift", "Burst"]] : [];
       else if (door) list = [["Z", "Take it off to go inside"]];
@@ -949,8 +962,14 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       }
       if (!surveyed) {
         const start = performance.now();
-        const slice = playing() ? SLICE : IDLE_SLICE;
+        const waiting = mode === "jetpack" && space;
+        // While waiting, aim for a third of a frame so the walk stays smooth on faster screens.
+        const slice = !playing() ? LONG_SLICE : waiting ? MathUtils.clamp(dt * 1000 / 3, SLICE, LONG_SLICE) : SLICE;
         while (!surveyed && performance.now() - start < slice) surveyed = !!survey.next().done;
+        if (surveyed && mode === "jetpack") {
+          since = 0; // Start the flight hints when the player can use them.
+          if (waiting && playing()) takeOff();
+        }
       }
       if (Math.hypot(position.x - crownsAt.x, position.z - crownsAt.z) > 8) {
         crownsAt = { x: position.x, z: position.z };

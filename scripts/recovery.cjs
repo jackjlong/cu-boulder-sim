@@ -155,6 +155,16 @@ async function slowLoad(browser, url, output) {
     assert(await page.isHidden("#slowRetry"));
     await page.screenshot({ path: path.join(output, "resumed.jpg"), quality: 95 });
     console.log("Slow download resumed without reload.");
+    // The opening tip offers flight before the rooftops have finished loading.
+    // A single hold must work even when the player starts it on the first walk.
+    await page.keyboard.press("z");
+    await page.keyboard.press("1");
+    assert.equal(await page.evaluate(() => window.campusRides.state.mode), "jetpack");
+    await page.keyboard.down("Space");
+    await page.waitForFunction(() => window.campusRides.state.surveyed, null, { timeout: 90000 });
+    await page.waitForFunction(() => window.campusRides.state.jetpack.on === "air", null, { timeout: 5000 });
+    await page.keyboard.up("Space");
+    console.log("Took off on the first hold of Space.");
   } finally {
     release();
     await page.close();
