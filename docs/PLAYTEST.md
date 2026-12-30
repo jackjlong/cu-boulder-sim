@@ -1,12 +1,10 @@
 # A first Friday in Boulder
 
-The local build includes a skippable aerial selector, a five-stop Leeds walk, the UMC atrium and dining areas, and Norlin’s west reading room. The [December 27 baseline](BASELINE_2026-12-27.md) includes the Rec, Hellems, C4C and Folsom routes and lists the remaining visual checks. The duck opening and vehicle ideas below remain proposals. The [play guide](../README.md) covers what works today.
+The local build includes the connected rooms of Leeds, the UMC atrium and dining areas, and Norlin’s west reading room. The [December 27 baseline](BASELINE_2026-12-27.md) includes the Rec, Hellems, C4C and Folsom routes and lists the remaining visual checks. The duck opening and vehicle ideas below remain proposals. The release has no guided tours and no automatic flight over campus. Players steer the jetpack themselves. The [play guide](../README.md) covers what works today.
 
 ## Give players a story they can show a friend
 
 Open on a student standing on the Varsity Lake bridge. A duck takes off, the camera follows it above the trees, and the whole campus comes into view. Three places light up as the camera passes. Pick one to take control there, or skip straight to walking. Every stop has a way back to the overview.
-
-**Try the overlook.** Choose Fly over campus, then Leeds. The camera descends from the southeast and hands control back on the south approach. Reduced motion keeps the still overview and skips the descent. Use Esc to return to the menu and fly again.
 
 Test with a first-time player. In one minute, can they find a walkable building, get inside and come back out without keyboard coaching? In three, can they finish an activity and save a photo? Record where they hesitate. Try a Windows laptop with integrated graphics as well as a Mac.
 
@@ -19,7 +17,7 @@ Test with a first-time player. In one minute, can they find a walkable building,
 | Kittredge skate line | String together a passage, terrace turn and clean landing. Audit actual clearances before placing gates. | Race a translucent replay of your best run, stored locally. |
 | Night bus | Select a stop from the seat and follow a lit route strip. Offer a skip to the stop. | A different passenger points out a nearby activity on each leg. |
 
-Use the street widths in `src/rides/roads.ts` to shortlist a cart loop. Verify intersections, vehicle clearance, crossings and legal exits in the model before opening a road. A cart needs a swept body collision check, a recover button and a safe place to step out. The hoverboard's 34 m ceiling makes sense for the overview. A glider needs separate flight controls, distant terrain checks and a soft boundary before the world ends.
+Use the street widths in `src/rides/roads.ts` to shortlist a cart loop. Verify intersections, vehicle clearance, crossings and legal exits in the model before opening a road. A cart needs a swept body collision check, a recover button and a safe place to step out. A glider needs separate flight controls, distant terrain checks and a soft boundary before the world ends.
 
 ## Make the next door worth opening
 
