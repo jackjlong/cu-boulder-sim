@@ -4,7 +4,7 @@
 
 - **Taken out.** The student editor, the guided campus walks, the guided walk through Leeds and the flight over campus. Everybody plays as the same student in a T-shirt and shorts, and a look that a browser saved earlier is ignored.
 - **Still there.** The map with **Walk here**, the places in the Esc menu, and every ride, including the jetpack.
-- The title screen and shared links describe a game for one player.
+- The title screen and shared links no longer mention playing with friends.
 
 ## December 28, 2026 · Light and ground
 
