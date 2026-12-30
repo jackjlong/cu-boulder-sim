@@ -31,8 +31,10 @@ Press **Play** to begin. Use **M** for the map and search for any building by na
 | Camera distance | Wheel or V |
 | Jump | Space |
 | Map | M or click the minimap |
+| Controls | Press ? or click the question mark |
+| Rides | Z |
 | Jetpack | Z then 1. Hold Space to climb, C to descend |
-| BMW M3 | Z then 6 |
+| BMW M3 | Z then 6 or press Esc and choose BMW M3 |
 | Hoverboard | B |
 | Skateboard | X |
 | Photo mode | P |
