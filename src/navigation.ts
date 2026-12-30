@@ -229,6 +229,12 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
         if (code.startsWith("Key")) event.preventDefault();
         return;
       }
+      // Use the character, since ? is on different keys across keyboard layouts.
+      if (playing && event.key === "?") {
+        event.preventDefault();
+        open("instructions");
+        return;
+      }
       if (photo.key(code)) {
         event.preventDefault();
         return;

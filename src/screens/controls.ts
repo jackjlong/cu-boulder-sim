@@ -36,6 +36,7 @@ export const controlsFor = (rooms: boolean): readonly { title: string; rows: Con
   {
     title: "Everywhere",
     rows: [
+      row("Controls", "?", "?"),
       row("Campus map", "M", "KeyM"),
       row("Photo mode", "P", "KeyP"),
       row("Take a photo in photo mode", "Enter", "Enter"),
