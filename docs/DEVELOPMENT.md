@@ -106,9 +106,17 @@ A shader may read sixteen pictures, and the ground reads all sixteen. With one m
 
 The small script in `index.html` runs independently of the application bundle. It can offer a reload if the module never starts. Minimal inline styling keeps the action readable without the site CSS. When serving the static build, preserve these inline blocks and the relative paths. If a host enforces a content security policy, account for the exact inline blocks in that build.
 
-`src/startup.ts` controls the status text, retry focus and whether the campus can receive input. The canvas, controls and dialog start inert. The window keyboard handlers also check this state. `src/main.ts` counts completed image requests, then has `src/programs.ts` start every shader program together and holds the opening draw until they are built. It releases the controls after that draw and its one-time redraw. The library reflection uses a wider set of tree instances than the player sees. The redraw lets Three.js upload the filtered instance buffers, including for stills. A 15-second delay offers a choice to wait or reload. It does not cancel pending requests.
+`src/startup.ts` controls the status text, retry focus and whether the campus can receive input. The canvas, controls and dialog start inert. The window keyboard handlers also check this state. `src/main.ts` registers for image completion before creating the campus. `src/programs.ts` builds the campus shaders while the images load. The game waits for both before drawing a hidden frame to prepare the shadows. The first visible frame captures the library reflection, then filters the trees for the player's view before releasing the controls. A 15-second delay offers a choice to wait or reload. It does not cancel pending requests.
+
+The M3 downloads after the first playable frame. It uses the loading manager only to resolve the URL of its model, so a failed car never enters the campus image error handler. The static site serves the compressed model separately. The offline build embeds a byte-checked copy in the same asset table as the pictures. If the model is pending or unavailable, selecting the car explains why and leaves the player in control. A late arrival never changes the current ride.
 
 A failed image can still trigger the loading manager’s completion callback. Preserve the first error and prevent both late completion and queued animation callbacks from revealing a broken scene. Losing the graphics device also closes the dialog. Retry reloads the same URL and creates a fresh renderer and walk.
+
+### Students
+
+The player and other students wear the same two builds at four distances. Change their shapes in `scripts/people/body.mjs`, the hair strands in `scripts/people/locks.mjs` and the bone weights in `scripts/people/build.mjs`. The standing pose is in `src/people/postures.ts`. Cuffs, hems and the amount each part grows with the build live in `src/people/fit.ts`. Keep the order of the choices and colours in `src/screens/studentStudio.ts` when adding to them. Saves and other players use their numbers.
+
+Run `node scripts/people/build.mjs` to rebuild `src/people/data/pieces.bin` and commit it with the source. For a quick iteration, a name like `m-tee` rebuilds just matching parts and reuses the rest from `PEOPLE_CACHE` (default `/tmp/people-cache`). Rebuild everything before checking the result since nearby pieces affect shading. Look at both builds in the student editor, turn them round, run, then check the view from behind on campus.
 
 ### Rides
 
@@ -321,7 +329,9 @@ Run this separately after the production build using the same WebKit installatio
 RECOVERY_ONLY=1 npm run check:browser -- "$PWD/checks.local/recovery" "dist/CU Boulder Sim.html"
 ```
 
-The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each case checks disabled gameplay, a retry, a rendered avatar and a working map. The last case holds the terrain request past the retry prompt and then lets it finish. The event test leaves the host graphics device alone. Two more pages imitate a phone, one for the site and one for the standalone file. They must show the note about using a computer without requesting any game file. GitHub Actions runs the source and packaging checks and `check:open`. These WebKit checks run locally.
+One case holds the terrain request past the retry prompt, then lets it finish. Three more delay the M3, return a missing file or send invalid compressed data. Each checks walking and jetpack flight. The delayed case also verifies that the player can land and drive without reloading. GitHub Actions runs `check:open` with the car request held until the campus opens.
+
+The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each failure case checks disabled gameplay, a retry, a rendered avatar and a working map. The event test leaves the host graphics device alone. Two more pages imitate a phone, one for the site and one for the standalone file. They must show the note about using a computer without requesting any game file. GitHub Actions runs the source and packaging checks and `check:open`. These WebKit checks run locally.
 
 ## Coordinating a change
 

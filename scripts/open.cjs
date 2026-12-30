@@ -6,6 +6,7 @@ const { chromium } = require("playwright");
 const path = require("node:path");
 const fs = require("node:fs");
 const os = require("node:os");
+const { imagesFirst } = require("./images-first.cjs");
 
 const software = ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader", "--use-angle=swiftshader", "--disable-gpu-watchdog"];
 // Name, x, z and yaw.
@@ -142,9 +143,7 @@ function prepare() {
     // A room link must never activate the development client in a release.
     const origin = server.resolvedUrls.local[0];
     page.on("websocket", () => problems.add("The solo build opened a socket"));
-    await page.goto(origin + "?inspect&room=abc234&together=" + encodeURIComponent(origin.replace(/^http/, "ws")));
-    const ended = () => window.__campusReady || window.graphicsLost || document.querySelector("#loading")?.dataset.failure;
-    await page.waitForFunction(ended, null, { timeout: 150000, polling: 100 });
+    await imagesFirst(page, origin + "?inspect&room=abc234&together=" + encodeURIComponent(origin.replace(/^http/, "ws")));
     const state = await page.evaluate(() => [window.__campusReady ? "ready" : document.querySelector("#loadingTitle").textContent, window.campusSnapshot?.().backend]);
     say("Opened:", ...state);
     if (await page.evaluate(() => !!window.campusTogether || !!document.querySelector("#set-together, #set-chat, #chat")))

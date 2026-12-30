@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { bend, FULL, plain, refill } from "./bend.ts";
+import { teeCuff } from "./fit.ts";
 import { gaitPose } from "./gait.ts";
 import { readPieces, type Level } from "./pieces.ts";
 import { bone, BONES, matrices, mul, newPlaced, place, rest, spin, turn, type Pose, type Vec } from "./skeleton.ts";
@@ -115,8 +116,8 @@ test("bare arms stay inside a short sleeve at a sprint", () => {
   for (const build of ["m", "f"]) for (const at of [0, 1, 2]) {
     const sleeve = level(build + "-tee", at), skin = level(build + "-arms", at), all = (l: Level, f: (i: number) => Vec) => Array.from({ length: l.shade.length }, (_, i) => f(i));
     const still = all(sleeve, (i) => corner(sleeve.position, i));
-    // Corners at least 8 mm above the hem, which is 208 mm down the arm.
-    const covered = all(skin, (i) => corner(skin.position, i)).flatMap((p, i) => plain.dot(less([Math.abs(p[0]), p[1], p[2]], a), d) / long < 0.2 ? [i] : []);
+    // Corners at least 8 mm inside the actual sleeve opening.
+    const covered = all(skin, (i) => corner(skin.position, i)).flatMap((p, i) => plain.dot(less([Math.abs(p[0]), p[1], p[2]], a), d) / long < teeCuff - 0.008 ? [i] : []);
     assert.ok(covered.length > 10, `${build} ${at}: only ${covered.length} corners`);
     for (const i of covered) assert.ok(windings(still, sleeve.index, corner(skin.position, i)) > 0.5, `${build} ${at} at rest`);
     for (const pose of clip(6.6).filter((_, i) => i % 2 === 0)) {

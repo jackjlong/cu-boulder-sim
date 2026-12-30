@@ -8,6 +8,7 @@ import {
 import { FULL, joints, LEAST, refill, type Maths } from "./bend.ts";
 import { bendFace, chatter } from "./face.ts";
 import { about, drawing, hairOf, paintOf, restBent, strandRow } from "./paint.ts";
+import { fullness } from "./fit.ts";
 import type { Level } from "./pieces.ts";
 import { bone, BONES, rest as restOf } from "./skeleton.ts";
 import { pieces, wearables, worn, zone, zones, type Wearable } from "./stock.ts";
@@ -64,9 +65,12 @@ function shapeOf(kind: "m" | "f" | "you", detail: number) {
     bones.set(level.bones, v * 4);
     weights.set(level.weights, v * 4);
     for (let k = 0; k < count; k++) {
-      for (let a = 0; a < 3; a++) normal[(v + k) * 4 + a] = Math.round(level.normal[k * 3 + a] * 127);
+      const at = k * 3;
+      for (let a = 0; a < 3; a++) normal[(v + k) * 4 + a] = Math.round(level.normal[at + a] * 127);
       kindOf.set([z, paints[zones[z]] ?? 0, option, level.shade[k]], (v + k) * 4);
+      // The spare normal byte carries a hair coordinate on locks, a fit weight everywhere else.
       if (level.locks) { normal[(v + k) * 4 + 3] = level.locks[k * 3] - 127; bones[(v + k) * 4 + 3] = level.locks[k * 3 + 1]; weights[(v + k) * 4 + 3] = level.locks[k * 3 + 2]; }
+      else normal[(v + k) * 4 + 3] = Math.round(127 * fullness(zones[z], level.position[at], level.position[at + 1], level.position[at + 2]));
     }
     for (let k = 0; k < level.index.length; k++) index[i + k] = level.index[k] + v;
     v += count;
@@ -141,10 +145,7 @@ const posed = (people: Text, poses: Text, still: boolean) =>
       hairOf.assign(vec4(turned.w, bones.w, weights.w, wear.y));
       // Clothes over a fuller or slighter body.
       const cloth = zoneOf.greaterThan(1.5).and(zoneOf.lessThan(4.5)).or(zoneOf.equal(zone("under")));
-      const limb = zoneOf.lessThan(0.5).and(rest.y.greaterThan(0.12)).and(rest.y.lessThan(1.4)).and(rest.x.abs().lessThan(0.48));
-      // Not at the neck, where cloth lies just under the skin of an open collar.
-      const collar = smoothstep(1.33, 1.4, rest.y).mul(smoothstep(0.13, 0.095, vec2(rest.x, rest.z).length()));
-      rest.addAssign(facing.mul(select(cloth.or(limb), build.z.mul(collar.oneMinus()), 0)));
+      rest.addAssign(facing.mul(select(cloth.or(zoneOf.equal(zone("skin"))), build.z.mul(turned.w), 0)));
 
       const isHair = zoneOf.equal(zone("hair")).toVar(), aloft = smoothstep(1.5, 1.52, rest.y).toVar();
       const strand = vec3(0, -1, 0).toVar();

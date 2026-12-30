@@ -57,6 +57,10 @@ async function start() {
     return;
   }
   const manager = new LoadingManager();
+  // Subscribe before constructing the campus, even when every image is cached.
+  const images = new Promise<void>((resolve) => {
+    manager.onLoad = resolve;
+  });
   manager.onError = () => startup.fail("asset");
   manager.onProgress = (_, loaded, total) => startup.progress(loaded, total);
   const embedded = document.getElementById("local-assets")?.textContent;
@@ -76,7 +80,7 @@ async function start() {
   const turn = createTurn();
   world.scene.add(student.group);
   const people = createPeople(world);
-  const rides = await createRides(world, walker, student, canvas, people);
+  const rides = createRides(world, walker, student, canvas, people);
   const picture = createPipeline(renderer, world.scene, camera);
   const view = quadView(world, picture.drawTo);
   // Game day at Folsom Field. It does nothing until the player starts it.
@@ -250,7 +254,10 @@ async function start() {
     light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
     picture.render();
     drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
-    if (!startup.ready) startup.reveal();
+    if (!startup.ready) {
+      startup.reveal();
+      void rides.loadCar(manager);
+    }
     navigation.afterRender();
   }
 
@@ -274,27 +281,19 @@ async function start() {
     // A still needs some frames for the smoothing pass to settle.
     if (!shot || ++stills < 48) requestAnimationFrame(frame);
   }
-  // Hold the first draw until every shader is built. The clock starts after
-  // the wait, so stills and the opening frame begin at zero.
-  async function open(built: Promise<void>) {
-    await built;
-    world.paintTrees(renderer);
-    // Before anything is hidden, because the picture covers the whole core campus and University Hill to 9th Street,
-    // at three points a metre.
-    light.survey(world.solids, { x: 60, z: 140 }, 1680, 4916);
-    // One hidden frame with everything in it builds the shadow shaders too.
-    const restore = showAll(scene);
-    light.update();
-    picture.render();
-    restore();
-    requestAnimationFrame(frame);
-  }
-  // Shaders do not depend on what the pictures show, so they are built while those download. Each is a long wait on a first visit.
-  const built = linkPrograms(renderer, scene, picture.main);
-  built.catch(broken);
-  manager.onLoad = () => {
-    if (!startup.failed) open(built).catch(broken);
-  };
+  // Build shaders while the images download. The manager also finishes after an image error.
+  await Promise.all([images, linkPrograms(renderer, scene, picture.main)]);
+  if (startup.failed) return;
+  world.paintTrees(renderer);
+  // Before anything is hidden, because the picture covers the whole core campus and University Hill to 9th Street,
+  // at three points a metre.
+  light.survey(world.solids, { x: 60, z: 140 }, 1680, 4916);
+  // One hidden frame with everything in it builds the shadow shaders too.
+  const restore = showAll(scene);
+  light.update();
+  picture.render();
+  restore();
+  requestAnimationFrame(frame);
 }
 
 function broken(cause: unknown) {
