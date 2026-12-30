@@ -125,7 +125,7 @@ Run `node scripts/people/build.mjs` to rebuild `src/people/data/pieces.bin` and 
 `src/rides/` holds the jetpack, the hoverboard, the bike, the skateboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
 
 - `hoverboard.ts`, `scooter.ts` and `busDriver.ts` are plain maths with no scene, and `rides.test.ts` rides them. `boardModel.ts`, `scooterModel.ts` and `busModel.ts` draw them.
-- `Z` opens the strip of rides, which is the list `choices` in `index.ts`. Add a new ride there and in the rows of `src/screens/controls.ts`.
+- `Z` opens the strip of rides. `src/rides/choices.ts` supplies the names and order for both the strip and Controls. Add the action in `src/rides/index.ts`.
 - `jetpack.ts` flies the jetpack and `jetpackModel.ts` draws it. On the ground the walker walks as ever with the pack on. In the air, on a roof and on the field at Folsom the pack carries the player. `openSpot` in `hoverboard.ts` finds the ground where a flying player is let off.
 - To draw someone else's jetpack from its state alone, call `create()` on one shared `createJetpackModel()`. Each frame, pose the figure with `onJetpack(t, state)`, place it with `hang(figure, state)`, and put the pack at `onBack(pose)`. A thrust of 0 on the ground means the player is on foot, so draw the walk.
 - `bike.ts` rides the bike on the wheels of `scooter.ts` with its own numbers. `createLegs` turns the pedals, stands the rider up to sprint and puts a foot down at rest.

@@ -1082,6 +1082,17 @@ async function verify(browser, url, output) {
     assert.equal(await page.title(), "CU Boulder Sim");
     await save(page, "portable");
     await page.click("#walk");
+    // The parked scooter can own the hint without hiding the other rides.
+    await page.getByRole("button", { name: "Z Rides" }).waitFor();
+    await page.click("#help");
+    const rides = page.locator("#keys section").first();
+    assert.deepEqual(await rides.locator("dt").allTextContents(), [
+      "Open or close the ride picker", "Jetpack", "Hoverboard", "Bike", "Scooter", "Skateboard", "BMW M3",
+    ]);
+    assert.deepEqual(await rides.locator("dd").last().locator("kbd").allTextContents(), ["Z", "6"]);
+    await page.click("#close");
+    // Space right after closing Controls should jump, not reopen the help button.
+    assert.equal(await page.evaluate(() => document.activeElement.id), "view");
     await jumpAbove(page, 0.42);
     await save(page, "portable-jump");
     await page.waitForFunction(() => !window.campusSnapshot().airborne);
@@ -1117,6 +1128,26 @@ async function verify(browser, url, output) {
       await goToStop(page, i);
       await save(page, "portable-" + stops[i][0]);
     }
+    // Click the shortcut, take the car straight from the menu, then mix mouse and keys.
+    await page.keyboard.press("r");
+    await page.click("#rides");
+    await page.getByRole("button", { name: "6 BMW M3" }).click();
+    await page.waitForSelector("#driveMeter");
+    assert(await page.isHidden("#rides"));
+    await page.keyboard.press("e");
+    await page.click("#home");
+    await page.getByRole("button", { name: "BMW M3 Z then 6" }).click();
+    await page.waitForFunction(() => window.campusRides.state.mode === "car");
+    await page.keyboard.press("Escape");
+    await page.click("#menuRides");
+    await page.waitForSelector("#rides");
+    await page.keyboard.press("Escape");
+    await page.click("#menuRides");
+    await page.getByRole("button", { name: "6 BMW M3" }).waitFor();
+    await page.keyboard.press("6");
+    await page.waitForSelector("#driveMeter");
+    await page.keyboard.press("z");
+    await page.waitForSelector("#rides");
     // Drive out from Norlin, reset on Colorado Avenue and park the same car.
     await page.keyboard.press("r");
     await page.waitForFunction(() => Math.abs(window.campusSnapshot().x + 100.75) < 1);
