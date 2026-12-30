@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
+const { setTimeout: wait } = require("node:timers/promises");
 
 const build = "dist/CU Boulder Sim.html";
 const snapshot = process.argv[3] ?? build;
@@ -31,7 +32,11 @@ async function together(jobs, most = 4) {
   const queue = [...jobs];
   const failures = [];
   const work = async () => {
-    for (let job; (job = queue.shift()); ) await job().catch((error) => failures.push(error));
+    for (let job; (job = queue.shift()); )
+      await job().catch((error) => {
+        console.error("A part failed. The full error comes at the end.", String(error).split("\n")[0]);
+        failures.push(error);
+      });
   };
   await Promise.all(Array.from({ length: most }, work));
   if (failures.length) throw failures.length > 1 ? new AggregateError(failures) : failures[0];
@@ -1160,8 +1165,19 @@ async function verify(browser, url, output) {
     });
     await verify(browser, server.resolvedUrls.local[0], output);
     console.log(engine.name(), browser.version(), "passed", output);
+  } catch (error) {
+    // Before the browser closes, because that can get stuck.
+    console.error(error);
+    process.exitCode = 1;
+  }
+  try {
+    // Chrome can quit while its crash handler keeps the pipe open that close() waits for. Every check is over by now,
+    // so stop waiting after a while. The result stays as it is.
+    if (await Promise.race([browser?.close(), wait(15000, "stuck", { ref: false })])) {
+      console.error("The browser did not finish closing in 15 seconds. The checks were already over.");
+      process.exit();
+    }
   } finally {
-    await browser?.close();
     server.httpServer.closeAllConnections();
     server.httpServer.close();
   }

@@ -286,6 +286,8 @@ The runner serves the production build on loopback, checks keyboard pinning, tur
 
 Use `MOVES_ONLY=1` to check the title screen, skateboard shortcuts, kickflip landing, sprint speed and the dance-off.
 
+A part that fails says so at once in one line while the others go on. The full errors come at the end, before the browser closes, and the run ends with exit code 1. Chrome can leave its crash handler behind, which used to keep a finished run open, so the runner waits at most 15 seconds for the browser to close.
+
 The runner stops if `dist/` is older than the source it was built from. A portable file from another path skips this check. The runner serves on port 5187, or the next free port when another run has it.
 
 ### Verifying the expanded campus
