@@ -91,8 +91,10 @@ async function start() {
     together?.act(kind);
     if (kind === "wave" && !walker.inside) people.greet(walker.position, student.facing);
   });
-  // Other players. Nothing at all where there is no server.
-  const together = shot ? undefined : createTogether({ world, walker, student, rides, social, prepare: () => picture.main.compileAsync(renderer) });
+  // Only the development server can run the room client. Saved settings and invite URLs cannot enable it in a build.
+  const together = import.meta.env.DEV && !shot
+    ? createTogether({ world, walker, student, rides, social, prepare: () => picture.main.compileAsync(renderer) })
+    : undefined;
   navigation.meet(together);
   const shared = together?.shared ?? alone();
   const lake = world.scene.getObjectByName("varsity-lake")!;

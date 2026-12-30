@@ -392,12 +392,20 @@ esac
   assert.equal(served(), "nothing", "asking what would change publishes nothing");
   assert.equal(release("--publish", "--approved"), undefined);
   assert.equal(served(), "first");
-  assert.deepEqual(readdirSync(live).sort(), ["CU-Boulder-Sim.zip", "_headers", "assets", "index.html", "version.json"], "everything but the page that is too large");
+  assert.deepEqual(readdirSync(live).sort(), ["_headers", "assets", "index.html", "version.json"]);
+  assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(live, "version.json"))).sha256).sort(), ["assets/wall-abcdefgh.jpg", "index.html"]);
+  assert(!existsSync(join(game, "dist/CU-Boulder-Sim.zip")));
   assert.equal(release("--live", "--all"), undefined);
   assert.match(release("--publish", "--approved"), /live already/);
   write("assets/wall-abcdefgh.jpg", "tampered", live);
   assert.match(release("--live", "--all"), /These files differ: assets\/wall/);
 
+  build("second");
+  write("dist/CU-Boulder-Sim.zip", "left over from an old build");
+  assert.match(pack(), /ZIP/);
+  build("second");
+  write("dist/assets/large.bin", Buffer.alloc(25 * 1024 * 1024 + 1));
+  assert.match(pack(), /25 MiB.*large.bin/);
   build("second");
   write("dist/CU Boulder Sim.html", "without its version");
   assert.match(pack(), /does not carry the version/);

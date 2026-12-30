@@ -1,6 +1,6 @@
 # [![CU Boulder Sim](docs/pictures/cu-boulder-sim.png)](https://jackjlong.github.io/cu-boulder-sim/)
 
-**[Play for free in your browser](https://jackjlong.github.io/cu-boulder-sim/)** · [Download the offline ZIP](https://raw.githubusercontent.com/jackjlong/cu-boulder-sim/gh-pages/CU-Boulder-Sim.zip)
+**[Play the desktop browser preview for free](https://jackjlong.github.io/cu-boulder-sim/)**
 
 I'm Jack Long, and I've been recreating CU Boulder in a browser game. You can skate across Norlin Quad, fly over Folsom Field, or just walk around campus.
 

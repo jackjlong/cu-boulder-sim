@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "mkdir -p site && wrangler dev --ip 127.0.0.1 --port 8787",
+    "rooms": "mkdir -p site && wrangler dev --config wrangler.rooms.jsonc --ip 127.0.0.1 --port 8787",
     "check": "tsc --noEmit -p . && node --experimental-strip-types --no-warnings check.mjs",
     "bots": "node --experimental-strip-types --no-warnings bots.mjs"
   },
