@@ -70,13 +70,13 @@ export const lessons: readonly Lesson[] = [
     line: (s) => ({ words: s.capture ? "Move the mouse to look around" : "Drag with the mouse to look around" }),
   },
   { id: "doors", here: true, done: inLeeds, fits: (s) => onFoot(s) && s.leeds < 60 && s.walked > 0.5, line: () => ({ words: "Walk up to the doors of Leeds. They open by themselves" }) },
-  { id: "run", done: (s) => s.ran > 0.8, fits: (s) => !s.ride, line: () => ({ keys: [{ key: "Shift", does: "Hold to run" }] }) },
   {
     id: "ride",
     done: (s) => s.rode,
     fits: onFoot,
-    line: () => ({ keys: [{ key: "Z", does: "Pick a ride: jetpack, hoverboard and more" }] }),
+    line: () => ({ keys: [{ key: "Z", does: "Pick a ride" }, { key: "1", does: "Jetpack" }, { key: "Hold Space", does: "Fly" }] }),
   },
+  { id: "run", done: (s) => s.ran > 0.8, fits: (s) => !s.ride, line: () => ({ keys: [{ key: "Shift", does: "Hold to run" }] }) },
   { id: "map", done: (s) => s.mapped, line: () => ({ keys: [{ key: "M", does: "Open the map" }] }) },
   {
     id: "leeds",
