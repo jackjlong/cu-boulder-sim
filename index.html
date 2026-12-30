@@ -44,7 +44,6 @@
     </style>
     <link rel="stylesheet" href="/src/style.css" />
     <link rel="stylesheet" href="/src/opening.css" />
-    <link rel="stylesheet" href="/src/studio.css" />
   </head>
   <body>
     <canvas id="view" inert tabindex="0" aria-label="Walk around the University of Colorado Boulder campus"></canvas>
@@ -127,7 +126,6 @@
         <button id="menuOverview">Fly over campus</button>
         <button id="continue" class="gold">Resume</button>
         <button data-screen="destinations">Campus map<kbd>M</kbd></button>
-        <button data-screen="studio">Edit your student</button>
         <button id="historicTour">Historic walk · 4 stops</button>
         <button id="southTour">South campus walk · 3 stops</button>
         <button id="menuSkate">Skateboard<kbd>X</kbd></button>
@@ -188,25 +186,6 @@
         <button id="again">Take another</button>
         <button id="resume">Back to campus</button>
       </div>
-      <section id="studio" hidden>
-        <div id="studioStage">
-          <small>Drag to rotate</small>
-          <div id="studioTools">
-            <button id="studioTurn">Turn</button><button id="studioZoom">Face</button>
-            <button data-speed="0" aria-pressed="true">Stand</button>
-            <button data-speed="walk" aria-pressed="false">Walk</button>
-            <button data-speed="run" aria-pressed="false">Run</button>
-          </div>
-        </div>
-        <div id="studioOptions">
-          <div id="studioSections" role="group" aria-label="Student details">
-            <button aria-pressed="true" data-section="appearance">Appearance</button>
-            <button aria-pressed="false" data-section="outfit">Outfit</button>
-          </div>
-          <div id="studioFields"></div>
-          <div id="studioFooter"><button id="studioReset">Reset</button><button class="gold" id="studioSave">Save student</button></div>
-        </div>
-      </section>
       <div id="instructions" hidden>
         <div id="keys"></div>
       </div>
@@ -281,7 +260,6 @@
         <button id="walk" autofocus><i id="playFill" aria-hidden="true"></i><span id="playLabel">Play</span></button>
         <div class="more">
           <button id="friends" class="quiet" hidden>Play with friends</button>
-          <button id="designStudent" class="quiet">Your student</button>
           <span id="onCampus" hidden></span>
         </div>
       </div>
@@ -352,14 +330,13 @@
           window.earlyPictures = (go) => worker.postMessage(go && pictures.map((name) => new URL(name, document.baseURI).href));
         }
 
-        // Keep a press until the campus is ready. src/title.ts carries it out.
+        // Keep a press on Play until the campus is ready. src/title.ts carries it out.
         let late = false;
         const slow = () => (el("slow").hidden = !late || !root.dataset.wanted || window.__campusReady || !!failed.dataset.failure);
         el("start").addEventListener("click", (event) => {
-          const button = event.target.closest("button");
-          if (!button || window.__campusReady) return;
+          if (window.__campusReady || !event.target.closest("#walk")) return;
           event.stopPropagation();
-          root.dataset.wanted = button.id;
+          root.dataset.wanted = "walk";
           const { part } = el("playLabel").dataset;
           el("playLabel").textContent = part ? Math.round(part * 100) + "%" : "Loading";
           // Until the game can say how far it is, creep toward its first number.

@@ -44,24 +44,19 @@ export const title = {
     label.dataset.part = String(part);
     if (root.dataset.wanted) label.textContent = Math.round(part * 100) + "%";
   },
-  /** The campus can be drawn. Do what was pressed while it was loading. */
+  /** The campus can be drawn. If Play was pressed while it was loading, the game starts. */
   ready() {
     ready = true;
     this.progress(1);
     // The standalone file has no film, and a browser may refuse to play one.
     film.addEventListener("error", () => !reducedMotion.matches && showCampus());
     if (!filmed() && !reducedMotion.matches) showCampus();
-    const wanted = root.dataset.wanted;
-    if (!wanted) return;
+    if (!root.dataset.wanted) return;
     // The first frames of the campus are slow ones. They pass behind the film while the button fills to its end.
     let frames = 12;
     const begin = () => {
       if (frames--) return void requestAnimationFrame(begin);
-      el(wanted).click();
-      if (wanted === "walk") return;
-      // "Your student" comes back to this screen.
-      delete root.dataset.wanted;
-      label.textContent = "Play";
+      el("walk").click();
     };
     begin();
   },
