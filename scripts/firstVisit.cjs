@@ -72,17 +72,17 @@ module.exports = async function firstVisit(browser, url, output) {
       if (profile.cpu) await cdp.send("Emulation.setCPUThrottlingRate", { rate: profile.cpu });
       await page.addInitScript(() => {
         const timing = window.visitTiming = {};
+        // The title screen stands over the campus from the start, so the campus is ready when its canvas takes input.
         const observer = new MutationObserver(() => {
-          const loading = document.getElementById("loading");
-          if (!loading) return;
-          if (loading.dataset.started) timing.started ??= performance.now();
-          if (document.getElementById("retry")?.hidden === false) timing.retry ??= performance.now();
-          if (loading.hidden) {
+          const view = document.getElementById("view");
+          if ("started" in document.documentElement.dataset) timing.started ??= performance.now();
+          if (document.getElementById("slow")?.hidden === false) timing.retry ??= performance.now();
+          if (view && !view.inert) {
             timing.ready = performance.now();
             observer.disconnect();
           }
         });
-        observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "data-started"] });
+        observer.observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "inert", "data-started"] });
       });
       for (const repeat of profile.repeat ? [false, true] : [false]) {
         // Keep normal automatic resolution scaling while exposing the read-only pose counters.
