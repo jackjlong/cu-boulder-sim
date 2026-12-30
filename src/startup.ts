@@ -1,4 +1,5 @@
 import { title } from "./title.ts";
+import { loadProgress } from "./loadProgress.ts";
 
 const offline = location.protocol === "file:";
 const failures = {
@@ -26,7 +27,15 @@ export function startupScreen(canvas: HTMLCanvasElement) {
   const screen = document.getElementById("loading")!;
   const hud = document.getElementById("hud")!;
   const panel = document.querySelector<HTMLDialogElement>("#panel")!;
-  let ready = false;
+  let ready = false, preparing = false;
+  const progress = loadProgress((percent) => {
+    if (ready || screen.dataset.failure) return;
+    title.progress(percent / 100);
+    if (percent >= 90 && !preparing) {
+      preparing = true;
+      document.getElementById("slowMessage")!.textContent = "Preparing graphics for this computer. You can wait or try again.";
+    }
+  });
   document.documentElement.dataset.started = "";
 
   function fail(reason: keyof typeof failures) {
@@ -56,10 +65,7 @@ export function startupScreen(canvas: HTMLCanvasElement) {
     get ready() {
       return ready;
     },
-    progress(loaded: number, total: number) {
-      // The script itself was the first part of the wait. Building the shaders and the first picture are the last.
-      if (!screen.dataset.failure) title.progress(0.3 + (0.6 * loaded) / total);
-    },
+    progress,
     reveal() {
       if (screen.dataset.failure) return;
       canvas.inert = hud.inert = panel.inert = false;

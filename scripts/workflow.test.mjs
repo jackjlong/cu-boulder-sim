@@ -400,6 +400,9 @@ esac
   write("assets/wall-abcdefgh.jpg", "tampered", live);
   assert.match(release("--live", "--all"), /These files differ: assets\/wall/);
 
+  // Leave a sound first release for the rollback check.
+  write("assets/wall-abcdefgh.jpg", "first", live);
+
   build("second");
   write("dist/CU-Boulder-Sim.zip", "left over from an old build");
   assert.match(pack(), /ZIP/);
@@ -428,4 +431,8 @@ esac
   assert.match(release("--publish", "--approved"), /not from main/);
   assert.equal(served(), "first");
   assert.match(send(`${git("commit-tree", "HEAD^{tree}", "-m", "By hand")}:refs/heads/gh-pages`), /only after approval/);
+});
+
+test("live checks compare every address with the staged release", () => {
+  execFileSync("python3", ["-B", "scripts/release_test.py"], { cwd: root, env });
 });

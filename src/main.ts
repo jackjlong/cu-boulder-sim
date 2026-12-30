@@ -2,7 +2,6 @@ import { picturesAsked } from "./early.ts";
 import { canopyFocus } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 import { breezeTime } from "./breeze.ts";
 import { addSwifts } from "./air.ts";
-import { createStudio } from "./screens/studentStudio.ts";
 import { createBasketball } from "./basketball/index.ts";
 import { createSocial } from "./social/index.ts";
 import { createPeople } from "./people.ts";
@@ -35,11 +34,20 @@ const startup = startupScreen(canvas);
 const query = new URLSearchParams(location.search);
 const shot = query.get("shot");
 
+// Three's scene pass calls compileAsync without exposing its progress callback.
+// Count that work only on the way in. Later passes run during play.
+class CampusRenderer extends WebGPURenderer {
+  override compileAsync(...args: Parameters<WebGPURenderer["compileAsync"]>) {
+    const [scene, camera, target, progress = startup.ready ? null : startup.progress.programs] = args;
+    return super.compileAsync(scene, camera, target, progress);
+  }
+}
+
 async function start() {
   if (startup.failed) return;
 
   // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that.
-  const renderer = new WebGPURenderer({
+  const renderer = new CampusRenderer({
     canvas,
     // The smoothing pass in the picture pipeline does this better.
     antialias: false,
@@ -60,7 +68,7 @@ async function start() {
     manager.onLoad = resolve;
   });
   manager.onError = () => startup.fail("asset");
-  manager.onProgress = (_, loaded, total) => startup.progress(loaded, total);
+  manager.onProgress = (_, loaded, total) => startup.progress.images(loaded, total);
   const embedded = document.getElementById("local-assets")?.textContent;
   if (embedded) {
     const assets: Record<string, string> = JSON.parse(embedded);
@@ -72,7 +80,6 @@ async function start() {
   picturesAsked();
   const walker = createWalker(canvas, world);
   const student = createStudent(world.elevationAt, walker.treads);
-  const studio = createStudio(student, renderer);
   const hoops = createBasketball(world, walker, student);
   const social = createSocial(world, walker, student);
   const navigation = setupNavigation(canvas, walker, shot, world, hoops, social);
@@ -193,7 +200,6 @@ async function start() {
   }
 
   function render(dt: number) {
-    if (navigation.aerial?.active) dt = 0;
     rides.update(dt);
     navigation.update(dt, performance.now());
     const feet = walker.position;
@@ -206,7 +212,7 @@ async function start() {
     strideZoom += (desired - strideZoom) * (reduced.matches ? 1 : 1 - Math.exp(-4 * dt));
     // Only the view that the film shows leads into the game. After a jump the camera is the player's at once.
     const elsewhere = rides.on || Math.hypot(feet.x - spawn.x, feet.z - spawn.z) > 40;
-    opening.update(dt, navigation.opening, !title.drifting || !!shot || !!navigation.aerial?.active || elsewhere || (reduced.matches && !navigation.opening));
+    opening.update(dt, navigation.opening, !title.drifting || !!shot || elsewhere || (reduced.matches && !navigation.opening));
     const fov = pinned?.fov ?? opening.view(settings.view + strideZoom, camera.aspect);
     const shift = pinned?.shift ?? 0;
     const beside = opening.beside(camera.aspect);
@@ -248,8 +254,7 @@ async function start() {
     rides.hint();
     together?.update(dt, !navigation.opening);
     gameday?.update(dt, !!pinned);
-    navigation.aerial?.draw(camera);
-    hazeRange.value = pinned?.clear ? 1e7 : clearAir * (1 + 2.5 * (navigation.aerial?.clarity ?? 0));
+    hazeRange.value = pinned?.clear ? 1e7 : clearAir;
     light.update();
     if (!startup.ready || seenAt !== sunDirection.value.y) {
       // Uploads the trees and people that the library windows look at. They see another quad at another hour.
@@ -278,10 +283,10 @@ async function start() {
       const gap = now - (lastFrame ?? now),
         dt = Math.min(gap / 1000, 0.1);
       lastFrame = now;
-      if (fitting && settings.picture === "fit") fit.frame(gap, !navigation.opening && !navigation.panel.open && !navigation.aerial?.active);
+      if (fitting && settings.picture === "fit") fit.frame(gap, !navigation.opening && !navigation.panel.open);
       // Nobody sees the campus behind the film, so leave the graphics chip to the film.
       const covered = startup.ready && navigation.opening && !title.live && warm-- <= 0;
-      if (!studio(dt) && !covered) {
+      if (!covered) {
         if (!navigation.panel.open) render(dt);
         else if (navigation.redraw) render(0);
       }

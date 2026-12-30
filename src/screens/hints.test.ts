@@ -35,6 +35,21 @@ test("a new player who does nothing sees every tip within a minute", () => {
   assert(STAY > 4 && REST > 0);
 });
 
+test("walk, look, then fly, unless the player already knows rides", () => {
+  const coach = createCoach([], () => {});
+  const lines = new Set<string>();
+  for (let frame = 0; frame < 16 * 60; frame++) {
+    const line = coach.update(1 / 60, quad);
+    if (line) lines.add(line.words ?? line.keys!.map(({ key, does }) => key + " " + does).join(", "));
+  }
+  assert.deepEqual([...lines], ["W A S D Walk", "Drag with the mouse to look around", "Z Pick a ride, 1 Jetpack, Hold Space Fly"]);
+  const ready = { ...quad, walked: 4, looked: 1 };
+  const first = createCoach([], () => {});
+  assert.equal(first.update(0.1, ready)?.keys?.[1].does, "Jetpack");
+  const returning = createCoach(["ride"], () => {});
+  assert.equal(returning.update(0.1, ready)?.keys?.[0].does, "Hold to run");
+});
+
 test("a tip that was followed never comes back, in this visit or the next", () => {
   const known: string[] = [];
   const coach = createCoach([], (id) => known.push(id));

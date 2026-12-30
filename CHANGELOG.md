@@ -1,5 +1,11 @@
 # CU Boulder Sim history
 
+## December 29, 2026 · A simpler first release
+
+- **Taken out.** The student editor, the guided campus walks, the guided walk through Leeds and the flight over campus. Everybody plays as the same student in a T-shirt and shorts, and a look that a browser saved earlier is ignored.
+- **Still there.** The map with **Walk here**, the places in the Esc menu, and every ride, including the jetpack.
+- The title screen and shared links no longer mention playing with friends.
+
 ## December 28, 2026 · Light and ground
 
 - Porches, eaves and the foot of walls on University Hill now fall into shade, as on campus. Windows show darker rooms, and the sky overhead has the deep blue of high altitude.
