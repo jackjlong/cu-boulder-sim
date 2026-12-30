@@ -17,6 +17,7 @@ from urllib.parse import quote
 from urllib.request import Request, urlopen
 import json
 import os
+import re
 import shlex
 import shutil
 import subprocess
@@ -112,7 +113,26 @@ def cloudflare(*args):
         subprocess.run(["npx", "wrangler", *args], check=True, cwd="server",
                        env={**os.environ, "WRANGLER_SEND_METRICS": "false", "WRANGLER_OUTPUT_FILE_PATH": str(notes)})
         rows = [json.loads(line) for line in notes.read_text().splitlines()] if notes.exists() else []
-    return [address if "://" in address else "https://" + address for row in rows if row["type"] == "deploy" for address in (row.get("targets") or []) if address]
+    return deployment_addresses(rows)
+
+
+def deployment_addresses(rows):
+    """Read production URLs from Wrangler's JSON lines, including labelled custom domains."""
+    addresses = []
+    for row in rows:
+        if row["type"] != "deploy":
+            continue
+        for target in row.get("targets") or []:
+            if not target:
+                continue
+            # Example: game.example (custom domain - zone name: example) [previews: disabled]
+            domain = re.fullmatch(r"(\S+) \(custom domain(?: - zone (?:name|id): [^()]+)?\)(?: \[([^\]]+)\])?", target)
+            if domain:
+                if "production: disabled" in (domain[2] or ""):
+                    continue
+                target = domain[1]
+            addresses.append(target if "://" in target else "https://" + target)
+    return addresses
 
 
 def publish(approved):

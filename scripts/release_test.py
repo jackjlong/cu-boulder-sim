@@ -92,6 +92,32 @@ class LiveCheck(TestCase):
     def test_wrong_homepage(self):
         self.fails("homepage in package.json", [other])
 
+    @patch.object(release, "site", "https://game.example/")
+    def test_custom_domain_labels_are_not_part_of_the_address(self):
+        addresses = release.deployment_addresses([{"type": "deploy", "targets": [
+            "game.example (custom domain)",
+            "play.example (custom domain - zone name: play.example) [production: enabled, previews: disabled]",
+            "test.example (custom domain - zone id: 123abc) [previews: disabled]",
+            "https://sim.test.workers.dev",
+        ]}])
+        self.fetch.side_effect = [json.dumps(new), page] * 4
+        release.confirm(addresses, expected=new)
+        sites = ("https://game.example/", "https://play.example/", "https://test.example/", "https://sim.test.workers.dev/")
+        self.assertEqual(self.fetch.call_args_list, [
+            call(path, address) for address in sites for path in ("version.json", "index.html")])
+
+    def test_disabled_custom_domain_does_not_count_as_published(self):
+        target = "game.example (custom domain) [production: disabled, previews: enabled]"
+        addresses = release.deployment_addresses([{"type": "deploy", "targets": [target]}])
+        self.fails("no published address", addresses)
+        self.fetch.assert_not_called()
+
+    @patch.object(release, "site", "https://game.example/")
+    def test_wrong_custom_domain_is_rejected(self):
+        target = "wrong.example (custom domain - zone name: game.example)"
+        self.fails("homepage in package.json", release.deployment_addresses([{"type": "deploy", "targets": [target]}]))
+        self.fetch.assert_not_called()
+
     def test_two_addresses(self):
         self.fetch.side_effect = [json.dumps(new), page] * 2
         release.confirm([other, home], expected=new)
