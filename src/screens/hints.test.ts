@@ -79,7 +79,9 @@ test("the controls sheet lists the keys that the game listens for, and no others
     const active = rooms ? [...files, "src/together/acting.ts"] : files;
     const code = active.map((file) => readFileSync(file, "utf8")).join("\n");
     const used = new Set(code.match(/\b(Key[A-Z]|Digit[0-9]|Arrow(Up|Down|Left|Right)|Shift(Left|Right)|Space|Escape|Enter)\b/g));
+    for (const [, key] of code.matchAll(/event\.key === "([^"]+)"/g)) used.add(key);
     const controls = controlsFor(rooms);
+    assert(controls.some(({ rows }) => rows.some(({ does, keys }) => does === "Controls" && keys.includes("?"))));
     const listed = new Set(controls.flatMap(({ rows }) => rows.flatMap(({ codes }) => codes)));
     assert.deepEqual([...listed].sort(), [...used].sort());
     assert.equal(JSON.stringify(controls).includes("other players"), rooms);

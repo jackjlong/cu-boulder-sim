@@ -398,6 +398,8 @@ async function verify(browser, url, output) {
     const turned = await state(page);
     assert(Math.abs((await angle()) - (turned.yaw + westBearing)) < 0.01);
     await page.click("#radarButton");
+    await page.locator("#lookup").press("Shift+Slash");
+    assert.equal(await page.inputValue("#lookup"), "?");
     await page.fill("#lookup", "1710 Hillside");
     assert.match(await page.textContent("#mapLabel"), /1710 Hillside/i);
     assert(await page.isVisible("#pinDestination"));
@@ -1084,6 +1086,12 @@ async function verify(browser, url, output) {
     await page.click("#walk");
     // The parked scooter can own the hint without hiding the other rides.
     await page.getByRole("button", { name: "Z Rides" }).waitFor();
+    await page.keyboard.press("Slash");
+    assert(await page.isHidden("#panel"));
+    await page.keyboard.press("Shift+Slash");
+    assert(await page.isVisible("#keys"), "Pressing ? should open Controls");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.activeElement.id), "view");
     await page.click("#help");
     const rides = page.locator("#keys section").first();
     assert.deepEqual(await rides.locator("dt").allTextContents(), [
