@@ -1144,7 +1144,7 @@ dialog[data-screen="destinations"]:not([open]) {
   #pause {
     grid-template-columns: 1fr 1fr;
   }
-  #pause :is(.gold, h3, .places) {
+  #pause :is(.gold, [data-screen="destinations"], h3, .places) {
     grid-column: 1 / -1;
   }
   #pause .places {
