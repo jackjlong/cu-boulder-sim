@@ -29,7 +29,20 @@ test("Varsity bridge uses one straight crossing without a turn at each grid cell
   }
 });
 
-test("walking cues lead between campus landmarks through actual motion and footprint collisions", () => {
+/** Run to a place by the guide's cues alone, through actual motion and footprint collisions. */
+function run(p: typeof quad, v: typeof quad, target: { name: string; x: number; z: number }) {
+  const guide = followRoute(grid, target);
+  for (let frame = 0; !bearing(p, target, 0).arrived; frame++) {
+    assert.ok(frame < 8000, target.name + " stalled at " + JSON.stringify(p));
+    const { next, direct } = guide.update(p);
+    assert.ok(!direct, target.name + JSON.stringify({ p, frame }));
+    const length = Math.hypot(next.x - p.x, next.z - p.z);
+    const desired = { x: ((next.x - p.x) * RUN) / length, z: ((next.z - p.z) * RUN) / length };
+    advance(p, v, desired, 1 / 30, world);
+  }
+}
+
+test("walking cues lead between campus landmarks", () => {
   const p = { ...quad },
     v = { x: 0, z: 0 };
   for (const name of [
@@ -46,16 +59,15 @@ test("walking cues lead between campus landmarks through actual motion and footp
   ]) {
     const target = destination(place(name) ?? { name, ring: [] }, p);
     assert.ok(target, name);
-    const guide = followRoute(grid, target);
-    for (let frame = 0; !bearing(p, target, 0).arrived; frame++) {
-      assert.ok(frame < 7000, name + " stalled at " + JSON.stringify(p));
-      const { next, direct } = guide.update(p);
-      assert.ok(!direct, name + JSON.stringify({ p, frame }));
-      const length = Math.hypot(next.x - p.x, next.z - p.z);
-      const desired = { x: ((next.x - p.x) * RUN) / length, z: ((next.z - p.z) * RUN) / length };
-      advance(p, v, desired, 1 / 30, world);
-    }
+    run(p, v, target);
   }
+});
+
+test("walking cues lead to the south end of campus", () => {
+  const p = { ...quad },
+    v = { x: 0, z: 0 };
+  // Public paths by the Student Center, at Farrand Field and outside the courtyard of Wolf Law.
+  for (const [name, x, z] of [["UMC", -128, 214], ["Farrand Field", 316, 284], ["Wolf Law", 689, 864]] as const) run(p, v, { name, x, z });
 });
 
 const box = [

@@ -349,6 +349,16 @@ button.close {
   height: 18px;
   background: #fff4;
 }
+/* The free-throw score says what to press, so the hint makes way. In a small window it keeps clear of the bar at the top. */
+body:has(#basketballScore:not([hidden])) #hint {
+  display: none;
+}
+@media (max-width: 980px) {
+  #basketballScore {
+    top: auto !important;
+    bottom: var(--top);
+  }
+}
 
 /* The names and words of other players, over their heads */
 #names,
@@ -1134,7 +1144,7 @@ dialog[data-screen="destinations"]:not([open]) {
   #pause {
     grid-template-columns: 1fr 1fr;
   }
-  #pause :is(.gold, h3, .places) {
+  #pause :is(.gold, [data-screen="destinations"], h3, .places) {
     grid-column: 1 / -1;
   }
   #pause .places {

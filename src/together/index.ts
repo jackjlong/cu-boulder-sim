@@ -1,10 +1,10 @@
 import type { PerspectiveCamera } from "three";
 import type { CampusWorld } from "../campus.ts";
+import { wornStyle } from "../people/style.ts";
 import type { Rides } from "../rides/index.ts";
 import { hints } from "../screens/hintArea.ts";
 import { onSetting, settings } from "../screens/settings.ts";
 import { store } from "../screens/store.ts";
-import { onStyle, wornStyle } from "../screens/studentStudio.ts";
 import type { createSocial } from "../social/index.ts";
 import type { createStudent } from "../student.ts";
 import type { Volumes } from "../visibility.ts";
@@ -67,7 +67,7 @@ export function createTogether({ world, walker, student, rides, social, prepare 
   const line = createLine({
     address,
     able: () => !document.hidden && navigator.onLine,
-    hello: () => ({ type: "hello", version: VERSION, name: "", alias, style: wornStyle() }),
+    hello: () => ({ type: "hello", version: VERSION, name: "", alias, style: wornStyle }),
     welcome({ people, clock: at }) {
       clock = createClock();
       clock.hear(at, performance.now());
@@ -194,7 +194,6 @@ export function createTogether({ world, walker, student, rides, social, prepare 
   const seen = () => !document.hidden && line.hurry();
   document.addEventListener("visibilitychange", seen);
   addEventListener("online", seen);
-  onStyle(() => line.tell({ type: "style", style: wornStyle() }));
   onSetting((key) => {
     if (key !== "together" || !joined) return;
     if (settings.together) line.join(null);
