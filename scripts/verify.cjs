@@ -522,9 +522,18 @@ async function verify(browser, url, output) {
     ["umc-close", -59, 245, 0, 0.38],
     ["umc-out", -61, 256, Math.PI, 0.1],
   ];
+  // Close the page of a failed part too. Left open, it goes on drawing the campus, and pages that load beside it can time out.
+  async function onPage(viewport, check) {
+    const page = await browser.newPage({ viewport });
+    try {
+      await check(page);
+    } finally {
+      await page.close();
+    }
+  }
   // Each part of the desktop check gets its own page. `share` is one quarter of a long list.
-  async function desktop(part, share) {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const desktop = (part, share) => onPage({ width: 1440, height: 900 }, (page) => desktopPart(page, part, share));
+  async function desktopPart(page, part, share) {
     // Even an old room link with a saved preference must stay solo in the production build.
     const sockets = [];
     if (part === "avenue") {
@@ -638,7 +647,7 @@ async function verify(browser, url, output) {
       if (process.env.APPROACHES) await page.click("#walk");
       else await closeCamera();
       await approaches(!!process.env.APPROACHES);
-      return page.close();
+      return;
     }
     async function tour() {
       if (await page.locator("#walk").isVisible()) await page.click("#walk");
@@ -766,7 +775,7 @@ async function verify(browser, url, output) {
         }
         await save(page, id);
       }
-      return page.close();
+      return;
     }
     if (process.env.PROFILE || process.env.UMC || process.env.QUAD) {
       await page.click("#walk");
@@ -830,11 +839,11 @@ async function verify(browser, url, output) {
           }),
         );
       }
-      return page.close();
+      return;
     }
     if (part === "tour") {
       await tour();
-      return page.close();
+      return;
     }
     if (part === "avenue") {
       await closeCamera();
@@ -847,7 +856,7 @@ async function verify(browser, url, output) {
       await page.goto(url + "?shot=west");
       await page.waitForFunction(() => window.__campusReady);
       await save(page, "west");
-      return page.close();
+      return;
     }
     const initial = await state(page);
     console.log("Start", initial);
@@ -914,7 +923,7 @@ async function verify(browser, url, output) {
     await save(page, "door");
     await page.waitForSelector("#destinationGuide", { state: "hidden", timeout: 6000 });
     console.log("Norlin walk, distance and arrival passed.");
-    if (process.env.GUIDE_ONLY) return page.close();
+    if (process.env.GUIDE_ONLY) return;
     await page.keyboard.press("m");
     await page.waitForSelector("#plan");
     await save(page, "map");
@@ -1055,13 +1064,12 @@ async function verify(browser, url, output) {
     const front = await charge(112, -88, -97.6);
     assert(Math.abs(front.z + 97.77) < 0.11, `the wall let the runner reach ${front.z}`);
     console.log("Recreation Center lobby and wall", lobby.z, front.z);
-    await page.close();
     console.log("Desk movement, zoom, jump, collision, map search and postcard passed.");
   }
   // The standalone file, with the mouse, and with every request to the web blocked.
-  async function portableCheck() {
+  const portableCheck = () => onPage({ width: 1280, height: 800 }, portablePart);
+  async function portablePart(page) {
     assert(fs.existsSync(snapshot));
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.route(/^https?:/, (route) => route.abort());
     page.on("request", (r) => {
       if (/^https?:/.test(r.url())) errors.push(r.url());
@@ -1130,7 +1138,6 @@ async function verify(browser, url, output) {
     await page.waitForSelector("#driveMeter");
     const back = await car();
     assert(Math.hypot(back.x - parked.x, back.z - parked.z) < 0.05);
-    await page.close();
     console.log("Offline controls and movement passed.");
   }
   const quarters = (part) => [0, 1, 2, 3].map((share) => () => desktop(part, share));
