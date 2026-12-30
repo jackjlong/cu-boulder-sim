@@ -6,7 +6,7 @@ The first playtest follows one student from a Leeds class to lunch at the UMC, t
 
 ## What to play first
 
-1. Open **Fly over campus** and choose Leeds. Watch the scale change from the roofs to the south steps. Walk the existing Leeds tour and return outside.
+1. Press **Esc** and go to Leeds School of Business. Look from the roofs down to the south steps. Walk in from the south, through the building and out the west door.
 2. Skate a paved stretch. Try an ollie, a 360 flip at speed and a manual. Check that the map remains readable as speed changes. Step off at the UMC.
 3. Enter through the north porch and look up at the atrium skylight. Turn left into the east corridor, pass through the arches on the right for lunch and carry the tray across to North Dining. Compare indoor faces at table distance with students outside.
 4. Cross Norlin Quad and look back at the mountains. Check pedestrian behavior as you approach a group, pass a tree and stop near the library. Walk through the west doors into the reading room, pass the study tables and turn back toward the Quad.
