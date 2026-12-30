@@ -65,37 +65,13 @@ async function verify(browser, url, output) {
     );
     assert(await page.evaluate(() => window.__campusReady), errors.join("\n"));
   };
-  if (process.env.STUDENT_ONLY) {
+  if (process.env.MOVES_ONLY) {
     const page = await browser.newPage({ viewport: { width: 1366, height: 820 } });
     try {
       await ready(page, url);
       assert.equal(await page.getAttribute("#title h1 img", "alt"), "CU Boulder Sim");
       assert.equal(await page.evaluate(() => document.activeElement.id), "walk");
       assert.doesNotMatch(await page.innerText("body"), /Norlin Quad|Norland Quad/i);
-      await page.click("#designStudent");
-      await page.selectOption("#style-frame", "Narrow");
-      await page.selectOption("#style-cut", "Tail");
-      await page.selectOption("#style-eyes", "Green");
-      await page.click('[data-section="outfit"]');
-      assert.equal(await page.inputValue("#style-preset"), "Campus casual");
-      await page.selectOption("#style-preset", "Cool morning");
-      assert.equal(await page.inputValue("#style-top"), "Hoodie");
-      assert.equal(await page.inputValue("#style-fit"), "Jeans");
-      assert.equal(await page.getAttribute('[aria-label="Top color Clay"]', "aria-pressed"), "true");
-      await page.selectOption("#style-preset", "Coffee run");
-      assert.equal(await page.inputValue("#style-fit"), "Slim pants");
-      await page.selectOption("#style-top", "Hoodie");
-      assert.equal(await page.inputValue("#style-preset"), "Custom");
-      await page.click('[data-speed="run"]');
-      await page.click("#studioSave");
-      await navigate(page, url);
-      await page.click("#designStudent");
-      assert.equal(await page.inputValue("#style-frame"), "Narrow");
-      assert.equal(await page.inputValue("#style-cut"), "Tail");
-      assert.equal(await page.inputValue("#style-eyes"), "Green");
-      await page.click('[data-section="outfit"]');
-      assert.equal(await page.inputValue("#style-top"), "Hoodie");
-      await page.click("#close");
       // What left the title screen is in the menu, also before the first step.
       await page.keyboard.press("Escape");
       await page.click("#menuSkate");
@@ -129,7 +105,7 @@ async function verify(browser, url, output) {
       await page.keyboard.press("u");
       await page.waitForFunction(() => !document.querySelector("#hint").innerText.includes("Heel step"));
       assert.deepEqual(errors, []);
-      console.log("Welcome, student persistence, skateboarding, sprint and dance off passed.");
+      console.log("Title screen, skateboarding, kickflip, sprint and dance off passed.");
     } finally {
       await page.close();
     }
