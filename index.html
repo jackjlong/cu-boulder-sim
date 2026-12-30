@@ -286,6 +286,8 @@
           failed.dataset.failure = reason;
           el("loadingTitle").textContent = title;
           el("loadingMessage").textContent = message;
+          // Play's autofocus can run after this failure and take focus back from Try again.
+          el("title").inert = true;
           failed.hidden = false;
           film.pause();
           el("retry").focus();
