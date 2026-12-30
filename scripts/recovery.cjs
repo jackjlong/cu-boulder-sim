@@ -56,6 +56,10 @@ async function optionalCar(browser, url, output, kind) {
   async function explore() {
     await playable(page);
     await page.click("#walk");
+    await page.click("#home");
+    assert(await page.isDisabled("#menuDrive"));
+    assert.equal(await page.innerText("#menuDrive small"), kind === "slow" ? "Loading…" : "Unavailable");
+    await page.click("#continue");
     await page.keyboard.press("z");
     await page.keyboard.press("6");
     await page.locator("#hint").getByText(kind === "slow" ? /M3 is still loading/ : /M3 is unavailable/).waitFor();
@@ -85,6 +89,7 @@ async function optionalCar(browser, url, output, kind) {
       return;
     }
     await imagesFirst(page, url + "?inspect", explore);
+    assert(await page.isEnabled("#menuDrive"));
     assert.equal(await page.evaluate(() => window.campusRides.state.mode), "jetpack");
     await page.keyboard.press("z");
     await page.waitForFunction(() => !window.campusRides.state.mode);

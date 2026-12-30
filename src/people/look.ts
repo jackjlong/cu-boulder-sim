@@ -1,6 +1,6 @@
 import { dice } from "./dice.ts";
 import { faces, plainFace, type Face } from "./face.ts";
-import { wearing, type Wearable } from "./figure.ts";
+import { wearing, type Wearable } from "./pieces.ts";
 
 /** What one person looks like. Colours are plain hex numbers. */
 export type Look = {
@@ -151,9 +151,3 @@ export function someone(seed: number, { bag = true, fan = false, runner = false 
     face: someFace(seed, build, tone, age),
   };
 }
-
-/** The player: black varsity jacket, dark jeans, charcoal pack. */
-export const player: Look = {
-  build: "m", tall: 1, full: 0, wears: wearing("short", "jacket", "collar", "jeans", "pack"), skin: 0xc58f6c, hair: 0x33231a, brow: 0.9, top: 0x232427, pattern: 4, trim: 0xc39a3c, bottom: 0x33435a, denim: 1, shoe: 0xe6e3dc, bag: 0x34373c,
-  face: { ...plainFace, ...faces.m[1], long: 0.3, jaw: 0, width: 0, stubble: 0.3, iris: 2, smile: 0.1 },
-};

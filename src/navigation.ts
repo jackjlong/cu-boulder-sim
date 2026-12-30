@@ -1,7 +1,6 @@
 import type { createBasketball } from "./basketball/index.ts";
 import type { createSocial } from "./social/index.ts";
 import { placeName, stops } from "./map.ts";
-import { createAerial } from "./screens/aerial.ts";
 import { createGuide } from "./wayfinding/guide.ts";
 import { createBuildingLabel } from "./wayfinding/label.ts";
 import { createMap } from "./screens/mapScreen.ts";
@@ -92,12 +91,11 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     walker.teleport(stop.x, stop.z, stop.yaw, stop.pitch);
     if (shot === "west") walker.teleport(-44, -1, 1.57, 0.075);
     if (shot === "steps") walker.teleport(-43, -1, -1.57, 0.3);
-    return { aerial: undefined, opening: false, panel: el("panel") as HTMLDialogElement, get redraw() { return false; }, connect() {}, meet() {}, update() {}, afterRender() {} };
+    return { opening: false, panel: el("panel") as HTMLDialogElement, get redraw() { return false; }, connect() {}, meet() {}, update() {}, afterRender() {} };
   }
 
   const menu = createMenu(walker, () => {
     if (!playing) return el("walk").focus();
-    if (aerial.active) return;
     canvas.focus();
     hold();
   }, () => (fresh = 24));
@@ -116,6 +114,9 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     hoops.cancelCharge();
     photo.set(false);
     free();
+    // Closing a dialog restores its opener before the close event. The very next
+    // key belongs to the walk, even if the player clicked a toolbar button.
+    if (playing && !menu.panel.open) canvas.focus();
     menu.show(screen, from);
   }
   const pause = () => open("pause");
@@ -133,28 +134,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     canvas.focus();
   }
 
-  const aerial = createAerial(walker, stopActivity, () => {
-    if (playing) pause();
-  }, id => {
-    const stop = stops.find(s => s.id === id)!;
-    guide.clear();
-    arrive(stop.title);
-    play();
-    if (id === "leeds") guide.startLeeds();
-    if (id === "umc") hints.notice("The grand stair is ahead. Turn left into the corridor for North Dining and the grill", 4);
-  });
-  el("menuOverview").onclick = () => {
-    if (walker.ride || gameday?.play?.on) {
-      play();
-      return hints.notice("Step off your ride or finish the kick first");
-    }
-    play();
-    aerial.open();
-  };
   el("walk").onclick = play;
-  el("historicTour").onclick = () => { stopActivity(); guide.startTour("historic"); };
-  el("southTour").onclick = () => { stopActivity(); guide.startTour("south"); };
-  el("designStudent").onclick = () => open("studio");
   function activity(kind: "hoops" | "social") {
     if (walker.ride || gameday?.play?.on) return hints.notice("Step off your ride or finish the kick first");
     if (kind === "hoops") {
@@ -241,7 +221,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     (event) => {
       // Nothing else hears a key while the player types to others.
       if (others?.typed(event)) return event.stopImmediatePropagation();
-      if (aerial.active || canvas.inert || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
+      if (canvas.inert || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
       const { code, target } = event;
       if (menu.panel.open) {
         if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target === el("plan")) return;
@@ -311,7 +291,6 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   }
   function update(dt: number, now: number) {
     walker.update(dt);
-    if (aerial.active) return;
     if (playing) guide.update();
     // H clears the walking view, so it hides this name with the map and place.
     building.update(playing && settings.labels && !body.classList.contains("arrived"), guide.place, now);
@@ -331,8 +310,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     }
   }
   return {
-    aerial,
-    get opening() { return !playing && !aerial.active; },
+    get opening() { return !playing; },
     panel: menu.panel,
     /** True while a setting was just changed and the still picture behind the panel is out of date. */
     get redraw() {
@@ -340,12 +318,16 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     },
     /** Rides and game day are made after this, because they add their keys to the walk. */
     connect(rides: Rides, day: GameDay | undefined, act: typeof gesture) {
-      el("menuSkate").onclick = () => {
-        play();
+      const ride = (start: () => void) => () => {
         if (day?.play?.on) return;
         stopActivity();
-        rides.toggleSkateboard();
+        play();
+        start();
       };
+      el("rides").onclick = ride(rides.toggleRides);
+      el("menuRides").onclick = ride(rides.menuRides);
+      el("menuDrive").onclick = ride(rides.menuDrive);
+      el("menuSkate").onclick = ride(rides.toggleSkateboard);
       gesture = act;
       gameday = day;
       tips.connect(rides, day);

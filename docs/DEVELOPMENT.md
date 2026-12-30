@@ -116,16 +116,16 @@ A failed image can still trigger the loading manager’s completion callback. Pr
 
 ### Students
 
-The player and other students wear the same two builds at four distances. Change their shapes in `scripts/people/body.mjs`, the hair strands in `scripts/people/locks.mjs` and the bone weights in `scripts/people/build.mjs`. The standing pose is in `src/people/postures.ts`. Cuffs, hems and the amount each part grows with the build live in `src/people/fit.ts`. Keep the order of the choices and colours in `src/screens/studentStudio.ts` when adding to them. Saves and other players use their numbers.
+Students come in two builds, broad and narrow, drawn at four distances. The player is the broad one. Change their shapes in `scripts/people/body.mjs`, the hair strands in `scripts/people/locks.mjs` and the bone weights in `scripts/people/build.mjs`. The standing pose is in `src/people/postures.ts`. Cuffs, hems and the amount each part grows with the build live in `src/people/fit.ts`. What the player wears is `casual` in `src/people/style.ts`. Keep the order of the choices and colours there when adding to them, because players in a room send one another their numbers.
 
-Run `node scripts/people/build.mjs` to rebuild `src/people/data/pieces.bin` and commit it with the source. For a quick iteration, a name like `m-tee` rebuilds just matching parts and reuses the rest from `PEOPLE_CACHE` (default `/tmp/people-cache`). Rebuild everything before checking the result since nearby pieces affect shading. Look at both builds in the student editor, turn them round, run, then check the view from behind on campus.
+Run `node scripts/people/build.mjs` to rebuild `src/people/data/pieces.bin` and commit it with the source. For a quick iteration, a name like `m-tee` rebuilds just matching parts and reuses the rest from `PEOPLE_CACHE` (default `/tmp/people-cache`). Rebuild everything before checking the result since nearby pieces affect shading. Then look at both builds. `node scripts/people/look.mjs /tmp/people.png rest` draws them side by side without a browser. To play as the narrow one, set `frame` to 1 in `casual`. A test fails until you put it back. With each, walk toward the camera, run, then check the view from behind on campus.
 
 ### Rides
 
 `src/rides/` holds the jetpack, the hoverboard, the bike, the skateboard, the scooters and the campus bus. `index.ts` joins them to the walker, the keys, the hint and the camera, and `main.ts` calls it at five points in a frame. A ride moves the player through `walker.ride`, so the walking code knows nothing about any of them.
 
 - `hoverboard.ts`, `scooter.ts` and `busDriver.ts` are plain maths with no scene, and `rides.test.ts` rides them. `boardModel.ts`, `scooterModel.ts` and `busModel.ts` draw them.
-- `Z` opens the strip of rides, which is the list `choices` in `index.ts`. Add a new ride there and in the rows of `src/screens/controls.ts`.
+- `Z` opens the strip of rides. `src/rides/choices.ts` supplies the names and order for both the strip and Controls. Add the action in `src/rides/index.ts`.
 - `jetpack.ts` flies the jetpack and `jetpackModel.ts` draws it. On the ground the walker walks as ever with the pack on. In the air, on a roof and on the field at Folsom the pack carries the player. `openSpot` in `hoverboard.ts` finds the ground where a flying player is let off.
 - To draw someone else's jetpack from its state alone, call `create()` on one shared `createJetpackModel()`. Each frame, pose the figure with `onJetpack(t, state)`, place it with `hang(figure, state)`, and put the pack at `onBack(pose)`. A thrust of 0 on the ground means the player is on foot, so draw the walk.
 - `bike.ts` rides the bike on the wheels of `scooter.ts` with its own numbers. `createLegs` turns the pedals, stands the rider up to sprint and puts a foot down at rest.
@@ -284,7 +284,9 @@ npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"
 
 The runner serves the production build on loopback, checks keyboard pinning, turning, walking to Norlin, arrival, cancellation, resets, map stops, doors and postcards, then opens the standalone file in a 1280 × 800 window with HTTP requests blocked. Use `GUIDE_ONLY=1` for the desktop walk from the quad to the library, `SKIP_TOUR=1` to omit the extra stills, `PORTABLE_ONLY=1` for the standalone file or `PROFILE=1` for six short route samples. Each map stop must show its own name and place. The default run uses up to four pages at once, so take the frame intervals it prints from `GUIDE_ONLY=1` instead. Run timings sequentially. Callback intervals alone cannot establish sustained frame rate on a physical device.
 
-Use `STUDENT_ONLY=1` to check the title screen, saved appearance and outfit, skateboard shortcuts, kickflip landing and sprint speed.
+Use `MOVES_ONLY=1` to check the title screen, skateboard shortcuts, kickflip landing, sprint speed and the dance-off.
+
+A part that fails says so at once in one line while the others go on. The full errors come at the end, before the browser closes, and the run ends with exit code 1. Chrome can leave its crash handler behind, which used to keep a finished run open, so the runner waits at most 15 seconds for the browser to close.
 
 The runner stops if `dist/` is older than the source it was built from. A portable file from another path skips this check. The runner serves on port 5187, or the next free port when another run has it.
 
@@ -344,7 +346,7 @@ Record the starting revision. Give parallel changes separate branches and worktr
 The current build wires input in `src/navigation.ts`, constructs controllers in `src/main.ts` and shares one player pose in `src/student.ts`. Two reviewers traced the following risks in the playtest source. Reproduce these in a browser before changing behavior.
 
 1. **Activity transitions.** Start basketball next to a scooter. Compare pressing E with clicking the ride hint. The hint calls the ride directly, so basketball can clear the new rider pose on the next frame. Route both paths through the same transition function, including field goal hints. Test that releasing an old pose cannot clear a newer one.
-2. **Pause and return.** Open Esc and the map during a dance challenge or free throws. The current navigation stops the activity. Preserve the round and score on temporary interruptions, cancel any held shot safely, and end the activity on deliberate travel. Joining the Quad social clears an active route. Offer a way back to the previous tour stop.
+2. **Pause and return.** Open Esc and the map during a dance challenge or free throws. The current navigation stops the activity. Preserve the round and score on temporary interruptions, cancel any held shot safely, and end the activity on deliberate travel. Joining the Quad social clears an active route. Offer a way back to the pinned place.
 3. **Sound.** Open the menu or hide the tab with stadium sound on. The frame loop pauses separately from the crowd audio. Test pause, mute, resume and tab changes during initialization.
 4. **Failed game-day setup.** Inject a one-time failure during board creation or shader compilation. Build into temporary objects and expose the scene only when all parts succeed. Verify that a retry works and ordinary exploration stays available.
 
