@@ -193,7 +193,6 @@ async function start() {
   }
 
   function render(dt: number) {
-    if (navigation.aerial?.active) dt = 0;
     rides.update(dt);
     navigation.update(dt, performance.now());
     const feet = walker.position;
@@ -206,7 +205,7 @@ async function start() {
     strideZoom += (desired - strideZoom) * (reduced.matches ? 1 : 1 - Math.exp(-4 * dt));
     // Only the view that the film shows leads into the game. After a jump the camera is the player's at once.
     const elsewhere = rides.on || Math.hypot(feet.x - spawn.x, feet.z - spawn.z) > 40;
-    opening.update(dt, navigation.opening, !title.drifting || !!shot || !!navigation.aerial?.active || elsewhere || (reduced.matches && !navigation.opening));
+    opening.update(dt, navigation.opening, !title.drifting || !!shot || elsewhere || (reduced.matches && !navigation.opening));
     const fov = pinned?.fov ?? opening.view(settings.view + strideZoom, camera.aspect);
     const shift = pinned?.shift ?? 0;
     const beside = opening.beside(camera.aspect);
@@ -248,8 +247,7 @@ async function start() {
     rides.hint();
     together?.update(dt, !navigation.opening);
     gameday?.update(dt, !!pinned);
-    navigation.aerial?.draw(camera);
-    hazeRange.value = pinned?.clear ? 1e7 : clearAir * (1 + 2.5 * (navigation.aerial?.clarity ?? 0));
+    hazeRange.value = pinned?.clear ? 1e7 : clearAir;
     light.update();
     if (!startup.ready || seenAt !== sunDirection.value.y) {
       // Uploads the trees and people that the library windows look at. They see another quad at another hour.
@@ -278,7 +276,7 @@ async function start() {
       const gap = now - (lastFrame ?? now),
         dt = Math.min(gap / 1000, 0.1);
       lastFrame = now;
-      if (fitting && settings.picture === "fit") fit.frame(gap, !navigation.opening && !navigation.panel.open && !navigation.aerial?.active);
+      if (fitting && settings.picture === "fit") fit.frame(gap, !navigation.opening && !navigation.panel.open);
       // Nobody sees the campus behind the film, so leave the graphics chip to the film.
       const covered = startup.ready && navigation.opening && !title.live && warm-- <= 0;
       if (!studio(dt) && !covered) {
