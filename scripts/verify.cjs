@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
 const { pathToFileURL } = require("node:url");
+const { setTimeout: wait } = require("node:timers/promises");
 
 const build = "dist/CU Boulder Sim.html";
 const snapshot = process.argv[3] ?? build;
@@ -31,7 +32,11 @@ async function together(jobs, most = 4) {
   const queue = [...jobs];
   const failures = [];
   const work = async () => {
-    for (let job; (job = queue.shift()); ) await job().catch((error) => failures.push(error));
+    for (let job; (job = queue.shift()); )
+      await job().catch((error) => {
+        console.error("A part failed. The full error comes at the end.", String(error).split("\n")[0]);
+        failures.push(error);
+      });
   };
   await Promise.all(Array.from({ length: most }, work));
   if (failures.length) throw failures.length > 1 ? new AggregateError(failures) : failures[0];
@@ -65,37 +70,13 @@ async function verify(browser, url, output) {
     );
     assert(await page.evaluate(() => window.__campusReady), errors.join("\n"));
   };
-  if (process.env.STUDENT_ONLY) {
+  if (process.env.MOVES_ONLY) {
     const page = await browser.newPage({ viewport: { width: 1366, height: 820 } });
     try {
       await ready(page, url);
       assert.equal(await page.getAttribute("#title h1 img", "alt"), "CU Boulder Sim");
       assert.equal(await page.evaluate(() => document.activeElement.id), "walk");
       assert.doesNotMatch(await page.innerText("body"), /Norlin Quad|Norland Quad/i);
-      await page.click("#designStudent");
-      await page.selectOption("#style-frame", "Narrow");
-      await page.selectOption("#style-cut", "Tail");
-      await page.selectOption("#style-eyes", "Green");
-      await page.click('[data-section="outfit"]');
-      assert.equal(await page.inputValue("#style-preset"), "Campus casual");
-      await page.selectOption("#style-preset", "Cool morning");
-      assert.equal(await page.inputValue("#style-top"), "Hoodie");
-      assert.equal(await page.inputValue("#style-fit"), "Jeans");
-      assert.equal(await page.getAttribute('[aria-label="Top color Clay"]', "aria-pressed"), "true");
-      await page.selectOption("#style-preset", "Coffee run");
-      assert.equal(await page.inputValue("#style-fit"), "Slim pants");
-      await page.selectOption("#style-top", "Hoodie");
-      assert.equal(await page.inputValue("#style-preset"), "Custom");
-      await page.click('[data-speed="run"]');
-      await page.click("#studioSave");
-      await navigate(page, url);
-      await page.click("#designStudent");
-      assert.equal(await page.inputValue("#style-frame"), "Narrow");
-      assert.equal(await page.inputValue("#style-cut"), "Tail");
-      assert.equal(await page.inputValue("#style-eyes"), "Green");
-      await page.click('[data-section="outfit"]');
-      assert.equal(await page.inputValue("#style-top"), "Hoodie");
-      await page.click("#close");
       // What left the title screen is in the menu, also before the first step.
       await page.keyboard.press("Escape");
       await page.click("#menuSkate");
@@ -129,7 +110,7 @@ async function verify(browser, url, output) {
       await page.keyboard.press("u");
       await page.waitForFunction(() => !document.querySelector("#hint").innerText.includes("Heel step"));
       assert.deepEqual(errors, []);
-      console.log("Welcome, student persistence, skateboarding, sprint and dance off passed.");
+      console.log("Title screen, skateboarding, kickflip, sprint and dance off passed.");
     } finally {
       await page.close();
     }
@@ -541,9 +522,18 @@ async function verify(browser, url, output) {
     ["umc-close", -59, 245, 0, 0.38],
     ["umc-out", -61, 256, Math.PI, 0.1],
   ];
+  // Close the page of a failed part too. Left open, it goes on drawing the campus, and pages that load beside it can time out.
+  async function onPage(viewport, check) {
+    const page = await browser.newPage({ viewport });
+    try {
+      await check(page);
+    } finally {
+      await page.close();
+    }
+  }
   // Each part of the desktop check gets its own page. `share` is one quarter of a long list.
-  async function desktop(part, share) {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  const desktop = (part, share) => onPage({ width: 1440, height: 900 }, (page) => desktopPart(page, part, share));
+  async function desktopPart(page, part, share) {
     // Even an old room link with a saved preference must stay solo in the production build.
     const sockets = [];
     if (part === "avenue") {
@@ -657,7 +647,7 @@ async function verify(browser, url, output) {
       if (process.env.APPROACHES) await page.click("#walk");
       else await closeCamera();
       await approaches(!!process.env.APPROACHES);
-      return page.close();
+      return;
     }
     async function tour() {
       if (await page.locator("#walk").isVisible()) await page.click("#walk");
@@ -785,7 +775,7 @@ async function verify(browser, url, output) {
         }
         await save(page, id);
       }
-      return page.close();
+      return;
     }
     if (process.env.PROFILE || process.env.UMC || process.env.QUAD) {
       await page.click("#walk");
@@ -849,32 +839,44 @@ async function verify(browser, url, output) {
           }),
         );
       }
-      return page.close();
+      return;
     }
     if (part === "tour") {
       await tour();
-      return page.close();
+      return;
     }
     if (part === "avenue") {
       await closeCamera();
       await avenueRun();
       assert.deepEqual(sockets, []);
       assert(await page.evaluate(() => !window.campusTogether && window.campusShared.me === 0));
-      assert.equal(await page.locator("#set-together, #set-chat, #chat").count(), 0);
+      // The release has no rooms, chat, student editor, tours or flight.
+      const left = await page.evaluate(() =>
+        ["#set-together", "#set-chat", "#chat", "#designStudent", "#studio", '[data-screen="studio"]', "#aerial", "#menuOverview", "#historicTour", "#southTour"]
+          .filter((name) => document.querySelector(name)));
+      assert.deepEqual(left, [], "The release still has parts that were taken out");
       assert.doesNotMatch(await page.textContent("#keys"), /other players|say a phrase/);
       console.log("Solo play, saved settings and old room links passed.");
       await page.goto(url + "?shot=west");
       await page.waitForFunction(() => window.__campusReady);
       await save(page, "west");
-      return page.close();
+      return;
     }
     const initial = await state(page);
     console.log("Start", initial);
     standing(initial, -100.75, -1.12);
     assert(initial.x === -100.75);
     assert.equal(await page.title(), "CU Boulder Sim");
-    assert.match(await page.locator(".brand").textContent(), /CU Boulder Sim/);
-    assert.equal(await page.locator(".brand small").textContent(), "By Jack Long");
+    const welcome = await page.evaluate(() => {
+      const name = document.querySelector("#title h1 img");
+      return {
+        name: name?.naturalWidth > 0 && name.alt,
+        play: document.querySelector("#title #walk")?.textContent,
+        focus: document.activeElement.id,
+        maker: document.querySelector("#title footer span")?.textContent,
+      };
+    });
+    assert.deepEqual(welcome, { name: "CU Boulder Sim", play: "Play", focus: "walk", maker: "Unofficial fan project by Jack Long" });
     await save(page, "start");
     await guideControls(page);
     await page.keyboard.down("Shift");
@@ -925,7 +927,7 @@ async function verify(browser, url, output) {
     await save(page, "door");
     await page.waitForSelector("#destinationGuide", { state: "hidden", timeout: 6000 });
     console.log("Norlin walk, distance and arrival passed.");
-    if (process.env.GUIDE_ONLY) return page.close();
+    if (process.env.GUIDE_ONLY) return;
     await page.keyboard.press("m");
     await page.waitForSelector("#plan");
     await save(page, "map");
@@ -1066,13 +1068,12 @@ async function verify(browser, url, output) {
     const front = await charge(112, -88, -97.6);
     assert(Math.abs(front.z + 97.77) < 0.11, `the wall let the runner reach ${front.z}`);
     console.log("Recreation Center lobby and wall", lobby.z, front.z);
-    await page.close();
     console.log("Desk movement, zoom, jump, collision, map search and postcard passed.");
   }
   // The standalone file, with the mouse, and with every request to the web blocked.
-  async function portableCheck() {
+  const portableCheck = () => onPage({ width: 1280, height: 800 }, portablePart);
+  async function portablePart(page) {
     assert(fs.existsSync(snapshot));
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.route(/^https?:/, (route) => route.abort());
     page.on("request", (r) => {
       if (/^https?:/.test(r.url())) errors.push(r.url());
@@ -1141,7 +1142,6 @@ async function verify(browser, url, output) {
     await page.waitForSelector("#driveMeter");
     const back = await car();
     assert(Math.hypot(back.x - parked.x, back.z - parked.z) < 0.05);
-    await page.close();
     console.log("Offline controls and movement passed.");
   }
   const quarters = (part) => [0, 1, 2, 3].map((share) => () => desktop(part, share));
@@ -1176,8 +1176,19 @@ async function verify(browser, url, output) {
     });
     await verify(browser, server.resolvedUrls.local[0], output);
     console.log(engine.name(), browser.version(), "passed", output);
+  } catch (error) {
+    // Before the browser closes, because that can get stuck.
+    console.error(error);
+    process.exitCode = 1;
+  }
+  try {
+    // Chrome can quit while its crash handler keeps the pipe open that close() waits for. Every check is over by now,
+    // so stop waiting after a while. The result stays as it is.
+    if (await Promise.race([browser?.close(), wait(15000, "stuck", { ref: false })])) {
+      console.error("The browser did not finish closing in 15 seconds. The checks were already over.");
+      process.exit();
+    }
   } finally {
-    await browser?.close();
     server.httpServer.closeAllConnections();
     server.httpServer.close();
   }

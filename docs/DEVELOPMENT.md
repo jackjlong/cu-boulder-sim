@@ -284,7 +284,9 @@ npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"
 
 The runner serves the production build on loopback, checks keyboard pinning, turning, walking to Norlin, arrival, cancellation, resets, map stops, doors and postcards, then opens the standalone file in a 1280 × 800 window with HTTP requests blocked. Use `GUIDE_ONLY=1` for the desktop walk from the quad to the library, `SKIP_TOUR=1` to omit the extra stills, `PORTABLE_ONLY=1` for the standalone file or `PROFILE=1` for six short route samples. Each map stop must show its own name and place. The default run uses up to four pages at once, so take the frame intervals it prints from `GUIDE_ONLY=1` instead. Run timings sequentially. Callback intervals alone cannot establish sustained frame rate on a physical device.
 
-Use `STUDENT_ONLY=1` to check the title screen, saved appearance and outfit, skateboard shortcuts, kickflip landing and sprint speed.
+Use `MOVES_ONLY=1` to check the title screen, skateboard shortcuts, kickflip landing, sprint speed and the dance-off.
+
+A part that fails says so at once in one line while the others go on. The full errors come at the end, before the browser closes, and the run ends with exit code 1. Chrome can leave its crash handler behind, which used to keep a finished run open, so the runner waits at most 15 seconds for the browser to close.
 
 The runner stops if `dist/` is older than the source it was built from. A portable file from another path skips this check. The runner serves on port 5187, or the next free port when another run has it.
 

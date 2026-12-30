@@ -1,7 +1,6 @@
 import { duration, gesture, gestureWeight, type Gesture } from "./people/gesture.ts";
 import { DataTexture, Group, LinearFilter, Mesh, MeshBasicMaterial, PlaneGeometry } from "three";
 import { createCast } from "./people/cast.ts";
-import { wearing } from "./people/figure.ts";
 import { blend, bone, type Pose } from "./people/skeleton.ts";
 import { player } from "./people/style.ts";
 import { createStride } from "./stride.ts";
@@ -41,9 +40,8 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
   const group = new Group();
   group.name = "student";
   const cast = createCast({ capacity: 1, builds: [player.build], details: [-1] });
-  let bare = false, drawn: Pose | null = null, drawnYaw = 0;
-  const dress = () => cast.dress(0, bare ? { ...player, wears: player.wears & ~wearing("pack", "tote") } : player);
-  dress();
+  let drawn: Pose | null = null, drawnYaw = 0;
+  cast.dress(0, player);
   cast.show([[[0]]]);
   const shadow = footShadow();
   group.add(cast.group, shadow);
@@ -91,12 +89,6 @@ export function createStudent(grade: (x: number, z: number) => number, treads: (
   return {
     group,
     animate,
-    /** Take a bag off the back, to wear something else there, or put it on again. */
-    unpack(off: boolean) {
-      if (off === bare) return;
-      bare = off;
-      dress();
-    },
     /** The pose on the screen, and the way it is turned from the group's own -z. */
     get drawn() { return { pose: drawn, yaw: drawnYaw }; },
     gesture: (kind: Gesture) => greet((pose, seconds) => gesture(pose, kind, seconds * 1.8, gestureWeight(seconds)), duration),
