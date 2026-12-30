@@ -43,6 +43,32 @@ class LiveCheck(TestCase):
                 release.served()
             self.fails(reason)
 
+    def test_new_address_comes_up(self):
+        self.fetch.side_effect = [URLError("DNS failure"), URLError("certificate failure"), json.dumps(new), page]
+        release.confirm([home], expected=new)
+        self.assertEqual(self.sleep.call_count, 2)
+
+    def publish(self):
+        self.mock("stage").return_value = new
+        self.mock("command")
+        self.mock("subprocess.run").return_value.returncode = 0
+        deploy = self.mock("cloudflare")
+        deploy.return_value = [home]
+        return deploy
+
+    def test_first_release_to_a_new_address(self):
+        deploy = self.publish()
+        self.fetch.side_effect = [URLError("DNS failure"), json.dumps(new), page]
+        release.publish(True)
+        deploy.assert_called_once()
+
+    def test_server_error_stops_before_publishing(self):
+        deploy = self.publish()
+        self.fetch.side_effect = HTTPError(home, 500, "Server error", {}, None)
+        with self.assertRaisesRegex(HTTPError, "500"):
+            release.publish(True)
+        deploy.assert_not_called()
+
     def test_stale(self):
         self.fetch.return_value = json.dumps(old)
         self.fails("Timed out.*expected new, found old")

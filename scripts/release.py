@@ -12,7 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from pathlib import Path
 from http.client import HTTPException
-from urllib.error import HTTPError
+from urllib.error import HTTPError, URLError
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 import json
@@ -121,12 +121,19 @@ def publish(approved):
     command("git", "fetch", "--quiet", "origin")
     if subprocess.run(["git", "merge-base", "--is-ancestor", source, "origin/main"]).returncode:
         sys.exit("This build is not from main, so it cannot be published.")
-    now = served()
+    nothing = "no version.json (404)"
+    try:
+        now = served()
+    except HTTPError:
+        raise
+    except URLError as error:
+        # The first release to a new address is what creates its DNS record and certificate.
+        now, nothing = None, f"no answer ({error.reason}). That is right only before the first release to a new address"
     old = now["sha256"] if now else {}
     changed = [path for path in {**old, **new} if old.get(path) != new.get(path) and path != game]
     if now and now["source"] == source and not changed:
         sys.exit("That version is live already.")
-    current = now["source"][:9] if now else "no version.json (404)"
+    current = now["source"][:9] if now else nothing
     print(f"Publish {source[:9]} from main. {len(changed)} files change at {site}. Currently: {current}")
     if not approved:
         cloudflare("deploy", "--dry-run")
@@ -165,10 +172,18 @@ def rollback(approved):
 
 
 def wait_for_change(address, expected, previous):
+    start = time.monotonic()
     for attempt in range(30):
         if attempt:
             time.sleep(2)
-        info = served(address)
+        if time.monotonic() - start > 120:
+            break
+        try:
+            info = served(address)
+        except (OSError, HTTPException) as error:
+            # A new address needs a moment for its DNS record and certificate.
+            problem = f"no answer, {error}"
+            continue
         if not info:
             problem = "no version.json"
         elif expected:
