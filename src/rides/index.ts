@@ -309,7 +309,6 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     };
     if (!walker.ride) return;
     dash.hidden = false;
-    figure.unpack(true);
     begin("car", start.yaw);
     view.cut();
   }
@@ -387,7 +386,6 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     walker.ride = wearing;
     begin("jetpack", walker.yaw);
     if (!open) figure.hold(null);
-    figure.unpack(true);
     pack.group.visible = true;
   }
   /** Off the ground with a run, or back in charge on the way down. */
@@ -521,7 +519,6 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     boardModel.group.visible = false;
     skateModel.group.visible = bikeModel.group.visible = false;
     pack.group.visible = pack.light.visible = false;
-    figure.unpack(false);
     student.rotation.set(0, walker.yaw, 0);
     view.cut();
   }

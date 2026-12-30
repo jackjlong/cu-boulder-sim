@@ -6,9 +6,8 @@ import { change, limits, onSetting, settings, type Settings } from "./settings.t
 
 // The panel over the game and everything in it. Escape goes back one step: to the menu, and from there to the campus.
 
-export type Screen = "studio" | "pause" | "destinations" | "instructions" | "settings" | "credits" | "result";
+export type Screen = "pause" | "destinations" | "instructions" | "settings" | "credits" | "result";
 const titles: Record<Screen, string> = {
-  studio: "Your student",
   pause: "Menu",
   destinations: "Campus map",
   instructions: "Controls",
@@ -30,7 +29,6 @@ export function createMenu(walker: Walker, closed: () => void, changed: () => vo
   function show(next: Screen, from?: "menu") {
     const inside = panel.open && screen;
     nested = from === "menu";
-    if (screen === "studio") changed();
     screen = next;
     panel.dataset.screen = next;
     back.hidden = !nested;

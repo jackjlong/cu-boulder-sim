@@ -11,6 +11,7 @@ import { followRoute, walkingGrid } from "../../wayfinding/routes.ts";
 import { walkLeeds } from "../grounds.ts";
 import { arch } from "../wing.ts";
 import { collect, leeds } from "./index.ts";
+import { HALL } from "./plan.ts";
 import baked from "./tex/leeds.json" with { type: "json" };
 
 // Walks the public route of Leeds without drawing it: every line of the guide, both ways, over every stair.
@@ -25,10 +26,11 @@ const indoors: Indoors = {
   floorAt: (x, y, z) => rooms.floorAt(x, y, z),
   push: (p, low, high, r) => rooms.push(p, low, high, r),
 };
-const world = { rings: [], nearTrunks: [], indoors };
+const world: Parameters<typeof advance>[4] = { rings: [], nearTrunks: [], indoors };
 type Step = Feet & { yaw: number };
 
-function follow(line: readonly (readonly [number, number, number])[], speed: number, hz: number) {
+/** Walks a line and fails where it gets stuck. `reach` is how near a corner the walker comes before turning to the next. */
+function follow(line: readonly (readonly [number, number, number])[], speed: number, hz: number, ground = world, reach = 0.35) {
   const [x, y, z] = line[0];
   const p: Feet = { x, y, z };
   const v = { x: 0, z: 0 };
@@ -38,12 +40,12 @@ function follow(line: readonly (readonly [number, number, number])[], speed: num
     const most = (Math.hypot(tx - p.x, tz - p.z) / speed) * hz * 1.5 + hz;
     for (;;) {
       const far = Math.hypot(tx - p.x, tz - p.z);
-      if (far < 0.35) break;
-      advance(p, v, { x: ((tx - p.x) / far) * speed, z: ((tz - p.z) / far) * speed }, 1 / hz, world);
+      if (far < reach) break;
+      advance(p, v, { x: ((tx - p.x) / far) * speed, z: ((tz - p.z) / far) * speed }, 1 / hz, ground);
       track.push({ ...p, yaw: Math.atan2(p.x - tx, p.z - tz) });
       assert(++frames < most, `stuck at ${[p.x, p.y, p.z].map((n) => n!.toFixed(2))} on the way to ${[tx, ty, tz]}`);
     }
-    assert(Math.abs(p.y! - ty) < 0.35, `at ${tx}, ${tz} the floor is ${p.y!.toFixed(2)}, not ${ty}`);
+    assert(Math.abs(p.y! - ty) < reach, `at ${tx}, ${tz} the floor is ${p.y!.toFixed(2)}, not ${ty}`);
   }
   return track;
 }
@@ -55,6 +57,17 @@ test("every line of the guide can be walked and run, both ways, with no falls or
         const track = follow(line, speed, hz);
         for (let i = 1; i < track.length; i++) assert(Math.abs(track[i].y! - track[i - 1].y!) < 0.3, `drop at ${track[i].x}, ${track[i].z}`);
       }
+});
+
+test("a player can cross Leeds from the south approach to the west exit, walking or running", () => {
+  // The lines above end at the doors and know no walls outside. This walk starts and ends on the campus, among all of
+  // its walls, and also cuts the corners by a metre, as a player does.
+  const line = [[632, leeds.entry, 378], ...leeds.paths![0], [611, HALL, 269.78]] as const;
+  for (const speed of [WALK, RUN])
+    for (const reach of [0.35, 1.1]) {
+      const { x, z } = follow(line, speed, 30, { ...campusWorld, indoors }, reach).at(-1)!;
+      assert(x < 613.8 && !within(x, z), `ended at ${x}, ${z}`);
+    }
 });
 
 test("the camera stays inside the rooms along the whole route", () => {
