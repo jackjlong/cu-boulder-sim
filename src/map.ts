@@ -18,6 +18,7 @@ import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
 import type { Place } from "./wayfinding/destination.ts";
 import { doorsOf, shutDoorsOf } from "./interiors/guide.ts";
 import { interiors, roomName } from "./interiors/list.ts";
+import type { Walker } from "./walk.ts";
 
 /** Views to jump to. `of` names the outline on the map that a view shows. */
 export type Stop = { id: string; title: string; of?: string; x: number; z: number; yaw: number; pitch: number };
@@ -185,6 +186,9 @@ const reaches = sites.map(({ ring }) => {
     z1: Math.max(...zs) + 13,
   };
 });
+
+/** Where a player is. For a rider over rooms that is the building. */
+export const placeOf = ({ position: { x, z }, ride, inside }: Pick<Walker, "position" | "ride" | "inside">) => (ride && inside?.name.split(" · ")[0]) || placeName(x, z);
 
 export function placeName(x: number, z: number) {
   const room = roomName(x, z);

@@ -264,6 +264,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     const { on, x, z } = jetpack.state;
     return mode === "jetpack" ? on === "air" || (on === "roof" && !yard(x, z)) : mode === "board" && board.state.flying;
   }
+  /** In a building with rooms or on its field, where most rides stay out. Over its roof, `swap` says to come down. */
+  const housed = () => !!walker.inside && !aloft();
   /** Leave one ride for another. False if that has to wait. */
   function swap() {
     if (mode === "bus") return false;
@@ -273,7 +275,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   }
   function drive(startAt: "nearest" | "colorado" | "parked" = "nearest") {
     if (!sedan) return say(carFailed ? "The M3 is unavailable" : "The M3 is still loading");
-    if (walker.inside) return say("Go outside to drive");
+    if (housed()) return say("Go outside to drive");
     if (mode === "bus") return say("Get off the bus to drive");
     if (mode !== "car" && !swap()) return;
     const { x, z } = walker.position;
@@ -733,7 +735,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   function toggleSkateboard() {
     if (mode === "bus") return;
     if (mode === "skateboard") stepOff();
-    else if (walker.inside) say("Go outside to ride");
+    else if (housed()) say("Go outside to ride");
     else rideSkateboard();
   }
   /** The strip that Z opens. A digit or a click picks one. */
@@ -741,7 +743,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   function pick(n: number) {
     picking = 0;
     const [kind] = rideChoices[n];
-    if (walker.inside && !(kind === "jetpack" && !indoors())) say("Go outside to ride");
+    if (housed() && !(kind === "jetpack" && !indoors())) say("Go outside to ride");
     else choices[kind]();
   }
   const pop = (n: number, trick?: Trick) => () => {
@@ -766,13 +768,13 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     KeyB() {
       if (mode === "bus") return;
       if (mode === "board") stepOff();
-      else if (walker.inside) say("Go outside to ride");
+      else if (housed()) say("Go outside to ride");
       else rideBoard();
     },
     KeyT() {
       if (mode === "scooter") stepOff();
       else if (mode === "bus") return;
-      else if (walker.inside) say("Go outside to ride");
+      else if (housed()) say("Go outside to ride");
       else callScooter();
     },
     KeyE: act,

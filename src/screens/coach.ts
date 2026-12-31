@@ -55,7 +55,7 @@ export function createTips(walker: Walker) {
       seen.rode ||= !!mode && mode !== "bus";
       seen.bused ||= mode === "bus";
       seen.game ||= gameday?.day.now === "game";
-      seen.inside = walker.inside?.name;
+      seen.inside = walker.room?.name;
       seen.leeds = Math.min(...doors.map((d) => Math.hypot(d.x - x, d.z - z)));
       seen.capture = settings.capture;
       // Nobody needs tips in the middle of a game.

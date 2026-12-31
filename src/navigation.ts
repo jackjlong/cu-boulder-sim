@@ -1,6 +1,6 @@
 import type { createBasketball } from "./basketball/index.ts";
 import type { createSocial } from "./social/index.ts";
-import { placeName, stops } from "./map.ts";
+import { placeOf, stops } from "./map.ts";
 import { createGuide } from "./wayfinding/guide.ts";
 import { createBuildingLabel } from "./wayfinding/label.ts";
 import { createMap } from "./screens/mapScreen.ts";
@@ -206,15 +206,15 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   // from the lobby and a return from anywhere on the enclosed roof.
   function roomAction(rooms: ReturnType<typeof currentRooms>) {
     const { x, z } = walker.position;
-    if (walker.inside === roofCourts)
+    if (walker.room === roofCourts)
       return { does: "Return to Rec lobby", run: () => go(lobbyEntry, "Rec Center · Lobby") };
-    if (walker.inside === recCenterRooms && Math.hypot(x - lobbyEntry.x, z - lobbyEntry.z) < 2.5)
+    if (walker.room === recCenterRooms && Math.hypot(x - lobbyEntry.x, z - lobbyEntry.z) < 2.5)
       return { does: "Visit rooftop courts", run: () => go(deckEntry, roofCourts.name) };
     return rooms?.action?.(x, z);
   }
   function currentRooms() {
     const { x, z } = walker.position;
-    return walker.inside && walker.indoors.placeAt(x, z)?.rooms;
+    return walker.room && walker.indoors.placeAt(x, z)?.rooms;
   }
   window.addEventListener(
     "keydown",
@@ -244,7 +244,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
         event.stopImmediatePropagation();
         return;
       }
-      if (playing && code === "KeyF" && walker.inside) {
+      if (playing && code === "KeyF" && walker.room) {
         const action = roomAction(currentRooms());
         if (action) {
           event.preventDefault();
@@ -312,7 +312,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       lastMap = now;
       const sector = Math.round((-walker.yaw * 4) / Math.PI);
       write(direction, ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][((sector % 8) + 8) % 8]);
-      if (!el("bearing").hidden) write(nearby, placeName(x, z));
+      if (!el("bearing").hidden) write(nearby, placeOf(walker));
     }
   }
   return {
