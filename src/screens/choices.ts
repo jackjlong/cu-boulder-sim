@@ -96,6 +96,54 @@ export function choiceFor(site: Landmark): Choice {
   return known ?? { id: "site-" + site.name, title: site.name, code: codeOf(site.name), group: "halls", place: site, landmark: site };
 }
 
+/** A name the way people type it: without capitals, accents, punctuation and "the" in front. */
+const plain = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f'’]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/^the /, "");
+const index = [
+  ...sites.map((site) => ({ choice: { ...choiceFor(site), title: site.name }, second: choiceFor(site).title, aliases: site.aliases })),
+  // Places without an outline of their own: a quad, a village and the bus stops.
+  ...choices
+    .filter(({ landmark }) => !landmark)
+    .map((choice) => ({ choice, second: choice.place.name, aliases: choice.group === "bus" ? "bus, bus stops, Buff Bus" : choice.stop?.aliases })),
+].map(({ choice, second, aliases = "" }) => {
+  const names = [plain(choice.title), plain(second)];
+  const short = [...aliases.split(",").map(plain), names[0].replace(/(\w)\w* ?/g, "$1")];
+  const code = choice.code.toLowerCase();
+  return { choice, names, short, code, all: [code, ...names, ...short].join(" ") };
+});
+
+/** The places that a typed name, short form, address or building code can mean, best first. */
+export function find(text: string): Choice[] {
+  const query = plain(text);
+  function rank({ choice, names, short, code }: (typeof index)[number]) {
+    if (code === query) return 0;
+    if (names.includes(query)) return 1;
+    if (short.includes(query)) return 2;
+    // A hall comes before the bus stop that is named after it.
+    if (choice.group === "bus") return 7;
+    if (names.some((name) => name.startsWith(query))) return 3;
+    if (short.some((name) => name.startsWith(query))) return 4;
+    return names.some((name) => name.includes(" " + query)) ? 5 : 6;
+  }
+  const words = query.split(" ");
+  const found = query ? index.filter(({ all }) => words.every((word) => all.includes(word))) : [];
+  // People add words that the name on the map does not have, as in "physics building".
+  const bare = words.filter((word) => !["building", "hall", "center", "cu"].includes(word)).join(" ");
+  if (!found.length && bare && bare !== query) return find(bare);
+  const seen = new Set<string>();
+  return found
+    .sort((a, b) => rank(a) - rank(b))
+    .map(({ choice }) => choice)
+    .filter(({ title }) => !seen.has(title) && seen.add(title));
+}
+
 const middleOf = (ring: number[][]) => ring.reduce((sum, [x, z]) => ({ x: sum.x + x / ring.length, z: sum.z + z / ring.length }), { x: 0, z: 0 });
 /** The door to look at, or the nearest edge of a place without one. */
 function doorOf({ place }: Choice) {

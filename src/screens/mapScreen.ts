@@ -8,7 +8,7 @@ import { campusPicture, ink, paintCampus } from "../wayfinding/atlas.ts";
 import type { createGuide } from "../wayfinding/guide.ts";
 import type { Walker } from "../walk.ts";
 import type { Surroundings, View } from "./arrival.ts";
-import { canLand, choiceFor, choices, viewOf, type Choice, type Group } from "./choices.ts";
+import { canLand, choiceFor, choices, find, viewOf, type Choice, type Group } from "./choices.ts";
 import { distanceBar, radarScale, radarStep } from "./mapRange.ts";
 import { reducedMotion } from "./settings.ts";
 
@@ -71,14 +71,11 @@ export function createMap(options: {
       path.closePath();
     }
     const code = codeOf(site.name).toLowerCase();
-    const initials = site.name.split(/\s+/).map((part) => part[0]).join("").toLowerCase();
     let x = 0,
       z = 0;
     for (const [px, pz] of site.ring) (x += px / site.ring.length), (z += pz / site.ring.length);
-    return { site, path, code, initials, x, z, terms: `${site.name} ${code} ${initials} ${site.aliases ?? ""}`.toLowerCase() };
+    return { site, path, code, x, z };
   });
-  // Places without an outline of their own: a quad, a village and the bus stops.
-  const points = choices.filter((c) => !c.landmark);
   const bus = new Path2D();
   for (const [x, z] of loop.line) bus.lineTo(x, z);
   bus.closePath();
@@ -415,25 +412,12 @@ export function createMap(options: {
     list.scrollTop = 0;
   }
   function search() {
-    const query = field.value.trim().toLowerCase();
+    const query = field.value.trim();
     matches.hidden = !query;
     list.hidden = tabs.hidden = !!query;
     matches.replaceChildren();
     if (!query) return select(undefined);
-    // Exact names and campus shorthand win over partial names. In
-    // particular, "stadium" should find Folsom before its ticket office.
-    function rank({ site, initials, code }: (typeof landmarks)[number]) {
-      const name = site.name.toLowerCase();
-      if (code === query) return -1;
-      if (name === query) return 0;
-      if (initials === query || site.aliases?.toLowerCase().split(" ").includes(query)) return 1;
-      return name.startsWith(query) ? 2 : 3;
-    }
-    const found = landmarks.filter((l) => l.terms.includes(query)).sort((a, b) => rank(a) - rank(b));
-    const rows = found.map(({ site }) => ({ ...choiceFor(site), title: site.name }));
-    const extra = points.filter(({ title, place }) => (title + " " + place.name).toLowerCase().includes(query));
-    const exact = extra.filter(({ title }) => title.toLowerCase() === query);
-    const all = [...exact, ...rows, ...extra.filter((c) => !exact.includes(c))];
+    const all = find(query);
     matches.append(...all.map(rowFor));
     select(all[0]);
     if (!all.length) matches.textContent = "No place with that name. Try a building code such as KOBL.";
