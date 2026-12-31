@@ -424,7 +424,7 @@ async function verify(browser, url, output) {
     assert.equal((await state(page)).yaw, turned.yaw);
     await page.keyboard.press("r");
     assert(await page.locator("#destinationGuide").evaluate((el) => el.hidden));
-    assert.equal((await state(page)).yaw, -Math.PI / 2);
+    assert.equal((await state(page)).yaw, -Math.PI / 2 + 0.008);
     await pin(page, "Norlin Library");
     await page.waitForFunction(() => document.querySelector("#direction").textContent === "E");
     await save(page, "walking");

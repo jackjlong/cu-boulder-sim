@@ -8,7 +8,7 @@ import { basinRing } from "./trumbo.ts";
 import { historicRings } from "./historic.ts";
 import { northRings } from "./north.ts";
 import { franklinField } from "./perimeter.ts";
-import { SPAWN } from "./motion.ts";
+import { SPAWN, SPAWN_YAW } from "./motion.ts";
 import { chapterHouses } from "./chapterHouses.ts";
 import { folsomOutline, folsomNorth, folsomPitch } from "./folsom.ts";
 import { lakeOutline } from "./varsitySite.ts";
@@ -23,7 +23,7 @@ import type { Walker } from "./walk.ts";
 /** Views to jump to. `of` names the outline on the map that a view shows. */
 export type Stop = { id: string; title: string; of?: string; x: number; z: number; yaw: number; pitch: number };
 export const stops: readonly Stop[] = [
-  { id: "quad", title: "Norlin Quad", ...SPAWN, yaw: -Math.PI / 2, pitch: 0.06 },
+  { id: "quad", title: "Norlin Quad", ...SPAWN, yaw: SPAWN_YAW, pitch: 0.06 },
   { id: "portico", title: "Norlin Library", of: "Norlin Library", x: -61, z: -7, yaw: -1.765, pitch: 0.13 },
   { id: "old-main", title: "Old Main", of: "Old Main", x: -211, z: -14, yaw: 0.055, pitch: 0.21 },
   { id: "macky", title: "Macky Auditorium", of: "Macky Auditorium", x: -163, z: -58, yaw: 0, pitch: 0.21 },

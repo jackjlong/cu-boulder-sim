@@ -18,6 +18,7 @@ import {
   MAX_ZOOM,
   MIN_ZOOM,
   RUN,
+  SPAWN_YAW,
   WALK,
   type Feet,
 } from "./motion.ts";
@@ -118,7 +119,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
 
   function reset() {
     zoom = CHASE;
-    teleport(SPAWN.x, SPAWN.z);
+    teleport(SPAWN.x, SPAWN.z, SPAWN_YAW);
   }
 
   function toggleView(atOnce = false) {
