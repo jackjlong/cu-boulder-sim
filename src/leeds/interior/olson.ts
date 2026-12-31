@@ -380,7 +380,7 @@ function lounge(b: Builder) {
   lounger(new Piece(b, 617.8, L3, 268.9, 4), S.hide, S.steel);
   for (const [x, z, t] of [[616.7, 266.2, -1.2], [618.6, 264.9, 0.3], [619.1, 266.8, 1.9]]) lounger(new Piece(b, x, L3, z, t), S.hide, S.steel);
   const other = new Piece(b, 617.5, L3, 266.4);
-  other.drum(S.tableTop, 0, 0, 0.36, 0.385, 0.45, 28).drum(S.steel, 0, 0, 0, 0.36, 0.05, 12);
+  other.drum(S.tableTop, 0, 0, 0.36, 0.385, 0.45, 28).drum(S.steel, 0, 0, 0, 0.36, 0.05, 12).block(-0.33, 0.33, -0.33, 0.33);
   table(new Piece(b, 622.1, L3, 265.2, 0), S.oak, S.oakUp, 2.6, 0.9, 0.95, { slab: 0.05 });
   for (const s of [-0.75, 0, 0.75]) {
     stool(new Piece(b, 622.1 + s, L3, 265.85), S.hide, S.oak, S.steel);
