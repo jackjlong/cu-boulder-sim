@@ -837,7 +837,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         list = space ? [["Space", "Keep holding"]] : [["Hold Space", "Fly when ready"], ["Z", "Take it off"]];
       } else if (landing) list = [["Space", "Keep flying"]], (words ||= "Bringing you down");
       else if (on === "roof") list = [["Hold Space", "Take off"], ["Z", yard(x, z) ? "Take it off" : "Land and take it off"]];
-      else if (on === "air") list = early || low > 0 ? [["Hold Space", "Climb"], ["C", "Come down"], ["Shift", "Burst"]] : since < 20 ? [["C", "Come down"], ["Shift", "Burst"]] : [];
+      else if (on === "air") list = early || low > 0 ? [["Hold Space", "Climb"], ["C", "Come down"], ["Shift", "Burst"]] : [["C", "Come down"], since < 20 ? ["Shift", "Burst"] : ["Z", "Land and take it off"]];
       else if (door) list = [["Z", "Take it off to go inside"]];
       else list = early ? [["Hold Space", "Fly"], ["Z", "Take it off"]] : [["Hold Space", "Fly"]];
     } else if (mode === "board") {
