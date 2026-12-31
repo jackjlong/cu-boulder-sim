@@ -336,11 +336,11 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     get inside() {
       return indoors.placeAt(feet.x, feet.z)?.interior;
     },
-    /** What the walker is riding. It cannot be set indoors. */
     /** The same for a walker on foot. A rider is only ever over the rooms, because doors stay shut to rides. */
     get room() {
       return ride ? undefined : indoors.placeAt(feet.x, feet.z)?.interior;
     },
+    /** What the walker is riding. It cannot be set indoors. */
     get ride() {
       return ride;
     },

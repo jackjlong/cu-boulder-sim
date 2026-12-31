@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { landingPoint, RUN } from "../motion.ts";
+import { landingPoint, RUN, SPAWN } from "../motion.ts";
 import { bone, newPlaced, place, type Pose } from "../people/skeleton.ts";
 import { surfaces } from "../districts.ts";
 import { campusWorld } from "../testWorld.ts";
@@ -406,6 +406,8 @@ test("scooters stand level at the edge of a walk, clear of walls and streets, ne
   const spots = parkingSpots({ rings: campusWorld.rings, trunks: [], elevationAt: testGround, walkAt, streetAt });
   assert(spots.length >= 15, "only " + spots.length);
   assert.equal(new Set(spots.map((s) => s.near)).size, 12);
+  // The first thing a new player reads is how to walk, not how to ride.
+  assert(spots.every((s) => Math.hypot(s.x - SPAWN.x, s.z - SPAWN.z) > 5));
   for (const [i, s] of spots.entries()) {
     assert(walkAt(s.x, s.z) > 0.2 && streetAt(s.x, s.z) < -0.5, s.near);
     const p = landingPoint(s.x, s.z, campusWorld);
