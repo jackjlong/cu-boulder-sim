@@ -318,6 +318,22 @@ test("new lecture and residence hall entries reach the wall and allow retreat", 
   }
 });
 
+test("walls stop a runner where they are drawn, also where the survey puts them metres further back, and porches stay open", () => {
+  for (const [name, x, z, tx, tz] of [
+    ["CASE, north wall", 18, 232, 18, 236.98],
+    ["CASE, west wall", 6, 271.4, 9.68, 271.4],
+    ["Imig Music, between two porches", 116, 322.5, 123.18, 322.5],
+    ["Imig Music, into a porch", 116, 319.8, 125.58, 319.8],
+    ["CASE, into the south porch", 24.8, 300, 24.8, 290.36],
+    ["Carlson, into the porch", 168, -84, 177.53, -84],
+    ["OB1, up on a landing", -246, -234, -233.5, -234],
+  ] as const) {
+    const p = { x, z }, v = { x: Math.sign(tx - x) * RUN, z: Math.sign(tz - z) * RUN };
+    advance(p, { ...v }, v, Math.hypot(tx - x, tz - z) / RUN + 0.5, buildings);
+    assert(Math.hypot(p.x - tx, p.z - tz) < 0.3, name + " " + JSON.stringify(p));
+  }
+});
+
 test("Trumbo basin edges and parked vehicles stop a runner while adjacent aisles stay open", () => {
   const parked: { x: number; z: number }[][] = [];
   const noop = () => {};

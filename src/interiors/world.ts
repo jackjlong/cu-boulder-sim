@@ -5,7 +5,7 @@ import type { Indoors } from "../motion.ts";
 import { Collider } from "./collider.ts";
 import { dig } from "./dig.ts";
 import { hollow } from "./hollow.ts";
-import type { Interior, Plan, Rooms } from "./interior.ts";
+import { passes, type Interior, type Plan, type Rooms } from "./interior.ts";
 import { adapt } from "./light.ts";
 import { lightRooms } from "./surface.ts";
 
@@ -17,26 +17,13 @@ const SLICE = 5;
 const inPlan = (plan: readonly Plan[], x: number, z: number) =>
   plan.some(([west, east, north, south]) => x > west && x < east && z > north && z < south);
 
-function inRing(ring: Point[], x: number, z: number) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const a = ring[j];
-    const b = ring[i];
-    if (a.z > z !== b.z > z && x < a.x + ((b.x - a.x) * (z - a.z)) / (b.z - a.z)) inside = !inside;
-  }
-  return inside;
-}
-
 function createPlace(interior: Interior, campus: Pick<CampusWorld, "scene" | "rings" | "cameraRings">) {
   const { plan, near = 70, far = 160 } = interior;
   const west = Math.min(...plan.map((p) => p[0]));
   const east = Math.max(...plan.map((p) => p[1]));
   const north = Math.min(...plan.map((p) => p[2]));
   const south = Math.max(...plan.map((p) => p[3]));
-  // The outlines that the walker passes through: those around the middle of a room or a door.
-  const owned = new Set<Point[]>();
-  for (const ring of new Set([...campus.rings, ...campus.cameraRings]))
-    if (plan.some(([w, e, n, s]) => inRing(ring, (w + e) / 2, (n + s) / 2))) owned.add(ring);
+  const owned = new Set([...campus.rings, ...campus.cameraRings].filter((ring) => passes(interior, ring)));
 
   let work: Generator<void, void> | undefined;
   let rooms: Rooms | undefined;

@@ -1,7 +1,17 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { campusWorld } from "../testWorld.ts";
+import { passes } from "./interior.ts";
 import { interiors } from "./list.ts";
 import { wayOut } from "./guide.ts";
+
+type Ring = { x: number; z: number }[];
+const touches = (ring: Ring, x: number, z: number, radius: number) =>
+  ring.some((a, i) => {
+    const b = ring[(i + 1) % ring.length], dx = b.x - a.x, dz = b.z - a.z;
+    const t = Math.min(1, Math.max(0, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+    return Math.hypot(x - a.x - dx * t, z - a.z - dz * t) < radius;
+  });
 
 // A nearby interior can take over collision and camera handling if its plan
 // overlaps another building's doorway. Exercise the registered set together.
@@ -24,5 +34,16 @@ for (const room of interiors) {
         assert.ok(outside.some((door) => Math.hypot(door.x - a, door.z - b) < 2));
       }
     }
+  });
+  test("no outer wall shuts a way through " + room.name, () => {
+    const solid = campusWorld.rings.filter((ring) => !interiors.some((interior) => passes(interior, ring)));
+    for (const line of room.paths ?? [])
+      for (let i = 1; i < line.length; i++) {
+        const [ax, , az] = line[i - 1], [bx, , bz] = line[i], steps = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2);
+        for (let k = 0; k <= steps; k++) {
+          const x = ax + ((bx - ax) * k) / steps, z = az + ((bz - az) * k) / steps;
+          assert.ok(!solid.some((ring) => touches(ring, x, z, 0.3)), "Shut at " + [x.toFixed(1), z.toFixed(1)]);
+        }
+      }
   });
 }

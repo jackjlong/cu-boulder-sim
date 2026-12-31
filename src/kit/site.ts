@@ -1,10 +1,11 @@
 import { Box3, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Object3D, Sphere, Vector3, type Camera, type Material } from "three";
 import type { Elevation, Site as GameSite } from "../site.ts";
 import type { Finish } from "./finish.ts";
-import { drawHall, type HallPlan, type Ring } from "./hall.ts";
+import { drawHall, places, type HallPlan, type Mass, type Ring } from "./hall.ts";
 import { Sink } from "./mesh.ts";
+import { spanOf } from "./openings.ts";
 import { settle } from "./parts.ts";
-import { inside, type Pt } from "./plan.ts";
+import { inside, matches, sidesOf, type Pt } from "./plan.ts";
 
 // Turns a hall plan into a Site of the game: meshes near and far, collision and steps for the walker.
 
@@ -178,17 +179,39 @@ export const hallPlan = (plan: HallPlan): HallPlan => ({ ...plan, masses: plan.m
 
 export type HallSite = GameSite & { plan: HallPlan };
 
+/** The outline of a mass, with the porches cut into its lowest storey left open. */
+function footing({ outline, faces = [] }: Mass): Ring {
+  return ringOf(sidesOf(outline).flatMap((side) => {
+    const { a, b, length, nx, nz } = side;
+    const at = (u: number, deep: number): Pt => [a[0] + ((b[0] - a[0]) * u) / length - nx * deep, a[1] + ((b[1] - a[1]) * u) / length - nz * deep];
+    const rows = [...faces].reverse().find(({ on }) => matches(on, side))?.rows ?? [];
+    const lowest = Math.min(...rows.flatMap(({ sill }) => sill));
+    // One with a rail is a balcony.
+    const porches = rows.flatMap(({ at: where, sill, put: { fill, rail, ...put } }) =>
+      fill?.kind === "room" && rail === undefined && [sill].flat().some((y) => y < lowest + 0.5) ? places(where, side).map((u) => ({ from: u - spanOf(put) / 2, to: u + spanOf(put) / 2, deep: fill.deep })) : []);
+    return [a, ...porches.sort((p, q) => p.from - q.from).flatMap(({ from, to, deep }) => [at(from, 0), at(from, deep), at(to, deep), at(to, 0)])];
+  }));
+}
+
 /** A hall as a Site for src/sites.ts. `rest` takes any other field of a Site, above all `footprints` and `clear`. */
 export function hallSite(source: HallPlan, rest: Omit<GameSite, "name" | "build"> = {}): HallSite {
   const plan = hallPlan(source);
   // Outlines are plans and never depend on the ground.
   const still = hallOutlines(plan, () => plan.floor - 1);
+  // A mapped outline can lie metres behind the wall as drawn, so whatever stands on the ground stops the walker too. Only the deck of a porch that steps lead onto stays open.
+  const deck = ({ outline, roof }: Mass) => {
+    const middle: Pt = [0, 1].map((i) => outline.reduce((sum, p) => sum + p[i], 0) / outline.length) as [number, number];
+    return roof.kind === "flat" && still.steps.some(({ ring, height }) =>
+      [...ring.filter((p) => inside(outline, ...p)), ...(inside(ring, ...middle) ? [middle] : [])].some((p) => Math.abs(height(...p) - roof.y) < 0.3));
+  };
+  const walls = rest.ownWalls ? [] : plan.masses.filter((mass) => mass.foot === undefined && !deck(mass)).map(footing);
   return {
     name: plan.name,
     plan,
     ...rest,
     rings: [...(rest.rings ?? []), ...still.rings],
-    low: [...(rest.low ?? []), ...still.low],
+    low: [...(rest.low ?? []), ...still.low, ...walls],
+    high: [...(rest.high ?? []), ...walls],
     walk: (base) => {
       const under = rest.walk?.(base) ?? base;
       const { steps } = hallOutlines(plan, base);
