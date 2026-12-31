@@ -57,7 +57,7 @@ export function lines(roads: GeoCollection<LineProps>): Line[] {
 }
 
 /** Where posts stand: beside each walk, first on one side and then on the other, clear of paving, walls and trunks, and never on
- * something built, such as a stair. */
+ * something built, such as a stair, or right at its foot. */
 export function lampPosts(lines: readonly Line[], walls: readonly Ring[], trunks: readonly Trunk[], built = (_x: number, _z: number) => false): Post[] {
   const paving = near<number[]>(), solid = near<number[]>(), trees = near<Trunk>(), posts = near<Post>();
   // Cut long pieces short, so that each lies in the squares round its middle.
@@ -92,7 +92,7 @@ export function lampPosts(lines: readonly Line[], walls: readonly Ring[], trunks
     for (const piece of paving.at(x, z)) if (toLine(x, z, piece) < piece[4] + 0.45) return false;
     for (const piece of solid.at(x, z)) if (toLine(x, z, piece) < 1.2) return false;
     for (const tree of trees.at(x, z)) if (Math.hypot(tree.x - x, tree.z - z) < (tree.clear ?? 1.9)) return false;
-    if (inside(x, z) || built(x, z)) return false;
+    if (inside(x, z) || [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([dx, dz]) => built(x + dx, z + dz))) return false;
     const post = { x, z, yaw, street };
     posts.put(x, z, post);
     out.push(post);
