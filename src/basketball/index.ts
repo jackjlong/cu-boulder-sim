@@ -86,7 +86,7 @@ export function createBasketball(world: CampusWorld, walker: Walker, student: Re
     hud.hidden = false;
     score.hidden = meter.hidden = base === undefined;
     if (base === undefined) {
-      label.textContent = "Stand still facing open, level ground outdoors";
+      label.textContent = walker.inside ? "Step outside to play basketball" : "Stand still facing open, level ground";
       warning = 2.5;
       return;
     }

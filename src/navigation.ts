@@ -136,7 +136,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
 
   el("walk").onclick = play;
   function activity(kind: "hoops" | "social") {
-    if (walker.ride || gameday?.play?.on) return hints.notice("Step off your ride or finish the kick first");
+    if (walker.ride || gameday?.play?.on) return hints.notice(walker.ride ? "Step off your ride first" : "Finish the kick first");
     if (kind === "hoops") {
       social.stop();
       hoops.toggle();
@@ -156,7 +156,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     }
     activity("hoops");
   };
-  el("menuSocial").onclick = () => { play(); activity("social"); };
+  el("menuSocial").onclick = () => { stopActivity(); play(); activity("social"); };
   window.addEventListener("keyup", e => { if (e.code === "Space") hoops.release(); });
   window.addEventListener("blur", hoops.cancelCharge);
   hints.beforeAction = key => {
@@ -305,7 +305,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     const rooms = currentRooms();
     const action = roomAction(rooms);
     hints.put("room", "action", action ? { keys: [{ key: "F", ...action }] } : { words: rooms?.prompt?.(x,z) });
-    hints.put("social", "action", social.on ? social.hint() : undefined);
+    hints.put("social", "action", social.on ? social.hint() : social.near ? { keys: [{ key: "U", does: "Join the Quad social", run: () => activity("social") }] } : undefined);
     if (dt) tips.update(dt);
     if (now - lastMap > 65) {
       if (!el("radarButton").hidden) map.radar();
