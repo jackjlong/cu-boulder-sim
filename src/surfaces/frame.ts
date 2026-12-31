@@ -87,6 +87,13 @@ function frame(n: V3, t: V3, b: V3, uv: V2) {
 }
 export type Frame = ReturnType<typeof frame>;
 
+/** The octahedral map: every direction on one square, from 0 to 1 each way, with up in the middle and down at the corners. */
+export const onSquare = (way: V3) => {
+  const e = way.div(way.x.abs().add(way.y.abs()).add(way.z.abs()).max(1e-4)).toVar();
+  const fold = vec2(e.z.abs().oneMinus(), e.x.abs().oneMinus()).mul(vec2(e.x.greaterThanEqual(0).select(float(1), float(-1)), e.z.greaterThanEqual(0).select(float(1), float(-1))));
+  return select(e.y.lessThan(0), fold, vec2(e.x, e.z)).mul(0.5).add(0.5) as V2;
+};
+
 /** 1 up close, 0 once a detail of `size` metres is smaller than a pixel or two. */
 export const near = (f: Frame, size: number | F) => smoothstep(size, typeof size === "number" ? size * 0.25 : size.mul(0.25), f.pixel) as F;
 

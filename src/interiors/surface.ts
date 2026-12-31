@@ -6,6 +6,7 @@ import {
   float,
   floor,
   fract,
+  Fn,
   mix,
   normalize,
   normalWorldGeometry,
@@ -15,7 +16,6 @@ import {
   smoothstep,
   step,
   texture,
-  texture3D,
   uniform,
   uniformArray,
   uv,
@@ -26,16 +26,13 @@ import {
 } from "three/tsl";
 import {
   ClampToEdgeWrapping,
-  Data3DTexture,
   DataTexture,
   DoubleSide,
   FrontSide,
   LinearFilter,
   MeshStandardMaterial,
   NoColorSpace,
-  RGBAFormat,
   Texture,
-  UnsignedByteType,
   Vector2,
   Vector3,
   Vector4,
@@ -43,6 +40,7 @@ import {
   type NodeBuilder,
   type Scene,
 } from "three/webgpu";
+import { onSquare } from "../surfaces/frame.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
 import type { Section } from "./build.ts";
 import { MOST_SKINS, ROWS, skinRow, type Skin } from "./skins.ts";
@@ -72,37 +70,28 @@ export class RoomLight {
   readonly box: GridBox;
   readonly map: Texture;
   readonly mirrors: Texture;
-  readonly tone: Data3DTexture;
-  readonly lean: Data3DTexture;
+  /** One tile for each level, side by side, and two rows of them: tone and lean. The tone's alpha says which cells are indoors.
+   * It is flat because a shader that also reads a 3D picture takes Safari a fifth of a second longer to build. */
+  readonly grid: DataTexture;
   ready = false;
 
   constructor(box: GridBox) {
     this.box = box;
-    const even = (width: number) => {
-      const t = new DataTexture(new Uint8Array([88, 86, 82, 255]), 1, 1);
+    const flat = (width: number, height: number, ...rows: number[][]) => {
+      const data = new Uint8Array(width * height * 4);
+      const half = data.length / rows.length;
+      for (let i = 0; i < data.length; i++) data[i] = rows[Math.floor(i / half)][i & 3];
+      const t = new DataTexture(data, width, height);
       t.colorSpace = NoColorSpace;
       t.wrapS = t.wrapT = ClampToEdgeWrapping;
       t.minFilter = t.magFilter = LinearFilter;
-      t.userData.width = width;
       t.needsUpdate = true;
       return t;
     };
-    this.map = even(1);
-    this.mirrors = even(1);
+    this.map = flat(1, 1, [88, 86, 82, 255]);
+    this.mirrors = flat(1, 1, [88, 86, 82, 255]);
     const [nx, ny, nz] = box.cells;
-    const volume = (fill: number[]) => {
-      const data = new Uint8Array(nx * ny * nz * 4);
-      for (let i = 0; i < data.length; i++) data[i] = fill[i & 3];
-      const t = new Data3DTexture(data, nx, ny, nz);
-      t.format = RGBAFormat;
-      t.type = UnsignedByteType;
-      t.minFilter = t.magFilter = LinearFilter;
-      t.wrapS = t.wrapT = t.wrapR = ClampToEdgeWrapping;
-      t.needsUpdate = true;
-      return t;
-    };
-    this.tone = volume([88, 86, 82, 0]);
-    this.lean = volume([128, 150, 128, 255]);
+    this.grid = flat(nx * ny, 2 * nz, [88, 86, 82, 0], [128, 150, 128, 255]);
   }
 
   /** Read the three pictures that scripts/interiors/bake.mjs wrote. */
@@ -130,49 +119,49 @@ export class RoomLight {
     };
     put(this.map, light);
     put(this.mirrors, mirrors);
-    this.fill(pixels(grid), grid.width);
+    // This picture has a third row of tiles, which says which cells are indoors.
+    const from = pixels(grid);
+    const to = this.grid.image.data as Uint8Array;
+    to.set(from.subarray(0, to.length));
+    for (let i = 0; i < to.length / 2; i += 4) to[i + 3] = from[to.length + i];
+    this.grid.needsUpdate = true;
     this.ready = true;
-  }
-
-  /** The grid picture has one tile for each level, side by side, and three rows: tone, lean and which cells are indoors. */
-  private fill(from: Uint8ClampedArray, width: number) {
-    const [nx, ny, nz] = this.box.cells;
-    const tone = this.tone.image.data as Uint8Array;
-    const lean = this.lean.image.data as Uint8Array;
-    for (let y = 0; y < ny; y++)
-      for (let z = 0; z < nz; z++)
-        for (let x = 0; x < nx; x++) {
-          const to = (x + nx * (y + ny * z)) * 4;
-          const at = (row: number) => ((row * nz + z) * width + y * nx + x) * 4;
-          for (let c = 0; c < 3; c++) {
-            tone[to + c] = from[at(0) + c];
-            lean[to + c] = from[at(1) + c];
-          }
-          tone[to + 3] = from[at(2)];
-        }
-    this.tone.needsUpdate = this.lean.needsUpdate = true;
   }
 }
 
 // --- the light grid, which also lights people, doors and the player ---------------------------------------------
 
 const blank = new RoomLight({ min: [0, -9999, 0], cells: [2, 2, 2], step: 1 });
-const tone = texture3D(blank.tone);
-const lean = texture3D(blank.lean);
-const corner = uniform(new Vector3(0, -9999, 0));
-const span = uniform(new Vector3(1, 1, 1));
+const grid = texture(blank.grid);
+const corner = uniform(new Vector3(...blank.box.min));
+const cells = uniform(new Vector3(...blank.box.cells));
+const pitch = uniform(blank.box.step);
 let lit: RoomLight | undefined;
 
 /** Light people and furniture from this building's grid. */
 export function useGrid(light: RoomLight | undefined) {
   if (light === lit) return;
   lit = light;
-  const { box, tone: a, lean: b } = light ?? blank;
-  tone.value = a;
-  lean.value = b;
+  const { box, grid: picture } = light ?? blank;
+  grid.value = picture;
   corner.value.set(...box.min);
-  span.value.set(...box.cells).multiplyScalar(box.step);
+  cells.value.set(...box.cells);
+  pitch.value = box.step;
 }
+
+/** Where a pixel lies in the grid, in cells. A step off the surface, so that the outer side of a wall does not see the room behind it. */
+const place = positionWorld.add(normalWorldGeometry.mul(0.42)).sub(corner).div(pitch).toVar() as V3;
+/** A row of the grid, blended between the two nearest levels and never reading past the edge of a tile. */
+const row = (index: number) =>
+  Fn(() => {
+    const level = place.y.sub(0.5).clamp(0, cells.y.sub(1)).toVar();
+    const spot = place.xz.clamp(0.5, cells.xz.sub(0.5)).toVar();
+    const read = (tile: F) => grid.sample(vec2(tile.mul(cells.x).add(spot.x).div(cells.x.mul(cells.y)), spot.y.div(cells.z).add(index).div(2))).level(float(0));
+    return mix(read(level.floor()), read(level.ceil()), level.fract());
+  })().toVar() as unknown as V4;
+// Three reads the fill once for gloss and once for diffuse light. Held in variables, the grid is read once.
+const tone = row(0);
+const lean = row(1);
 
 /** Fill light: the open sky outside, and the room's own light indoors. */
 class FillNode extends Node {
@@ -184,14 +173,11 @@ class FillNode extends Node {
   setup(builder: NodeBuilder) {
     const context = (builder as unknown as { context: { getUV?: (node: unknown, builder: unknown) => V3 } }).context;
     const way = (context.getUV ? context.getUV(this, builder) : normalWorldGeometry) as V3;
-    // A step off the surface, so that the outer side of a wall does not see the room behind it.
-    const at = positionWorld.add(normalWorldGeometry.mul(0.42)).sub(corner).div(span) as unknown as V3;
-    const cell = tone.sample(at as never).level(float(0) as never) as unknown as V4;
-    const side = lean.sample(at as never).level(float(0) as never).xyz.mul(2).sub(1) as unknown as V3;
-    const room = cell.rgb.mul(cell.rgb).mul(LIGHT_TOP).mul(dot(side, way).mul(1.5).add(1).max(0.12));
+    const side = lean.xyz.mul(2).sub(1) as unknown as V3;
+    const room = tone.rgb.mul(tone.rgb).mul(LIGHT_TOP).mul(dot(side, way).mul(1.5).add(1).max(0.12));
     if (!this.outdoors) return room;
-    const off = at.sub(0.5).abs();
-    const inside = smoothstep(0.35, 0.75, cell.a).mul(select(off.x.max(off.y).max(off.z).lessThan(0.5), float(1), float(0)));
+    const off = place.div(cells).sub(0.5).abs();
+    const inside = smoothstep(0.35, 0.75, tone.a).mul(select(off.x.max(off.y).max(off.z).lessThan(0.5), float(1), float(0)));
     return mix(this.outdoors as V3, room as V3, inside);
   }
 }
@@ -289,13 +275,8 @@ export function roomMaterials(skins: readonly Skin[], light: RoomLight, sections
       const ahead = step(vec3(0), ray);
       const far = mix(low, top, ahead).sub(positionWorld).div(ray.abs().max(1e-4).mul(ahead.mul(2).sub(1)));
       const hit = positionWorld.add(ray.mul(far.x.min(far.y).min(far.z).max(0)));
-      const d = hit.sub(eye).toVar();
-      // The octahedral map: all directions on one square.
-      const e = d.div(d.x.abs().add(d.y.abs()).add(d.z.abs()).max(1e-4)).toVar();
-      const fold = vec2(e.z.abs().oneMinus(), e.x.abs().oneMinus()).mul(vec2(e.x.greaterThanEqual(0).select(float(1), float(-1)), e.z.greaterThanEqual(0).select(float(1), float(-1))));
-      const o = select(e.y.lessThan(0), fold, vec2(e.x, e.z)).mul(0.5).add(0.5);
       const edge = 1.5 / MIRROR;
-      const spot = o.mul(1 - 2 * edge).add(edge).add(tile).div(sheets);
+      const spot = onSquare(hit.sub(eye).toVar() as V3).mul(1 - 2 * edge).add(edge).add(tile).div(sheets);
       const seen = (texture(light.mirrors, spot as never) as unknown as V4).rgb;
       return seen.mul(seen) as unknown as V3;
     };

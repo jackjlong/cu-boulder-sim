@@ -1,4 +1,4 @@
-import { uniform, Fn, fog, pmremTexture, positionWorld, cameraPosition, renderGroup } from "three/tsl";
+import { uniform, Fn, fog, positionWorld, cameraPosition, renderGroup } from "three/tsl";
 import {
   BackSide,
   DirectionalLight,
@@ -15,6 +15,7 @@ import {
 } from "three/webgpu";
 import { CSMShadowNode } from "three/addons/csm/CSMShadowNode.js";
 import { SHADE, SHADE_LAYER } from "./trees/forest.ts";
+import { createSkyFill } from "./fill.ts";
 import { sunDirection, type V3 } from "./frame.ts";
 import { createLamps } from "./lamps.ts";
 import { skyOpen, surveySky } from "./shelter.ts";
@@ -175,8 +176,10 @@ export function createLight(
   all.colorNode = Fn(() => surroundings(positionWorld.normalize() as V3))();
   small.add(new Mesh(new SphereGeometry(10, 48, 32), all));
   const blur = new PMREMGenerator(renderer);
-  let fill = null as ReturnType<typeof blur.fromScene> | null;
-  let fillNode = null as ReturnType<typeof pmremTexture> | null;
+  const fill = createSkyFill(renderer);
+  // Three reads this node once for gloss and once for diffuse light. Held in a variable, the shelter is worked out once.
+  const open = Fn(() => skyOpen.toVar())().toVar();
+  scene.environmentNode = fill.node.mul(open).mul(fillStrength) as never;
 
   /** Move the sun. The fill light is redrawn, so do not call this every frame. */
   const setTime = (moment: Date) => {
@@ -186,16 +189,10 @@ export function createLight(
     if (night.value) sunDirection.value.copy(moonAt);
     sun.color.copy(sunLight.value);
     sun.position.copy(sunDirection.value).multiplyScalar(300);
-    fill?.dispose();
-    fill = blur.fromScene(small, 0, 0.1, 100);
+    const blurred = blur.fromScene(small, 0, 0.1, 100);
+    fill.draw(blurred.texture);
+    blurred.dispose();
     for (const { shadow } of cascades.lights) shadow!.needsUpdate = true;
-    if (fillNode) fillNode.value = fill.texture;
-    else {
-      fillNode = pmremTexture(fill.texture);
-      // Three reads this node once for gloss and once for diffuse light. Held in a variable, the shelter is worked out once.
-      const open = Fn(() => skyOpen.toVar())().toVar();
-      scene.environmentNode = fillNode.mul(open).mul(fillStrength) as never;
-    }
   };
   setTime(when);
   const placed = new Vector3(1e6);
