@@ -108,8 +108,10 @@ export function lakeTerrain(base: Elevation): Elevation {
     if (d >= 12) return y;
     const u = bridgeAlong(x, z),
       v = Math.abs(bridgeAcross(x, z));
-    // The scan stops at the water. Dig the bed below it, and keep the shore just above it.
-    const grade = d < 0 ? Math.min(y, waterLevel - 0.1 + Math.max(-0.8, d * 0.25)) : Math.max(y, waterLevel + 0.05 + Math.min(d, 2) * 0.06);
+    // The scan stops at the water. Dig the bed below it, and keep the shore just above it. Past the first 3 m the shore
+    // eases back to the scan, because the land falls 5 m on the north side.
+    const shore = Math.max(y, waterLevel + 0.05 + Math.min(d, 2) * 0.06);
+    const grade = d < 0 ? Math.min(y, waterLevel - 0.1 + Math.max(-0.8, d * 0.25)) : shore + (y - shore) * smooth((d - 3) / 5);
     // Raise abutments gently. Extend a level patch past each end so
     // the terrain's triangles and the walking surface meet at the sill.
     const edge = Math.max(v - 2.8, Math.abs(u) - 17, 11.6 - Math.abs(u));

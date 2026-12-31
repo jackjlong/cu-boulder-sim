@@ -24,6 +24,15 @@ test("the shore follows the drawn ground at water level, all the way round", () 
   for (const bank of ["wall", "iris", "shrubs", "bridge", "mixed"]) assert(points.some((p) => p.bank === bank), bank);
 });
 
+test("the north bank goes down as gently as the measured one", () => {
+  const fall = (at: (x: number, z: number) => number, x: number) => {
+    let most = 0;
+    for (let z = -156; z < -146; z += 0.25) most = Math.max(most, Math.abs(at(x, z + 0.5) - at(x, z)) / 0.5);
+    return most;
+  };
+  for (let x = -297; x <= -241; x += 4) assert(fall(ground, x) < fall(measured, x) + 0.35, `${fall(ground, x)} at ${x}, measured ${fall(measured, x)}`);
+});
+
 test("the water sheet covers every wet place inside the lake", () => {
   const centre = { x: -295, z: -115 };
   const sheet = waterSheet(ground, centre);
