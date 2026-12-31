@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { InstancedMesh, Matrix4, Vector3 } from "three";
+import { courtsSite } from "./courts.ts";
 import { sites as districtSites } from "./districts.ts";
 import { layLand, measured } from "./ground/land.ts";
 import { groundShrubs } from "./ground/trees.ts";
@@ -108,6 +110,22 @@ test("no plain block is drawn where a hall has a plan", () => {
 
 // The outdoors as createCampus builds it.
 const { elevationAt } = layLand(gradedGround(measured)), built = withBlankCanvas(() => buildProps(elevationAt)), surface = walkingSurface(elevationAt, built);
+
+test("the picnic tables stand on the terrace of the UMC", () => {
+  const { group } = built.find(({ site }) => site === courtsSite)!.props!, at = new Matrix4(), p = new Vector3();
+  let pieces = 0;
+  group.traverse((child) => {
+    if (!(child instanceof InstancedMesh)) return;
+    for (let i = 0; i < child.count; i++) {
+      child.getMatrixAt(i, at);
+      p.setFromMatrixPosition(at);
+      if (p.x < -77 || p.x > -47.5 || Math.abs(p.z - 245.8) > 1.6) continue;
+      pieces++;
+      assert(p.y > surface(p.x, p.z), `a piece at ${p.x}, ${p.z} lies ${surface(p.x, p.z) - p.y} m under the floor`);
+    }
+  });
+  assert(pieces >= 4 * 12, `${pieces} pieces`);
+});
 
 test("no plant grows through steps or in a doorway", () => {
   const door = { x: 0, y: 0, z: 0, nx: 0, nz: 1, wide: 2 };
