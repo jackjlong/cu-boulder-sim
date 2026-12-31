@@ -135,20 +135,35 @@ test("shaders are built a few at a time, and what is in the picture goes first",
   assert.deepEqual(started, ["bus", "tree", "car", "far hall"]);
 });
 
-test("the game opens early only where shaders are built beside the picture", (t) => {
+test("the game opens early only where shaders are built beside the picture, and older Safari tries workers", async (t) => {
   const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)";
-  const early = (userAgent: string, backend: object = { device: {} }) => {
+  let tried = 0;
+  // These workers have no graphics.
+  class Worker {
+    onmessage?: (event: { data: boolean }) => void;
+    constructor() {
+      tried++;
+      setImmediate(() => this.onmessage?.({ data: false }));
+    }
+    terminate() {}
+  }
+  Object.defineProperty(globalThis, "Worker", { value: Worker, configurable: true });
+  t.after(() => Reflect.deleteProperty(globalThis, "Worker"));
+  const early = async (userAgent: string, backend: object = { device: {} }) => {
     t.mock.getter(globalThis, "navigator", () => ({ userAgent, hardwareConcurrency: 8 }));
-    return buildsBeside({ backend } as unknown as WebGPURenderer);
+    tried = 0;
+    const answer = await buildsBeside({ backend } as unknown as WebGPURenderer);
+    return tried ? `${answer} after ${tried} workers` : answer;
   };
   const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
-  assert.equal(early(chrome), true);
-  assert.equal(early(chrome, { gl: {} }), false, "WebGL 2");
-  assert.equal(early(`${mac} Version/27.3 Safari/605.1.15`), true);
-  assert.equal(early(`${mac} Version/28.0 Safari/605.1.15`), true);
-  assert.equal(early(`${mac} Version/27.2.1 Safari/605.1.15`), false);
-  assert.equal(early(`${mac} Version/26.4 Safari/605.1.15`), false);
-  assert.equal(early("Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"), false);
+  assert.equal(await early(chrome), true);
+  assert.equal(await early(chrome, { gl: {} }), false, "WebGL 2");
+  assert.equal(await early(`${mac} Version/27.3 Safari/605.1.15`), true);
+  assert.equal(await early(`${mac} Version/28.0 Safari/605.1.15`), true);
+  assert.equal(await early(`${mac} Version/27.2.1 Safari/605.1.15`), "false after 6 workers");
+  assert.equal(await early(`${mac} Version/26.4 Safari/605.1.15`), "false after 6 workers");
+  assert.equal(await early(`${mac} Version/26.4 Safari/605.1.15`, { gl: {} }), false, "WebGL 2");
+  assert.equal(await early("Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"), false);
 });
 
 test("the first build of a shader does not change its name, and a new light does", () => {

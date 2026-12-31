@@ -1,5 +1,6 @@
 import type { Object3D, Scene } from "three";
 import { LightsNode, Node, WebGPURenderer } from "three/webgpu";
+import { buildInWorkers } from "./shaderWorkers.ts";
 
 // Shaders are most of the wait on a first visit. This file decides when they are built, and three does the building.
 
@@ -100,12 +101,14 @@ export function drawAhead(renderer: WebGPURenderer, draw: () => void, spare = In
 
 /**
  * Whether the game can be played while shaders are being built. Chrome and its relatives build them beside the picture, and
- * so does Safari since 27.3. Older ones build one after another in the line that also draws, so each would stop the
- * picture for up to a second. Firefox and WebGL 2 are not tested, so they count as slow here.
+ * so does Safari since 27.3. Older ones need workers for that. WebGL 2 finishes a shader only when it is drawn with, and
+ * Firefox is not tested, so both count as slow. Ask as soon as the renderer is ready, because workers must know every
+ * shader from the first.
  */
-export function buildsBeside(renderer: WebGPURenderer) {
+export async function buildsBeside(renderer: WebGPURenderer) {
   const [, chrome, major, minor] = /(Chrome)|Version\/(\d+)\.(\d+)\S* Safari/.exec(navigator.userAgent) ?? [];
-  return "device" in renderer.backend && (!!chrome || +major > 27 || (+major === 27 && +minor > 2));
+  if (!("device" in renderer.backend) || !(chrome || major)) return false;
+  return !!chrome || +major > 27 || (+major === 27 && +minor > 2) || buildInWorkers(renderer);
 }
 
 /**

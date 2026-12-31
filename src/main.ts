@@ -58,6 +58,7 @@ async function start() {
     console.warn(cause);
     return;
   }
+  const beside = buildsBeside(renderer);
   const manager = new LoadingManager();
   // Subscribe before constructing the campus, even when every image is cached.
   const images = new Promise<void>((resolve) => {
@@ -354,7 +355,7 @@ async function start() {
   // Mixing the near and the far version of a hall takes shaders of its own, so until those are here each hall changes at once.
   handover.mixes = false;
   // Stills and measurements show everything from their first frame.
-  const early = fitting && buildsBeside(renderer);
+  const early = (await beside) && fitting;
   const near = await lookRound(early);
   if (early) {
     buildInTurns(renderer, near);
