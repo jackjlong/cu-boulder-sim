@@ -148,13 +148,13 @@ export function collisionRings(built: Built[]) {
   const own = new Set(built.flatMap(({ site }) => (site.ownWalls ? (site.footprints ?? []) : [])));
   const halls = coreBuildings.filter(({ id, name }) => !own.has(id) && !own.has(name)).map(({ ring }) => ringOf(ring));
   const districtWalls = wallsWithout(own);
-  // A hall is drawn from the scan and photographs, so its walls can stand metres outside the outline on the map. Both stop people.
+  // A hall is drawn from the scan and photographs, so its walls can stand metres outside the outline on the map.
   const drawn = built.flatMap(({ site }) => ("plan" in site && !site.ownWalls ? standing((site as HallSite).plan.masses) : []));
-  const near = [...halls, ...drawn, ...all((o) => o.rings)];
+  const near = [...halls, ...all((o) => o.rings)];
   const walls = [...near, ...districtWalls];
   return {
     /** Walls that trees keep off. The outer districts have a planting pass of their own. */
-    planting: near,
+    planting: [...near, ...drawn],
     shade: [...halls, ...all((o) => o.shade ?? o.rings), ...districtWalls],
     camera: [...walls, ...all((o) => o.high)],
     walker: [...walls, ...banks, ...rails.map(ringOf), ...all((o) => o.low)],

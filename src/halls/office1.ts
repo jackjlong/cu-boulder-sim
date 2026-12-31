@@ -1,5 +1,4 @@
-import { beside, box, chimney, flat, gable, glassDoors, hip, middle, pier, punched, railing, row, steps, woodDoors, type Mass, type Row } from "../kit/index.ts";
-import { openHall } from "./parts/housing.ts";
+import { beside, box, chimney, flat, gable, glassDoors, hallSite, hip, middle, pier, punched, railing, row, steps, woodDoors, type Mass, type Row } from "../kit/index.ts";
 import { slab } from "./parts/west.ts";
 
 // A&S Office Building 1: a long low house under tiled roofs, with two wings to the east. Outline: survey way/209564791.
@@ -27,7 +26,7 @@ const wing = (z: number, n: number, s: number, e: number): Mass => ({
   faces: [{ on: ["n", "s"], rows: lights(xs(-222.8, -219.9, -217.1)) }, { on: "e", rows: lights(zs(z - 2, z + 2)) }],
 });
 
-export const office1 = openHall(
+export const office1 = hallSite(
   {
     name: "A&S Office Building 1 (OB1)",
     floor,
@@ -55,5 +54,4 @@ export const office1 = openHall(
     ],
   },
   { footprints: ["A&S Office Building 1 (OB1)"] },
-  ["landing"],
 );

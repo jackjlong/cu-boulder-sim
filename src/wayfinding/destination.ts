@@ -18,7 +18,6 @@ const approaches = new Map<string, Point>([
   ["Guggenheim Geography", { x: -288.3, z: 73.39 }],
   ["Baker Hall", { x: 258.5, z: 222.27 }],
   ["Balch Fieldhouse", { x: 250.19, z: -38.28 }],
-  ["Carlson Gymnasium", { x: 174.7, z: -84 }],
   ["Center for Community (C4C)", { x: 502.5, z: 446.1 }],
   ["Folsom Field", { x: 336, z: 36.5 }],
   ["Varsity Lake", bridgePoint(0, 0)],

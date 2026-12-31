@@ -3,12 +3,12 @@ import { test } from "node:test";
 import { Collider } from "../interiors/collider.ts";
 import { folsomRings } from "../folsom.ts";
 import { doorways } from "../kit/hall.ts";
+import { courts } from "./plaza.ts";
+import { practice } from "./practice.ts";
 import { advance, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
 import { stadiumShapes } from "./access.ts";
 import { folsomRooms } from "./folsomRooms.ts";
 import { crossWalk, lowerR, lowerY, midfield, seatPlaces, seats, spot, spotAt, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
-import { courts } from "./plaza.ts";
-import { practice } from "./practice.ts";
 
 const bowl = new Collider(stadiumShapes());
 const street = -8.1;
