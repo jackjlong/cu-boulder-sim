@@ -2,10 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Collider } from "../interiors/collider.ts";
 import { folsomRings } from "../folsom.ts";
+import { doorways } from "../kit/hall.ts";
 import { advance, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
 import { stadiumShapes } from "./access.ts";
 import { folsomRooms } from "./folsomRooms.ts";
 import { crossWalk, lowerR, lowerY, midfield, seatPlaces, seats, spot, spotAt, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
+import { courts } from "./plaza.ts";
+import { practice } from "./practice.ts";
 
 const bowl = new Collider(stadiumShapes());
 const street = -8.1;
@@ -91,6 +94,18 @@ test("from the walk between the tiers to the terrace at Champions and down its r
   const q: Feet = { x: 403, y: crossWalk.y, z: -131.6 };
   walk(q, [[413.6, -131.6]]);
   near(q.y!, -11.25, 0.05, "foot of the stair");
+});
+
+test("each door of the indoor practice hall opens on one level court", () => {
+  const doors = doorways(practice.plan);
+  assert.equal(doors.length, 2);
+  for (const { x, y, z, nx, nz, wide } of doors)
+    for (const u of [-0.5, 0, 0.5]) {
+      const px = x + nx * 0.5 - nz * wide * u, pz = z + nz * 0.5 + nx * wide * u;
+      const levels = courts.filter(({ area: [w, e, n, s] }) => px > w && px < e && pz > n && pz < s).map((court) => court.y);
+      assert.equal(levels.length, 1, `courts at ${px.toFixed(1)}, ${pz.toFixed(1)}`);
+      near(levels[0], y, 0.15, "court in front of the door");
+    }
 });
 
 test("down the courts between Champions and the practice hall", () => {
