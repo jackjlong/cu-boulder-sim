@@ -1,4 +1,4 @@
-import { beside, block, box, facing, glassDoors, hallSite, row, type Mass, type Part } from "../kit/index.ts";
+import { beside, block, box, facing, glassDoors, hallSite, railing, row, type Mass, type Part } from "../kit/index.ts";
 import { deck, dresser, duct, frame, pane, run, stack, stone, tiles } from "./parts/engineering.ts";
 
 // Integrated Teaching and Learning Laboratory, 1997, with the glazed arm to the Civil Wing. Outline: survey relation/9826676.
@@ -61,7 +61,7 @@ export const itll = hallSite(
   {
     name: "Integrated Teaching and Learning Laboratory", floor, walls: "boards", masses,
     parts: [
-      own.hoods, bridge,
+      own.hoods, bridge, railing({ path: [[778.9, -14.28, 213], [778.9, -14.28, 217.7], [780, -14.28, 217.7]] }), // above the deep area
       frame(["s", 214.4, 762.4, 782.6], 1.5, 7, -19, [roof, -9.1, -12.1, -15.1]),
       frame(["w", 761.6, 184, 214.4], 1.85, 7, -18, [-6.7, -10.3]),
       duct(784, 785.8, 199.5, 201, roof, roof + 1.1), duct(783.4, 784.6, 202, 205, roof, roof + 0.7), stack(785, 198.6, roof, -3.4, 0.42),

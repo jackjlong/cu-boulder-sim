@@ -1,4 +1,4 @@
-import { block, facing, plant, steps, wall, type Finish, type Frame, type Part, type Pt, type Sink } from "../../kit/index.ts";
+import { block, facing, plant, railing, steps, wall, type Finish, type Frame, type Part, type Pt, type Sink } from "../../kit/index.ts";
 import { houseWalks } from "../../houseWalks.ts";
 import type { Elevation, Specimen } from "../../site.ts";
 import { frontWalk } from "./frontWalk.ts";
@@ -71,6 +71,7 @@ export const working: Part[] = [
   // The stair along the north side of the terrace.
   steps({ at: [-597.4, -245.05], faces: 270, wide: 1.15, top: 4.65, landing: 1.3, bottom: 2.4, tread: 0.28, cheeks: null, rails: "sides" }),
   ({ sink }) => block(sink, "concrete", facing(-597.4, 0, -245.05, 90), [-0.575, 0.575], [1.6, 4.65], [-0.05, 0]),
+  railing({ path: [[-597.45, 4.65, -245.58], [-597.45, 4.65, -244.5]] }),
 ];
 
 /** The sidewalk lies lower and the yard more level than the shared ground, and the drive along the east wall is cut down to the basement. */

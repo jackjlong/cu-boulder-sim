@@ -341,7 +341,12 @@ test("walls stop a runner where they are drawn, also where the survey puts them 
 
 test("nobody is lifted or dropped a storey in one step where stairs, porches and footbridges stand above the ground", () => {
   for (const [name, x, z] of [
+    ["bridge over the area at the Integrated Teaching and Learning Laboratory", 778.8, 215.5],
+    ["the same bridge, south-west corner", 778.8, 217.8],
     ["alley stair on the Hill", -440.7, 64.9],
+    ["Carlson, behind the arches", 175, -84],
+    ["UMC, corner of the south terrace", -20.4, 256.9],
+    ["Phi Kappa Psi, head of the back stair", -597, -245.1],
     ["19th Street bridge, bend", 114.6, -250.5],
     ["19th Street bridge, south end", 87, -340.6],
     ["22nd Street bridge, north end", 449.2, -237],
