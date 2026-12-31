@@ -1,29 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { DirectionalLight, LightsNode, Mesh, PerspectiveCamera, PlaneGeometry, Scene, WebGPURenderer } from "three/webgpu";
 import { SurfaceMaterial } from "../surfaces/index.ts";
+import { shaderOf } from "../testShader.ts";
 import { bridgePoint } from "../varsitySite.ts";
 import { campusNodes, leedsNodes, turfMap } from "./paint.ts";
 
-/** Writes the pixel shader of a ground the way the renderer would, without a graphics card. */
-function shaderOf(nodes: ReturnType<typeof campusNodes>): string {
-  const canvas = { style: {}, width: 8, height: 8, addEventListener() {}, removeEventListener() {} };
-  const renderer = new WebGPURenderer({ canvas: canvas as never }) as any;
-  renderer.backend.device = { features: new Set(["core-features-and-limits"]), limits: { maxUniformBufferBindingSize: 65536 } };
-  renderer.backend.compatibilityMode = false;
-  renderer._bindings = { getSharedBindGroup: (group: unknown) => group };
-  const material = new SurfaceMaterial("ground", {}, nodes);
-  const sun = new DirectionalLight();
-  const builder = renderer.backend.createNodeBuilder(new Mesh(new PlaneGeometry(), material), renderer);
-  Object.assign(builder, { material, scene: new Scene().add(sun), camera: new PerspectiveCamera(), lightsNode: new LightsNode().setLights([sun]), fogNode: null, environmentNode: null, clippingContext: null });
-  builder.context.material = material;
-  builder.build();
-  return builder.fragmentShader;
-}
-
 for (const [name, nodes, most] of [["campus", campusNodes, 23], ["Leeds", leedsNodes, 27]] as const)
   test(`the ${name} ground reads few pictures, and none inside a branch`, () => {
-    const shader = shaderOf(nodes());
+    const shader = shaderOf(new SurfaceMaterial("ground", {}, nodes()));
     const main = shader.slice(shader.indexOf("fn main("));
     assert.match(main, /if \(.*-0\.36/, "the verge skips ground away from an edge");
     let depth = 0;

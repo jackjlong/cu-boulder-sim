@@ -1,10 +1,9 @@
-import { MathUtils, Mesh, Vector3, type Camera, type Object3D, type Scene } from "three";
-import { bool, positionWorld } from "three/tsl";
-import type { Node } from "three/webgpu";
+import { MathUtils, Vector3, type Camera, type Scene } from "three";
 import { createExtras } from "../people/extras.ts";
 import type { CampusWorld } from "../campus.ts";
 import type { Indoors } from "../motion.ts";
 import { Collider } from "./collider.ts";
+import { dig } from "./dig.ts";
 import { hollow } from "./hollow.ts";
 import type { Interior, Plan, Rooms } from "./interior.ts";
 import { adapt } from "./light.ts";
@@ -94,17 +93,6 @@ function createPlace(interior: Interior, campus: Pick<CampusWorld, "scene" | "ri
   };
 }
 export type Place = ReturnType<typeof createPlace>;
-
-/** Stop drawing the ground inside the outer walls, where floors lie below it. */
-function dig(ground: Object3D | undefined, plans: readonly Plan[]) {
-  if (!(ground instanceof Mesh) || !plans.length) return;
-  const { x, z } = positionWorld;
-  let shown = bool(true) as unknown as Node<"bool">;
-  for (const [w, e, n, s] of plans)
-    shown = shown.and(x.greaterThan(w).and(x.lessThan(e)).and(z.greaterThan(n)).and(z.lessThan(s)).not());
-  const material = ground.material as { maskNode?: Node<"bool"> | null };
-  material.maskNode = material.maskNode ? material.maskNode.and(shown) : shown;
-}
 
 /** Every building that can be entered: which one the walker is in, what stops them, and when it is drawn. */
 export function createIndoors(

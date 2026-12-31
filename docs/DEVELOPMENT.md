@@ -184,6 +184,7 @@ The outer mesh, routes and collision code use the same east-positive x and south
 - `collider.ts` holds floors, walls, furniture and ceilings as plain triangles. The walker carries a height, so floors can lie above each other. A step of up to 0.36 m is climbed. Use a smooth ramp for a stair, which `flight()` adds by itself. `flight()` also records the drawn steps, and `walker.treads(x, z)` gives the one under a sole on the walker's own level.
 - `camera.ts` keeps the camera in the room. Outdoors nothing changes.
 - `hollow.ts` cuts the outside model where the rooms are. Nobody edits the outside model for this.
+- `dig.ts` leaves out the ground where `dug` says that floors lie below it.
 - `build.ts` and `parts.ts` collect walls, floors, lamps, signs and furniture. `assemble.ts` turns them into a few meshes for each part of the building.
 - `surface.ts` lights them. Sunlight is live. Lamps, sky and bounced light are worked out beforehand by `scripts/interiors/bake.mjs` and stored in three pictures.
 - `guide.ts` leads the map guide through the rooms to the door that suits the place.
