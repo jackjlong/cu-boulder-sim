@@ -167,8 +167,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   function visitGame() {
     stopActivity();
     guide.clear();
-    if (gameday?.day.now === "game") walker.teleport(342, 60, 0.1, 0.12);
-    else gameday?.visit();
+    gameday?.visit();
     arrive("Folsom Field");
     play();
   }
