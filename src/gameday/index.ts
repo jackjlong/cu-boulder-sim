@@ -145,7 +145,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
       day.tick(dt);
       camera.getWorldPosition(place);
       // In another building, and beyond the streets round the stadium, nothing is said about it. Sound that is on fades with the way.
-      const outside = !walker.inside || walker.inside === folsomRooms, near = outside && away < NEAR;
+      const outside = !walker.inside || !!walker.ride || walker.inside === folsomRooms, near = outside && away < NEAR;
       const seen = Math.hypot(place.x - centre.x, place.z + 80) < DRAWN, heard = outside && away < HEARD;
       sound.near(heard);
       scene!.group.visible = seen;
