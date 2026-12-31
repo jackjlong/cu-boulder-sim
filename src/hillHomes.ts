@@ -22,11 +22,11 @@ type Plane = (p: Vector2) => number;
 // county aerial and laser heights. Openings and unseen finishes are inferred.
 type Profile = { height: number; rise: number; floors: number; wall: number; wing?: [number, number] };
 const university = new Map<number, Profile>([
-  [-2000945290, { height: 7.55, rise: 1.55, floors: 2, wall: 0xa3998b }], // 1002
-  [-2000945370, { height: 7.75, rise: 0, floors: 3, wall: 0xc9ad94, wing: [3.65, 1] }], // 1012
-  [-2000945420, { height: 9.7, rise: 2.8, floors: 2, wall: 0x968c80, wing: [9.45, 3] }], // 1036
-  [-2000945150, { height: 10.25, rise: 3.24, floors: 2, wall: 0xe1ded5, wing: [6.45, 2] }], // 1038
-  [-2000945440, { height: 9.8, rise: 2.75, floors: 2, wall: 0xd2bca0 }], // 1044
+  [-2000945290, { height: 7.55, rise: 1.55, floors: 2, wall: 0xa3998b }],
+  [-2000945370, { height: 7.75, rise: 0, floors: 3, wall: 0xc9ad94, wing: [3.65, 1] }],
+  [-2000945420, { height: 9.7, rise: 2.8, floors: 2, wall: 0x968c80, wing: [9.45, 3] }],
+  [-2000945150, { height: 10.25, rise: 3.24, floors: 2, wall: 0xe1ded5, wing: [6.45, 2] }],
+  [-2000945440, { height: 9.8, rise: 2.75, floors: 2, wall: 0xd2bca0 }],
 ]);
 
 // Wall colors of the chapters without a model of their own, from photographs. Their windows and doors are inferred.
@@ -143,8 +143,8 @@ export function hillHome(site: House, ground: Elevation, face: Face) {
   const grade = Math.max((low + high) / 2, high - 0.85);
   if (!plan?.wing) return block(site, outline, ground, face, grade, low, plan);
 
-  // Split at the two re-entrant corners of 1038, the deck of 1012 or
-  // the roof break at 1036. Both pieces share one wall and one grade.
+  // Split at the two re-entrant corners, at the deck or at the roof break.
+  // Both pieces share one wall and one grade.
   const split = (i: number, z: number) => {
     const a = outline[i], b = outline[i + 1];
     outline.splice(i + 1, 0, a.clone().lerp(b, (z - a.y) / (b.y - a.y)));
@@ -275,7 +275,7 @@ function block(site: House, outline: Vector2[], ground: Elevation, face: Face, g
     }
     const gallery = dx < -0.98 && id === -2000945370 && length > 15 ? 1 : id === -2000945420 && back ? 2 : Infinity;
     if (gallery < floors) {
-      // Stacked galleries behind 1012 and the railed upper landing of 1036.
+      // Stacked galleries, or one railed upper landing.
       const d = gallery === 1 ? 1.35 : 1.1;
       for (let level = gallery; level < floors; level++) {
         const y = grade + story * level;
