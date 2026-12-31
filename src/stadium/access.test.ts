@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { Ray, Vector3 } from "three";
 import { Collider } from "../interiors/collider.ts";
 import { folsomRings } from "../folsom.ts";
 import { advance, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
 import { stadiumShapes } from "./access.ts";
 import { folsomRooms } from "./folsomRooms.ts";
-import { crossWalk, lowerR, lowerY, midfield, seatPlaces, seats, spot, spotAt, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
+import { Kit } from "./kit.ts";
+import { crossWalk, fan, lowerR, lowerY, midfield, seatPlaces, seats, spot, spotAt, terrace, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
+import { championsFan } from "./stands.ts";
 
 const bowl = new Collider(stadiumShapes());
 const street = -8.1;
@@ -126,6 +129,19 @@ test("from the walk between the tiers to the terrace at Champions and down its r
   const q: Feet = { x: 403, y: crossWalk.y, z: -131.6 };
   walk(q, [[413.6, -131.6]]);
   near(q.y!, -11.25, 0.05, "foot of the stair");
+});
+
+test("a wall closes the end of the rows and of the terrace at Champions, seen from the ramp", () => {
+  const kit = new Kit(), ray = new Ray(), [a, b, c, hit] = [0, 0, 0, 0].map(() => new Vector3());
+  championsFan(kit);
+  for (const [from, to] of [[fan.low[0], fan.high[0]], terrace[0]]) for (const k of [0.1, 0.5, 0.9]) for (const y of [-18, -16]) {
+    const [x, z] = [0, 1].map((i) => from[i] + (to[i] - from[i]) * k), far = Math.hypot(x - 364, z + 178);
+    ray.set(new Vector3(364, y, -178), new Vector3(x - 364, 0, z + 178).normalize());
+    const drawn = [...kit.buckets.values()].some(({ point }) => {
+      for (let i = 0; i < point.length; i += 9) if (ray.intersectTriangle(a.fromArray(point, i), b.fromArray(point, i + 3), c.fromArray(point, i + 6), true, hit) && hit.distanceTo(ray.origin) < far + 0.1) return true;
+    });
+    assert(drawn, `open at ${x.toFixed(1)}, ${y}, ${z.toFixed(1)}`);
+  }
 });
 
 test("down the courts between Champions and the practice hall", () => {

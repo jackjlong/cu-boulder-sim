@@ -529,5 +529,8 @@ export function championsFan(kit: Kit) {
       if (side > 0) kit.quad("concrete", c[0], c[1], c[2], c[3]);
       else kit.quad("concrete", c[3], c[2], c[1], c[0]);
     }
+  // So does the end of the terrace, up to the corner of the building.
+  const [rows, building] = terrace[0];
+  kit.quad("concrete", up(building, fan.y1), up(building, -20.8), up(rows, -20.8), up(rows, fan.y1));
 }
 export { overSuites, radiusAt };
