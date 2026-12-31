@@ -173,9 +173,9 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     // Another hour throws other shadows into the picture, even while the camera stands still.
     if (sunlight.dot(sunDirection.value) > -0.99999) settled = false;
     sunlight.copy(sunDirection.value).negate();
-    grass.update(camera);
-    litter.update(camera);
     if (view.update(camera, sunlight)) settled = false;
+    grass.update(camera, view);
+    litter.update(camera);
     forest.update(camera, breezeTime.value, view);
     if (settled) return view;
     settled = true;

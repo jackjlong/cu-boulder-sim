@@ -1,4 +1,4 @@
-import { attribute, cameraPosition, float, floor, hash, instanceIndex, mix, sin, smoothstep, texture, uniform, varying, vec2, vec3, cos, Fn, cameraViewMatrix, vec4, positionPrevious, time } from "three/tsl";
+import { attribute, cameraPosition, float, hash, instanceIndex, int, ivec2, mix, sin, smoothstep, texture, textureLoad, uniform, varying, vec2, vec3, cos, Fn, cameraViewMatrix, vec4, positionPrevious, time } from "three/tsl";
 import {
   BufferGeometry,
   ClampToEdgeWrapping,
@@ -11,9 +11,10 @@ import {
   Mesh,
   NearestFilter,
   RGFormat,
+  Sphere,
   Vector2,
-  Vector3,
   Vector4,
+  type Vector3,
   type PerspectiveCamera,
 } from "three/webgpu";
 import { lawnTint } from "./ground.ts";
@@ -28,6 +29,13 @@ export const grassWash = uniform(new Vector4());
 
 const SPAN = 64;
 const CELLS = 256;
+/** Tufts on each side of a block. Whole blocks are left out where nobody looks and where no turf grows. */
+const BLOCK = 10;
+/** Room for the blocks of one layer around the eye. */
+const MOST = 1200;
+/** Up to so many metres over the lawn the eye sees every blade. Higher up they fade as they do with distance. */
+const HEAD = 4;
+type Sight = { sphere: (ball: Sphere) => boolean };
 
 /** One tuft: `blades` bent blades around a point, 1 unit tall. */
 function tuft(blades: number, spread: number, width: number, plain: boolean) {
@@ -89,22 +97,24 @@ export function createGrass({ height, cover, edge }: GrassOptions) {
   const corner = uniform(new Vector2(1e6, 1e6));
   const want = new Vector2(1e6, 1e6);
   let row = CELLS;
-  // The patch lies ahead of the eye, so few blades are spent behind it.
-  const ahead = uniform(new Vector2());
-  const forward = new Vector3();
+  // The blocks to draw, by their place in the world: a line for each layer.
+  const list = new DataTexture(new Float32Array(MOST * 2 * 2), MOST, 2, RGFormat, FloatType);
+  list.minFilter = list.magFilter = NearestFilter;
+  list.generateMipmaps = false;
+  list.needsUpdate = true;
 
-  const layer = (cell: number, count: number, blades: number, width: number, from: number, to: number, tall: number) => {
-    const plain = from > 0;
+  const layer = (cell: number, blades: number, width: number, from: number, to: number, tall: number) => {
+    const plain = from > 0, line = plain ? 1 : 0;
     const source = tuft(blades, cell * 0.75, width, plain);
     const geometry = new InstancedBufferGeometry();
     geometry.index = source.index;
     for (const name of ["position", "blade"]) geometry.setAttribute(name, source.getAttribute(name));
-    geometry.instanceCount = count * count;
+    geometry.instanceCount = 0;
     const shape = attribute<"vec4">("blade", "vec4");
     const local = attribute<"vec3">("position", "vec3");
-    // The grid slides with the eye in whole cells, so every tuft keeps its place in the world.
-    const home = floor(cameraPosition.xz.add(ahead.mul((count * cell) / 2 - 0.8)).div(cell)).sub(count / 2);
-    const id = vec2(float(instanceIndex.mod(count)), floor(float(instanceIndex).div(count))).add(home).toVar();
+    const nth = int(instanceIndex), inside = nth.mod(BLOCK * BLOCK).toVar();
+    const block = textureLoad(list, ivec2(nth.div(BLOCK * BLOCK), line)).xy;
+    const id = block.mul(BLOCK).add(vec2(float(inside.mod(BLOCK)), float(inside.div(BLOCK)))).toVar();
     const seed = id.x.add(8192).mul(7.31).add(id.y.add(8192).mul(311.7)).toVar();
     const at = id.add(vec2(hash(seed), hash(seed.add(0.37)))).mul(cell).toVar() as V2;
     const place = at.sub(corner).div(SPAN);
@@ -116,7 +126,7 @@ export function createGrass({ height, cover, edge }: GrassOptions) {
     const base = place.sub(part.sub(0.5).mul(texel));
     const h = (x: number, y: number) => texture(map, base.add(vec2(x * texel, y * texel))).level(float(0)).x;
     const level = mix(mix(h(0, 0), h(1, 0), part.x), mix(h(0, 1), h(1, 1), part.x), part.y);
-    const away = at.sub(cameraPosition.xz).length().toVar();
+    const away = vec3(at.sub(cameraPosition.xz), cameraPosition.y.sub(level).sub(HEAD).max(0)).length().toVar();
     const fade = smoothstep(to, to * 0.5, away).mul(from ? smoothstep(from * 0.8, from, away) : 1);
     const lawn = lawnTint(vec2(at.x, at.y.negate()) as V2);
     const size = fade.mul(smoothstep(0.35, 0.75, here.y)).mul(hash(seed.add(0.71)).mul(0.55).add(0.7)).mul(lawn.lump.mul(0.5).add(1)).mul(edge ? smoothstep(0.0, -0.05, edge(at)) : 1).toVar();
@@ -152,41 +162,101 @@ export function createGrass({ height, cover, edge }: GrassOptions) {
     mesh.frustumCulled = false;
     mesh.receiveShadow = true;
     group.add(mesh);
+    const wide = cell * BLOCK, side = Math.ceil((SPAN * 2) / wide);
+    return { geometry, line, wide, side, from: from * 0.8, to, turf: new Float32Array(side * side * 2) };
   };
-  layer(0.06, 150, 11, 0.0040, 0, 7.6, 0.058);
-  layer(0.13, 200, 13, 0.0100, 5.4, 21, 0.056);
+  const layers = [layer(0.06, 11, 0.0040, 0, 7.6, 0.058), layer(0.13, 13, 0.0100, 5.4, 21, 0.056)];
+
+  /** Where `turf` holds the lowest and the highest ground with turf in a block. Worked out once for each new map, which clears
+   * the numbers. Past the edge of the map its last row goes on, as it does in the shader. */
+  function survey({ wide, side, turf }: (typeof layers)[number], x: number, z: number) {
+    const unit = SPAN / CELLS, across = x - Math.floor((corner.value.x - SPAN / 2) / wide), down = z - Math.floor((corner.value.y - SPAN / 2) / wide);
+    if (across < 0 || down < 0 || across >= side || down >= side) return -1;
+    const at = (down * side + across) * 2;
+    if (!Number.isNaN(turf[at])) return at;
+    const data = map.image.data as Float32Array, x0 = x * wide - corner.value.x, z0 = z * wide - corner.value.y;
+    turf[at] = Infinity;
+    turf[at + 1] = -Infinity;
+    for (let k = Math.floor(z0 / unit); k * unit < z0 + wide; k++)
+      for (let i = Math.floor(x0 / unit); i * unit < x0 + wide; i++) {
+        const o = (Math.min(Math.max(k, 0), CELLS - 1) * CELLS + Math.min(Math.max(i, 0), CELLS - 1)) * 2;
+        if (data[o + 1] <= 0.35) continue;
+        turf[at] = Math.min(turf[at], data[o]);
+        turf[at + 1] = Math.max(turf[at + 1], data[o]);
+      }
+    return at;
+  }
+
+  const ball = new Sphere();
+  /** Choose the blocks with turf that are in the picture and near enough to show blades. */
+  function choose({ x, y, z }: Vector3, view?: Sight) {
+    const picks = list.image.data as Float32Array;
+    let changed = false;
+    for (const one of layers) {
+      const { geometry, line, wide, from, to, turf } = one;
+      let count = 0;
+      for (let bz = Math.floor((z - to) / wide); bz * wide < z + to; bz++)
+        for (let bx = Math.floor((x - to) / wide); bx * wide < x + to; bx++) {
+          const away = Math.hypot((bx + 0.5) * wide - x, (bz + 0.5) * wide - z), half = wide * 0.71;
+          if (away > to + half || away + half < from) continue;
+          const at = survey(one, bx, bz);
+          if (at < 0 || turf[at] > turf[at + 1]) continue;
+          const low = turf[at], high = turf[at + 1];
+          if (Math.hypot(Math.max(away - half, 0), Math.max(y - high - HEAD, 0)) > to) continue;
+          // Tufts lean out of their block by up to 30 cm.
+          ball.center.set((bx + 0.5) * wide, (low + high) / 2, (bz + 0.5) * wide);
+          ball.radius = Math.hypot(half + 0.3, (high - low) / 2 + 0.15);
+          if (view && !view.sphere(ball)) continue;
+          const o = (line * MOST + count++) * 2;
+          if (picks[o] === bx && picks[o + 1] === bz) continue;
+          picks[o] = bx;
+          picks[o + 1] = bz;
+          changed = true;
+        }
+      geometry.instanceCount = count * BLOCK * BLOCK;
+    }
+    if (changed) list.needsUpdate = true;
+  }
+
+  /** Height and cover follow the eye, a few rows at a time. */
+  function refresh({ x, z }: Vector3) {
+    const unit = SPAN / CELLS;
+    const far = Math.max(Math.abs(want.x + SPAN / 2 - x), Math.abs(want.y + SPAN / 2 - z));
+    // A jump does not wait for the map of the last place.
+    if (far > (row >= CELLS ? 8 : 40)) {
+      want.set(Math.round((x - SPAN / 2) / unit) * unit, Math.round((z - SPAN / 2) / unit) * unit);
+      row = 0;
+    }
+    if (row >= CELLS) return;
+    const end = far > 40 ? CELLS : Math.min(CELLS, row + 8);
+    for (; row < end; row++)
+      for (let i = 0; i < CELLS; i++) {
+        const px = want.x + (i + 0.5) * unit;
+        const pz = want.y + (row + 0.5) * unit;
+        const o = (row * CELLS + i) * 2;
+        next[o] = height(px, pz);
+        next[o + 1] = cover(px, pz);
+      }
+    if (row < CELLS) return;
+    (map.image.data as Float32Array).set(next);
+    map.needsUpdate = true;
+    corner.value.copy(want);
+    for (const { turf } of layers) turf.fill(NaN);
+  }
 
   return {
     group,
     /** Height and cover near the eye, a pair for each cell, with the world place of its first corner. */
     ground: { map, corner: corner.value, unit: SPAN / CELLS, cells: CELLS },
-    /** Call each frame. Height and cover refresh a few rows at a time. */
-    update(camera: PerspectiveCamera) {
-      const { x, z } = camera.position;
-      camera.getWorldDirection(forward);
-      const level = Math.hypot(forward.x, forward.z) || 1;
-      ahead.value.set(forward.x / level, forward.z / level);
-      const unit = SPAN / CELLS;
-      const far = Math.max(Math.abs(want.x + SPAN / 2 - x), Math.abs(want.y + SPAN / 2 - z));
-      if (row >= CELLS && far > 8) {
-        want.set(Math.round((x - SPAN / 2) / unit) * unit, Math.round((z - SPAN / 2) / unit) * unit);
-        row = 0;
-      }
-      if (row >= CELLS) return;
-      const end = far > 40 ? CELLS : Math.min(CELLS, row + 8);
-      for (; row < end; row++)
-        for (let i = 0; i < CELLS; i++) {
-          const px = want.x + (i + 0.5) * unit;
-          const pz = want.y + (row + 0.5) * unit;
-          const o = (row * CELLS + i) * 2;
-          next[o] = height(px, pz);
-          next[o + 1] = cover(px, pz);
-        }
-      if (row < CELLS) return;
-      (map.image.data as Float32Array).set(next);
-      map.needsUpdate = true;
-      corner.value.copy(want);
+    /** The blocks drawn in the last picture, for each layer: the corner of each and its size. */
+    blocks: () => layers.map(({ geometry, line, wide }) => Array.from({ length: geometry.instanceCount / BLOCK ** 2 }, (_, i) => {
+      const [x, z] = (list.image.data as Float32Array).subarray((line * MOST + i) * 2);
+      return { x: x * wide, z: z * wide, wide };
+    })),
+    /** Call each frame, once `view` has the camera. Without a view blades stand on every side of it. */
+    update({ position }: PerspectiveCamera, view?: Sight) {
+      refresh(position);
+      choose(position, view);
     },
   };
 }
-
