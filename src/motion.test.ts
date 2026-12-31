@@ -367,6 +367,18 @@ test("nobody is lifted or dropped a storey in one step where stairs, porches and
   }
 });
 
+test("benches and bicycle racks stop a runner, and the camera stays behind whoever stands beside them", () => {
+  for (const [name, x, z, tx, tz] of [
+    ["bench at Norlin", -36, -4.9, -38.94, -4.9],
+    ["bicycle rack north of Norlin", 9.32, -76.13, 5.54, -76.13],
+  ] as const) {
+    const p = { x, z }, v = { x: -RUN, z: 0 };
+    advance(p, { ...v }, v, 1, buildings);
+    assert(Math.hypot(p.x - tx, p.z - tz) < 0.3, name + " " + JSON.stringify(p));
+    for (let i = 0; i < 24; i++) assert.equal(cameraReach(p, (i * Math.PI) / 12, buildings, CHASE), CHASE, name);
+  }
+});
+
 test("Trumbo basin edges and parked vehicles stop a runner while adjacent aisles stay open", () => {
   const parked: { x: number; z: number }[][] = [];
   const noop = () => {};

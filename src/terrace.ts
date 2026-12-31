@@ -99,7 +99,7 @@ export function terraceFurniture(height: (x: number, z: number) => number) {
       item(boxes, trim, x + 0.32 * Math.sin(a), y + 0.45, z + 0.32 * Math.cos(a), 0.055, 0.75, 0.025, a, up);
     }
   }
-  return { group, rings };
+  return { group, low: rings, shade: rings };
 }
 
 export const norlinPlazaSite: Site = {

@@ -50,7 +50,6 @@ function obstacle(x: number, z: number, w: number, d: number) {
 }
 export const sewallObstacles = [
   ...urns.map(([x, z]) => obstacle(x, z, 0.38, 0.38)),
-  ...benches.map(([x, z]) => obstacle(x, z, 1.03, 0.32)),
   points(data.fountain),
   ...[-1, 1].map((side) => {
     const x = -22.58 + side * 6.2;
@@ -215,6 +214,7 @@ export function createSewall(elevationAt: (x: number, z: number) => number) {
 export const sewallSite: Site = {
   name: "Sewall garden and court",
   rings: sewallObstacles,
+  low: benches.map(([x, z]) => obstacle(x, z, 1.03, 0.32)),
   field: sewallField,
   clear: [[-75, 19, -232, -166]],
   build: (ground) => ({ group: createSewall(ground) }),

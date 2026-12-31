@@ -235,9 +235,9 @@ export const sigmaNuGrounds: Site = {
       : obstacle((x + u) / 2, z - 0.27, u - x, 1.4)),
     ...[-1, 1].map(s => obstacle(memorial + 2.13 * s, sculptureZ, 0.76, 0.76)),
     obstacle(memorial, (frontBed.north + frontBed.south) / 2, 7.22, frontBed.south - frontBed.north + 0.18),
+    obstacle(memorial, sculptureZ, 3.06, 1.86),
   ],
   rings: [
-    obstacle(memorial, sculptureZ, 3.06, 1.86),
     obstacle(corner.x, corner.z, 2.78, 0.54, -45),
   ],
   clear: [{ ...hackberry, r: 0.5 }],
