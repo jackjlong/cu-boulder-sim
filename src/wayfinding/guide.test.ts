@@ -24,6 +24,9 @@ test("the arrow and distance of Walk here lead a player from the quad to the UMC
     const position = { ...SPAWN, y: 0 }, velocity = { x: 0, z: 0 }, yaw = 0.7;
     const guide = createGuide({ position, yaw } as Walker, () => {}, campusWorld as unknown as CampusWorld);
     const metres = () => parseInt(nodes.destinationMeters.textContent!);
+    // A field has no entrance, and "to edge" says nothing to a visitor.
+    guide.select({ name: "Farrand Field", ring: [[300, 300], [310, 300], [310, 310]] }, "");
+    assert.match(nodes.mapLabel.textContent!, /^Farrand Field · \d+ m away$/);
     guide.select(umc, "");
     nodes.pinDestination.onclick!();
     assert.ok(metres() >= Math.hypot(door.x - SPAWN.x, door.z - SPAWN.z));

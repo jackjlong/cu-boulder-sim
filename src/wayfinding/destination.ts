@@ -45,7 +45,6 @@ const approaches = new Map<string, Point>([
   ["Speech, Language, and Hearing Sciences Building", { x: 730.5, z: 535.2 }],
   ["Stearns East Hall", { x: 1664.2, z: 1090.7 }],
   ["Arnett Hall", { x: 842.4, z: 591.9 }],
-  ["955 Broadway", { x: 15.59, z: 450.06 }],
 ]);
 
 function inBounds({ x, z }: Point) {
