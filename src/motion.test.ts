@@ -1,4 +1,5 @@
 import { extent } from "./districts.ts";
+import { testGround } from "./rides/testRoads.ts";
 import { campusWorld } from "./testWorld.ts";
 import { parking } from "./parking.ts";
 import { basinRing } from "./trumbo.ts";
@@ -9,6 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   advance,
+  BODY_RADIUS,
   cameraReach,
   CHASE,
   CLOSE,
@@ -19,6 +21,7 @@ import {
   jumpFollow,
   WALK_LIMITS,
   MAX_ZOOM,
+  resolve,
   travelTarget,
   WALK,
 } from "./motion.ts";
@@ -331,6 +334,28 @@ test("walls stop a runner where they are drawn, also where the survey puts them 
     const p = { x, z }, v = { x: Math.sign(tx - x) * RUN, z: Math.sign(tz - z) * RUN };
     advance(p, { ...v }, v, Math.hypot(tx - x, tz - z) / RUN + 0.5, buildings);
     assert(Math.hypot(p.x - tx, p.z - tz) < 0.3, name + " " + JSON.stringify(p));
+  }
+});
+
+test("nobody is lifted or dropped a storey in one step where stairs, porches and footbridges stand above the ground", () => {
+  for (const [name, x, z] of [
+    ["19th Street bridge, bend", 114.6, -250.5],
+    ["19th Street bridge, south end", 87, -340.6],
+    ["22nd Street bridge, north end", 449.2, -237],
+    ["22nd Street bridge, bend", 413.6, -259],
+    ["22nd Street bridge, lower bend", 397.2, -296.6],
+  ] as const) {
+    for (let i = 0; i < 24; i++) {
+      const [east, south] = [Math.cos((i * Math.PI) / 12), Math.sin((i * Math.PI) / 12)];
+      const p = { x: x - east * 3.5, z: z - south * 3.5 }, v = { x: east * RUN, z: south * RUN };
+      if (resolve({ ...p }, campusWorld, BODY_RADIUS)) continue;
+      for (let y = testGround(p.x, p.z), t = 0; t < 1; t += 1 / 60) {
+        advance(p, { ...v }, v, 1 / 60, campusWorld);
+        const next = testGround(p.x, p.z);
+        assert(Math.abs(next - y) < 1, `${name}: ${y.toFixed(2)} to ${next.toFixed(2)} at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);
+        y = next;
+      }
+    }
   }
 });
 

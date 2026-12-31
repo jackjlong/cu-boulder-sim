@@ -43,11 +43,11 @@ export const engineeringBridge = 706728928;
 export const wallsWithout = (left: Set<string | number>) =>
   [...sites.filter((b) => b.id !== engineeringBridge && !left.has(b.id)).map((b) => b.ring), ...works].map(ringOf);
 export const districtWalls = wallsWithout(new Set());
-// Short independent rail sections leave the bridge heads open. The 19th Street way runs down the bank before it
-// becomes a bridge. src/ground/bridges.ts draws the two bridges by the campus, and perimeter.ts the rails of the third.
+// Short independent rail sections leave the bridge heads open. src/ground/bridges.ts draws the two bridges by the campus
+// with their rails, and perimeter.ts the rails of the third.
 export const rails: number[][][] = [];
 export const eastRails: number[][][] = [];
-const bridgeFrom = new Map([[896855306, 9], [665208361, 1], [663976513, 1]]);
+const bridgeFrom = new Map([[663976513, 1]]);
 for (const { id, line } of surfaces.streets) {
   for (let i = bridgeFrom.get(id) ?? Infinity; i < line.length; i++) {
     const [x, z] = line[i - 1],
