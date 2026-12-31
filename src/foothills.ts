@@ -71,7 +71,8 @@ function landMaterial() {
   // Roofs between trees read as a town from campus, and as camouflage from the air over its western edge. The low land
   // there is a meadow with soft patches instead, and starts in the color of the lawn it meets.
   const meadow = town.mul(smoothstep(4500, 2600, at.xz.length())).mul(smoothstep(landEnds.x0 + 200, landEnds.x0, at.x)).toVar() as F;
-  const lawn = meadow.mul(smoothstep(landEnds.x0 - 400, landEnds.x0, at.x)).toVar() as F;
+  const beside = smoothstep(landEnds.z0 - 400, landEnds.z0, at.z).mul(smoothstep(landEnds.z1 + 400, landEnds.z1, at.z));
+  const lawn = meadow.mul(smoothstep(landEnds.x0 - 400, landEnds.x0, at.x)).mul(beside).toVar() as F;
   const soft = meadow.mul(0.35);
   const wooded = smoothstep(float(0.38).sub(soft), soft.add(0.62), kinds.x.add(crisp)).mul(soft.oneMinus()).mul(lawn.oneMinus()).toVar() as F;
   const bare = smoothstep(0.36, 0.6, kinds.y.add(crisp.mul(0.5))).mul(meadow.oneMinus()).toVar() as F;
