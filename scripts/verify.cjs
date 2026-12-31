@@ -866,7 +866,19 @@ async function verify(browser, url, output) {
         assert.equal(await page.evaluate(() => window.campusRides.state.mode), undefined);
         await save(page, "inside-from-" + mode);
       }
-      console.log("Go inside from a ride passed.");
+      // Enter on Leave closes photo mode. A picture after a jump has the title of the jump, not the name of the hall next door.
+      await page.click("#map");
+      await page.fill("#lookup", "Cristol");
+      await page.click("#jump");
+      await page.keyboard.press("p");
+      await page.focus("#leavePhoto");
+      await page.keyboard.press("Enter");
+      assert(await page.isHidden("#photoBar") && await page.isHidden("#panel"));
+      await page.keyboard.press("p");
+      await page.keyboard.press("p");
+      await page.waitForSelector("#save");
+      assert.equal(await page.getAttribute("#save", "download"), "CU Boulder Sim - Cristol Chemistry and Biochemistry.png");
+      console.log("Go inside from a ride, leaving photo mode and the title of a picture passed.");
       return;
     }
     if (part === "avenue") {

@@ -27,6 +27,8 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   let playing = false;
   let lastMap = -Infinity;
   let arrival = 0;
+  /** The title of the last jump, and the view it opened on. */
+  let landed: { name: string; x: number; z: number; yaw: number } | undefined;
   /** Frames still to draw behind an open panel, so that a new setting can be seen. */
   let fresh = 0;
   let gesture: (kind: "wave" | "cheer") => void;
@@ -83,8 +85,15 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     void place.offsetWidth;
     body.classList.add("arrived");
     el("said").textContent = "You are at " + name;
+    const { position: { x, z }, yaw } = walker;
+    landed = { name, x, z, yaw };
     clearTimeout(arrival);
     arrival = window.setTimeout(() => body.classList.remove("arrived"), 3600);
+  }
+  /** That title, until the player walks or turns away. The place name can be that of the building next door. */
+  function titled() {
+    const { position: { x, z }, yaw } = walker;
+    return landed && Math.hypot(x - landed.x, z - landed.z) < 6 && Math.cos(yaw - landed.yaw) > 0.7 ? landed.name : undefined;
   }
   const guide = createGuide(walker, play, world);
   if (shot) {
@@ -103,7 +112,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   }, () => (fresh = 24));
   const tips = createTips(walker);
   const map = createMap({ walker, world, guide, go });
-  const photo = createPhoto(canvas, walker, () => {
+  const photo = createPhoto(canvas, walker, titled, () => {
     free();
     menu.show("result");
   });
