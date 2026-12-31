@@ -119,6 +119,17 @@ export function lampPosts(lines: readonly Line[], walls: readonly Ring[], trunks
   return out;
 }
 
+/** Sorts posts so that neighbours in the list are neighbours on campus. A short run of the list is then in the picture or not.
+ * It takes turns between the digits of x and of z, which is the order of quarters within quarters of the map. */
+export function inPatches(posts: readonly Post[]) {
+  const quarter = ({ x, z }: Post) => {
+    let all = 0;
+    for (let bit = 1024; bit >= 8; bit /= 2) all = all * 4 + ((x + 1024) & bit ? 2 : 0) + ((z + 1024) & bit ? 1 : 0);
+    return all;
+  };
+  return posts.map((post) => ({ post, at: quarter(post) })).sort((a, b) => a.at - b.at).map(({ post }) => post);
+}
+
 function postShape(high: number, arm: number) {
   const parts: BufferGeometry[] = [];
   const add = (geometry: BufferGeometry, tone: number) => {
@@ -143,7 +154,7 @@ export function campusLamps(ground: Elevation, roads: GeoCollection<LineProps>, 
   const material = new MeshStandardMaterial({ name: "lamp-post", vertexColors: true, roughness: 0.6, metalness: 0.2 });
   const meshes = [WALK, STREET].map(({ high }, i) => {
     const arm = i ? 1.3 : 0.42;
-    const own = posts.filter(({ street }) => street === !!i);
+    const own = inPatches(posts.filter(({ street }) => street === !!i));
     const mesh = new InstancedMesh(postShape(high, arm), material, own.length);
     mesh.name = i ? "street-lamps" : "walk-lamps";
     mesh.castShadow = mesh.receiveShadow = true;

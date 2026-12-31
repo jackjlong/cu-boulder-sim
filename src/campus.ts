@@ -154,7 +154,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
         instanceBatches.push(instanceVisibility(child, 16, DETAIL_RADIUS_M));
     });
   }
-  for (const mesh of lamps.meshes) instanceBatches.push(instanceVisibility(mesh, 40, 380));
+  for (const mesh of lamps.meshes) instanceBatches.push(instanceVisibility(mesh, 8, 380));
   const view = cameraVolumes(umcScreen, norlinScreens, {
     // North Dining, inset from the walls. Retain the full room and its shell.
     bounds: new Box3(new Vector3(-67.8, 2.8, 177.5), new Vector3(-26.2, 6.3, 188.7)),
