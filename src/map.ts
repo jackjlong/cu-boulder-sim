@@ -84,6 +84,9 @@ function chapterSite({ id, ring }: { id: string | number; ring: number[][] }): L
   return { name, ring, chapter, aliases: aliases.join(", "), entrances: [{ x, z }] };
 }
 
+/** A house without a name, only an address. The university owns those on Grandview, Hillside and 17th. */
+export const isPrivate = (name: string | null) => /^\d/.test(name ?? "") && !/Grandview|Hillside|17th/.test(name ?? "");
+
 const bronze = northRings[0].map(({ x, z }) => [x, z]);
 const theater = historicRings.map((r) => r.map(({ x, z }) => [x, z]));
 export const sites: Landmark[] = [
@@ -102,7 +105,7 @@ export const sites: Landmark[] = [
   },
   { name: "Buff Pool", ring: poolYard, entrances: [{ x: 77, z: -107.6 }] },
   { name: "Monarch of the Plains", aliases: "buffalo, bison, bronze, statue, Ralphie", ring: bronze },
-  ...coreBuildings.map((building) => chapterSite(building) ?? ({
+  ...coreBuildings.filter(({ id, name }) => chapterById.has(id) || !isPrivate(name)).map((building) => chapterSite(building) ?? ({
     ...building,
     aliases: (
       {

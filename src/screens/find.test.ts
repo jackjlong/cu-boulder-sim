@@ -70,4 +70,7 @@ test("the names that students use find their place first", () => {
   for (const [names, place] of Object.entries(spoken)) for (const name of names.split(", ")) assert.equal(best(name), place, name);
   assert(find("bus stops").every(({ group }) => group === "bus"));
   assert.deepEqual([...find("no such place"), ...find("?"), ...find(" ")], []);
+  // A private house is no destination, only the houses of the university are.
+  assert.deepEqual([...find("1111 Broadway"), ...find("951 15th"), ...find("1520 Euclid")], []);
+  assert.equal(best("1710 Hillside"), "1710 Hillside Road");
 });
