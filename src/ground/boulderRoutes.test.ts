@@ -74,6 +74,11 @@ test("each chapter walk and jump reaches the same clear spot facing its own buil
   }
 });
 
+test("the walks between Leeds, the Events Center and Kittredge are on campus, the city is not", () => {
+  for (const [x, z] of [[754, 536], [591, 270], [804, 202], [330, 540]]) assert.equal(placeName(x, z), "CU Boulder");
+  for (const [x, z] of [[700, 0], [1100, 300], [150, 560]]) assert.equal(placeName(x, z), "Boulder");
+});
+
 test("the Hill streets reach the ride map and follow the grade from Arapahoe to Baseline", () => {
   // USGS bare earth at 9th Street in campus metres. A clamped district grid loses this rise.
   assert(Math.abs(testGround(-1070, -499) + 7.94) < 0.5);

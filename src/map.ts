@@ -287,6 +287,8 @@ export function placeName(x: number, z: number) {
     if (x < 680 && z < -300 && z > -630) return "North Boulder Creek";
     if (x > 545 && x < 800 && z > 55 && z < 260) return "Engineering Center";
     if (x > 455 && x < 1030 && z > 555 && z < 927) return "Kittredge";
+    // The rest of the campus, between Colorado Avenue, 28th Street and Broadway.
+    if (z > 40 && x < 990 && x > z * 1.86 - 712) return "CU Boulder";
     return "Boulder";
   }
   if (x >= 470 && z > -84 && z < 38) return "Franklin Field";
