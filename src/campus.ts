@@ -17,7 +17,9 @@ import { addFoothills } from "./foothills.ts";
 import { mergeStatic } from "./landmarkMesh.ts";
 import { applyLook, massingReach } from "./look.ts";
 import { breezeTime } from "./breeze.ts";
+import { joinFar } from "./kit/farField.ts";
 import { finishSamples, installFinishes } from "./kit/finishes.ts";
+import { HallModel } from "./kit/site.ts";
 import { createForest, createGrass, createLight, createLitter, loadSurfaces, sunDirection } from "./surfaces/index.ts";
 import { plantCampus } from "./planting.ts";
 import { clearOfBuses } from "./rides/route.ts";
@@ -121,6 +123,10 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   scene.add(...lamps.meshes);
   // Before the visibility filters copy any instance colors.
   applyLook(buildings, field, ...groups);
+  const halls: HallModel[] = [];
+  for (const group of groups) group.traverse((child) => child instanceof HallModel && halls.push(child));
+  const farHalls = joinFar(halls);
+  scene.add(farHalls.group);
   const culled = (how: "whole" | "parts") =>
     models.filter(({ cull = "both" }) => cull === "both" || cull === how).map(({ group }) => group);
   const cullWhole = landmarkVisibility(culled("whole"));
@@ -181,6 +187,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     settled = true;
     streets.update(camera);
     cullWhole(view, view);
+    farHalls.cull(camera.position, view);
     terrainInView(view);
     hillsInView(view);
     for (const cullStone of masonry) cullStone(view);
