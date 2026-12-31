@@ -1,23 +1,20 @@
 import { Mesh, type Object3D } from "three";
-import { positionWorld } from "three/tsl";
+import { max, min, positionWorld } from "three/tsl";
 import type { Node } from "three/webgpu";
 import type { Plan } from "./interior.ts";
 
 type Check = Node<"bool">;
 
-/** True where every check is. They join in halves: Safari 27 reads the left side of each `and` twice, so in one long chain
- * every check doubles the wait. See https://bugs.webkit.org/show_bug.cgi?id=331854. */
-function every(checks: Check[]): Check {
-  if (checks.length === 1) return checks[0];
-  const half = checks.length >> 1;
-  return every(checks.slice(0, half)).and(every(checks.slice(half)));
-}
-
-/** Stop drawing the ground inside the outer walls, where floors lie below it. */
+/** Stop drawing the ground inside the outer walls, where floors lie below it.
+ *
+ * The checks are plain arithmetic, how far a point lies outside each plan, and never `and`. Safari 27 reads the left side
+ * of each `and` twice (https://bugs.webkit.org/show_bug.cgi?id=331854), and with WebGL 2 each becomes a branch. A chain of
+ * a hundred kept Safari from opening the campus at all, or for nine seconds. */
 export function dig(ground: Object3D | undefined, plans: readonly Plan[]) {
   if (!(ground instanceof Mesh) || !plans.length) return;
   const { x, z } = positionWorld;
-  const shown = every(plans.map(([w, e, n, s]) => every([x.greaterThan(w), x.lessThan(e), z.greaterThan(n), z.lessThan(s)]).not()));
+  const outside = plans.map(([w, e, n, s]) => max(x.sub((w + e) / 2).abs().sub((e - w) / 2), z.sub((n + s) / 2).abs().sub((s - n) / 2)));
+  const shown = outside.reduce((a, b) => min(a, b)).greaterThanEqual(0);
   const material = ground.material as { maskNode?: Check | null };
   material.maskNode = material.maskNode ? material.maskNode.and(shown) : shown;
 }

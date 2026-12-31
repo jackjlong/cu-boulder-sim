@@ -13,7 +13,7 @@ dig(ground, plans);
 const [, checks] = shaderOf(ground.material).match(/if \((.*)\) \{\s*discard;/)!;
 
 test("the ground is left out where floors lie below it, and nowhere else", () => {
-  const hidden = new Function("at", `return ${checks.replace(/\w+(?=\.[xz] )/g, "at")}`) as (at: { x: number; z: number }) => boolean;
+  const hidden = new Function("at", `const { abs, max, min } = Math; return ${checks.replace(/\w+(?=\.[xz] )/g, "at")}`) as (at: { x: number; z: number }) => boolean;
   // Either side of every edge.
   const beside = (...edges: number[]) => edges.flatMap((edge) => [edge - 0.01, edge + 0.01]);
   const xs = plans.flatMap(([w, e]) => beside(w, e)), zs = plans.flatMap(([, , n, s]) => beside(n, s));
@@ -21,9 +21,6 @@ test("the ground is left out where floors lie below it, and nowhere else", () =>
     assert.equal(hidden({ x, z }), plans.some(([w, e, n, s]) => x > w && x < e && z > n && z < s), `at ${x}, ${z}`);
 });
 
-test("Safari can read the checks for dug ground", () => {
-  let depth = 0, deepest = 0;
-  for (const mark of checks) deepest = Math.max(deepest, (depth += mark === "(" ? 1 : mark === ")" ? -1 : 0));
-  // Safari 27 reads the left side of every && twice, so each step deeper can double its work. At 34 the campus never opened.
-  assert.ok(deepest <= 16, `the checks are nested ${deepest} deep`);
+test("the checks for dug ground are one sum, without a chain that Safari takes seconds to build", () => {
+  assert.doesNotMatch(checks, /&&|\|\|/);
 });
