@@ -4,6 +4,7 @@ import { reducedMotion } from "../screens/settings.ts";
 import type { createStudent } from "../student.ts";
 import type { Walker } from "../walk.ts";
 import { floodlights } from "../stadium/floodlights.ts";
+import { folsomRooms } from "../stadium/folsomRooms.ts";
 import { centre, concourse, fieldWall, midfield, turfAt } from "../stadium/plan.ts";
 import { createBoards, type Card } from "./boards.ts";
 import type { Contest } from "./contest.ts";
@@ -27,8 +28,8 @@ export type GameDayOptions = {
   /** True on the hoverboard, a scooter or the bus. */
   riding(): boolean;
 };
-/** Metres from the middle of the ground at which game day is drawn, and is heard. */
-const DRAWN = 330, HEARD = 260;
+/** Metres from the middle of the ground at which game day is drawn, is heard, and has something to say. */
+const DRAWN = 330, HEARD = 260, NEAR = 200;
 const gates = [[336.3, 41], [371, 32], [301.6, 32], [257, -32], [300, -190], [377, -190]] as const;
 
 export function createGameDay({ canvas, world, walker, student, camera, prepare, riding }: GameDayOptions) {
@@ -127,17 +128,19 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
     update(dt: number, held = false) {
       const { x, y, z } = walker.position, away = Math.hypot(x - centre.x, z + 80);
       if (day.now === "ordinary") {
-        if (away < 200 || offered) offers(x, y, z);
+        if (away < NEAR || offered) offers(x, y, z);
         hud.day(undefined); hud.sound(false, false);
         if (boards?.busy) boards.update();
         return;
       }
       day.tick(dt);
       camera.getWorldPosition(place);
-      const seen = Math.hypot(place.x - centre.x, place.z + 80) < DRAWN, heard = away < HEARD;
+      // In another building, and beyond the streets round the stadium, nothing is said about it. Sound that is on fades with the way.
+      const outside = !walker.inside || walker.inside === folsomRooms, near = outside && away < NEAR;
+      const seen = Math.hypot(place.x - centre.x, place.z + 80) < DRAWN, heard = outside && away < HEARD;
       sound.near(heard);
       scene!.group.visible = seen;
-      hud.sound(heard, sound.on);
+      hud.sound(near || (heard && sound.on), sound.on);
       if (!seen && !play!.on) { hud.day(undefined); offer("", ""); return; }
       play!.update(dt);
       if (play!.on && !held) play!.camera(camera, dt);
@@ -146,7 +149,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
       else {
         offers(x, y, z);
         const best = play!.best, toBall = z > -147 && z < -11 && Math.abs(x - centre.x) < fieldWall.s && y < -19;
-        hud.day(`<b>Game day</b><i></i><span>Pregame</span><i></i>${toBall ? "Walk to the ball by the south goal" : !within(x, z) ? "Walk in by any open gate" : best.points ? `Best ${best.points} points` : "Field goal contest on the field"}`);
+        hud.day(near ? `<b>Game day</b><i></i><span>Pregame</span><i></i>${toBall ? "Walk to the ball by the south goal" : !within(x, z) ? "Walk in by any open gate" : best.points ? `Best ${best.points} points` : "Field goal contest on the field"}` : undefined);
         crowdRound(x, y, z);
         // Now and then the crowd sends a wave round.
         const run = scene!.ralphie;
