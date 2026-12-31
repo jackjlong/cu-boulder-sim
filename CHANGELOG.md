@@ -143,7 +143,7 @@ The map now offers **Walk here** alongside the twelve instant viewpoints. A sear
 - [Map and guide](https://github.com/jackjlong/anywhere_arcade/commit/06ca226) adds the walking action, distance and arrival display.
 - [Navigation](https://github.com/jackjlong/anywhere_arcade/commit/a57da11) connects the guide to movement and adds direct confirmation with Enter. During the first WebKit check, Tab skipped the action button.
 
-The guide reports straight-line distance. The student still chooses the path around buildings and water. See [how to try it](README.md#walk-to-a-place).
+The guide reports straight-line distance. The student still chooses the path around buildings and water.
 
 ## December 16, 2026 · Playable campus baseline
 

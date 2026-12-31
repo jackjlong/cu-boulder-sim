@@ -247,7 +247,3 @@ No visitor-area interior cues were found for any of these. Each is **unavailable
 4. `AERO`: the entrance side of the lobby, information desk and cafe.
 5. `DUAN`: the pendulum window and the hall around it.
 6. `CINC`: front entrance and main lobby.
-
-## Method
-
-Direct page requests used the User-Agent `photo-measure/1.0`, with no project or personal details. Web searches used a separate search tool whose User-Agent cannot be set.

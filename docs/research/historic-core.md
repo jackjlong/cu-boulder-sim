@@ -1,6 +1,6 @@
 # Historic core interiors: research inventory
 
-Checked 2026-12-27. Covers humanities, arts, social sciences, administration, visitor services and neighboring halls, by code in `data/processed/boulder/codes.json`. This is research for planning interiors. It is not a floor plan and nothing here has been measured on site.
+Checked 2026-12-27. Covers humanities, arts, social sciences, administration, visitor services and neighboring halls, by code in `data/processed/boulder/codes.json`. This is research for planning interiors. It is not a floor plan and nothing here has been measured on site. **Built since:** the lobby and commons at Hellems.
 
 ## How to read this
 

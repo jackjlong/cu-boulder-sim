@@ -1,6 +1,6 @@
 # Academic landmarks: public rooms, connections and arrival routes
 
-Research date: December 27, 2026. Compared with source at `d7bc74a`. This is a research note only. No model, map or data file was changed.
+Researched December 27, 2026 and compared with the game at `d7bc74a`. **Built since:** the west doors of Koelbel, the map's arrival at the west doors of Engineering, the west reading room at Norlin, and the lobby and commons at Hellems. The comparisons below are with the older build.
 
 ## What to fix first
 
@@ -17,7 +17,7 @@ Research date: December 27, 2026. Compared with source at `d7bc74a`. This is a r
 - Coordinates are scene metres: x east, z south.
 - No facade photographs were studied in this pass. Visual notes marked "model" repeat what the builders already record from photographs and the 2020 scan. They are not a second check.
 - Only public entrances, lobbies, galleries, cafes, libraries and performance spaces are covered. Offices, labs, service areas and building security are left out on purpose.
-- Direct page requests used `photo-measure/1.0`. Search queries went through the search tool, whose user agent cannot be set. No photographs were added to the repository.
+- No photographs were added to the repository.
 
 | Building | Interior in game | Main correction | Confidence | Priority |
 | --- | --- | --- | --- | --- |

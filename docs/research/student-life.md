@@ -1,6 +1,6 @@
 # Student life landmarks and district connections
 
-Research notes for choosing the next walk-in buildings and the routes between them. Checked December 27, 2026 against commit `d7bc74a`. Nothing here was rendered or play-tested.
+Research notes for choosing the next walk-in buildings and the routes between them. Checked December 27, 2026 against the game at `d7bc74a`. **Built since:** the Recreation Center's lobby, gym and rooftop courts, the dining floor of the C4C, and the atrium, grill and North Dining at the UMC. What is said about the game below describes the older build.
 
 **Recommendation.** Build the Recreation Center lobby and climbing hall first, then the SEEC atrium, then the Events Center arena. The Rec is central and its spaces are easy to recognize. SEEC has the strongest public access and gives East Campus a destination. Before any of them, collect interior photographs. The sources below say what is inside, but rarely where it sits.
 
@@ -211,4 +211,4 @@ All from CU's [bus page](https://www.colorado.edu/pts/transportation-options/bus
 
 ## Method and limits
 
-Public pages were requested with the User-Agent `photo-measure/1.0`. Most were read as text, so photographs and maps embedded in them were not measured. The route distances used the main checkout at the same commit. The December construction map was read for its project list, not its drawn boundaries. No site visit was made, and no student was asked whether these places feel right.
+Most pages were read as text, so photographs and maps embedded in them were not measured. The route distances were measured in the game at the same commit. The December construction map was read for its project list, not its drawn boundaries. No site visit was made, and no student was asked whether these places feel right.

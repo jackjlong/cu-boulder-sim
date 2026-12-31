@@ -388,7 +388,3 @@ A flatter neighborhood between the creek and Arapahoe Avenue. Main Campus rises 
 - Tour videos and 360 stops were not viewed.
 - Exact positions are unknown for Smith Patio, the Kittredge MPR, both community gardens, the Onizuka hammock poles and the challenge course.
 - Current public entry rules for each lobby were not established.
-
-## Method
-
-Pages, PDFs and images were requested with the User-Agent `photo-measure/1.0`. Images were viewed in a temporary folder outside the repository.

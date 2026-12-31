@@ -2,9 +2,9 @@
 
 Checked December 27, 2026 against public CU pages, floor plans and photographs, and the code at `d7bc74a`. No photograph or plan is stored in this repository. Links to photographs are for measuring only.
 
-**Local preview update**  The [playtest](../PLAYTEST.md) now covers the relocated UMC grill, atrium, balcony, North Dining and the west reading room at Norlin. Comparisons below refer to the earlier build at `d7bc74a`.
+**Built since:** the UMC's atrium, stair, balcony, North Dining and grill, and the west reading room at Norlin. The comparisons below are with the older build, and their code links open it.
 
-### Atrium in the local preview
+### The atrium as built
 
 The [2020 CU photo](https://www.colorado.edu/today/sites/default/files/article-image/buffs_afterdark25ga_2.jpg) shows the view south toward the stair, wood balcony face, dark railings, hanging lights and sandstone piers. The [UMC floor plans](https://www.colorado.edu/umc/media/3052) place the Book Store north of Elevations. The shop displays are decorative and the doors stay closed. Upper galleries, north bay spacing, windows and furnishings are approximate. The stair remains about 4 m wide in the model. Perspective in the photograph suggests a narrower flight, but the width is unverified. Finishes may have changed since 2020.
 
@@ -115,13 +115,13 @@ The grill and market photographs were uploaded before the 2026 closure. CU says 
 
 | In the game | Evidence | Fix |
 | --- | --- | --- |
-| [room.ts:253](../../src/interiors/umc/room.ts#L253) leads the north doors into a 9.5 m wide dining hall with booths | The doors open into the atrium | Rebuild this volume as the atrium |
-| [room.ts:114](../../src/interiors/umc/room.ts#L114) puts the food counters at the end of the entrance axis, near z 192 | The stair and passage lie on that axis. The grill is about 30 to 55 m farther east | Move the counters to the real grill |
-| Ceiling 3.74 m above the floor ([room.ts:12](../../src/interiors/umc/room.ts#L12)) | Five-story atrium | Open the spine to its roof light |
-| North Dining opens straight off the hall ([room.ts:179](../../src/interiors/umc/room.ts#L179)) | Restrooms and a corridor come between | Turn left into the corridor, then left again. The exact openings are unknown |
-| North Dining is 32 m long, ending at x -44 ([room.ts:174](../../src/interiors/umc/room.ts#L174)) | About 42 m, ending near x -26 | Lengthen and shift east. The stage end is right |
-| Red brick walls and a green tiled backsplash ([room.ts:22](../../src/interiors/umc/room.ts#L22)) | Sandstone, wood panels, orange and lime | Replace |
-| Baby Doe's serves coffee ([room.ts:123](../../src/interiors/umc/room.ts#L123)) | Not open, and in its own room | Show it closed with an opening sign, or label it as a preview |
+| [room.ts:253](https://github.com/jackjlong/cu-boulder-sim/blob/d7bc74a/src/interiors/umc/room.ts#L253) leads the north doors into a 9.5 m wide dining hall with booths | The doors open into the atrium | Rebuild this volume as the atrium |
+| [room.ts:114](https://github.com/jackjlong/cu-boulder-sim/blob/d7bc74a/src/interiors/umc/room.ts#L114) puts the food counters at the end of the entrance axis, near z 192 | The stair and passage lie on that axis. The grill is about 30 to 55 m farther east | Move the counters to the real grill |
+| Ceiling 3.74 m above the floor ([room.ts:12](https://github.com/jackjlong/cu-boulder-sim/blob/d7bc74a/src/interiors/umc/room.ts#L12)) | Five-story atrium | Open the spine to its roof light |
+| North Dining opens straight off the hall ([room.ts:179](https://github.com/jackjlong/cu-boulder-sim/blob/d7bc74a/src/interiors/umc/room.ts#L179)) | Restrooms and a corridor come between | Turn left into the corridor, then left again. The exact openings are unknown |
+| North Dining is 32 m long, ending at x -44 ([room.ts:174](https://github.com/jackjlong/cu-boulder-sim/blob/d7bc74a/src/interiors/umc/room.ts#L174)) | About 42 m, ending near x -26 | Lengthen and shift east. The stage end is right |
+| Red brick walls and a green tiled backsplash ([room.ts:22](https://github.com/jackjlong/cu-boulder-sim/blob/d7bc74a/src/interiors/umc/room.ts#L22)) | Sandstone, wood panels, orange and lime | Replace |
+| Baby Doe's serves coffee ([room.ts:123](https://github.com/jackjlong/cu-boulder-sim/blob/d7bc74a/src/interiors/umc/room.ts#L123)) | Not open, and in its own room | Show it closed with an opening sign, or label it as a preview |
 | No way up | Public stair and four floors above | Add the second floor |
 
 What holds up: the north porch and door, the glazed first-floor level, the eastward direction of North Dining, the stage at its east end, and its windows behind the north arcade. A [CU photo of the north side](https://www.colorado.edu/umc/sites/default/files/styles/focal_image_wide/public/2025-05/building_directory.jpg?h=f2fcf546&itok=dyuzY1H-) shows the tall limestone doorway and that arcade.
@@ -201,8 +201,8 @@ Lighting is changing. CU was converting about 4,500 fixtures to warm 3500 K LEDs
 | In the game | Evidence | Fix |
 | --- | --- | --- |
 | No Norlin interior. The west and east doors are part of the outer shell | Two public entrances | Add an `Interior` to [list.ts](../../src/interiors/list.ts) |
-| The "book stack" block at x 3 to 24.6 has a flat roof ([norlin.ts:166](../../src/halls/norlin.ts#L166)) | The plan puts the tall, skylit part of E230 here. The Norlin Stacks are farther east | Rename it. Check an aerial for skylights before changing the roof |
-| Seven east windows, 5.45 m apart, in the reading room ([norlin.ts:175](../../src/halls/norlin.ts#L175)) | The Commons photo seems to show more and closer windows | Count them in an outside photograph before cutting openings |
+| The "book stack" block at x 3 to 24.6 has a flat roof ([norlin.ts:166](https://github.com/jackjlong/cu-boulder-sim/blob/d7bc74a/src/halls/norlin.ts#L166)) | The plan puts the tall, skylit part of E230 here. The Norlin Stacks are farther east | Rename it. Check an aerial for skylights before changing the roof |
+| Seven east windows, 5.45 m apart, in the reading room ([norlin.ts:175](https://github.com/jackjlong/cu-boulder-sim/blob/d7bc74a/src/halls/norlin.ts#L175)) | The Commons photo seems to show more and closer windows | Count them in an outside photograph before cutting openings |
 | The 1940 block is shaped with its curved east end ([norlin.ts](../../src/halls/norlin.ts)) | Matches the plan. The old bay is that same wall | Reuse this curve for the lattice |
 
 ---
@@ -245,7 +245,7 @@ Use sound to tell the rooms apart. CU marks the stacks silent, M250 quiet, and t
 - In the Veterans Memorial Lounge, keep it quiet. No games, and do not invent names for the panels.
 - Leave out staff areas, kitchens, service corridors, private offices and wellness rooms. A closed plain door is enough.
 - Keep the existing door position at x -80.67. Moving rooms means a new light bake, new camera bounds in `src/campus.ts`, and changes to `src/interiors/foodCourt.test.ts` for the new counter positions.
-- Update the words in `README.md`, `docs/PLAYTEST.md`, the map and the arrival hint in `src/navigation.ts` when the layout changes. The hint now says to turn left for North Dining or continue to the grill.
+- Update the map and the hints in `src/interiors/foodCourt.ts` when the layout changes.
 
 ### Still needed before a match can be claimed
 

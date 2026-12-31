@@ -2,11 +2,11 @@
 
 This checklist includes all 193 entries in the [local code list](../../data/processed/boulder/codes.json) plus Rustandy and Folsom Field. Some codes identify wings or individual apartment blocks. The list covers the game data and may omit real-world buildings.
 
-The first rows follow playtest priorities. Remaining codes are alphabetical. The notes column indexes literal mentions by code or full name. A match can be a passing reference. Check the linked note for evidence and gaps. Grouped housing entries and alternate names may have no direct match. Blank playable cells have no separate walk-in experience listed here.
+The best-known buildings come first. The other codes are alphabetical. The notes column indexes literal mentions by code or full name. A match can be a passing reference. Check the linked note for evidence and gaps. Grouped housing entries and alternate names may have no direct match. Blank playable cells have no separate walk-in experience listed here.
 
 | Code | Building or wing | Playable area | Research mentions |
 |---|---|---|---|
-| KOBL | Koelbel Building/Leeds School of Business | Leeds tour | [historic-core](historic-core.md) |
+| KOBL | Koelbel Building/Leeds School of Business | Lobby, atrium, café and library | [historic-core](historic-core.md) |
 | UMC | University Memorial Center | Atrium, balcony, grill and North Dining | [academic](academic.md), [umc-norlin](umc-norlin.md), [student-life](student-life.md), [historic-core](historic-core.md), [boulder-city](boulder-city.md) |
 | LIBR | Norlin Library | West reading room | [academic](academic.md), [umc-norlin](umc-norlin.md), [historic-core](historic-core.md) |
 | REC | CU Student Recreation Center | [Lobby and climbing overlook](../REC_CENTER.md) | No direct match |
@@ -17,8 +17,8 @@ The first rows follow playtest priorities. Remaining codes are alphabetical. The
 | MAIN | Old Main |  | [academic](academic.md), [student-life](student-life.md), [historic-core](historic-core.md) |
 | MCKY | Macky Auditorium |  | [academic](academic.md), [historic-core](historic-core.md) |
 | EVNT | CU Events Center |  | [student-life](student-life.md) |
-| — | Rustandy Building | Leeds connection | [academic](academic.md) |
-| — | Folsom Field | Game day | [student-life](student-life.md), [scale-audit](scale-audit.md) |
+| — | Rustandy Building | Hall and lounge, joined to Leeds | [academic](academic.md) |
+| — | Folsom Field | Stands, concourse and field | [student-life](student-life.md), [scale-audit](scale-audit.md) |
 | ADEN | Aden Hall |  | [residential](residential.md) |
 | AERO | Aerospace Engineering Sciences Building |  | [sciences](sciences.md) |
 | ALUM | Koenig Alumni Center |  | [historic-core](historic-core.md) |
@@ -51,7 +51,7 @@ The first rows follow playtest priorities. Remaining codes are alphabetical. The
 | CINC | Center for Innovation and Creativity |  | [sciences](sciences.md) |
 | CIRE | Cooperative Institute for Research in Environmental Sciences Building |  | [sciences](sciences.md) |
 | CKRL | Cockerell Hall |  | [residential](residential.md) |
-| CLRE | Claire Small Arts and Sciences |  | [historic-core](historic-core.md), [sciences](sciences.md) |
+| CLRE | Clare Small Arts and Sciences |  | [historic-core](historic-core.md), [sciences](sciences.md) |
 | CLUB | University Club |  | [historic-core](historic-core.md) |
 | CODE | Code Talker Hall |  | [residential](residential.md) |
 | COTT | Gates Woodruff Women’s Studies Cottage |  | [historic-core](historic-core.md) |

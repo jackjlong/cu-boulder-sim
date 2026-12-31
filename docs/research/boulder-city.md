@@ -1,6 +1,6 @@
 # Boulder beyond campus: the Hill, Broadway, Boulder Creek, Pearl Street and Chautauqua
 
-Researched December 27, 2026 on commit `d7bc74a`. This is a plan. No game file was changed.
+Researched December 27, 2026 on commit `d7bc74a`. **Built since:** the Hill, from 9th Street to Broadway and between Arapahoe and Baseline. [University Hill streets](../BOULDER_STREETS.md) describes it as it is. The other stages are ideas, and nothing here is a promise.
 
 **Recommendation:** add one 512 m strip to the west edge, then open it in four stages: the Hill, Broadway to the creek, Pearl Street, Chautauqua. One change to the bounds covers all four. The Hill comes first because it touches ground the game already has and makes a full loop with the UMC.
 
@@ -190,7 +190,7 @@ Positions are outline centres from OSM. "Landmark" means a record in the City's 
 **Rules to follow**
 
 - **Keep OSM and City data in separate files with their ids.** CC0 data can be mixed into OSM data, but the mixed result falls under ODbL. OSM's own [guidance](https://osmfoundation.org/wiki/Licence/Community_Guidelines/Produced_Work_-_Guideline) says publishing a finished work also means publishing the database behind it.
-- **No logos, menus, murals or shop signs copied from photos.** Use plain original lettering. Decide with Jack whether to use real business names or generic ones.
+- **No logos, menus, murals or shop signs copied from photos.** Use plain original lettering. The shops on the Hill have their real names.
 - **The Tea House's painted panels, public art and building designs may be protected.** Draw simple original patterns. Get legal advice before any commercial release.
 - **Do not imply approval** by the City, RTD, CU or Chautauqua.
 - **Photos are for measuring only.** None go in the game or git.
@@ -257,7 +257,7 @@ Size is relative to the other stages. I have no basis for a calendar estimate. S
 - Detail two block faces on 13th, the Fox and The Sink. Everything else is plain blocks with City heights.
 - Build the underpass with its own floor and ceiling, using the indoor walking code.
 
-**Done when:** a player walks the 859 m loop both ways without getting stuck, passes under Broadway while buses cross above, and Jack approves pictures beside real photos.
+**Done when:** a player walks the 859 m loop both ways without getting stuck, passes under Broadway while buses cross above, and pictures hold up beside real photos.
 
 ### Stage 2: Broadway and the creek (medium)
 
@@ -290,13 +290,10 @@ Size is relative to the other stages. I have no basis for a calendar estimate. S
 
 Stage 0 plus stage 1. It gives students the Hill and proves the seam, the loading and the underpass.
 
-## 12. Decisions for Jack
+## 12. Open questions for later stages
 
-1. Real business names on the Hill and Pearl Street, or made-up ones? Recommended: real names for public landmarks, generic signs for shops until permission is clear.
-2. Which date should the city show? Recommended: fall 2026, before the park rebuild.
-3. Make players carry the board on the mall? Recommended: yes.
-
-No new package is needed for stage 0. The scan tools are already approved for use on this Mac.
+1. Which date should downtown show? Fall 2026, before the park is rebuilt, would match campus.
+2. Should players carry the skateboard on the mall? Probably yes.
 
 ## 13. What was not checked
 
@@ -305,4 +302,3 @@ No new package is needed for stage 0. The scan tools are already approved for us
 - Curb ramps, crosswalk timing and wheelchair access were not measured. Do not describe any route as accessible.
 - Current closures on the creek path and 13th Street were not found.
 - Routes were found by a script on OSM ways. Walk them on a current map before building.
-- Requests I sent from scripts used `photo-measure/1.0`. Web searches ran through the search tool, which does not let me set that.
