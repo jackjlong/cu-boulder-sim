@@ -1,5 +1,5 @@
 import { Color, Group, Mesh, Vector3, type Camera, type InstancedBufferGeometry, type Node } from "three/webgpu";
-import { COLUMNS, column, figureGeometry, figureMaterial, numbers, poseTexture } from "./figure.ts";
+import { COLUMNS, column, figureGeometry, figureMaterial, numbers, onlyWorn, poseTexture } from "./figure.ts";
 import { irises, plainFace } from "./face.ts";
 import type { Look } from "./look.ts";
 import { wearing } from "./stock.ts";
@@ -8,6 +8,8 @@ import { BONES, matrices, newPlaced, place, type Pose } from "./skeleton.ts";
 // A group of people who share one table of places, clothes and poses.
 
 const WIDE = BONES * 12;
+/** A cast of so few keeps its people, so its shapes leave out the clothes that none of them wears. That is most of a shape. */
+const FEW = 12;
 const tint = new Color();
 type Build = "m" | "f" | "you";
 
@@ -37,6 +39,8 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
   const fresh = new Uint8Array(capacity).fill(1);
   const latest = new Uint8Array(capacity);
   const placed = newPlaced();
+  // The finest shape has three times the corners of the next one and the same shadow, so where a cast has both, that one throws it.
+  const first = details.indexOf(0), castsFrom = first < 0 ? -1 : 0;
   const meshes = builds.map((build) =>
     details.map((detail) => {
       const still = detail >= stillFrom;
@@ -45,7 +49,7 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
       const mesh = new Mesh(figureGeometry(build, detail, capacity), material);
       mesh.name = `people-${build}-${detail}`;
       mesh.frustumCulled = false;
-      mesh.castShadow = detail <= shadowsTo;
+      mesh.castShadow = detail >= castsFrom && detail <= shadowsTo;
       mesh.receiveShadow = true;
       group.add(mesh);
       return mesh;
@@ -54,14 +58,13 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
 
   // People within reach of the camera get a finer shape than detail 0. Whoever calls `show` need not know. The camera that drew
   // the last picture says how close they are.
-  const eye = new Vector3(), spot = new Vector3(), within = new Uint8Array(capacity), first = details.indexOf(0), CLOSEST = 8;
+  const eye = new Vector3(), spot = new Vector3(), within = new Uint8Array(capacity), CLOSEST = 8;
   const distance = new Float32Array(capacity);
   let seen = false;
   const finest = first < 0 || details.includes(-1) || builds.includes("you") ? [] : builds.map((build, b) => {
     const mesh = new Mesh(figureGeometry(build, -1, CLOSEST), meshes[b][first].material);
     mesh.name = `people-${build}-close`;
     mesh.frustumCulled = false;
-    mesh.castShadow = shadowsTo >= 0;
     mesh.receiveShadow = true;
     mesh.visible = false;
     group.add(mesh);
@@ -74,6 +77,14 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
     distance[person] = away;
     return (within[person] = away < (within[person] ? 6.5 : 5.8) ? 1 : 0) === 1;
   };
+  const wears = new Int32Array(capacity), packed = new Map<Mesh, number>();
+  /** Make room in a mesh for what these people wear. */
+  function pack(mesh: Mesh, build: Build, detail: number, people: number[]) {
+    const had = packed.get(mesh), all = people.reduce((bits, person) => bits | wears[person], had ?? 0);
+    if (all === had) return;
+    packed.set(mesh, all);
+    mesh.geometry.setIndex(onlyWorn(build, detail, all));
+  }
   function fill(mesh: Mesh, list: number[], more: number[]) {
     const geometry = mesh.geometry as InstancedBufferGeometry, person = geometry.getAttribute("person"), all = list.length + more.length;
     person.array.set(list);
@@ -95,6 +106,7 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
     capacity,
     dress(person: number, look: Look) {
       const o = at(person, column.build);
+      wears[person] = look.wears;
       cells[o + 2] = look.full;
       // Sixteen bits to a number, which a float holds exactly.
       cells[o + 3] = look.wears & 0xffff;
@@ -157,16 +169,24 @@ export function createCast({ capacity, builds, details, clips, mask = null, shad
      * whose shadow falls into it.
      */
     show(lists: number[][][], unseen?: number[][][]) {
-      for (const [b, row] of meshes.entries())
+      for (const [b, row] of meshes.entries()) {
+        let close: number[] = [];
         for (const [d, mesh] of row.entries()) {
-          let list = lists[b]?.[d] ?? [];
-          if (d === first && finest[b]) {
-            const close = list.filter(reached).sort((a, b) => distance[a] - distance[b]).slice(0, CLOSEST);
-            if (close.length) { const taken = new Set(close); list = list.filter((person) => !taken.has(person)); }
-            fill(finest[b], close, []);
+          let list = lists[b]?.[d] ?? [], more = unseen?.[b]?.[d] ?? [];
+          if (details[d] < 0) close = list;
+          if (d === first) {
+            if (finest[b]) {
+              close = list.filter(reached).sort((a, b) => distance[a] - distance[b]).slice(0, CLOSEST);
+              if (close.length) { const taken = new Set(close); list = list.filter((person) => !taken.has(person)); }
+              if (capacity <= FEW) pack(finest[b], builds[b], -1, close);
+              fill(finest[b], close, []);
+            }
+            if (mesh.castShadow) more = [...more, ...close];
           }
-          fill(mesh, list, unseen?.[b]?.[d] ?? []);
+          if (capacity <= FEW) pack(mesh, builds[b], details[d], [...list, ...more]);
+          fill(mesh, list, more);
         }
+      }
       table.needsUpdate = true;
     },
     touch: () => { table.needsUpdate = true; },

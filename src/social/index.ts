@@ -23,7 +23,7 @@ const dancers = [
 ] as const;
 
 export function createSocial(world: CampusWorld, walker: Walker, student: ReturnType<typeof createStudent>) {
-  const cast = createCast({ capacity: dancers.length, builds: ["f", "m"], details: [0] });
+  const cast = createCast({ capacity: dancers.length, builds: ["f", "m"], details: [0, 1] });
   const decor = festoon(x + 4.8, z, world.elevationAt);
   const places = dancers.map(([east, south, yaw, wears, top, bottom, trim], i) => {
     const look = someone(716 + i, { bag: false });
@@ -115,7 +115,8 @@ export function createSocial(world: CampusWorld, walker: Walker, student: Return
       cast.mind(i, greetingNow ? 0 : 0.34 * Math.sin(time * 1.4 + i), greetingNow ? 0.1 : 0, greetingNow ? 0.55 : 0);
       cast.pose(i, i === 5 ? greet(pose, false) : pose, entering);
     });
-    cast.show([[[0, 2, 4]], [[1, 3, 5]]]);
+    // From across the quad they are drawn as simply as anyone else there.
+    cast.show([[0, 2, 4], [1, 3, 5]].map((some) => (distance < 13 ? [some, []] : [[], some])));
   }
 
   update(0);
