@@ -10,6 +10,8 @@ import { bus } from "../rides/busDriver.ts";
 import { busLoop, clearOfBuses } from "../rides/route.ts";
 import { buildProps, campusSites, collisionRings } from "../sites.ts";
 import { campusWorld, withBlankCanvas } from "../testWorld.ts";
+import { destination } from "../wayfinding/destination.ts";
+import { walkingGrid } from "../wayfinding/routes.ts";
 import type { View } from "./arrival.ts";
 import { choiceFor, choices, viewOf, type Choice } from "./choices.ts";
 
@@ -68,7 +70,8 @@ function shown({ x, z, yaw }: View, { name, ring: [[ax, az]] }: { name: string; 
   return seen;
 }
 
-test("a jump to any place lands in the open, with room for the camera and the place in view", () => {
+test("a jump to any place lands in the open, with room for the camera, the place in view and a way to its door", () => {
+  const grid = walkingGrid(world);
   const known = new Set(choices.map(({ landmark }) => landmark));
   const all: Choice[] = [...choices, ...sites.filter((site) => !known.has(site)).map(choiceFor)];
   assert(all.length > 300);
@@ -79,8 +82,9 @@ test("a jump to any place lands in the open, with room for the camera and the pl
     const around = { ...world, nearTrunks: trunks.filter((p) => Math.hypot(p.x - x, p.z - z) < 16) };
     assert.deepEqual(landingPoint(x, z, around), { x, z }, choice.title + " lands inside something");
     assert.equal(cameraReach(view, yaw, around, CHASE), CHASE, choice.title + " has a wall behind the player");
-    // This pavilion fills the gap between two other houses.
-    if (choice.landmark && choice.title !== "Pamela Krasney Pavillion") {
+    assert(grid.route(view, destination(choice.place, SPAWN)!), choice.title + " has no way out");
+    // This pavilion fills the gap between two other houses, and the towers rise behind other wings.
+    if (choice.landmark && !["Pamela Krasney Pavillion", "North Tower", "South Tower"].includes(choice.title)) {
       const share = shown(view, choice.landmark);
       assert(share > 0.3, `${choice.title}: ${(share * 100).toFixed(0)}% of the view shows it`);
     }

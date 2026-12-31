@@ -156,9 +156,9 @@ async function verify(browser, url, output) {
   const stops = [
     ["quad", "Norlin Quad", -100.75, -1.12],
     ["portico", "Norlin Library", -61, -7],
-    ["old-main", "Old Main", -211, -14],
+    ["old-main", "Old Main", -250, -70],
     ["macky", "Macky Auditorium", -163, -58],
-    ["umc", "University Memorial Center", -128, 214],
+    ["umc", "University Memorial Center", -50, 255],
     ["baker", "Baker Hall", 262, 267],
     ["varsity", "Varsity Lake", -280, -102.32],
     ["sewall", "Sewall Hall", -15, -142],

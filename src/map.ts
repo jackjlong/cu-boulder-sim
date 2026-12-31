@@ -26,7 +26,7 @@ export const stops: readonly Stop[] = [
   { id: "portico", title: "Norlin Library", of: "Norlin Library", x: -61, z: -7, yaw: -1.765, pitch: 0.13 },
   { id: "old-main", title: "Old Main", of: "Old Main", x: -250, z: -70, yaw: -1.82, pitch: 0.26 },
   { id: "macky", title: "Macky Auditorium", of: "Macky Auditorium", x: -163, z: -58, yaw: 0, pitch: 0.21 },
-  { id: "umc", title: "University Memorial Center", of: "University Memorial Center", x: -128, z: 214, yaw: -Math.PI / 2, pitch: 0.16 },
+  { id: "umc", title: "University Memorial Center", of: "University Memorial Center", x: -50, z: 255, yaw: 1.9, pitch: 0.1 },
   { id: "baker", title: "Baker Hall", of: "Baker Hall", x: 262, z: 267, yaw: 0.075, pitch: 0.11 },
   { id: "varsity", title: "Varsity Lake", of: "Varsity Lake", x: -280, z: -102.32, yaw: 1.15034, pitch: -0.025 },
   { id: "sewall", title: "Sewall Hall", of: "Sewall Hall", x: -15, z: -142, yaw: 0, pitch: 0.09 },
