@@ -47,6 +47,7 @@ test("the names that students use find their place first", () => {
     "MCDB": "Gold Biosciences Building",
     "psych": "Muenzinger Psychology",
     "music building": "Imig Music",
+    "clare": "Clare Small Arts and Sciences",
     "university theater, theatre": "University Theatre",
     "CMCI, journalism": "Armory Building",
     "roser atlas": "ATLAS Center",

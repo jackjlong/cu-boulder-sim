@@ -51,7 +51,7 @@ The first rows follow playtest priorities. Remaining codes are alphabetical. The
 | CINC | Center for Innovation and Creativity |  | [sciences](sciences.md) |
 | CIRE | Cooperative Institute for Research in Environmental Sciences Building |  | [sciences](sciences.md) |
 | CKRL | Cockerell Hall |  | [residential](residential.md) |
-| CLRE | Claire Small Arts and Sciences |  | [historic-core](historic-core.md), [sciences](sciences.md) |
+| CLRE | Clare Small Arts and Sciences |  | [historic-core](historic-core.md), [sciences](sciences.md) |
 | CLUB | University Club |  | [historic-core](historic-core.md) |
 | CODE | Code Talker Hall |  | [residential](residential.md) |
 | COTT | Gates Woodruff Women’s Studies Cottage |  | [historic-core](historic-core.md) |

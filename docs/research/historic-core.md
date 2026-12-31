@@ -368,7 +368,6 @@ For scale, include a door in each photo. A standard door is about 7 ft tall, whi
 
 These were noticed during research. Nothing was changed.
 
-- `CLRE` says "Claire Small". The university spells it **Clare Small**.
 - `INFO` matches the current name. Older sources call it the Technology Learning Center.
 - `MBE` was Fleming, and `LBB` was Education, in older sources.
 - The Master Building List has buildings with no entry in `codes.json`: JESS (Richard Jessor, 1440 15th St, home of the Institute of Behavioral Science), 1135BRD, GCOT, TB88, VPMP. JESS matters most, since it is social science.
