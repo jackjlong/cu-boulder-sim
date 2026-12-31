@@ -75,21 +75,23 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
   }
   const steering = new Set(["ArrowLeft", "ArrowRight", "KeyA", "KeyD"]);
   const mine = (event: Event) => { event.preventDefault(); event.stopImmediatePropagation(); };
+  const onButton = (event: Event) => event.target instanceof HTMLElement && hud.root.contains(event.target);
   function listen() {
     const stop = new AbortController(), all = { signal: stop.signal, capture: true };
     away.push(stop);
     hear = (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || !contest) return;
-      const button = event.target instanceof HTMLElement && hud.root.contains(event.target);
       if (event.code === "Escape") { mine(event); return leave(); }
-      if (stage === "over") { if ((event.code === "Space" || event.code === "Enter") && !button && !event.repeat && since > 0.6) { mine(event); start(); } else if (!button && event.code !== "Tab") mine(event); return; }
-      if (event.code === "Tab" || button) return;
+      if (event.code === "Tab") return;
+      // A stadium button takes keys as on any page, but the walk's shortcuts stay quiet for it too.
+      if (onButton(event)) return event.stopImmediatePropagation();
       mine(event);
       if (event.repeat) return;
-      if (event.code === "Space") press();
+      if (stage === "over") { if ((event.code === "Space" || event.code === "Enter") && since > 0.6) start(); }
+      else if (event.code === "Space") press();
       else if (steering.has(event.code)) keys.add(event.code);
     };
-    addEventListener("keyup", (event) => { keys.delete(event.code); if (event.code === "Space") { if (contest && stage !== "over") mine(event); release(); } }, all);
+    addEventListener("keyup", (event) => { keys.delete(event.code); if (event.code === "Space") { if (contest && stage !== "over" && !onButton(event)) mine(event); release(); } }, all);
     canvas.addEventListener("pointerdown", (event) => { if (!contest) return; mine(event); if (event.button === 0) { canvas.focus(); if (stage !== "over") press(); } }, all);
     addEventListener("pointerup", () => release(), all);
     canvas.addEventListener("pointermove", (event) => { if (contest && stage === "aim") turnBy(event.movementX * 0.00055); event.stopImmediatePropagation(); }, all);
