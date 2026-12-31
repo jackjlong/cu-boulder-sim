@@ -95,6 +95,8 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     const { position: { x, z }, yaw } = walker;
     return landed && Math.hypot(x - landed.x, z - landed.z) < 6 && Math.cos(yaw - landed.yaw) > 0.7 ? landed.name : undefined;
   }
+  // The title stands above the hints, however many rows they take.
+  new ResizeObserver(([{ contentRect }]) => (el("intro").style.bottom = contentRect.height + 44 + "px")).observe(el("dock"));
   const guide = createGuide(walker, play, world);
   if (shot) {
     el("hud").hidden = true;
