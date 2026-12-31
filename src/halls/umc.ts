@@ -432,5 +432,6 @@ export const umcScreen = new Box3(new Vector3(-75, 0, 226), new Vector3(-37, 15,
 
 export const umc = hallSite(
   { name: "University Memorial Center", floor, walls: "sandstone", masses: [eastSide, ...range("south"), ...range("north"), ...centre, ...tower, ...spine, ...arcade, ...low, ...core, ...annex], parts },
-  { footprints: ["University Memorial Center"] },
+  // The number is the low annex on the west side.
+  { footprints: ["University Memorial Center", 264683976] },
 );
