@@ -67,7 +67,8 @@ export const lessons: readonly Lesson[] = [
   {
     id: "look",
     done: (s) => s.looked > 0.5,
-    line: (s) => ({ words: s.capture ? "Move the mouse to look around" : "Drag with the mouse to look around" }),
+    // Many trackpads rest while a key is down, so whoever holds W on a laptop turns with keys.
+    line: (s) => (s.capture ? { words: "Move the mouse to look around" } : { words: "Drag with the mouse to look around", keys: [{ key: "J L", does: "Turn" }] }),
   },
   { id: "doors", here: true, done: inLeeds, fits: (s) => onFoot(s) && s.leeds < 60 && s.walked > 0.5, line: () => ({ words: "Walk up to the doors of Leeds. They open by themselves" }) },
   {
