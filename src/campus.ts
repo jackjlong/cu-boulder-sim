@@ -97,8 +97,8 @@ export async function createCampus(renderer: WebGPURenderer, manager: LoadingMan
   const { elevationAt } = land;
   const outdoors = buildProps(elevationAt);
   const props = outdoors.flatMap((built) => built.props ?? []);
-  const collision = collisionRings(outdoors);
   await breathe();
+  const collision = collisionRings(outdoors);
   const trees = plantCampus(campusSites, collision.planting).trees.filter(clearOfBuses);
   const plantings = trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z)));
   await breathe();
