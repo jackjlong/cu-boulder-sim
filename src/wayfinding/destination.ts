@@ -42,6 +42,7 @@ const approaches = new Map<string, Point>([
   ["Engineering Center Office Tower", { x: 606.35, z: 164.3 }],
   ["South Tower", { x: 606.35, z: 164.3 }],
   ["Stores & Labs", { x: 701.2, z: 244.3 }],
+  ["Speech, Language, and Hearing Sciences Building", { x: 730.5, z: 535.2 }],
   ["Stearns East Hall", { x: 1664.2, z: 1090.7 }],
   ["Arnett Hall", { x: 842.4, z: 591.9 }],
   ["955 Broadway", { x: 15.59, z: 450.06 }],

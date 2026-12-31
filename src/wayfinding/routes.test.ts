@@ -128,18 +128,30 @@ test("leaving the recessed Wolf Law wall finds a safe cell without crossing the 
   assert.ok(route.some(({ x }) => x < 677 || x > 764));
 });
 
+/** Follow the guide to a pin, as a player would. */
+function follow(target: { x: number; z: number }, start: { x: number; z: number }) {
+  const guide = followRoute(grid, target);
+  const p = { ...start }, v = { x: 0, z: 0 };
+  for (let i = 0; i < 7000 && !bearing(p, target, 0).arrived; i++) {
+    const { next, direct } = guide.update(p);
+    assert.equal(direct, false);
+    const scale = RUN / Math.hypot(next.x - p.x, next.z - p.z);
+    advance(p, v, { x: (next.x - p.x) * scale, z: (next.z - p.z) * scale }, 1 / 30, world);
+  }
+  assert.ok(bearing(p, target, 0).arrived, JSON.stringify(p));
+}
+
 test("the Engineering guide reaches the shared west lobby from the Quad and Leeds", () => {
   for (const [name, start] of [["Engineering Center Office Tower", quad], ["South Tower", { x: 632, z: 408 }]] as const) {
     const target = destination({ name, ring: [], entrances: [{ x: 632.85, z: 164.82, kind: "main" }] }, start)!;
     assert.ok(target.x < 608.35 && Math.hypot(target.x - 608.35, target.z - 164.3) < 3);
-    const guide = followRoute(grid, target);
-    const p = { ...start }, v = { x: 0, z: 0 };
-    for (let i = 0; i < 7000 && !bearing(p, target, 0).arrived; i++) {
-      const { next, direct } = guide.update(p);
-      assert.equal(direct, false);
-      const scale = RUN / Math.hypot(next.x - p.x, next.z - p.z);
-      advance(p, v, { x: (next.x - p.x) * scale, z: (next.z - p.z) * scale }, 1 / 30, world);
-    }
-    assert.ok(bearing(p, target, 0).arrived, JSON.stringify(p));
+    follow(target, start);
   }
+});
+
+test("the guide to Speech, Language, and Hearing Sciences crosses the car park to its glass doors", () => {
+  const start = { x: 632, z: 408 };
+  const target = destination({ name: "Speech, Language, and Hearing Sciences Building", ring: [], entrances: [{ x: 705.05, z: 544, kind: "estimated" }] }, start)!;
+  assert.ok(target.x > 728.5 && Math.hypot(target.x - 728.35, target.z - 535.2) < 3);
+  follow(target, start);
 });

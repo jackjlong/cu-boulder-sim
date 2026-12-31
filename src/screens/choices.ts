@@ -9,10 +9,11 @@ import { interiors } from "../interiors/list.ts";
 import { busStops } from "../rides/busDriver.ts";
 import { ringSet } from "../rings.ts";
 import { destination, type Place } from "../wayfinding/destination.ts";
+import { picked, standBefore, type Front, type Surroundings, type View } from "./arrival.ts";
 
 // What can be picked on the map: sights, halls, bus stops and the other campuses.
 
-export type View = { x: number; z: number; yaw: number; pitch: number };
+export type { View };
 export type Group = "sights" | "halls" | "bus" | "far";
 export type Choice = {
   id: string;
@@ -81,7 +82,11 @@ for (const site of sites) {
 const first = ({ title }: Choice) => Number(/Leeds|Rustandy/.test(title));
 halls.sort((a, b) => first(b) - first(a) || a.title.localeCompare(b.title));
 
-const buses = busStops.map((stop): Choice => ({ id: "bus-" + stop.short, title: stop.name, code: "", group: "bus", place: spot(stop.short + " bus stop", stop) }));
+// The bus stops in the street. Its mark, the guide and a jump lead to the sign beside it.
+const buses = busStops.map(({ name, short }): Choice => {
+  const [x, z] = picked[short + " bus stop"];
+  return { id: "bus-" + short, title: name, code: "", group: "bus", place: spot(short + " bus stop", { x, z }) };
+});
 
 export const choices: readonly Choice[] = [...sights, ...halls, ...buses];
 
@@ -91,21 +96,15 @@ export function choiceFor(site: Landmark): Choice {
   return known ?? { id: "site-" + site.name, title: site.name, code: codeOf(site.name), group: "halls", place: site, landmark: site };
 }
 
-/** Somewhere to stand with the front of a place in view. */
-export function viewOf(choice: Choice, rings: { x: number; z: number }[][]): View | undefined {
-  if (choice.stop) return choice.stop;
-  if (choice.landmark?.chapter) {
-    const { x, z, yaw } = choice.landmark.chapter;
-    return { x, z, yaw, pitch: 0.16 };
-  }
-  const { ring, entrances } = choice.place;
-  const middle = { x: 0, z: 0 };
-  for (const [x, z] of ring) (middle.x += x / ring.length), (middle.z += z / ring.length);
-  const main = entrances?.filter(({ kind }) => kind === "main");
-  const door = destination(main?.length ? { ...choice.place, entrances: main } : choice.place, middle);
-  if (!door) return;
-  if (choice.group === "bus") return { x: door.x, z: door.z, yaw: 0, pitch: 0.04 };
-  // Straight out from the wall that the door is in.
+const middleOf = (ring: number[][]) => ring.reduce((sum, [x, z]) => ({ x: sum.x + x / ring.length, z: sum.z + z / ring.length }), { x: 0, z: 0 });
+/** The door to look at, or the nearest edge of a place without one. */
+function doorOf({ place }: Choice) {
+  const main = place.entrances?.filter(({ kind }) => kind === "main");
+  return destination(main?.length ? { ...place, entrances: main } : place, middleOf(place.ring));
+}
+/** Straight out from the wall that a door is in. */
+function outOf(ring: number[][], door: { x: number; z: number }) {
+  const middle = middleOf(ring);
   let out = { x: door.x - middle.x, z: door.z - middle.z };
   let least = Infinity;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -119,10 +118,38 @@ export function viewOf(choice: Choice, rings: { x: number; z: number }[][]): Vie
     least = away;
     out = { x: -dz / long, z: dx / long };
   }
-  const walls = ringSet(rings);
   const own = ringSet([ring.map(([x, z]) => ({ x, z }))]);
-  if (own(door.x + out.x * 2, door.z + out.z * 2)) out = { x: -out.x, z: -out.z };
+  return own(door.x + out.x * 2, door.z + out.z * 2) ? { x: -out.x, z: -out.z } : out;
+}
+
+/** Whether the map can set the player down at a place. */
+export const canLand = (choice: Choice) => !!(choice.stop || choice.landmark?.chapter || doorOf(choice));
+
+/** Somewhere to stand with the front of a place in view. */
+export function viewOf(choice: Choice, world: Surroundings): View | undefined {
+  if (choice.stop) return choice.stop;
+  const spot = picked[choice.place.name];
+  if (spot) return { x: spot[0], z: spot[1], yaw: spot[2], pitch: spot[3] ?? 0.16 };
+  if (choice.landmark?.chapter) {
+    const { x, z, yaw } = choice.landmark.chapter;
+    return { x, z, yaw, pitch: 0.16 };
+  }
+  const door = doorOf(choice);
+  if (!door) return;
+  const { ring, entrances = [] } = choice.place;
+  const out = outOf(ring, door);
+  const walls = ringSet(world.rings);
   let clear = 2;
   while (clear < 24 && !walls(door.x + out.x * (clear + 1), door.z + out.z * (clear + 1), 0.6)) clear++;
-  return { x: door.x + out.x * clear, z: door.z + out.z * clear, yaw: Math.atan2(out.x, out.z), pitch: 0.16 };
+  const usual = { x: door.x + out.x * clear, z: door.z + out.z * clear, yaw: Math.atan2(out.x, out.z), pitch: 0.16 };
+  // The door first, then the other doors and the long sides.
+  const fronts: Front[] = [{ x: door.x, z: door.z, out, less: 0 }];
+  for (const { x, z, kind } of entrances)
+    if (kind === "main" || kind === "yes") fronts.push({ x, z, out: outOf(ring, { x, z }), less: kind === "main" ? 0.02 : 0.08 });
+  for (const [i, [bx, bz]] of ring.entries()) {
+    const [ax, az] = ring.at(i - 1)!;
+    const side = { x: (ax + bx) / 2, z: (az + bz) / 2 };
+    if (Math.hypot(bx - ax, bz - az) > 8) fronts.push({ ...side, out: outOf(ring, side), less: 0.15 });
+  }
+  return standBefore(ring.map(([x, z]) => ({ x, z })), fronts, usual, world);
 }

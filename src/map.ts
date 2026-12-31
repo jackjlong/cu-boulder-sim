@@ -24,7 +24,7 @@ export type Stop = { id: string; title: string; of?: string; x: number; z: numbe
 export const stops: readonly Stop[] = [
   { id: "quad", title: "Norlin Quad", ...SPAWN, yaw: -Math.PI / 2, pitch: 0.06 },
   { id: "portico", title: "Norlin Library", of: "Norlin Library", x: -61, z: -7, yaw: -1.765, pitch: 0.13 },
-  { id: "old-main", title: "Old Main", of: "Old Main", x: -211, z: -14, yaw: 0.055, pitch: 0.21 },
+  { id: "old-main", title: "Old Main", of: "Old Main", x: -250, z: -70, yaw: -1.82, pitch: 0.26 },
   { id: "macky", title: "Macky Auditorium", of: "Macky Auditorium", x: -163, z: -58, yaw: 0, pitch: 0.21 },
   { id: "umc", title: "University Memorial Center", of: "University Memorial Center", x: -128, z: 214, yaw: -Math.PI / 2, pitch: 0.16 },
   { id: "baker", title: "Baker Hall", of: "Baker Hall", x: 262, z: 267, yaw: 0.075, pitch: 0.11 },

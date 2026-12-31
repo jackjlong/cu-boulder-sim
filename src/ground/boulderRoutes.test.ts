@@ -65,7 +65,7 @@ test("each chapter walk and jump reaches the same clear spot facing its own buil
     const choice = choiceFor(site);
     assert.deepEqual(destination(choice.place, SPAWN), { name, x, z, target: "approach" });
     assert(grid.route(SPAWN, { x, z }), name);
-    const view = viewOf(choice, campusWorld.rings);
+    const view = viewOf(choice, { ...campusWorld, trees, trunks });
     assert(view && view.x === x && view.z === z && view.yaw === yaw, name);
     const at = landingPoint(view.x, view.z, { ...campusWorld, nearTrunks: nearby(x, z) });
     assert.deepEqual(at, { x, z }, name);

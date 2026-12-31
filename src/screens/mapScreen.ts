@@ -3,12 +3,12 @@ import { drawIndoorRoutes, indoorFrame } from "./indoorMap.ts";
 import { codeOf, placeName, sites, stops } from "../map.ts";
 import { extent, width, depth } from "../districts.ts";
 import { WALK_LIMITS } from "../motion.ts";
-import type { CampusWorld } from "../campus.ts";
 import loop from "../rides/loop.json" with { type: "json" };
 import { campusPicture, ink, paintCampus } from "../wayfinding/atlas.ts";
 import type { createGuide } from "../wayfinding/guide.ts";
 import type { Walker } from "../walk.ts";
-import { choiceFor, choices, viewOf, type Choice, type Group, type View } from "./choices.ts";
+import type { Surroundings, View } from "./arrival.ts";
+import { canLand, choiceFor, choices, viewOf, type Choice, type Group } from "./choices.ts";
 import { distanceBar, radarScale, radarStep } from "./mapRange.ts";
 
 // The campus map with its search and lists, and the small round map. Both are north up.
@@ -44,7 +44,7 @@ const LABELS: [string, number, number][] = [
 
 export function createMap(options: {
   walker: Walker;
-  world: Pick<CampusWorld, "rings">;
+  world: Surroundings;
   guide: Pick<ReturnType<typeof createGuide>, "select" | "mark">;
   go(view: View, title: string): void;
 }) {
@@ -378,7 +378,7 @@ export function createMap(options: {
     selected = choice;
     const { x, z } = walker.position;
     guide.select(choice?.place, placeName(x, z));
-    jump.hidden = !choice || !viewOf(choice, world.rings);
+    jump.hidden = !choice || !canLand(choice);
     enter.hidden = !choice?.inside;
     for (const row of [...list.children, ...matches.children]) row.setAttribute("aria-pressed", String((row as HTMLElement).dataset.id === choice?.id));
     const [px, pz] = choice?.landmark?.ring[0] ?? choice?.place.ring[0] ?? [0, 0];
@@ -439,7 +439,7 @@ export function createMap(options: {
     if (!all.length) matches.textContent = "No place with that name. Try a building code such as KOBL.";
   }
   const land = (choice: Choice) => {
-    const view = viewOf(choice, world.rings);
+    const view = viewOf(choice, world);
     if (view) go(view, choice.title);
   };
 
