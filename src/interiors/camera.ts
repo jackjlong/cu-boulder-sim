@@ -76,7 +76,8 @@ export function createRoomCamera() {
       const tight = 1 - MathUtils.smoothstep(arm, 0.5, 1.35);
       const room = (way: number) => {
         aside.set(eye.x + cos * way * 0.5, eye.y + 0.12, eye.z - sin * way * 0.5);
-        return rooms.sweep(eye, aside, LENS) * 0.5;
+        // A little smaller than the ball of the arm, which already touches the wall behind and would find no way along it.
+        return rooms.sweep(eye, aside, LENS - 0.02) * 0.5;
       };
       let gap = 0;
       if (tight > 0) {

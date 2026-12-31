@@ -103,6 +103,18 @@ test("the camera stays in the room, whichever way it turns", () => {
     }
 });
 
+test("with the back against a wall the camera looks over a shoulder, not out of the neck", () => {
+  const eye = new Vector3();
+  // The north wall upstairs, the east wall below. The yaw turns the back to it.
+  for (const [x, y, z, yaw] of [[5, 3.6, t + 0.3, Math.PI], [10 - t - 0.3, 0, 6, Math.PI / 2]] as const)
+    for (let turn = -1.2; turn < 1.3; turn += 0.3) {
+      const camera = createRoomCamera();
+      for (let i = 0; i < 30; i++) camera.place(eye, indoors, { x, z }, y, 0, yaw + turn, 0.06, 3.5, 52, 1 / 60);
+      const far = Math.hypot(eye.x - x, eye.z - z);
+      assert(far > 0.4, `${far.toFixed(2)} m from the student at ${x}, ${z}, turned by ${turn.toFixed(1)}`);
+    }
+});
+
 test("doors open away from the walker and close again", () => {
   for (const way of ["x", "z"] as const)
     for (const side of [-1, 1]) {
