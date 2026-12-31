@@ -368,7 +368,7 @@ test("nobody is lifted or dropped a storey in one step where stairs, porches and
   }
 });
 
-test("turning round at a low door keeps the camera under the roof of the porch, and beside the head instead of right over it", () => {
+test("turning round at a low door keeps the camera under the roof of the porch", () => {
   for (const [name, x, z, [west, east, north, south], roof] of [
     ["Willard", 384.5, 388.8, [384.2, 385.6, 387.8, 391.1], 2.22],
     ["Buchanan", -225.4, 165.6, [-226, -223.4, 163.3, 167.9], 9.55],
@@ -381,12 +381,47 @@ test("turning round at a low door keeps the camera under the roof of the porch, 
     for (let i = 0; i < 24; i++) {
       const yaw = (i * Math.PI) / 12, floor = testGround(x, z);
       const eye = walkView({ x, z }, floor, 0, yaw, CHASE, 0, cameraReach({ x, z }, yaw, buildings, CHASE), 55, testGround, shoulder);
-      assert(Math.hypot(eye.x - x, eye.z - z) > 0.4 || eye.up > 2.7, `${name}: ${eye.up.toFixed(2)} m up, right over the hair`);
       if (eye.x < west || eye.x > east || eye.z < north || eye.z > south) continue;
       under++;
       assert(floor + eye.up < roof, `${name}: lens at ${(floor + eye.up).toFixed(2)}`);
     }
     assert(under > 5, name + " " + under);
+  }
+});
+
+test("running away from a door under a low roof and turning round there, the view stays level and the head never fills it", () => {
+  const P = Math.PI;
+  // Each door with the way out of it.
+  for (const [name, x, z, out] of [
+    ["Buchanan", -225.48, 164.88, -P / 2],
+    ["Hale", -350.17, -44.17, P],
+    ["Ramaley", 94.48, -2.58, P / 2],
+    ["Willard", 385.01, 388.54, P / 2],
+    ["Hallett", 502.44, 400.75, 0],
+    ["Duane D-Wing", 223, 94.9, P],
+  ] as const) {
+    const shoulder = createShoulder(buildings);
+    const pitchAt = (px: number, pz: number, yaw: number, clear = MAX_ZOOM) => {
+      const p = { x: px, z: pz }, free = Math.min(clear, cameraReach(p, yaw, buildings, CHASE));
+      const eye = walkView(p, testGround(px, pz), 0, yaw, CHASE, 0.06, free, 55, testGround, shoulder);
+      const to = [px - eye.x, 1.64 - eye.up, pz - eye.z], away = Math.hypot(...to), level = Math.cos(eye.pitch);
+      const off = Math.acos((-Math.sin(yaw) * level * to[0] + Math.sin(eye.pitch) * to[1] - Math.cos(yaw) * level * to[2]) / away);
+      assert(away > 1.1 || off - Math.asin(0.15 / away) > 0.09, `${name}: the head covers the middle from ${away.toFixed(2)} m`);
+      return eye.pitch;
+    };
+    let last = pitchAt(x, z, out), clear = cameraReach({ x, z }, out, buildings, CHASE);
+    for (let i = 1; i <= 50; i++) {
+      const px = x - Math.sin(out) * i * 0.1, pz = z - Math.cos(out) * i * 0.1;
+      // The lens follows a runner late, up to a metre away from the wall.
+      clear += (cameraReach({ x: px, z: pz }, out, buildings, CHASE) - clear) * 0.1;
+      const pitch = pitchAt(px, pz, out, clear);
+      assert(Math.abs(pitch - last) < 0.05, `${name}: from ${last.toFixed(2)} to ${pitch.toFixed(2)} at ${(i / 10).toFixed(1)} m`);
+      last = pitch;
+    }
+    for (let i = 0; i < 360; i++) {
+      const pitch = pitchAt(x, z, (i * P) / 180);
+      assert(pitch > -0.12 && pitch < 0.12, `${name}: ${pitch.toFixed(2)} at ${i} degrees`);
+    }
   }
 });
 

@@ -1,3 +1,4 @@
+import { MathUtils } from "three";
 import { sites as westShops } from "./hill/west.ts";
 import { lodgeSite } from "./lodge.ts";
 import { artsSite } from "./arts.ts";
@@ -85,6 +86,17 @@ export function cameraCeiling(x: number, z: number, roofs = covers) {
     if (gap < 2.5) limit = Math.min(limit, beam - 0.19 + 2 * Math.max(0, gap - 0.28) ** 2);
   }
   return limit;
+}
+
+/** Whether a low roof is here, over a floor at this height: 1 under one of less than 3.07 m and for a metre in front of its
+ * eave, 0 under one above 3.23 m and from 2.5 m away. Hardly any roof on campus lies between the two heights. */
+export function lowRoof(x: number, z: number, floor: number) {
+  let low = 0;
+  for (const [west, east, north, south, beam] of covers) {
+    const gap = Math.max(west - x, x - east, north - z, z - south);
+    if (gap < 2.5) low = Math.max(low, (1 - MathUtils.smoothstep(gap, 1, 2.5)) * (1 - MathUtils.smoothstep(beam - floor, 3.07, 3.23)));
+  }
+  return low;
 }
 
 /** The site that draws each claimed footprint, by core name, core id or district number. */
