@@ -3,7 +3,7 @@ import { SPAWN, type CampusWorld } from "./campus.ts";
 import { createRoomCamera, ROOM_CHASE } from "./interiors/camera.ts";
 import { interiors } from "./interiors/list.ts";
 import { createIndoors } from "./interiors/world.ts";
-import { walkView } from "./walkView.ts";
+import { createShoulder, walkView } from "./walkView.ts";
 import { cameraCeiling, porches } from "./sites.ts";
 import { reducedMotion, settings } from "./screens/settings.ts";
 import {
@@ -67,6 +67,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     return inside === undefined ? world.treadAt(x, z) : inside;
   };
   const ground = { ...world, indoors };
+  const shoulder = createShoulder(ground);
   let placedCamera: Vector3 | undefined;
   const velocity = { x: 0, z: 0 };
   const reduced = reducedMotion;
@@ -307,7 +308,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     }
     roomCamera.reset();
     roomEye = undefined;
-    const eye = walkView(position, groundY, jump.height, viewYaw, arm, viewTilt, clearance, camera.fov, world.elevationAt);
+    const eye = walkView(position, groundY, jump.height, viewYaw, arm, viewTilt, clearance, camera.fov, world.elevationAt, shoulder);
     camera.position.set(eye.x, groundY + eye.up, eye.z);
     camera.rotation.set(eye.pitch, viewYaw, 0, "YXZ");
     if (!held) indoors.see(camera, dt);

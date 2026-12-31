@@ -4,7 +4,7 @@ import { campusWorld } from "./testWorld.ts";
 import { parking } from "./parking.ts";
 import { basinRing } from "./trumbo.ts";
 import { sewall } from "./halls/sewall.ts";
-import { walkView } from "./walkView.ts";
+import { createShoulder, walkView } from "./walkView.ts";
 import { bridgeWalk, bridgePoint, deck, lakeTerrain, shoreDistance } from "./varsitySite.ts";
 
 import { test } from "node:test";
@@ -368,18 +368,20 @@ test("nobody is lifted or dropped a storey in one step where stairs, porches and
   }
 });
 
-test("turning round at a low door keeps the camera under the roof of the porch", () => {
+test("turning round at a low door keeps the camera under the roof of the porch, and beside the head instead of right over it", () => {
   for (const [name, x, z, [west, east, north, south], roof] of [
     ["Willard", 384.5, 388.8, [384.2, 385.6, 387.8, 391.1], 2.22],
     ["Buchanan", -225.4, 165.6, [-226, -223.4, 163.3, 167.9], 9.55],
     ["Hallett", 502.4, 416.8, [486.4, 518.1, 416.2, 417.2], -1.32],
-    ["Duane D-Wing", 223, 94.5, [209.2, 240.4, 91, 98], -1.7],
+    ["Duane D-Wing", 223, 94.9, [209.2, 240.4, 91, 98], -1.7],
     ["Mathematics, a walk cut into the building", 554, 107.4, [551, 557, 105.4, 108.4], -5.9],
   ] as const) {
     let under = 0;
+    const shoulder = createShoulder(buildings);
     for (let i = 0; i < 24; i++) {
       const yaw = (i * Math.PI) / 12, floor = testGround(x, z);
-      const eye = walkView({ x, z }, floor, 0, yaw, CHASE, 0, cameraReach({ x, z }, yaw, buildings, CHASE), 55, testGround);
+      const eye = walkView({ x, z }, floor, 0, yaw, CHASE, 0, cameraReach({ x, z }, yaw, buildings, CHASE), 55, testGround, shoulder);
+      assert(Math.hypot(eye.x - x, eye.z - z) > 0.4 || eye.up > 2.7, `${name}: ${eye.up.toFixed(2)} m up, right over the hair`);
       if (eye.x < west || eye.x > east || eye.z < north || eye.z > south) continue;
       under++;
       assert(floor + eye.up < roof, `${name}: lens at ${(floor + eye.up).toFixed(2)}`);
