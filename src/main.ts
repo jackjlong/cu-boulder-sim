@@ -128,8 +128,8 @@ async function start() {
   const opening = createOpening();
   /** Frames still to draw behind the film, so that the first ones of the game are not the slow ones. */
   let warm = 8;
-  /** Until this moment shaders are built beside the game, and its pace says little about the computer. */
-  let busyUntil = 0;
+  /** For so many seconds of play, at most, shaders are built beside the game. Its pace says little about the computer then. */
+  let unsettled = 0;
 
   let treeX = Infinity,
     treeZ = Infinity;
@@ -274,8 +274,11 @@ async function start() {
   }
 
   /** Ask for the shaders of the first view and, to open `early`, of all that stands near on every side. Returns what is being built. */
-  function lookRound(early: boolean) {
-    const { aspect, far } = camera;
+  async function lookRound(early: boolean) {
+    const { far } = camera;
+    // Each view takes about half a second. The page answers in between.
+    const breathe = () => new Promise((next) => setTimeout(next));
+    await breathe();
     // The library windows look at the quad later.
     seenAt = sunDirection.value.y;
     if (early) camera.far = AROUND;
@@ -288,8 +291,9 @@ async function start() {
     // Three more views, wide enough to meet.
     Object.assign(camera, { aspect: 1.5, fov: 90 });
     camera.updateProjectionMatrix();
-    near.push(...drawAhead(renderer, () => {
-      for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 3; i++) {
+      await breathe();
+      near.push(...drawAhead(renderer, () => {
         camera.rotation.set(0, camera.rotation.y + Math.PI / 2, 0, "YXZ");
         camera.updateMatrixWorld();
         // Three draws the scene once for each frame number.
@@ -297,9 +301,10 @@ async function start() {
         light.update();
         people.cull(world.cull(camera), rides.coveredByCar);
         picture.render();
-      }
-    }));
-    Object.assign(camera, { aspect, far });
+      }));
+    }
+    // The window may have changed meanwhile.
+    Object.assign(camera, { aspect: innerWidth / innerHeight, far });
     camera.updateProjectionMatrix();
     return near;
   }
@@ -327,7 +332,8 @@ async function start() {
       const gap = now - (lastFrame ?? now),
         dt = Math.min(gap / 1000, 0.1);
       lastFrame = now;
-      if (fitting && settings.picture === "fit") fit.frame(gap, now > busyUntil && !navigation.opening && !navigation.panel.open);
+      unsettled -= dt;
+      if (fitting && settings.picture === "fit") fit.frame(gap, unsettled <= 0 && !navigation.opening && !navigation.panel.open);
       // Nobody sees the campus behind the film, so leave the graphics chip to the film.
       const covered = startup.ready && navigation.opening && !title.live && warm-- <= 0;
       if (!covered) {
@@ -349,7 +355,7 @@ async function start() {
   handover.mixes = false;
   // Stills and measurements show everything from their first frame.
   const early = fitting && buildsBeside(renderer);
-  const near = lookRound(early);
+  const near = await lookRound(early);
   if (early) {
     buildInTurns(renderer, near);
     let built = 0;
@@ -379,12 +385,12 @@ async function start() {
   seenAt = NaN;
   render(0, spare);
   // A computer that is too slow for this picture should not have to wait for the last shader.
-  if (early) busyUntil = performance.now() + 10000;
+  if (early) unsettled = 10;
   startup.reveal();
   void rides.loadCar(manager);
   requestAnimationFrame(frame);
   await everything;
-  busyUntil = 0;
+  unsettled = 0;
 }
 
 function broken(cause: unknown) {
