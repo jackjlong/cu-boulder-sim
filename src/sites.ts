@@ -8,6 +8,7 @@ import { dalWardSite } from "./dalWard.ts";
 import { banks, rails, ringOf, wallsWithout } from "./districts.ts";
 import { farrandFieldSite, franklinFieldSite } from "./fields.ts";
 import { halls } from "./halls.ts";
+import { standing } from "./halls/parts/quad.ts";
 import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
 import { sites as collegeSites } from "./hill/college.ts";
@@ -147,7 +148,9 @@ export function collisionRings(built: Built[]) {
   const own = new Set(built.flatMap(({ site }) => (site.ownWalls ? (site.footprints ?? []) : [])));
   const halls = coreBuildings.filter(({ id, name }) => !own.has(id) && !own.has(name)).map(({ ring }) => ringOf(ring));
   const districtWalls = wallsWithout(own);
-  const near = [...halls, ...all((o) => o.rings)];
+  // A hall is drawn from the scan and photographs, so its walls can stand metres outside the outline on the map. Both stop people.
+  const drawn = built.flatMap(({ site }) => ("plan" in site && !site.ownWalls ? standing((site as HallSite).plan.masses) : []));
+  const near = [...halls, ...drawn, ...all((o) => o.rings)];
   const walls = [...near, ...districtWalls];
   return {
     /** Walls that trees keep off. The outer districts have a planting pass of their own. */

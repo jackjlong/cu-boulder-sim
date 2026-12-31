@@ -1,7 +1,8 @@
 import {
-  chimney, even, flat, gable, glassDoors, hallSite, hip, pier, plant, punched, railing, row, steps, woodDoors,
+  chimney, even, flat, gable, glassDoors, hip, pier, plant, punched, railing, row, steps, woodDoors,
   type FaceSpec, type Mass, type Part, type Pt, type Roof, type Row,
 } from "../kit/index.ts";
+import { openHall } from "./parts/housing.ts";
 import { gableBoards, paint, slab } from "./parts/west.ts";
 
 // Gates Woodruff Cottage, 1884: a red brick house with steep gables and wooden porches. Outline: survey way/46195447.
@@ -57,7 +58,7 @@ const rail = (...points: Pt[]) => railing({ path: points.map(([x, z]) => [x, 10.
 const porchA = [at(5.9, -2.75), at(4.0, -2.75), at(2.25, -2.75), at(2.25, -1.45)];
 const porchB = [at(11.75, -4.2), at(14.25, -4.2), at(15.85, -2.6), at(15.85, -0.2), at(15.85, 2.1)];
 
-export const woodruffCottage = hallSite(
+export const woodruffCottage = openHall(
   {
     name: "Gates Woodruff Cottage",
     floor,
@@ -128,4 +129,5 @@ export const woodruffCottage = hallSite(
     ],
   },
   { footprints: ["Gates Woodruff Women’s Studies Cottage"] },
+  ["porch floor"],
 );

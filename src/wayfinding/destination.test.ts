@@ -68,6 +68,7 @@ test("a walker can reach exterior pins without crossing the modeled walls or lak
     building("Guggenheim Geography"),
     building("Baker Hall"),
     building("Champions Center"),
+    building("Carlson Gymnasium"),
     { name: "Folsom Field", ring: folsomOutline },
     { name: "Varsity Lake", ring: lakeOutline },
   ];
@@ -75,6 +76,7 @@ test("a walker can reach exterior pins without crossing the modeled walls or lak
     { x: -288.3, z: 90 },
     { x: 258.5, z: 250 },
     { x: 459, z: -168.61 },
+    { x: 160, z: -84 },
     { x: 336, z: 79 },
     bridgePoint(15, 0),
   ];

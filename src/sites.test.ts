@@ -111,6 +111,14 @@ test("no plain block is drawn where a hall has a plan", () => {
 // The outdoors as createCampus builds it.
 const { elevationAt } = layLand(gradedGround(measured)), built = withBlankCanvas(() => buildProps(elevationAt)), surface = walkingSurface(elevationAt, built);
 
+test("a hall stops people at its walls as they are drawn, and leaves its porches open", () => {
+  const { walker } = collisionRings(campusSites.map((site) => ({ site })));
+  const solid = (x: number, z: number) => walker.some((ring) => inside(ring.map((p) => [p.x, p.z]), x, z));
+  // The scan has the north and west walls of the CASE building 3 to 4 m outside the outline on the map.
+  assert(solid(30, 238.5) && solid(12, 270), "one can walk through the walls of the CASE building");
+  for (const [x, z] of [[-234.6, -250.2], [-234.6, -234.1], [-333.4, 47.4]]) assert(!solid(x, z), `the porch at ${x}, ${z} is closed`);
+});
+
 test("the picnic tables stand on the terrace of the UMC", () => {
   const { group } = built.find(({ site }) => site === courtsSite)!.props!, at = new Matrix4(), p = new Vector3();
   let pieces = 0;
