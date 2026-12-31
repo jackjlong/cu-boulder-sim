@@ -11,12 +11,17 @@ type Plan = Omit<GPURenderPipelineDescriptor, "layout" | "vertex" | "fragment"> 
   fragment?: Omit<GPUFragmentState, "module"> & { module: GPUShaderModuleDescriptor };
 };
 
-/** Runs in each worker as text, so it can use nothing from outside. */
+/**
+ * Runs in each worker as text, so it can use nothing from outside. Its first message says whether it has graphics. A no
+ * after that means that it has lost them.
+ */
 async function work() {
-  const adapter = await navigator.gpu?.requestAdapter({ powerPreference: "high-performance" });
-  // The same as three asks for on the page.
-  const device = await adapter?.requestDevice({ requiredFeatures: [...adapter.features] as GPUFeatureName[] });
-  if (device)
+  const quit = () => postMessage(false);
+  try {
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: "high-performance" });
+    // The same as three asks for on the page.
+    const device = await adapter!.requestDevice({ requiredFeatures: [...adapter!.features] as GPUFeatureName[] });
+    void device.lost.then(quit);
     onmessage = async ({ data: [job, { layout, vertex, fragment, ...rest }] }: MessageEvent<[number, Plan]>) => {
       try {
         const bindGroupLayouts = layout.bindGroupLayouts.map((group) => device.createBindGroupLayout(group));
@@ -34,51 +39,84 @@ async function work() {
       }
       postMessage(job);
     };
-  postMessage(!!device);
+    postMessage(true);
+  } catch {
+    quit();
+  }
 }
 
-/** Ask a worker, and go on without an answer after half a minute. None may keep the game from starting. */
-const answered = (ask: (answer: (yes?: boolean) => void) => void) =>
-  new Promise<boolean | undefined>((go) => {
-    const limit = setTimeout(go, 30_000);
-    ask((yes) => {
-      clearTimeout(limit);
-      go(yes);
-    });
-  });
+/** Milliseconds without an answer after which nothing more is expected. No worker may keep the game from starting. */
+const PATIENCE = 30_000;
 
-/** Start one worker. Returns how to have a pipeline built there, or nothing if it has no graphics. */
-async function hire(script: string) {
+/**
+ * Start one worker. Returns how to have a pipeline built there, or nothing if it has no graphics. `silent` hears when it
+ * stops answering, and `broken` when it cannot go on.
+ */
+async function hire(script: string, silent: () => void, broken: (worker: Hired) => void) {
   const worker = new Worker(script);
-  const ready = await answered((answer) => {
+  let limit: ReturnType<typeof setTimeout> | undefined;
+  const ready = await new Promise<boolean>((answer) => {
+    limit = setTimeout(answer, PATIENCE, false);
     worker.onmessage = ({ data }) => answer(data);
     worker.onerror = () => answer(false);
   });
+  clearTimeout(limit);
   if (!ready) {
     worker.terminate();
     return undefined;
   }
   const jobs = new Map<number, () => void>();
   let last = 0;
+  // A slow worker may take its time, as long as it goes on answering. An answer may also lie here unread while the page is
+  // busy, so look once more before giving up.
+  const listen = () => {
+    clearTimeout(limit);
+    if (jobs.size) limit = setTimeout(() => (limit = setTimeout(silent)), PATIENCE);
+  };
+  const hired: Hired = {
+    jobs,
+    build: (plan) =>
+      new Promise((done) => {
+        jobs.set(++last, done);
+        try {
+          worker.postMessage([last, plan]);
+          if (jobs.size === 1) listen();
+        } catch {
+          // It could not be sent.
+          jobs.delete(last);
+          done();
+        }
+      }),
+    leave() {
+      worker.terminate();
+      hired.build = async () => {};
+      for (const done of jobs.values()) done();
+      jobs.clear();
+      listen();
+    },
+  };
   worker.onmessage = ({ data: job }) => {
+    if (job === false) return broken(hired);
     jobs.get(job)?.();
     jobs.delete(job);
+    listen();
   };
-  return {
-    jobs,
-    build: (plan: Plan) =>
-      answered((done) => {
-        jobs.set(++last, done);
-        worker.postMessage([last, plan]);
-      }),
-  };
+  worker.onerror = () => broken(hired);
+  return hired;
 }
 
-type Hired = NonNullable<Awaited<ReturnType<typeof hire>>>;
+type Hired = {
+  /** What it still has to answer. */
+  jobs: Map<number, () => void>;
+  /** Returns when the worker has built it, or cannot. */
+  build(plan: Plan): Promise<void>;
+  /** Let it go. The page builds what it still had to do. */
+  leave(): void;
+};
 
 /**
  * Have workers build every pipeline that three asks for in the background, before the page builds it. Returns whether they
- * can, once that is known. Until then the page builds alone.
+ * can, once that is known. Until then the page builds alone, and again when the last worker is gone.
  */
 export async function buildInWorkers(renderer: WebGPURenderer, count = Math.max(2, navigator.hardwareConcurrency - 2)) {
   const { device } = renderer.backend as unknown as { device: GPUDevice };
@@ -99,9 +137,15 @@ export async function buildInWorkers(renderer: WebGPURenderer, count = Math.max(
   }
 
   let crew: Hired[] = [];
+  const dismiss = (some: Hired[]) => {
+    crew = crew.filter((worker) => !some.includes(worker));
+    for (const worker of some) worker.leave();
+  };
   try {
     const script = URL.createObjectURL(new Blob([`(${work})()`], { type: "text/javascript" }));
-    crew = (await Promise.all(Array.from({ length: count }, () => hire(script)))).filter((worker) => !!worker);
+    // When one falls silent, all go. Waiting as long for each of the others would only add up.
+    const hired = Array.from({ length: count }, () => hire(script, () => dismiss(crew), (worker) => dismiss([worker])));
+    crew = (await Promise.all(hired)).filter((worker) => !!worker);
   } catch {
     // A page may not be allowed to start workers.
   }
@@ -111,7 +155,8 @@ export async function buildInWorkers(renderer: WebGPURenderer, count = Math.max(
   device.createRenderPipelineAsync = async (plan) => {
     // Three clears its plan as soon as this returns, and uses it again.
     const own = { ...plan, multisample: { ...plan.multisample } };
-    await crew.reduce((a, b) => (b.jobs.size < a.jobs.size ? b : a)).build(plain(plan) as Plan);
+    const [first, ...others] = crew;
+    await others.reduce((a, b) => (b.jobs.size < a.jobs.size ? b : a), first)?.build(plain(plan) as Plan);
     return build.call(device, own);
   };
   return true;
