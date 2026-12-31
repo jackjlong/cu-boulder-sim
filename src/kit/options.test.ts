@@ -6,7 +6,7 @@ import { finishSamples } from "./finishes.ts";
 import { drawHall, type HallPlan } from "./hall.ts";
 import { Sink, turnedShaft } from "./mesh.ts";
 import { loggia, middle, punched, tall } from "./kinds.ts";
-import { steps } from "./parts.ts";
+import { railing, steps } from "./parts.ts";
 import { box, sidesOf } from "./plan.ts";
 import { flat, hip, scanned, shellOf } from "./roof.ts";
 import { hallSite } from "./site.ts";
@@ -106,6 +106,13 @@ test("a raised loggia floor ends where the wall under it starts", () => {
   const { sink } = drawHall({ name: "Test", floor: 0, masses: [{ outline: box(0, 20, 0, 10), roof: flat({ y: 6 }), faces: [{ on: "s", rows: [{ at: middle(), sill: 0, put }] }] }] }, new Sink(), () => 0.2);
   const lows = trianglesOf(sink, "panels").flat().map(([, y]) => y);
   assert.ok(lows.length && Math.min(...lows) > -1e-4, `reaches down to ${Math.min(...lows)}`);
+});
+
+test("a railing stops people, unless its hall says otherwise", () => {
+  const low = (stops?: boolean) => hallSite({ name: "Test", floor: 0, masses: [], parts: [railing({ path: [[0, 1, 0], [4, 1, 0], [4, 1, 3]], stops })] }).low!;
+  assert.equal(low().length, 2);
+  assert.ok(Math.max(...low()[0].map(({ x }) => x)) >= 4);
+  assert.equal(low(false).length, 0);
 });
 
 test("level planes of a scan can take a finish of their own", () => {

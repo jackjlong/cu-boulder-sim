@@ -7,6 +7,7 @@ import { layLand, measured } from "./ground/land.ts";
 import { groundShrubs } from "./ground/trees.ts";
 import { inside } from "./kit/plan.ts";
 import type { HallSite } from "./kit/site.ts";
+import { advance } from "./motion.ts";
 import { eastSkyline } from "./perimeter.ts";
 import { plantCampus, rooted, treeBlocker } from "./planting.ts";
 import type { Site } from "./site.ts";
@@ -118,6 +119,21 @@ test("a hall stops people at its walls as they are drawn, and leaves its porches
   // The scan has the north and west walls of the CASE building 3 to 4 m outside the outline on the map.
   assert(solid(30, 238.5) && solid(12, 270), "one can walk through the walls of the CASE building");
   for (const [x, z] of [[-234.6, -250.2], [-234.6, -234.1], [-333.4, 47.4]]) assert(!solid(x, z), `the porch at ${x}, ${z} is closed`);
+});
+
+test("the guards of Old Main's south steps keep people on them, and the lawn beside them out", () => {
+  const rings = built.flatMap(({ site }) => (site.name === "Old Main" ? [...(site.rings ?? []), ...(site.low ?? [])] : [])), world = { rings, nearTrunks: [] };
+  const walk = (x: number, z: number, vx: number, vz: number) => {
+    const p = { x, z };
+    for (let i = 0; i < 60; i++) advance(p, { x: vx, z: vz }, { x: vx, z: vz }, 1 / 30, world);
+    return surface(p.x, p.z);
+  };
+  assert(surface(-212.6, -45.5) - surface(-209, -45.5) > 1.9);
+  for (const side of [-1, 1]) {
+    assert(walk(-212.6, -45.5, side * 2.3, 0) > 5.3, "one stride leads off the landing");
+    assert(walk(-212.6 + side * 3.5, -45.5, -side * 2.3, 0) < 3.7, "one stride leads up to the landing");
+  }
+  assert(walk(-212.6, -40, 0, -2.3) > 5.3 && walk(-212.6, -46, 0, 2.3) < 3.5, "the stairs are closed");
 });
 
 test("the picnic tables stand on the terrace of the UMC", () => {

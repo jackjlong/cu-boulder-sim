@@ -559,6 +559,8 @@ export const oldMain = hallSite(
       [-222, -194, -48, -16],
     ],
     ownWalls: true, rings: standing(masses),
+    // The guards of the south steps stop people at the edge of the stairs. Any closer, and walking directions no longer fit between them.
+    low: [-1, 1].map((s) => box(belfry[0] - 0.25 + s * 1.43, belfry[0] - 0.25 + s * 1.53, belfry[1] + 2.42, belfry[1] + 8.21).map(([x, z]) => ({ x, z }))),
     props: () => flag([tower[0] - 0.17, tower[1] - 0.3], 39.05),
   },
 );

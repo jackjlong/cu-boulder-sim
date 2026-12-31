@@ -134,7 +134,7 @@ export const ketchum = hallSite(
       // West: a low wall under the colonnade and a short ramp to the door.
       ...([[54.6, 65.9], [71.4, 82.8]] as const).map(([a, b]) => wall({ from: [19.2, a], to: [19.2, b], thick: 0.4, top: -0.18 })),
       ramp({ path: [[16.85, -0.8, 68.7], [14.4, -0.93, 68.7]], wide: 1.75, rails: false }),
-      ...[67.75, 69.65].map((z) => railing({ path: [[16.7, -0.8, z], [14.6, -0.9, z]], high: 0.95, gap: 2 })),
+      ...[67.75, 69.65].map((z) => railing({ path: [[16.7, -0.8, z], [14.6, -0.9, z]], high: 0.95, gap: 2, stops: false })),
       steps({ at: [54.13, 60.4], faces: "n", wide: 9, top: -0.3, landing: 1.5, cheeks: null, rails: null, finish: "panels" }),
       steps({ at: [54.13, 76.9], faces: "s", wide: 9, top: -0.3, landing: 1.5, cheeks: null, rails: null, finish: "panels" }),
     ],

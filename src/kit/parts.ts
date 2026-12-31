@@ -204,12 +204,14 @@ export function ramp(o: { path: readonly (readonly [x: number, y: number, z: num
 /** A metal guard along a line of points at one height or several. */
 export function railing(o: { path: readonly (readonly [x: number, y: number, z: number])[]; high?: number; gap?: number; finish?: Finish; stops?: boolean }): Part {
   return ({ sink, low }) => {
-    if (sink.far) return;
     const { high = 1.07, gap = 0.12, finish = "metal" } = o;
     for (let i = 1; i < o.path.length; i++) {
       const [x0, y0, z0] = o.path[i - 1], [x1, y1, z1] = o.path[i];
       const long = Math.hypot(x1 - x0, z1 - z0);
       const f = new Frame([x0, 0, z0], -(z1 - z0), x1 - x0);
+      // What stops people is read from the far version, which draws no railings.
+      if (o.stops !== false) low([[-0.05, -0.05], [long + 0.05, -0.05], [long + 0.05, 0.05], [-0.05, 0.05]].map(([u, w]) => [f.at(u, 0, w)[0], f.at(u, 0, w)[2]]));
+      if (sink.far) continue;
       const y = (u: number) => y0 + ((y1 - y0) * u) / long;
       const t = 0.022;
       for (const h of [high, 0.1]) {
@@ -223,7 +225,6 @@ export function railing(o: { path: readonly (readonly [x: number, y: number, z: 
         block(sink, finish, f, [u - r, u + r], [y(u) + (post ? 0 : 0.1), y(u) + high], [-r, r], { back: true, top: false, bottom: false });
       }
       sink.quiet = false;
-      if (o.stops !== false) low([[-0.05, -0.05], [long + 0.05, -0.05], [long + 0.05, 0.05], [-0.05, 0.05]].map(([u, w]) => [f.at(u, 0, w)[0], f.at(u, 0, w)[2]]));
     }
   };
 }
