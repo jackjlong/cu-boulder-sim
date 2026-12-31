@@ -80,6 +80,41 @@ test("in beside Balch, and down both ramps to the field", () => {
   }
 });
 
+test("there is a floor underfoot wherever somebody presses on beside the field, the ramps and the rows", () => {
+  // Each of these led under the turf, a ramp or a stand, or off a high edge. The way to go is in degrees from east, by south.
+  const from: [what: string, x: number, z: number, near: number, way: number][] = [
+    ["off the east side of the turf", 364, -143, -20.3, 0], ["south from the foot of the east ramp", 368.2, -149.5, -20.1, 90], ["south from the foot of the west ramp", 302, -149.5, -20.1, 90],
+    ["off the west ramp by Dal Ward", 307.5, -175, -17.6, 0], ["off its bend", 310, -167.5, -18.5, -50], ["off the east ramp by Dal Ward", 365.5, -175, -18.3, 180], ["off its bend", 362.5, -168.5, -18.6, 220],
+    ["under the rows by Champions", 373.8, -169.5, -18.5, -80], ["from the front rows to the south walk", 300.6, -39, -17.4, 90], ["the same in the east", 372, -39, -17.4, 90],
+    ["over the rail of the stair to the field", 304.6, -36.6, -18.5, 180], ["the same in the east", 368, -36.6, -18.5, 0], ["behind the field wall", 304.9, -104, -19.85, 185], ["the same in the east", 367.7, -104, -19.85, -5],
+    ["up the steps in Dal Ward's stand", 322.6, -150, -19.1, -90], ["aside from those steps", 321.4, -157.2, -16.7, -20], ["the same in the east", 351.4, -157.2, -16.7, 200],
+    ["off the terrace at Champions", 378, -174, -6.6, 200], ["over the rail in front of its rows", 374.2, -146, -14.8, 140], ["over the end of the east rows", 390, -138.4, -11.4, -90],
+    ["over the end of the west rows", 285.5, -166.3, -11, -90], ["off the paving behind them", 273, -164, -7.1, 0], ["over the low wall at its end", 274, -166, -7.1, -90],
+    ["from the gate beside Balch to the rows", 274.6, -53.4, -7.6, 0], ["from there to the end of the upper tier", 271, -36, -7.6, 90], ["beside the steps at Champions", 403.6, -142.7, -7.6, 180], ["between Balch and the paving", 272.4, -121, -7.1, 180],
+    ["off the side of the steps at Champions", 401.2, -141.4, -7, -90], ["from there between the two stands", 399.3, -140.02, -6.6, 180],
+  ];
+  for (const [what, x, z, y, way] of from) for (const speed of [WALK, RUN]) for (const jumps of [false, true]) for (const turn of [-30, -12, 0, 12, 30]) {
+    const p: Feet = { x, y: bowl.floorAt(x, y, z), z, lift: 0 }, v = { x: 0, z: 0 }, a = ((way + turn) * Math.PI) / 180, go = { x: Math.cos(a) * speed, z: Math.sin(a) * speed };
+    for (let t = 0; t < 2; t += 1 / 60) {
+      p.lift = jumps ? Math.max(0, 6.2 * (t % 0.8) * (0.72 - (t % 0.8))) : 0;
+      advance(p, v, go, 1 / 60, world);
+      const floor = bowl.floorAt(p.x, p.y!, p.z);
+      assert(floor !== undefined && floor > p.y! - 1.2, `${what}: nothing under ${[p.x, p.y!, p.z].map((n) => n.toFixed(2))}`);
+      p.y = floor;
+    }
+  }
+});
+
+test("nobody who stops where two pieces of floor meet falls through the seam", () => {
+  const seams: [what: string, from: number, to: number, r: number, wide: number, y: number][] = [
+    ["the south walk and the first row", -78, 78, 37.6, 0.4, -16.7], ["the concourse inside the gates", -70, 60, 74.6, 0.4, -7.7], ["the last row by Balch's gate", -100, -91, 58.4, 1, -7.8], ["the paving and the last row", -212, -191, 59.6, 2, -7.4],
+  ];
+  for (const [what, from, to, r, wide, y] of seams) for (let u = from; u < to; u += 0.7) for (let q = r - wide; q < r + wide; q += 0.01) {
+    const [x, z] = spot(u, q), floor = bowl.floorAt(x, y + 0.4, z);
+    assert(floor !== undefined && floor > y - 1.2, `${what}: no floor at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+  }
+});
+
 test("from the walk between the tiers to the terrace at Champions and down its rows", () => {
   const u = upEast(-134);
   const p: Feet = { x: spot(u, 60)[0], y: crossWalk.y, z: -134 };

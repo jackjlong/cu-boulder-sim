@@ -518,6 +518,8 @@ export function championsFan(kit: Kit) {
   // Rails at the front and along both ends.
   kit.rail("black", edge(0).map((p) => up(p, fan.y0)), { high: 1.07, mids: 3, gap: 2 });
   for (const s of [0, 1]) kit.rail("black", [up(fanSpot(0, s), fan.y0 + 0.2), up(fanSpot(1, s), fan.y1)], { high: 1, mids: 1, gap: 2 });
+  // The end of the terrace, high over the ramp.
+  kit.rail("black", terrace[0].map((p) => up(p, fan.y1)), { high: 1, mids: 1, gap: 2 });
   // The two ends fall to the ground as plain concrete walls.
   for (const [s, side] of [[0, -1], [1, 1]] as const)
     for (let i = 0; i < fan.rows; i++) {
