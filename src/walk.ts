@@ -122,7 +122,8 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   }
 
   function toggleView(atOnce = false) {
-    zoom = zoom < (CHASE + CLOSE) / 2 ? CHASE : CLOSE;
+    const far = ride?.chase ?? CHASE;
+    zoom = zoom < (far + CLOSE) / 2 ? far : CLOSE;
     if (atOnce) distance = zoom;
   }
 
