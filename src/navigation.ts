@@ -238,7 +238,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       if (canvas.inert || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
       const { code, target } = event;
       if (menu.panel.open) {
-        if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target === el("plan")) return;
+        if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) return;
         if (code === "KeyM" && menu.screen === "destinations") menu.close();
         if (code.startsWith("Key")) event.preventDefault();
         return;

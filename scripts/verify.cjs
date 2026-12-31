@@ -865,6 +865,13 @@ async function verify(browser, url, output) {
         assert.equal(await page.evaluate(() => window.campusRides.state.mode), undefined);
         await save(page, "inside-from-" + mode);
       }
+      // M closes the map, also right after a click on it.
+      await page.keyboard.press("r");
+      await page.click("#map");
+      await clickPlan(page, 285, 307);
+      assert((await page.textContent("#mapLabel")).startsWith("Farrand Field · "));
+      await page.keyboard.press("m");
+      assert(await page.isHidden("#panel"));
       // Enter on Leave closes photo mode. A picture after a jump has the title of the jump, not the name of the hall next door.
       await page.click("#map");
       await page.fill("#lookup", "Cristol");
@@ -877,7 +884,7 @@ async function verify(browser, url, output) {
       await page.keyboard.press("p");
       await page.waitForSelector("#save");
       assert.equal(await page.getAttribute("#save", "download"), "CU Boulder Sim - Cristol Chemistry and Biochemistry.png");
-      console.log("Go inside from a ride, leaving photo mode and the title of a picture passed.");
+      console.log("Go inside from a ride, closing the map, leaving photo mode and the title of a picture passed.");
       return;
     }
     if (part === "avenue") {
