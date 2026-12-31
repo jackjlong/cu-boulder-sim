@@ -183,13 +183,17 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   canvas.addEventListener(
     "wheel",
     (event) => {
-      if (event.ctrlKey || event.metaKey) return;
+      // Two fingers spread on a trackpad arrive as Ctrl and the wheel. Left alone, the page grows past the window.
+      if (event.metaKey) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
       event.preventDefault();
       zoom = MathUtils.clamp(zoom + event.deltaY * unit * 0.005, MIN_ZOOM, MAX_ZOOM);
     },
     { passive: false },
   );
+
+  // The spread of two fingers in Safari, and the menu of the right button.
+  for (const type of ["gesturestart", "gesturechange", "contextmenu"]) canvas.addEventListener(type, (event) => event.preventDefault());
 
   canvas.addEventListener("pointerdown", (event) => {
     if (document.pointerLockElement === canvas || event.button !== 0) return;
