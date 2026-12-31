@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import test from "node:test";
 import { Group, MeshBasicMaterial, PerspectiveCamera, Vector3, type Mesh } from "three";
 import { halls as sites } from "../halls.ts";
+import { roofSurvey } from "../rides/roofs.ts";
 import { joinFar } from "./farField.ts";
 import { HallModel, handover, supplyFinishes, type HallSite, type Trio } from "./site.ts";
 
@@ -83,4 +84,11 @@ test("the parts of a hall go where the hall goes", () => {
   const { seen: near } = hall.ready();
   scene.updateMatrixWorld();
   assert.equal(place(near[0]), 7);
+});
+
+test("the jetpack's survey of the roofs reads every triangle of a hall once", () => {
+  const [hall] = build(1);
+  let read = 0;
+  for (const _ of roofSurvey([new Group(), new Group().add(hall)])({ add: () => read++, keepAbove() {} } as never, () => 0));
+  assert.equal(read, hall.far.stats.triangles);
 });
