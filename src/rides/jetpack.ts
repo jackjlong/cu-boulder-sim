@@ -364,7 +364,8 @@ export function createJetpack(world: JetWorld) {
         v.z += (((open.z - state.z) / d) * 4 - v.z) * (1 - Math.exp(-5 * dt));
       }
     }
-    if (wish > 0) wish = Math.min(wish, (limit - state.y) * 1.5);
+    // Where the ground fell away the limit lies far below, and Space must not throw anybody down to it.
+    if (wish > 0) wish = clamp((limit - state.y) * 1.5, -0.5, wish);
     // Heavy at first: the pull grows over the first second.
     const pull = 3.6 * Math.min(1, 0.12 + aired / HEAVE);
     state.rise += (wish - state.rise) * (1 - Math.exp(-(wish > 0 ? pull : 4.5 + 4 * state.low) * dt));

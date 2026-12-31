@@ -58,6 +58,17 @@ test("it climbs with Space, hovers when that is let go, and stops at the ceiling
   assert(pack.state.y > jet.ceiling - 2 && pack.state.y <= jet.ceiling + 0.1);
 });
 
+test("over lower ground Space holds the height above the ceiling, and C still comes down", () => {
+  const pack = up(flat({ elevationAt: (x, z) => (z < -100 ? -60 : 0) }), 1);
+  hold(pack, { lift: 1, fast: true }, 14);
+  hold(pack, { go: 1 }, 16);
+  const { y } = pack.state;
+  assert(pack.state.z < -100 && y > 118);
+  hold(pack, { lift: 1 }, 3, () => assert(pack.state.y > y - 2, "thrown down by Space"));
+  hold(pack, { lift: -1 }, 3);
+  assert(pack.state.y < y - 20);
+});
+
 test("Shift is a burst of speed, the body tilts into it, and it glides to a stop", () => {
   const pack = up(flat(), 2);
   hold(pack, { go: 1 }, 3);
