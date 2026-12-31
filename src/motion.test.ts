@@ -287,7 +287,8 @@ test("historic approaches, field entrances and arts lobbies permit retreat", () 
     [159.72, 350, 159.72, 339.97],
     // The work fence in front of Farrand Hall.
     [370, 298.08, 377.58, 298.08],
-    [92.62, 96, 92.62, 102.42],
+    // ATLAS: a body's width before the tower door as drawn, not half inside it.
+    [92.62, 96, 92.62, 101.38],
     [41.35, 290, 41.35, 278.18],
   ]) {
     const p = { x, z },
@@ -333,6 +334,7 @@ test("walls stop a runner where they are drawn, also where the survey puts them 
     ["Carlson, side wall of the great stair", 167, -88, 167, -88.95],
     ["Hill, rail of the alley stair", -441, 67, -441, 65.51],
     ["OB1, up on a landing", -246, -234, -233.5, -234],
+    ["Continuing Education, chimney that starts below the ground", -276, -235, -281.68, -235],
   ] as const) {
     const p = { x, z }, v = { x: Math.sign(tx - x) * RUN, z: Math.sign(tz - z) * RUN };
     advance(p, { ...v }, v, Math.hypot(tx - x, tz - z) / RUN + 0.5, buildings);

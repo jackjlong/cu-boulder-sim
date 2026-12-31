@@ -235,7 +235,9 @@ export function hallSite(source: HallPlan, rest: Omit<GameSite, "name" | "build"
     return roof.kind === "flat" && still.steps.some(({ ring, height }) =>
       [...ring.filter((p) => inside(outline, ...p)), ...(inside(ring, ...middle) ? [middle] : [])].some((p) => Math.abs(height(...p) - roof.y) < 0.3));
   };
-  const walls = rest.ownWalls ? [] : plan.masses.filter((mass) => mass.foot === undefined && !deck(mass)).map(footing);
+  // One that starts below the ground stands on it as well.
+  const stands = ({ foot, outline }: Mass) => foot === undefined || outline.every(([x, z]) => foot < ground(x, z));
+  const walls = rest.ownWalls ? [] : plan.masses.filter((mass) => stands(mass) && !deck(mass)).map(footing);
   return {
     name: plan.name,
     plan,
