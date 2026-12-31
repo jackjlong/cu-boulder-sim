@@ -329,6 +329,8 @@ test("walls stop a runner where they are drawn, also where the survey puts them 
     ["Imig Music, into a porch", 116, 319.8, 125.58, 319.8],
     ["CASE, into the south porch", 24.8, 300, 24.8, 290.36],
     ["Carlson, into the porch", 168, -84, 177.53, -84],
+    ["Carlson, side wall of the great stair", 167, -88, 167, -88.95],
+    ["Hill, rail of the alley stair", -441, 67, -441, 65.51],
     ["OB1, up on a landing", -246, -234, -233.5, -234],
   ] as const) {
     const p = { x, z }, v = { x: Math.sign(tx - x) * RUN, z: Math.sign(tz - z) * RUN };
@@ -339,6 +341,7 @@ test("walls stop a runner where they are drawn, also where the survey puts them 
 
 test("nobody is lifted or dropped a storey in one step where stairs, porches and footbridges stand above the ground", () => {
   for (const [name, x, z] of [
+    ["alley stair on the Hill", -440.7, 64.9],
     ["19th Street bridge, bend", 114.6, -250.5],
     ["19th Street bridge, south end", 87, -340.6],
     ["22nd Street bridge, north end", 449.2, -237],

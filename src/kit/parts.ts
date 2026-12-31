@@ -153,7 +153,11 @@ export function steps(o: {
         low(outline(u0, u1, 0, w));
       }
     }
-    if (!rails || sink.far || count < 3) return;
+    if (!rails || count < 3) return;
+    // Rails at the sides hold whoever is on the stairs. A narrow stair keeps room for the shoulders.
+    const edge = Math.max(half, 0.75);
+    if (rails !== "middle" && o.cheeks === null) for (const u of [-edge - 0.1, edge]) low(outline(u, u + 0.1, 0, landing + run));
+    if (sink.far) return;
     const us = [...(rails !== "middle" ? [-half + 0.12, half - 0.12] : []), ...(rails !== "sides" ? [0] : [])];
     for (const u of us) handrail(sink, f, u, [[landing - 0.05, o.top], [landing + run + 0.3, bottom]]);
   };
@@ -204,12 +208,14 @@ export function ramp(o: { path: readonly (readonly [x: number, y: number, z: num
 /** A metal guard along a line of points at one height or several. */
 export function railing(o: { path: readonly (readonly [x: number, y: number, z: number])[]; high?: number; gap?: number; finish?: Finish; stops?: boolean }): Part {
   return ({ sink, low }) => {
-    if (sink.far) return;
     const { high = 1.07, gap = 0.12, finish = "metal" } = o;
     for (let i = 1; i < o.path.length; i++) {
       const [x0, y0, z0] = o.path[i - 1], [x1, y1, z1] = o.path[i];
       const long = Math.hypot(x1 - x0, z1 - z0);
       const f = new Frame([x0, 0, z0], -(z1 - z0), x1 - x0);
+      // The outlines are read from the far version, which draws no railings.
+      if (o.stops !== false) low([[-0.05, -0.05], [long + 0.05, -0.05], [long + 0.05, 0.05], [-0.05, 0.05]].map(([u, w]) => [f.at(u, 0, w)[0], f.at(u, 0, w)[2]]));
+      if (sink.far) continue;
       const y = (u: number) => y0 + ((y1 - y0) * u) / long;
       const t = 0.022;
       for (const h of [high, 0.1]) {
@@ -223,7 +229,6 @@ export function railing(o: { path: readonly (readonly [x: number, y: number, z: 
         block(sink, finish, f, [u - r, u + r], [y(u) + (post ? 0 : 0.1), y(u) + high], [-r, r], { back: true, top: false, bottom: false });
       }
       sink.quiet = false;
-      if (o.stops !== false) low([[-0.05, -0.05], [long + 0.05, -0.05], [long + 0.05, 0.05], [-0.05, 0.05]].map(([u, w]) => [f.at(u, 0, w)[0], f.at(u, 0, w)[2]]));
     }
   };
 }

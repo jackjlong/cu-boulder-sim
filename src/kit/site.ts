@@ -1,4 +1,5 @@
 import { Box3, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Object3D, Sphere, Vector3, type Camera, type Material } from "three";
+import { measured } from "../ground/land.ts";
 import type { Elevation, Site as GameSite } from "../site.ts";
 import type { Finish } from "./finish.ts";
 import { drawHall, places, type HallPlan, type Mass, type Ring } from "./hall.ts";
@@ -196,8 +197,8 @@ function footing({ outline, faces = [] }: Mass): Ring {
 /** A hall as a Site for src/sites.ts. `rest` takes any other field of a Site, above all `footprints` and `clear`. */
 export function hallSite(source: HallPlan, rest: Omit<GameSite, "name" | "build"> = {}): HallSite {
   const plan = hallPlan(source);
-  // Outlines are plans and never depend on the ground.
-  const still = hallOutlines(plan, () => plan.floor - 1);
+  // Outlines are plans, but where a stair ends and its walls with it depends on the ground.
+  const still = hallOutlines(plan, rest.grade?.(measured) ?? measured);
   // A mapped outline can lie metres behind the wall as drawn, so whatever stands on the ground stops the walker too. Only the deck of a porch that steps lead onto stays open.
   const deck = ({ outline, roof }: Mass) => {
     const middle: Pt = [0, 1].map((i) => outline.reduce((sum, p) => sum + p[i], 0) / outline.length) as [number, number];
