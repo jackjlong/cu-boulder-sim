@@ -7,6 +7,7 @@ import { layLand, measured } from "./ground/land.ts";
 import { groundShrubs } from "./ground/trees.ts";
 import { inside } from "./kit/plan.ts";
 import type { HallSite } from "./kit/site.ts";
+import { eastSkyline } from "./perimeter.ts";
 import { plantCampus, rooted, treeBlocker } from "./planting.ts";
 import type { Site } from "./site.ts";
 import { buildProps, campusSites, claims, collisionRings, gradedGround, openDoors, walkingSurface } from "./sites.ts";
@@ -152,5 +153,18 @@ test("no plant grows through steps or in a doorway", () => {
   for (const [x, z] of [[-233.3, -58.9], [510.3, 283.5]]) {
     assert(groundShrubs().some((s) => s.x === x && s.z === z) && surface(x, z) - elevationAt(x, z) > 0.5, `no shrub on steps at ${x}, ${z}`);
     assert(!planted.some((s) => s.x === x && s.z === z), `a shrub grows through the steps at ${x}, ${z}`);
+  }
+});
+
+test("the greenhouse and the two huts at Research Park are one storey high", () => {
+  const { array } = eastSkyline(elevationAt).geometry.attributes.position, low = districtSites.filter(({ id, name }) => id === 177434080 || name === "GONG");
+  assert.equal(low.length, 3);
+  for (const { name, ring } of low) {
+    const [xs, zs] = [0, 1].map((i) => ring.map((p) => p[i]));
+    let top = -Infinity;
+    for (let i = 0; i < array.length; i += 3)
+      if (array[i] >= Math.min(...xs) && array[i] <= Math.max(...xs) && array[i + 2] >= Math.min(...zs) && array[i + 2] <= Math.max(...zs)) top = Math.max(top, array[i + 1]);
+    const high = top - Math.min(...ring.map(([x, z]) => elevationAt(x, z)));
+    assert(high > 3 && high < 7, `${name} is ${high.toFixed(1)} m high`);
   }
 });
