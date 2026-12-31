@@ -75,12 +75,12 @@ export const title = {
     lifted = true;
     showCampus();
   },
-  /** Players agent: what "Play with friends" does. The link shows once this is set. */
+  /** What "Play with friends" does. The link shows once this is set. */
   friends(open: () => void) {
     el("friends").onclick = open;
     el("friends").hidden = false;
   },
-  /** Players agent: how many people are on campus. A handful is not worth a line. */
+  /** How many people are on campus. A handful is not worth a line. */
   campusCount(people: number) {
     el("onCampus").hidden = people < 5;
     el("onCampus").textContent = `${people} on campus now`;

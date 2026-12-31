@@ -123,7 +123,7 @@ function prepare() {
   const start = performance.now();
   const say = (...words) => console.log(((performance.now() - start) / 1000).toFixed(1).padStart(6) + " s ", ...words);
   const { build, preview } = await import("vite");
-  // Checkouts can share one node_modules, so a build kept in there could be another agent's.
+  // Checkouts can share one node_modules, so a build kept in there could come from another one.
   const outDir = process.argv[3] ? path.resolve(process.argv[3]) : fs.mkdtempSync(path.join(os.tmpdir(), "open-"));
   if (!process.argv[3]) await build({ logLevel: "warn", build: { outDir, emptyOutDir: true, chunkSizeWarningLimit: Infinity } });
   const server = await preview({ logLevel: "warn", build: { outDir }, preview: { host: "127.0.0.1", port: 5287, open: false } });
