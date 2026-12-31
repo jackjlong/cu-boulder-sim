@@ -13,11 +13,12 @@ import { bakeKey, Builder } from "../build.ts";
 import { createRoomCamera } from "../camera.ts";
 import { Collider } from "../collider.ts";
 import { doorsOf, wayOut } from "../guide.ts";
+import { createOpener, split } from "../hollow.ts";
 import { interiors } from "../list.ts";
 import { recCenterRooms as rec } from "./index.ts";
 import { ANTE, ARCADE, BAYS, CLIFF, CLIMB, COURT, CROSS, DESK, DOOR, F, GATE, GLASS, GYM, L1, L3, LOUNGE, LOUNGE_WELL, STRIP, UP, WAY, WELL } from "./plan.ts";
 import { collect } from "./room.ts";
-import { createOpener, HALLS, spaces, split } from "./shell.ts";
+import { HALLS, spaces } from "./shell.ts";
 import baked from "./tex/rec.json" with { type: "json" };
 
 // Walks the Recreation Center without drawing it, among the real outlines of the campus.
@@ -258,7 +259,7 @@ test("the lounge ceiling opens beside the cardio glass and curves back over the 
 
 test("the outside is opened at the door and windows, and only there", () => {
   const wall = new BoxGeometry(60, 20, 0.02).translate(100, -2, -98.15);
-  const cut = split(wall, new Matrix4())!;
+  const cut = split(wall, new Matrix4(), spaces)!;
   const area = [cut.clear, cut.rest!].reduce((sum, g) => {
     const flat = g.index ? g.toNonIndexed() : g, p = flat.attributes.position, n = new Vector3(), q = new Vector3();
     for (let i = 0; i < p.count; i += 3) {
@@ -271,7 +272,7 @@ test("the outside is opened at the door and windows, and only there", () => {
   // Two faces of the wall, each less a doorway of 4.55 m under a flat arch. The south window ends behind this wall.
   const gone = (2 * 60 * 20 - area) / 2;
   assert(gone > 13.6 && gone < 15.6 + 2.2 * 2.5, String(gone));
-  assert.equal(split(new BoxGeometry().translate(60, 0, 0), new Matrix4()), undefined);
+  assert.equal(split(new BoxGeometry().translate(60, 0, 0), new Matrix4(), spaces), undefined);
   for (const [x0, x1, y0, y1, z0, z1] of spaces) assert(x0 < x1 && y0 < y1 && z0 < z1);
 });
 
@@ -283,7 +284,7 @@ test("the real outside model lets light and eyes through the door and windows, a
   scene.updateMatrixWorld(true);
   const halls = HALLS.map((name) => scene.getObjectByName(name) as HallModel);
   for (const hall of halls) assert(hall, "the outside model was renamed");
-  const open = createOpener(() => scene);
+  const open = createOpener(() => scene, HALLS, spaces);
   open();
   for (const hall of halls) hall.ready();
   scene.updateMatrixWorld(true);

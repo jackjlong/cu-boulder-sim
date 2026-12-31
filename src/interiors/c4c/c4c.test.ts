@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { Vector3 } from "three";
+import { Group, MeshBasicMaterial, PerspectiveCamera, Raycaster, Vector3, type Mesh } from "three";
 import { c4c as hall } from "../../halls/c4c.ts";
+import { supplyFinishes, type HallModel } from "../../kit/site.ts";
 import { advance, landingPoint, RUN, WALK, type Feet, type Indoors } from "../../motion.ts";
 import { campusWorld } from "../../testWorld.ts";
 import { destination } from "../../wayfinding/destination.ts";
@@ -10,9 +11,10 @@ import { bakeKey, Builder } from "../build.ts";
 import { createRoomCamera } from "../camera.ts";
 import { Collider } from "../collider.ts";
 import { throughRooms, wayOut } from "../guide.ts";
+import { createOpener } from "../hollow.ts";
 import { interiors, roomName } from "../list.ts";
 import { slices } from "./face.ts";
-import { c4c, c4cEntry, collect } from "./index.ts";
+import { c4c, c4cEntry, collect, HALL, spaces } from "./index.ts";
 import { windows } from "./market.ts";
 import { ATRIUM, CLEAR, DRUM, entry, MARKET, NORTH, Y } from "./plan.ts";
 import baked from "./tex/c4c.json" with { type: "json" };
@@ -92,6 +94,50 @@ test("windows on the east court match the outside", () => {
       const r = gap.w / 2, up = high - (gap.high - r);
       if (up > 0) assert(Math.hypot((to - from) / 2, up) <= r + 1e-9, "a cut leaves the arch");
     }
+});
+
+test("the outside keeps its walls and colors and opens for the rooms, each time somebody comes near", () => {
+  const paint = new MeshBasicMaterial({ side: 2 });
+  supplyFinishes(() => ({ plain: paint, leaving: paint, arriving: paint }));
+  const scene = new Group(), eye = new PerspectiveCamera(), ray = new Raycaster();
+  scene.add(hall.build!(() => Y, new Group()).group);
+  const model = scene.getObjectByName(HALL) as HallModel;
+  assert(model, "the outside model was renamed");
+  const open = createOpener(() => scene, [HALL], spaces);
+  const look = (z: number) => {
+    eye.position.set(502.5, Y + 1.6, z);
+    eye.updateMatrixWorld();
+    model.update(eye);
+    scene.updateMatrixWorld(true);
+  };
+  const seen = () => model.near!.seen.flatMap((mesh) => [mesh, ...(mesh.children as Mesh[])]).map(({ geometry }) => geometry);
+  const triangles = () => seen().reduce((sum, g) => sum + Math.min(g.drawRange.count, g.index?.count ?? g.attributes.position.count) / 3, 0);
+  const hits = (from: number[], to: number[]) => {
+    const a = new Vector3(...from), b = new Vector3(...to);
+    ray.set(a, b.clone().sub(a).normalize());
+    ray.far = a.distanceTo(b);
+    return ray.intersectObjects<Mesh>(model.near!.seen, true).map(({ object, point }) => `${object.name} at ${point.toArray().map((n) => n.toFixed(2))}`);
+  };
+  for (const visit of ["first", "second"]) {
+    look(430);
+    const whole = triangles(), door: [number[], number[]] = [[502.5, Y + 1.6, 446], [502.5, Y + 1.6, 448]];
+    assert(hits(...door).length, `the door is shut before the ${visit} visit`);
+    open();
+    scene.updateMatrixWorld(true);
+    assert.deepEqual(hits(...door), [], `the door is open on the ${visit} visit`);
+    assert(hits([498, Y + 1.6, 446], [498, Y + 1.6, 448]).length, "the wall beside the doors stands");
+    assert(triangles() < whole * 1.1, "each finish draws only its own walls");
+    for (const { attributes: { color } } of seen()) if (color.count) assert(color.array.some((part, i) => i % 4 < 3 && part > 40), "a wall turned black");
+    // Nothing of the outside stands in the rooms: look along the guide at three heights.
+    for (const path of c4c.paths!)
+      for (let i = 1; i < path.length; i++)
+        for (const up of [0.1, 1.6, 2.2]) {
+          const [a, b] = [path[i - 1], path[i]].map(([x, y, z]) => [x, y + up, z]);
+          assert.deepEqual(hits(a, b), [], `the outside crosses ${a} to ${b}`);
+        }
+    look(-300);
+    assert.equal(model.near, undefined, "thrown away far off");
+  }
 });
 
 test("every line of the guide can be walked and run, both ways", () => {

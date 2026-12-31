@@ -1,12 +1,7 @@
-import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, type Object3D } from "three";
-import { hollowed } from "../hollow.ts";
 import type { Space } from "../interior.ts";
 import { ANTE, ARCADE, BAYS, C, CLIFF, CLIMB, COVE, CROSS, DOOR, EAST, F, GLASS, GYM, HALL, L1, LOUNGE, LOWER, POOLSIDE, SPINE, STRIP, TOP, WAY } from "./plan.ts";
 
-// Opens the outside model where the rooms and their windows are. Halls from src/kit/ cannot use `shell` and `hollow` of the
-// Interior: all finishes of a hall share one set of corners, each with its own part of the index, and the close version is made
-// when the walker comes near and thrown away far off. So the close version is cut here, each time it is made. The far version
-// takes over at 95 to 125 m and stays whole.
+// Where the outside model is opened: the rooms and their windows. See `createOpener` in src/interiors/hollow.ts.
 
 export const HALLS = ["student-recreation-center", "student-recreation-center-halls"];
 const e = 0.01;
@@ -56,83 +51,3 @@ export const spaces: readonly Space[] = [
   ...CLIFF.slice(1).flatMap((z) => [pane("x", CLIMB.w, 110.9, z, 2.9, -4, -1.6), pane("x", CLIMB.w, 110.9, z, 2.9, 0.4, 2.8)]),
   pane("z", CLIMB.n, -214.6, 118.1, 2.9, -3, -0.7),
 ];
-
-/** Split what one mesh draws: the triangles clear of the rooms, still on the shared corners, and the cut remains of the others. */
-export function split(source: BufferGeometry, matrix: Matrix4, boxes: readonly Space[] = spaces) {
-  const { position } = source.attributes, index = source.index!;
-  const { start } = source.drawRange, end = Math.min(index.count, start + source.drawRange.count);
-  const { elements: m } = matrix;
-  const world = (i: number, k: number) => m[k] * position.getX(i) + m[4 + k] * position.getY(i) + m[8 + k] * position.getZ(i) + m[12 + k];
-  const clear: number[] = [], met: number[] = [];
-  for (let i = start; i < end; i += 3) {
-    const corners = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
-    const span = [0, 1, 2].map((k) => {
-      const [a, b, c] = corners.map((v) => world(v, k));
-      return [Math.min(a, b, c), Math.max(a, b, c)];
-    });
-    const hit = boxes.some((box) => span.every(([low, high], k) => low < box[k * 2 + 1] && high > box[k * 2]));
-    (hit ? met : clear).push(...corners);
-  }
-  if (!met.length) return undefined;
-  const share = (list: number[]) => {
-    const geometry = new BufferGeometry();
-    for (const [name, attribute] of Object.entries(source.attributes)) geometry.setAttribute(name, attribute);
-    geometry.setIndex(new BufferAttribute(new Uint32Array(list), 1));
-    geometry.boundingBox = source.boundingBox;
-    geometry.boundingSphere = source.boundingSphere;
-    return geometry;
-  };
-  const rest = hollowed(share(met), matrix, boxes);
-  rest?.computeBoundingBox();
-  rest?.computeBoundingSphere();
-  return { clear: share(clear), rest };
-}
-
-/** The parts of a kit hall that matter here. */
-type Hall = Object3D & { near?: { group: Group; seen: Mesh[]; shade: Mesh }; ready?: () => unknown };
-
-/** Call before each frame while the rooms are drawn. It works once for every close version, and then only keeps materials in step. */
-export function createOpener(scene: () => Object3D | null) {
-  const done = new WeakSet<Group>();
-  let halls: Hall[] = [];
-  let pairs: { from: Mesh; to?: Mesh; whole: BufferGeometry }[] = [];
-  return () => {
-    if (halls.length < HALLS.length) halls = HALLS.map((name) => scene()?.getObjectByName(name) as Hall | undefined).filter((hall) => !!hall);
-    for (const hall of halls) {
-      const near = hall.near;
-      if (!near || done.has(near.group)) continue;
-      done.add(near.group);
-      hall.updateMatrixWorld(true);
-      for (const mesh of [...near.seen, near.shade]) {
-        const parts = split(mesh.geometry, mesh.matrixWorld);
-        if (!parts) continue;
-        const pair: (typeof pairs)[number] = { from: mesh, whole: mesh.geometry };
-        pairs.push(pair);
-        mesh.geometry = parts.clear;
-        if (!parts.rest?.attributes.position.count) continue;
-        const twin = new Mesh(parts.rest, mesh.material);
-        twin.name = mesh.name + "-cut";
-        twin.castShadow = mesh.castShadow;
-        twin.receiveShadow = mesh.receiveShadow;
-        twin.renderOrder = mesh.renderOrder;
-        twin.layers.mask = mesh.layers.mask;
-        mesh.add(twin);
-        twin.updateMatrixWorld(true);
-        pair.to = twin;
-      }
-      // Free versions that were thrown away. The whole geometry shares its corners with meshes still in use, so not before.
-      pairs = pairs.filter(({ from, to, whole }) => {
-        if (halls.some((h) => h.near && from.parent === h.near.group)) return true;
-        whole.dispose();
-        to?.geometry.dispose();
-        return false;
-      });
-    }
-    // A hall swaps its materials while it changes to the far version.
-    for (const { from, to } of pairs) {
-      if (!to) continue;
-      to.material = from.material;
-      to.renderOrder = from.renderOrder;
-    }
-  };
-}

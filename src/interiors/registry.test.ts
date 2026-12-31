@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { halls } from "../halls.ts";
 import { interiors } from "./list.ts";
 import { wayOut } from "./guide.ts";
 
@@ -26,3 +27,8 @@ for (const room of interiors) {
     }
   });
 }
+
+test("no interior cuts a kit hall with `shell`", () => {
+  for (const { name, shell } of interiors)
+    for (const hall of halls) assert.ok(!shell.includes(hall.name), `${name}: open ${hall.name} with createOpener`);
+});

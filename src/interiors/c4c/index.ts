@@ -5,7 +5,8 @@ import { assemble } from "../assemble.ts";
 import { Builder } from "../build.ts";
 import type { P3 } from "../collider.ts";
 import type { DoorSpec } from "../doors.ts";
-import type { Interior, Space } from "../interior.ts";
+import { createOpener } from "../hollow.ts";
+import type { Interior, Rooms, Space } from "../interior.ts";
 import { atrium, middle, southWays } from "./atrium.ts";
 import { galleryHollow } from "./detail.ts";
 import { slices } from "./face.ts";
@@ -39,8 +40,10 @@ export function* collect(b: Builder) {
 }
 
 const low = Y - 0.12;
+/** The hall that draws the outside. */
+export const HALL = "center-for-community";
 /** Rooms, then every opening through the outer walls. The outside model fills the building with its own walls and floors. */
-const hollow: readonly Space[] = [
+export const spaces: readonly Space[] = [
   [HALL_W - 0.1, HALL_E + 0.1, low, TOP + 0.08, 447.32, HALL_S + 0.1],
   [STAIR.w - 0.05, STAIR.e + 0.05, Y - STAIR.deep - 0.1, Y, STAIR.n - 0.05, STAIR.s + 0.05],
   [X - DRUM.r - 0.45, X + DRUM.r + 0.45, low, DRUM.top + 0.1, DRUM.z - DRUM.r - 0.45, DRUM.back + 0.1],
@@ -68,8 +71,9 @@ export const c4c: Interior = {
   ],
   entry: Y,
   doors: doors.map(({ spec }) => spec),
-  shell: ["Center for Community"],
-  hollow,
+  // The outside is a kit hall, which `shell` cannot cut. See hollow.ts.
+  shell: [],
+  hollow: [],
   plan: [
     ...entry.map((x) => [x - 0.74, x + 0.74, 446.4, HALL_N + 0.1] as const),
     [HALL_W, HALL_E, HALL_N, HALL_S],
@@ -117,7 +121,9 @@ export const c4c: Interior = {
     people.push({ x: 509.6, y: Y, z: 482.6, yaw: Math.PI, seed: 288, pose: (t) => stand(t, { hip: -1 }) });
     people.push({ x: 516.55, y: Y, z: 480.25, yaw: -0.607, seed: 3051, pose: (t) => stand(t, { look: 0.15 * Math.sin(t * 0.6) }) });
     const crowd = createExtras(people, { shadows: false });
-    return yield* assemble({
+    let rooms: Rooms | undefined;
+    const open = createOpener(() => rooms?.group.parent ?? null, [HALL], spaces);
+    rooms = yield* assemble({
       builder,
       grid,
       doors,
@@ -127,11 +133,13 @@ export const c4c: Interior = {
         mirrors: new URL("./tex/c4c-mirrors.webp?no-inline", import.meta.url).href,
       },
       extras: [crowd.group],
+      show: open,
       animate(_seconds, dt, feet) {
         // Nobody outside the building can make them out.
         if (feet.x < HALL_W - 8 || feet.x > M.e + 14 || feet.z < NORTH - 14 || feet.z > M.s + 8) return;
         crowd.update(dt);
       },
     });
+    return rooms;
   },
 };
