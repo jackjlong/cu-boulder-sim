@@ -27,6 +27,7 @@ import { hallsSite } from "./worlds/boulder/main-campus/core/hallsSite.ts";
 import { balch } from "./stadium/balch.ts";
 import { practice } from "./stadium/practice.ts";
 import { bridgeSite } from "./ground/bridges.ts";
+import { underLandings } from "./ground/landings.ts";
 import { wallSite } from "./ground/walls.ts";
 import { streetFurniture } from "./hill/furniture.ts";
 import { pennsylvania } from "./hill/pennsylvania.ts";
@@ -103,7 +104,7 @@ export const buildProps = (ground: Elevation, sites = campusSites): Built[] =>
 
 /** The ground after every site has dug or levelled its part of it. */
 export const gradedGround = (base: Elevation, sites = campusSites) =>
-  sites.reduce((ground, site) => site.grade?.(ground) ?? ground, base);
+  underLandings(sites.reduce((ground, site) => site.grade?.(ground) ?? ground, base));
 
 /** The surface the walker stands on. */
 export const walkingSurface = (ground: Elevation, built: Built[]) =>

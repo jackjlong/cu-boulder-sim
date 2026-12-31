@@ -4,6 +4,9 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { Texture } from "three";
 import { decodeGround } from "../../scripts/scan/ground.ts";
+import { halls } from "../halls.ts";
+import { inside } from "../kit/plan.ts";
+import { hallOutlines } from "../kit/site.ts";
 import { leedsPatch } from "../leedsGround.ts";
 import { gradedGround } from "../sites.ts";
 import { leedsSurface } from "../terrain.ts";
@@ -92,4 +95,21 @@ test("the net is fine enough wherever a site digs or levels the ground", () => {
     }
   const bad = off.filter((d) => d > 0.35).length;
   assert(bad < off.length * 0.02, `${bad} of ${off.length} points are off`);
+});
+
+test("no walk and no flower bed comes up through the landings of the halls", () => {
+  // If this fails, add the landing to src/ground/landings.ts.
+  const covered: string[] = [];
+  for (const site of halls) {
+    // Kittredge Central has lawn between its curved seats, and CASE a bed beside its stairs.
+    if (!("plan" in site) || /Kittredge Central|Academic Success/.test(site.name)) continue;
+    for (const { ring, height, box: [w, e, n, s] } of hallOutlines(site.plan, land.elevationAt).steps) {
+      const spots: [x: number, z: number, y: number][] = [];
+      for (let x = w + 0.1; x < e; x += 0.2) for (let z = n + 0.1; z < s; z += 0.2) if (inside(ring, x, z)) spots.push([x, z, height(x, z)]);
+      const top = Math.max(...spots.map(([, , y]) => y)), level = spots.filter(([, , y]) => y > top - 0.005);
+      const share = level.filter(([x, z]) => land.elevationAt(x, z) > top + 0.006).length / level.length;
+      if (share > 0.27 && share < 0.999) covered.push(`${site.name} at ${((w + e) / 2).toFixed(1)}, ${((n + s) / 2).toFixed(1)}: ${(share * 100).toFixed(0)} percent`);
+    }
+  }
+  assert.deepEqual(covered, []);
 });
