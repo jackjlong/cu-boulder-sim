@@ -11,7 +11,7 @@ import { attend, bearing, chance, ease, EYES, lookAside, lookUp, speaker, speaki
 import { gaitPose, strideAt } from "./people/gait.ts";
 import { dice } from "./people/dice.ts";
 import { someone } from "./people/look.ts";
-import { createPaths, createWalkers } from "./people/paths.ts";
+import { createPaths, createWalkers, later } from "./people/paths.ts";
 import { chapterScene } from "./people/sigmaNu.ts";
 import { benches, createSpots, type Spot } from "./people/spots.ts";
 import { cycle, lawn, phone, sit, stand, talk, walkHolding } from "./people/postures.ts";
@@ -275,10 +275,12 @@ export function createPeople(world: CampusWorld) {
     update,
     greet,
     cull,
-    /** Where the people now near the player stand, for buses and riders to keep clear of. Fills and returns `into`. */
-    places(into: { x: number; z: number }[]) {
+    /** Where the people now near the player stand, for buses and riders to keep clear of. Fills and returns `into`.
+     * With `soon`, also where those who walk will be that many seconds later. */
+    places(into: { x: number; z: number }[], soon = 0) {
       into.length = 0;
       for (const p of people) if (p.on) into.push(p);
+      if (soon) for (const w of walkers.people) if (w.on && w.speed > 0.3) into.push(later(w, soon));
       return into;
     },
   };

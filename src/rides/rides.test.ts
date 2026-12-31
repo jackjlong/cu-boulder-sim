@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { landingPoint, RUN, SPAWN } from "../motion.ts";
+import { later } from "../people/paths.ts";
 import { bone, newPlaced, place, type Pose } from "../people/skeleton.ts";
 import { surfaces } from "../districts.ts";
 import { campusWorld } from "../testWorld.ts";
@@ -353,6 +354,30 @@ test("the bus stops short of somebody in the road, waits, and drives on when the
   const kerb = [{ x: beside.x + 4 * Math.cos(beside.yaw), z: beside.z - 4 * Math.sin(beside.yaw) }];
   for (let i = 0; i < 90; i++) driver.update(1 / 30, kerb);
   assert(driver.state.speed > 5);
+});
+
+test("the bus brakes in time for somebody who walks out in front of it, and still opens its doors where somebody waits", () => {
+  const nose = (s: ReturnType<typeof createBus>["state"], p: { x: number; z: number }) => {
+    const x = p.x - s.front.x, z = p.z - s.front.z;
+    return { side: Math.abs(x * Math.cos(s.yaw) - z * Math.sin(s.yaw)), back: x * Math.sin(s.yaw) + z * Math.cos(s.yaw) };
+  };
+  for (const start of [marks[3] + 40, marks[1] + 60, marks[6] + 50]) {
+    const driver = createBus(route, limits, marks, start);
+    for (let i = 0; i < 300; i++) driver.update(1 / 30);
+    // They reach the lane when the bus would.
+    const lane = route.at(driver.state.distance + 17), p = { x: lane.x + 3.6 * Math.cos(lane.yaw), z: lane.z - 3.6 * Math.sin(lane.yaw), yaw: lane.yaw + Math.PI / 2, speed: 1.4 };
+    for (let i = 0; i < 150; i++) {
+      Object.assign(p, later(p, 1 / 30));
+      driver.update(1 / 30, [p, later(p, 1.2)]);
+      const { side, back } = nose(driver.state, p);
+      assert(side > bus.width / 2 || back < -bus.nose || back > bus.length - bus.nose, `touched at ${driver.state.speed.toFixed(1)} m/s`);
+    }
+  }
+  for (const mark of marks) {
+    const driver = createBus(route, limits, marks, mark - 60), at = route.at(mark + bus.nose), waits = { x: at.x + 2.3 * Math.cos(at.yaw), z: at.z - 2.3 * Math.sin(at.yaw) };
+    for (let i = 0; i < 1500 && driver.state.phase === "driving"; i++) driver.update(1 / 30, [waits]);
+    assert.equal(driver.state.phase, "opening");
+  }
 });
 
 test("the road under the loop is no steeper than a bus can take", () => {

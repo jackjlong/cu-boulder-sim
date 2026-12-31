@@ -126,6 +126,10 @@ export type Walker = {
   on: boolean;
 };
 
+/** Where somebody on the move will be so many seconds later, if they go straight on. */
+export const later = ({ x, z, yaw, speed }: Pick<Walker, "x" | "z" | "yaw" | "speed">, seconds: number): Point =>
+  ({ x: x - Math.sin(yaw) * speed * seconds, z: z - Math.cos(yaw) * speed * seconds });
+
 /** How far out people are put down and taken away again, in metres from the player. */
 export const REACH = { from: 88, to: 118, gone: 126 };
 const LOOK = { walk: 1.5, run: 2.2, ride: 3.6 };

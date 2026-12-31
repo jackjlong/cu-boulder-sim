@@ -80,6 +80,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
 
   const fleet = createFleet(scene, height, streets);
   const crowd: Point[] = [];
+  /** The same for the buses, with where people will be in a moment. Nobody on foot looks out for a bus. */
+  const traffic: Point[] = [];
   const isStill = createStillness();
   const posts = Array.from({ length: 24 }, () => ({ x: 1e9, z: 1e9, r: 0.3 }));
   const crowns: Crown[] = [];
@@ -893,9 +895,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
 
   return {
     loadCar,
-    get coveredByCar() {
-      return sedan?.group.visible ? car.covers : undefined;
-    },
+    /** Nobody whom the M3 or a bus covers is drawn. */
+    coveredByCar: (p: Point & { y: number }) => (!!sedan?.group.visible && car.covers(p)) || fleet.topAt(p.x, p.z, -0.15) > p.y,
     get on() {
       return !!mode;
     },
@@ -983,7 +984,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       }
       const low = position.y - height(position.x, position.z) < 3.4;
       fleet.still = reduced.matches;
-      const obstacles = mode === "bus" || !low ? crowd : [...crowd, position];
+      const obstacles = mode === "bus" || !low ? traffic : [...traffic, position];
       fleet.update(dt, parked[0].x < 1e9 ? [...obstacles, ...parked] : obstacles, position, coach, mode === "bus" && !outside);
       // Stationary pedestrians block the smaller rides. Keep them out of
       // the car's collisions even after switching directly from another ride.
@@ -1002,6 +1003,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     /** After the people move and before anything is culled. */
     meet(dt: number) {
       people.places(crowd);
+      people.places(traffic, 1.2);
       if (mode !== "jetpack" || wearing.carry) return;
       const { x, y, z } = walker.position;
       if (dt) Object.assign(stride, { x: (x - last.x) / dt, z: (z - last.z) / dt });
