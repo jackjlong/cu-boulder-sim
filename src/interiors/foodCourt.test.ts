@@ -16,7 +16,7 @@ import { Collider } from "./collider.ts";
 import { foodCourt, diningEntry, lunchTray } from "./foodCourt.ts";
 import { wayOut } from "./guide.ts";
 import { roomName } from "./list.ts";
-import { ATRIUM, BOOTH_X, booths, CORRIDOR, COUNTER, COUNTER_STEP, GRILL, NORTH, NORTH_DOORS, PORCH, STAIR, UP, X, Y } from "./umc/plan.ts";
+import { AISLE, ATRIUM, BOOTH_X, booths, CORRIDOR, COUNTER, COUNTER_STEP, GRILL, NORTH, NORTH_DOORS, PORCH, STAIR, UP, X, Y } from "./umc/plan.ts";
 import { collect, counters } from "./umc/room.ts";
 import baked from "./umc/tex/umc.json" with { type: "json" };
 
@@ -206,6 +206,14 @@ test("the camera stays inside along every line", () => {
         assert.ok(collider.floorAt(eye.x, eye.y, eye.z, 0) !== undefined, `no floor under ${eye.toArray()}`);
       }
     }
+});
+
+test("whoever goes up to the microphone stands on the stage and not in it", () => {
+  for (const [x, z] of [[NORTH.east - 5, AISLE], [NORTH.east - 1.4, AISLE - 4.4], [NORTH.east - 1.4, AISLE + 4.4]] as const) {
+    const p: Feet = { x, y: Y, z };
+    follow(p, [[NORTH.east - 1.4, AISLE]]);
+    assert(Math.abs(p.y! - Y - 0.4) < 0.01, `from ${x}, ${z}: ${(p.y! - Y).toFixed(2)} m up`);
+  }
 });
 
 test("nobody falls or gets out except by the north doors, wherever they wander", () => {
