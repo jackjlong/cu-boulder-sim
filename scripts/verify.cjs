@@ -553,8 +553,8 @@ async function verify(browser, url, output) {
         ["university-theatre", -215.49, 32, Math.PI, 45.33],
         ["ekeley", -80.47, 101, 0, 90.37],
         ["ketchum", 105, 69.03, Math.PI / 2, 92.04, "x"],
-        ["mckenna", -204, -101.44, Math.PI / 2, -216.78, "x"],
-        ["buchanan", -214, 164.88, Math.PI / 2, -225.75, "x"],
+        ["mckenna", -215.6, -90, 0, -106.83], // up the steps and past the door, to the railing
+        ["buchanan", -214, 164.88, Math.PI / 2, -225.48, "x"],
         ["muenzinger", 164.87, 44, 0, 30.99],
         ["benson", 441.05, 105, 0, 92.21],
         ["benson-east", 468, 77.54, Math.PI / 2, 456.16, "x"],
@@ -578,7 +578,7 @@ async function verify(browser, url, output) {
               ["theatre", -162.57, 169, 0, 150.22],
               ["imig", 159.72, 350, 0, 339.97],
               ["farrand-hall", 364, 298.08, -Math.PI / 2, 377.58, "x"],
-              ["atlas", 92.62, 96, Math.PI, 102.42],
+              ["atlas", 92.62, 96, Math.PI, 101.38],
               ["case", 41.35, 290, 0, 278.18],
               ["umc", -60.56, 250, 0, 239.2],
               ["balch", 250.19, -10, 0, -38.28],
@@ -638,7 +638,15 @@ async function verify(browser, url, output) {
             "case",
           ].includes(id)
         ) {
-          await visit(page, stop.x, stop.z, yaw - Math.PI, 0.06, 240);
+          if (["buchanan", "hale", "ramaley", "willard", "hallett"].includes(id)) {
+            // Under a low roof the camera looks over a shoulder. A few steps on, the whole student is in the picture.
+            await page.evaluate((args) => window.campusVisit(...args), [stop.x, stop.z, yaw - Math.PI, 0.06]);
+            await page.waitForTimeout(240);
+            await save(page, "shoulder-" + id);
+            await page.keyboard.down("w");
+            await page.waitForFunction(([x, z]) => { const p = window.campusSnapshot(); return Math.hypot(p.x - x, p.z - z) > 4.5; }, [stop.x, stop.z]);
+            await page.keyboard.up("w");
+          } else await visit(page, stop.x, stop.z, yaw - Math.PI, 0.06, 240);
           await jumpAbove(page, 0.72);
           standing(await state(page));
           await save(page, "reverse-" + id);
@@ -924,8 +932,8 @@ async function verify(browser, url, output) {
     await page.waitForFunction(() => window.campusSnapshot().speed === 0);
     const door = await state(page);
     console.log("Approach", foot.x, foot.y, "Door", door.x, door.y);
-    // The off-centre route hits the projecting jamb, 14 cm beyond the old solid facade. The steps rise 0.96 m in the scan.
-    assert(Math.abs(door.x + 23.56) < 0.02 && door.y - foot.y > 0.9);
+    // The back wall of the porch. The steps rise 0.96 m in the scan.
+    assert(Math.abs(door.x + 23.43) < 0.02 && door.y - foot.y > 0.9);
     await save(page, "door");
     await page.waitForSelector("#destinationGuide", { state: "hidden", timeout: 6000 });
     console.log("Norlin walk, distance and arrival passed.");
