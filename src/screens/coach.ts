@@ -53,7 +53,8 @@ export function createTips(walker: Walker) {
         if (speed > 3.5) seen.ran += dt;
       }
       seen.ride = mode;
-      seen.rode ||= !!mode && mode !== "bus";
+      // Whoever takes a parked scooter still has to hear that they can fly.
+      seen.rode ||= mode === "jetpack";
       seen.bused ||= mode === "bus";
       seen.game ||= gameday?.day.now === "game";
       seen.inside = walker.room?.name;

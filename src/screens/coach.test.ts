@@ -24,6 +24,23 @@ test("once game day has begun a new player still gets tips, away from the stadiu
   assert(shown());
 });
 
+test("whoever takes a parked scooter first still hears that they can fly", () => {
+  const walker = { position: new Vector3(SPAWN.x, 0, SPAWN.z), yaw: 0, speed: 0 } as Walker;
+  const tips = createTips(walker), rides: { state: { mode?: string } } = { state: { mode: "scooter" } };
+  tips.connect(rides);
+  for (let i = 0; i < 20; i++) tips.update(0.1);
+  rides.state.mode = undefined;
+  const heard = () => {
+    tips.update(0.1);
+    return hints.uses("Hold Space", "");
+  };
+  assert(Array.from({ length: 300 }, heard).some(Boolean));
+  rides.state.mode = "jetpack";
+  heard();
+  rides.state.mode = undefined;
+  assert(!Array.from({ length: 600 }, heard).some(Boolean));
+});
+
 test("the compass names the room of a walker, and the building when a rider is over it", () => {
   for (const [x, z, room, building] of [[-20, -2, "Norlin Library · West reading room", "Norlin Library"], [106.7, -100, "Rec Center · Lobby", "Student Recreation Center"], [-688, -115, "Sigma Nu · Chapter Room", "Sigma Nu"]] as const) {
     const inside = interiors.find(({ plan }) => plan.some(([west, east, north, south]) => x > west && x < east && z > north && z < south))!;
