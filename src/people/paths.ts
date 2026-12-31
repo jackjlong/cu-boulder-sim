@@ -6,6 +6,8 @@ export type Point = { x: number; z: number };
 export type Ground = { rings: Point[][]; trunks: { x: number; z: number; r: number }[]; walks: number[][][]; elevationAt: (x: number, z: number) => number };
 
 const CELL = 24;
+/** A rise in metres within one pace of 0.8 m that is a wall and not a stair. */
+const WALL = 0.7;
 const key = (x: number, z: number) => Math.floor(x / CELL) + Math.floor(z / CELL) * 4096;
 function put<T>(map: Map<number, T[]>, at: number, item: T) {
   const list = map.get(at);
@@ -64,7 +66,7 @@ export function createPaths(world: Ground) {
       for (const k of cells) put(near, k, e);
     }
 
-  /** Whether an edge is free of walls and trunks over the width of two people. Worked out the first time someone asks. */
+  /** Whether an edge is level enough to walk and free of walls and trunks over the width of two people. Worked out the first time someone asks. */
   function clear(e: number) {
     const edge = edges[e];
     if (edge.clear === undefined) {
@@ -72,7 +74,12 @@ export function createPaths(world: Ground) {
       edge.clear = true;
       edge.rise = (world.elevationAt(q.x, q.z) - world.elevationAt(p.x, p.z)) / (edge.length || 1);
       edge.steep = Math.abs(edge.rise) > 0.09;
-      for (let i = 0; i <= n && edge.clear; i++) if (blocked(p.x + ((q.x - p.x) * i) / n, p.z + ((q.z - p.z) * i) / n, 0.72)) edge.clear = false;
+      for (let i = 0, below = NaN; i <= n && edge.clear; i++) {
+        const x = p.x + ((q.x - p.x) * i) / n, z = p.z + ((q.z - p.z) * i) / n, y = world.elevationAt(x, z);
+        // Nobody walks up a wall. The ground has one level only, so a walk through a tunnel would lead over the road above it.
+        if (Math.abs(y - below) > WALL || blocked(x, z, 0.72)) edge.clear = false;
+        below = y;
+      }
     }
     return edge.clear;
   }
