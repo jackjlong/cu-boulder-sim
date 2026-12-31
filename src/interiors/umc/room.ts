@@ -215,6 +215,7 @@ function northDining(b: Builder) {
     for (const d of [-1, 0, 1]) b.box(S.frameBlack, x + d - 0.033, x + d + 0.033, Y + 0.56, Y + 3.1, north + 0.21, north + 0.27);
     for (const h of [0.57, 2.36, 3.06]) b.box(S.frameBlack, x - 1.03, x + 1.03, Y + h - 0.032, Y + h + 0.032, north + 0.21, north + 0.27);
     b.box(S.quartz, x - 1.26, x + 1.26, Y + 0.43, Y + 0.56, north, north + 0.48, { stop: "wall" });
+    b.shapes.box("block", x - 1.26, x + 1.26, Y, Y + 1.6, north, north + 0.48);
     light(b, x, top, AISLE, 1.14);
     light(b, x, top, 187.6, 0.9);
     for (const z of ROWS) strip(b, S.tube, x, top - 0.065, z, 2.55, "x", 1.8, 0.18);
