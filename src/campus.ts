@@ -19,10 +19,10 @@ import { applyLook, massingReach } from "./look.ts";
 import { breezeTime } from "./breeze.ts";
 import { finishSamples, installFinishes } from "./kit/finishes.ts";
 import { createForest, createGrass, createLight, createLitter, loadSurfaces, sunDirection } from "./surfaces/index.ts";
-import { plantCampus } from "./planting.ts";
+import { plantCampus, rooted } from "./planting.ts";
 import { clearOfBuses } from "./rides/route.ts";
 import type { Model } from "./site.ts";
-import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
+import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, openDoors, walkingSurface } from "./sites.ts";
 import { underRoof } from "./interiors/list.ts";
 import { layLand, measured } from "./ground/land.ts";
 import { turfEdge, turfMap } from "./ground/paint.ts";
@@ -97,7 +97,11 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const outdoors = buildProps(elevationAt);
   const props = outdoors.flatMap((built) => built.props ?? []);
   const collision = collisionRings(outdoors);
-  const trees = plantCampus(campusSites, collision.planting).trees.filter(clearOfBuses);
+  const surface = walkingSurface(elevationAt, outdoors);
+  /** How far steps, decks and terraces lie above the ground. */
+  const built = (x: number, z: number) => surface(x, z) - elevationAt(x, z);
+  const doors = openDoors(surface);
+  const trees = plantCampus(campusSites, collision.planting).trees.filter(clearOfBuses).filter(rooted(built, doors));
   const plantings = trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z)));
   const forest = createForest(plantings, { mask: clearView as never, until: 3400 });
   scene.add(forest.group);
@@ -205,7 +209,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     scene,
     light,
     solids: [field, leeds, streets.group, buildings, ...groups],
-    elevationAt: walkingSurface(elevationAt, outdoors),
+    elevationAt: surface,
     treadAt: drawnTreads(elevationAt, outdoors),
     cameraRings: collision.camera,
     rings: collision.walker,

@@ -1,7 +1,8 @@
 import { leedsPatch, leedsTrees } from "./leedsGround.ts";
 import { groundShrubs, groundTrees } from "./ground/trees.ts";
+import type { Doorway } from "./kit/hall.ts";
 import { nearSet, ringSet } from "./rings.ts";
-import type { Area, Ring, Site } from "./site.ts";
+import type { Area, Elevation, Ring, Site } from "./site.ts";
 import type { TreeInstance } from "./worlds/boulder/main-campus/landscape/types.ts";
 
 // Which trees are drawn. src/ground/trees.json has them all, and sites keep some places free.
@@ -19,6 +20,20 @@ export function treeBlocker(sites: readonly Site[]) {
   const planted = sites.flatMap((site) => site.clearPlanted ?? []);
   return ({ x, z, mapped }: Pick<TreeInstance, "x" | "z" | "mapped">) =>
     always.some((area) => covers(area, x, z)) || (!mapped && planted.some((area) => covers(area, x, z)));
+}
+
+/** Plants that grow in the ground and leave the doorways free. The scan took railings for shrubs, and some trees come out on top
+ * of a stair or a deck. `built` is how far the floor lies above the ground. A kerb may hold a tree, but no shrub. */
+export function rooted(built: Elevation, doors: readonly Doorway[]) {
+  const { near } = nearSet([...doors]);
+  return ({ x, z, height, crown, trunk }: Pick<TreeInstance, "x" | "z" | "height" | "crown" | "trunk">) => {
+    const shrub = height < 3, [step, out, wide] = shrub ? [0.12, 4, crown * 0.4] : [0.4, 3, trunk];
+    if (built(x, z) > step) return false;
+    return !near(x, z, 25) || !doors.some((door) => {
+      const dx = x - door.x, dz = z - door.z, ahead = dx * door.nx + dz * door.nz;
+      return ahead > 0 && ahead < out && Math.abs(dx * door.nz - dz * door.nx) < door.wide / 2 + wide;
+    });
+  };
 }
 
 /** Every tree on campus, and the few that keep full detail from afar.

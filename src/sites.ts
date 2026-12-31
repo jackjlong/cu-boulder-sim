@@ -11,6 +11,8 @@ import { halls } from "./halls.ts";
 import { folsomSite } from "./folsom.ts";
 import { historicSite } from "./historic.ts";
 import { sites as collegeSites } from "./hill/college.ts";
+import { doorways, type Doorway } from "./kit/hall.ts";
+import type { HallSite } from "./kit/site.ts";
 import { leedsSite } from "./leeds/index.ts";
 import { northSite } from "./north.ts";
 import { sewallSite } from "./sewall.ts";
@@ -104,6 +106,11 @@ export const buildProps = (ground: Elevation, sites = campusSites): Built[] =>
 /** The ground after every site has dug or levelled its part of it. */
 export const gradedGround = (base: Elevation, sites = campusSites) =>
   sites.reduce((ground, site) => site.grade?.(ground) ?? ground, base);
+
+/** The doorways of the halls with a floor or a step in front of them. The others are balconies and windows without glass. */
+export const openDoors = (surface: Elevation, sites = campusSites): Doorway[] =>
+  sites.flatMap((site) => ("plan" in site ? doorways((site as HallSite).plan) : []))
+    .filter(({ x, y, z, nx, nz }) => Math.abs(surface(x + nx, z + nz) - y) < 0.3);
 
 /** The surface the walker stands on. */
 export const walkingSurface = (ground: Elevation, built: Built[]) =>

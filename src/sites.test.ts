@@ -1,9 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { sites as districtSites } from "./districts.ts";
-import { treeBlocker } from "./planting.ts";
+import { layLand, measured } from "./ground/land.ts";
+import { groundShrubs } from "./ground/trees.ts";
+import { plantCampus, rooted, treeBlocker } from "./planting.ts";
 import type { Site } from "./site.ts";
-import { campusSites, claims, collisionRings, gradedGround, walkingSurface } from "./sites.ts";
+import { buildProps, campusSites, claims, collisionRings, gradedGround, openDoors, walkingSurface } from "./sites.ts";
+import { withBlankCanvas } from "./testWorld.ts";
 import { buildFacadeBatches } from "./worlds/boulder/main-campus/core/buildings.ts";
 import { openRing } from "./worlds/boulder/main-campus/core/facade.ts";
 import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
@@ -90,5 +93,26 @@ test("a site with walls of its own replaces the mapped ones", () => {
   for (const { ring } of [hall, wing]) {
     assert.deepEqual(has(ring, false), [true, true, true]);
     assert.deepEqual(has(ring, true), [false, false, false]);
+  }
+});
+
+test("no plant grows through steps or in a doorway", () => {
+  const door = { x: 0, y: 0, z: 0, nx: 0, nz: 1, wide: 2 };
+  // A terrace half a metre high east of x 10, and a kerb west of x -10.
+  const keep = rooted((x) => (x > 10 ? 0.5 : x < -10 ? 0.3 : 0), [door]);
+  const shrub = (x: number, z: number) => keep({ x, z, height: 1, crown: 0.6, trunk: 0.05 }), tree = (x: number, z: number) => keep({ x, z, height: 9, crown: 3, trunk: 0.2 });
+  assert(shrub(5, 9) && !shrub(12, 9) && !shrub(-12, 9));
+  assert(tree(5, 9) && !tree(12, 9) && tree(-12, 9));
+  assert(!shrub(0.5, 2) && shrub(1.6, 2) && shrub(0, 5));
+  assert(!tree(0.5, 2) && tree(0, 3.5));
+
+  // The west steps of Old Main and of Crosman, where the scan has a railing as a shrub.
+  const { elevationAt } = layLand(gradedGround(measured)), built = withBlankCanvas(() => buildProps(elevationAt)), surface = walkingSurface(elevationAt, built);
+  const doors = openDoors(surface);
+  for (const [x, z] of [[-26.97, -1.95], [-162.57, 109.8]]) assert(doors.some((d) => Math.hypot(d.x - x, d.z - z) < 0.3), `the open door at ${x}, ${z} is missing`);
+  const planted = plantCampus(campusSites, collisionRings(built).planting).trees.filter(rooted((x, z) => surface(x, z) - elevationAt(x, z), doors));
+  for (const [x, z] of [[-233.3, -58.9], [510.3, 283.5]]) {
+    assert(groundShrubs().some((s) => s.x === x && s.z === z) && surface(x, z) - elevationAt(x, z) > 0.5, `no shrub on steps at ${x}, ${z}`);
+    assert(!planted.some((s) => s.x === x && s.z === z), `a shrub grows through the steps at ${x}, ${z}`);
   }
 });

@@ -1,7 +1,7 @@
 import { type Finish } from "./finish.ts";
 import { Frame, type Sink, type Vec } from "./mesh.ts";
 import { drawOpening, holesOf, spanOf, farSill, thinFrame, type Opening } from "./openings.ts";
-import { along, inside, matches, type On, type Profile, type Pt, type Side } from "./plan.ts";
+import { along, inside, matches, sidesOf, type On, type Profile, type Pt, type Side } from "./plan.ts";
 import { drawRoof, roofHeight, shellOf, trim, type Roof, type Shell } from "./roof.ts";
 import { drawWall, onFace, solidAt, type Face, type Hole, type Region, type Zone } from "./wall.ts";
 
@@ -91,6 +91,29 @@ export function places(at: At, side: { a: Pt; b: Pt; length: number }): number[]
   const on = (x: number, z: number) => ((x - a[0]) * (b[0] - a[0]) + (z - a[1]) * (b[1] - a[1])) / length;
   const list = typeof at === "function" ? at(length, on) : Array.isArray(at) ? (at as readonly number[]) : [at as number];
   return list.map((u) => (u < 0 || Object.is(u, -0) ? length + u : u));
+}
+
+/** The foot of a doorway in the plane of its wall, with the way out. */
+export type Doorway = { x: number; y: number; z: number; nx: number; nz: number; wide: number };
+
+/** Every doorway but the plain service doors. One at the back of a porch counts where its way out crosses the front. */
+export function doorways(plan: HallPlan): Doorway[] {
+  const found: Doorway[] = [];
+  for (const mass of plan.masses)
+    for (const side of sidesOf(mass.outline)) {
+      const { a, b, length, nx, nz } = side;
+      const spec = [...(mass.faces ?? [])].reverse().find(({ on }) => matches(on, side));
+      for (const { at, sill, put } of spec?.rows ?? [])
+        for (const mid of places(at, side)) {
+          const foot = plan.floor + (Array.isArray(sill) ? Math.min(...sill) : (sill as number));
+          for (const door of put.fill?.kind === "room" ? (put.fill.back ?? []) : [{ at: spanOf(put) / 2, put }]) {
+            const { fill } = door.put, u = (mid - spanOf(put) / 2 + door.at) / length;
+            if (fill?.kind !== "void" && (fill?.kind !== "doors" || fill.style === "flush")) continue;
+            found.push({ x: a[0] + (b[0] - a[0]) * u, y: foot + (door.sill ?? 0), z: a[1] + (b[1] - a[1]) * u, nx, nz, wide: spanOf(door.put) });
+          }
+        }
+    }
+  return found;
 }
 
 /** Walls closer together than this count as one, so that no window ends up buried a finger deep. */
