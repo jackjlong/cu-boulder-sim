@@ -21,11 +21,16 @@ const failures = {
   ],
 };
 
+/** Milliseconds of play after which WebGPU counts as working on this computer. */
+const HELD = 60_000;
+
 export function startupScreen(canvas: HTMLCanvasElement) {
   const screen = document.getElementById("loading")!;
   const hud = document.getElementById("hud")!;
   const panel = document.querySelector<HTMLDialogElement>("#panel")!;
   let ready = false;
+  /** When the campus opened. */
+  let opened = Infinity;
   const progress = loadProgress((percent) => {
     if (!ready && !screen.dataset.failure) title.progress(percent / 100);
   });
@@ -43,14 +48,25 @@ export function startupScreen(canvas: HTMLCanvasElement) {
     document.getElementById("title")!.inert = true;
     document.querySelector<HTMLVideoElement>("#film")?.pause();
     document.getElementById("slow")!.hidden = true;
-    [document.getElementById("loadingTitle")!.textContent, document.getElementById("loadingMessage")!.textContent] = failures[reason];
+    // WebGPU that fails this early would fail again, so the next try draws with WebGL 2. When that is missing, WebGPU gets
+    // its turn again.
+    const webgl = startup.webgpu && (reason === "context" ? performance.now() - opened < HELD : reason === "scene" && opened === Infinity);
+    const [heading, message] = failures[reason];
+    document.getElementById("loadingTitle")!.textContent = heading;
+    document.getElementById("loadingMessage")!.textContent = message + (webgl ? " The next start draws the campus another way and takes longer." : "");
     screen.hidden = false;
     document.getElementById("retry")!.focus();
+    // The history keeps this for the reload. In the address it would travel to everybody who gets the link.
+    if (webgl || reason === "webgl") history.replaceState({ webgl }, "");
   }
 
   canvas.addEventListener("webglcontextlost", () => fail("context"));
-  return {
+  const startup = {
     fail,
+    /** The last start failed with WebGPU, so this one does without it. */
+    webgl: !!history.state?.webgl,
+    /** Whether WebGPU draws this time. */
+    webgpu: false,
     /** The page's own script may have failed the start already, over a missing stylesheet. */
     get failed() {
       return !!screen.dataset.failure;
@@ -64,8 +80,10 @@ export function startupScreen(canvas: HTMLCanvasElement) {
       canvas.inert = hud.inert = panel.inert = false;
       document.getElementById("slow")!.hidden = true;
       ready = true;
+      opened = performance.now();
       Object.assign(window, { __campusReady: true });
       title.ready();
     },
   };
+  return startup;
 }

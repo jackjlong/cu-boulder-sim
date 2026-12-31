@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DirectionalLight, LightsNode, MeshStandardMaterial, type Node, type WebGPURenderer } from "three/webgpu";
-import { buildInTurns, buildsBeside, drawAhead, keepNames } from "./programs.ts";
+import { buildInTurns, buildsBeside, drawAhead, keepNames, refused } from "./programs.ts";
 import { tint, withNodes } from "./surfaces/material.ts";
 import { shaderOf } from "./testShader.ts";
 
@@ -56,6 +56,31 @@ test("later draws wait again, even after one that failed", () => {
   assert.throws(() => drawAhead(r, () => { throw new Error("lost"); }), /lost/);
   shaders.getForRender("sky");
   assert.deepEqual(waited, ["sky"]);
+});
+
+test("a refused shader stops the game only if every picture needs it", () => {
+  const { three, shaders, renderer: r } = renderer();
+  // Three notes on the pipeline that the browser refused it, and goes on.
+  const broken = new Set<string>();
+  Object.assign(three.backend, { get: ({ name }: { name: string }) => ({ error: broken.has(name) }) });
+  shaders.getForRender = (({ object, material }: { object: { name: string }; material: { name: string } }) => (material.name ? material : object)) as never;
+  const draw = (object: object, name = "") => drawAhead(r, () => void shaders.getForRender({ object, material: { name } } as never));
+  draw({ name: "core-ground" });
+  draw({ name: "scooter" });
+  for (const effect of ["GTAO", "Sharpen"]) draw({ isQuadMesh: true, name: "" }, effect);
+  assert.equal(refused(r), false);
+  broken.add("scooter").add("GTAO");
+  assert.equal(refused(r), false, "a ride and the soft shade in corners");
+  for (const name of ["core-ground", "Sharpen"]) {
+    broken.clear();
+    assert.equal(refused(broken.add(name) && r), true, name);
+  }
+  // With WebGL 2 only the program itself can tell.
+  const gl = { LINK_STATUS: 1, getProgramParameter: (program: string) => !broken.has(program) };
+  Object.assign(three.backend, { gl, get: ({ name }: { name: string }) => ({ programGPU: name }) });
+  assert.equal(refused(r), true);
+  broken.clear();
+  assert.equal(refused(r), false);
 });
 
 test("a draw with little time to spare writes one new shader and still draws what is known", () => {

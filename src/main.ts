@@ -6,7 +6,7 @@ import { createBasketball } from "./basketball/index.ts";
 import { createSocial } from "./social/index.ts";
 import { createPeople } from "./people.ts";
 import { drawMirror } from "./mirror.ts";
-import { buildInTurns, buildsBeside, drawAhead, keepNames, linkPrograms, showAll } from "./programs.ts";
+import { buildInTurns, buildsBeside, drawAhead, keepNames, linkPrograms, refused, showAll } from "./programs.ts";
 import { quadView } from "./reflections.ts";
 import { LoadingManager, PerspectiveCamera } from "three";
 import { campusTime, createPipeline, exposure, hazeRange, sunDirection } from "./surfaces/index.ts";
@@ -45,13 +45,13 @@ async function start() {
   if (shot && !["west", "steps"].includes(shot) && !stops.some(({ id }) => id === shot)) return location.replace(location.pathname);
   keepNames();
 
-  // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that.
+  // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that, and so does a start after WebGPU failed.
   const renderer = new WebGPURenderer({
     canvas,
     // The smoothing pass in the picture pipeline does this better.
     antialias: false,
     powerPreference: "high-performance",
-    forceWebGL: query.has("webgl"),
+    forceWebGL: query.has("webgl") || startup.webgl,
   });
   renderer.onDeviceLost = () => startup.fail("context");
   try {
@@ -61,6 +61,7 @@ async function start() {
     console.warn(cause);
     return;
   }
+  startup.webgpu = "device" in renderer.backend;
   const beside = buildsBeside(renderer);
   const manager = new LoadingManager();
   // Subscribe before constructing the campus, even when every image is cached.
@@ -389,6 +390,7 @@ async function start() {
   render(0, spare);
   seenAt = NaN;
   render(0, spare);
+  if (refused(renderer)) return startup.fail("scene");
   // A computer that is too slow for this picture should not have to wait for the last shader.
   if (early) unsettled = 10;
   startup.reveal();

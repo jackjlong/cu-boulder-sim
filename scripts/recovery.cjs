@@ -26,6 +26,15 @@ async function inject(page, kind, errors) {
         return type === "webgl2" ? null : getContext.call(this, type, ...args);
       };
     });
+  } else if (kind === "scene") {
+    // WebGPU starts, but refuses the shader of the finished picture. The retry must do without WebGPU.
+    await page.addInitScript(() => {
+      if (!window.GPUDevice) return;
+      const build = GPUDevice.prototype.createRenderPipelineAsync;
+      GPUDevice.prototype.createRenderPipelineAsync = function (plan) {
+        return /_RenderPipeline_/.test(plan.label) ? Promise.reject(new Error("Refused for this check")) : build.call(this, plan);
+      };
+    });
   } else {
     await page.route(/^https?:/, (route) => {
       errors.push("Offline request: " + route.request().url());
@@ -263,7 +272,8 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
     // This case runs in the standalone file, with the map open and the mouse in use.
     const offline = kind === "context";
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    page.setDefaultTimeout(60000);
+    // These two start again with WebGL 2, which can take more than a minute.
+    page.setDefaultTimeout(kind === "scene" || offline ? 150000 : 60000);
     const errors = [];
     let retrying = false;
     page.on("pageerror", (error) => errors.push(error.message));
@@ -275,6 +285,7 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
         if ((!source || missing[kind].test(source)) && /Failed to load resource.*404/.test(text)) return;
         if (kind === "script" && /module script|importing a module/i.test(text)) return;
       }
+      if (!retrying && kind === "scene" && /pipeline/i.test(text)) return;
       errors.push(text.slice(0, 500));
     });
     try {
@@ -310,6 +321,10 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
         offline ? page.click("#retry") : page.keyboard.press("Enter"),
       ]);
       await playable(page);
+      if (kind === "scene") {
+        assert.equal(await page.evaluate(() => window.campusSnapshot().backend), "WebGL 2");
+        assert(!/webgl/.test(page.url()), "The address must stay as it was");
+      }
       if (offline) {
         await page.click("#walk");
         await page.click("#map");
@@ -331,6 +346,6 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
     () => film(browser, pathToFileURL(path.resolve(snapshot)).href, "no-preference"),
     () => touchOnly(browser, url, output),
     () => touchOnly(browser, pathToFileURL(path.resolve(snapshot)).href, output),
-    ...["style", "script", "webgl", "asset", "context"].map((kind) => () => failure(kind)),
+    ...["style", "script", "webgl", "asset", "scene", "context"].map((kind) => () => failure(kind)),
   ]);
 };

@@ -118,7 +118,7 @@ With WebGL 2 the browser finishes a shader only when it first draws with it, whi
 
 The M3 downloads after the first playable frame. It uses the loading manager only to resolve the URL of its model, so a failed car never enters the campus image error handler. The static site serves the compressed model separately. The offline build embeds a byte-checked copy in the same asset table as the pictures. If the model is pending or unavailable, selecting the car explains why and leaves the player in control. A late arrival never changes the current ride.
 
-A failed image can still trigger the loading manager’s completion callback. Preserve the first error and prevent both late completion and queued animation callbacks from revealing a broken scene. Losing the graphics device also closes the dialog. Retry reloads the same URL and creates a fresh renderer and walk.
+A failed image can still trigger the loading manager’s completion callback. Preserve the first error and prevent both late completion and queued animation callbacks from revealing a broken scene. Losing the graphics device also closes the dialog. Three only logs a shader that the browser refuses, so `refused()` in `src/programs.ts` stops the start when it is one that every picture needs. Retry reloads the same URL and creates a fresh renderer and walk. If WebGPU failed at the start or was lost within the first minute, the retry draws with WebGL 2. `history.state` carries that, so a copied link does not.
 
 ### Students
 
