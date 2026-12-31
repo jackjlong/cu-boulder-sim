@@ -1,15 +1,49 @@
 # CU Boulder Sim history
 
+## December 31, 2026 · A shorter wait
+
+- **Safari 27.** The campus opens there now.
+- **First visit.** The campus opens as soon as the part around the start is ready. On one M3 Pro with the files already on it, the wait went from 13 to 7 seconds in Chrome, from 35 to 14 in Safari 27.3 and from 59 to about 10 in the engines of Safari 26 to 27.2. The download comes on top.
+- **Without WebGPU** a first visit still took 34 to 71 seconds on the same computer, depending on the browser.
+
+## December 30, 2026 · The first minute
+
+- **Tips** go from walking and looking around straight to flying.
+- **Rides.** A **Z Rides** button stays on the screen, and the Esc menu has Rides and the BMW M3.
+- **Controls.** Press **?** for all the keys, on foot or at the wheel.
+- **Jetpack.** It takes off on the first hold of Space. Holding Space too early used to do nothing.
+- **Play** keeps counting while the computer prepares the graphics. If a file does not load, Enter works on **Try again** right away.
+
+## December 29, 2026 · Shops on the Hill
+
+- **13th Street.** The Sink, the Fox Theatre, Tulagi, The Fitter and their neighbors have their own fronts, signs and patios. The Fox lights its marquee at night. Search the map for The Sink to start there.
+- **Pennsylvania and College.** The corner with Half Fast Subs and Café Aion, and the shops up to Broadway.
+- Rear walls, furniture and some tenants are estimates. A shop without a confirmed tenant has no sign.
+- **Houses.** Alpha Phi on 15th Street and Sigma Alpha Epsilon on Broadway.
+- The campus opens before the car has loaded. If the car never loads, walking and flying still work.
+
 ## December 29, 2026 · A simpler first release
 
 - **Taken out.** The student editor, the guided campus walks, the guided walk through Leeds and the flight over campus. Everybody plays as the same student in a T-shirt and shorts, and a look that a browser saved earlier is ignored.
 - **Still there.** The map with **Walk here**, the places in the Esc menu, and every ride, including the jetpack.
 - The title screen and shared links no longer mention playing with friends.
 
+## December 28, 2026 · A car and more houses
+
+- **BMW M3.** Press **Z**, then **6**. It starts on the nearest clear street. Hold **Shift** for more speed, tap **Space** in a turn to drift, and press **E** to park or get back in. **1** starts again on Colorado Avenue beside Folsom Field.
+- **Houses.** Kappa Alpha Theta, Pi Beta Phi, Theta Xi, Phi Kappa Psi, Delta Gamma and Kappa Kappa Gamma have models of their own.
+- **Students** have leaner proportions, and their clothes fit closer.
+
 ## December 28, 2026 · Light and ground
 
-- Porches, eaves and the foot of walls on University Hill now fall into shade, as on campus. Windows show darker rooms, and the sky overhead has the deep blue of high altitude.
+- Porches, eaves and the foot of walls on University Hill now fall into shade, as on campus. Windows show rooms, blinds and curtains, and the sky overhead has the deep blue of high altitude.
 - Lawns grow in uneven tufts with dry and lush patches in place of mower stripes, and end in a clean line along walks. Concrete walks carry stains and worn spots. Fallen leaves lie under the broadleaf trees, most of them where the crown has turned.
+- Where the city's inventory names a tree, the game draws that kind or one that looks like it, in the colors of late September.
+
+## December 27, 2026 · Night
+
+- **Night.** Choose it in Settings under **Time of day**. The moon and stars come out, windows light up, and lamps show the walks, the buses and Folsom Field.
+- **Picture.** The game draws fewer dots when a computer cannot keep up. **Sharpest** and **Smoothest** in Settings hold it at one end.
 
 ## December 27, 2026 · Front door
 
@@ -39,7 +73,7 @@
 
 - Updated all seven playable buildings. The Rec has a connected cardio junction, upper gym and roof courts. Folsom has vaulted south gates. Leeds, Hellems, C4C, Norlin and the UMC gained details based on plans and photos.
 - Revised the student silhouette, hands, hair, garments, backpack and upper-body motion. Walking now reaches 2.3 m/s and sprinting reaches 7.1 m/s.
-- Saved repeatable camera positions. Kept the research index private. Fixed jump framing beneath the Norlin lintel. The [baseline review](docs/BASELINE_2026-12-27.md) lists measurements, uncertainties and follow-up checks.
+- Saved repeatable camera positions. Fixed jump framing beneath the Norlin lintel. The [baseline review](docs/BASELINE_2026-12-27.md) lists measurements, uncertainties and follow-up checks.
 
 ## December 26, 2026 · Realistic light and a new Leeds
 
