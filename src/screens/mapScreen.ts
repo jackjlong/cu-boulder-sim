@@ -10,6 +10,7 @@ import type { Walker } from "../walk.ts";
 import type { Surroundings, View } from "./arrival.ts";
 import { canLand, choiceFor, choices, viewOf, type Choice, type Group } from "./choices.ts";
 import { distanceBar, radarScale, radarStep } from "./mapRange.ts";
+import { reducedMotion } from "./settings.ts";
 
 // The campus map with its search and lists, and the small round map. Both are north up.
 
@@ -60,7 +61,6 @@ export function createMap(options: {
     jump = el("jump"),
     enter = el("goInside");
   const picture = campusPicture();
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let reach = radarScale.walk;
   let lastRadar = 0;
 
@@ -346,7 +346,7 @@ export function createMap(options: {
     const { x, z } = walker.position;
     // The game stands still behind a panel, so a long gap counts as one short step.
     const now = performance.now();
-    reach = radarStep(reach, !!walker.ride, walker.speed, Math.min(0.1, (now - lastRadar) / 1000), reduced.matches);
+    reach = radarStep(reach, !!walker.ride, walker.speed, Math.min(0.1, (now - lastRadar) / 1000), reducedMotion.matches);
     lastRadar = now;
     const room = walker.inside;
     const s = room?.paths ? 4.5 : reach,
