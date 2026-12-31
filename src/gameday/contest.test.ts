@@ -140,6 +140,12 @@ test("scoring: three points a kick, farther each time, three misses end it", () 
   assert.equal(c.kicks, kicks, "nothing counts after the end");
 });
 
+test("a contest goes on after two misses and ends with the third", () => {
+  const c = newContest(8), kick = (outcome: "good" | "short") => record(c, outcome).over;
+  assert.deepEqual([kick("short"), kick("good"), kick("short"), kick("good"), kick("short")], [false, false, false, false, true]);
+  assert.deepEqual([c.points, c.misses, c.kicks], [6, 3, 5]);
+});
+
 test("the wind is steady for a seed, calm at first and stronger later", () => {
   assert.deepEqual(windFor(3, 5, 4), windFor(3, 5, 4));
   const mean = (made: number) => { let s = 0; for (let i = 0; i < 200; i++) s += windFor(i, 1 + made, made).mph; return s / 200; };
