@@ -72,12 +72,15 @@ export const campusSites: readonly Site[] = [
   streetFurniture,
 ];
 
-const covers = campusSites.flatMap(site => site.covers ?? []);
+/** Porches measured by hand. Some stand over rooms, which the camera then keeps out of. */
+export const porches = campusSites.flatMap((site) => site.covers ?? []);
+const covers = [...porches, ...campusSites.flatMap((site) => site.hoods ?? [])];
 
 /** Keep the lens below a low roof, easing back up as the camera clears the eave. */
-export function cameraCeiling(x: number, z: number) {
+export function cameraCeiling(x: number, z: number, roofs = covers) {
   let limit = Infinity;
-  for (const [west, east, north, south, beam] of covers) {
+  for (const [west, east, north, south, beam] of roofs) {
+    if (x < west - 2.5 || x > east + 2.5) continue;
     const gap = Math.max(west - x, x - east, north - z, z - south);
     if (gap < 2.5) limit = Math.min(limit, beam - 0.19 + 2 * Math.max(0, gap - 0.28) ** 2);
   }
