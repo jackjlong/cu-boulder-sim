@@ -140,6 +140,23 @@ test("it lands and stands on a roof, takes off again, and stepping off there bri
   assert(!inHall(pack.state) && pack.state.y === 0 && pack.state.thrust < 0.01);
 });
 
+test("on the way down from a roof it rises over a parapet or a chimney close by", () => {
+  const world = hallWorld(), roofs = createRoofs({ left: -200, top: -200, right: 200, bottom: 200 });
+  const slab = (west: number, east: number, y: number) => {
+    const [a, b, c, d] = [[west, -50], [east, -50], [east, -30], [west, -30]].map(([x, z]) => ({ x, y, z }));
+    roofs.add(a, b, c);
+    roofs.add(a, c, d);
+  };
+  slab(-10, 10, 12);
+  slab(4, 5, 13.6);
+  roofs.keepAbove(() => 0, 0.9);
+  const pack = createJetpack({ ...world, roofs, standAt: roofs.standAt });
+  Object.assign(pack.state, { x: 2.6, y: 12, z: -40, on: "roof" });
+  pack.land();
+  hold(pack, {}, 14);
+  assert(pack.state.on === "ground" && !inHall(pack.state), `still at ${pack.state.x.toFixed(1)}, ${pack.state.y.toFixed(1)}`);
+});
+
 test("at full speed it slides along a wall and never enters one, whatever the frame rate", () => {
   for (const hz of [12, 30, 144])
     for (const heading of [0, 0.35, -0.8]) {
