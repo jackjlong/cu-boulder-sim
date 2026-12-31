@@ -43,6 +43,18 @@ test("during a kick no shortcut of the walk hears a key, and a stadium button st
   assert.equal(key({ code: "KeyM" }).others, true);
 });
 
+test("a tap on Space is not a kick, and holding it is", async (t) => {
+  const { play, key } = await contest(t);
+  play.start();
+  for (const [held, stage] of [[0.05, "aim"], [0.15, "aim"], [0.6, "run"]] as const) {
+    key({ code: "Space" });
+    for (let time = 0; time < held; time += 1 / 60) play.update(1 / 60);
+    assert.equal(play.stage, "power");
+    key({ code: "Space", type: "keyup" });
+    assert.equal(play.stage, stage, `held for ${held} s`);
+  }
+});
+
 test("the tip tells how to leave, and never points at a green that is not there", async (t) => {
   const { play, key, tip } = await contest(t);
   play.start();

@@ -70,8 +70,8 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
     if (!held) return;
     held = false;
     if (stage !== "power") return;
-    // A tap by mistake is not a kick.
-    if (since < 0.09) { stage = "aim"; power = 0; return; }
+    // A tap is not a kick. In a quarter of a second there is not even power for the first one.
+    if (since < 0.25) { stage = "aim"; power = 0; return; }
     stage = "run"; since = 0;
   }
   const steering = new Set(["ArrowLeft", "ArrowRight", "KeyA", "KeyD"]);
