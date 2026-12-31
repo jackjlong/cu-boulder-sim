@@ -212,7 +212,9 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
       }
       scene.aim.visible = stage === "aim" || stage === "power";
       scene.aim.rotation.y = -aim;
-      const first = c.kicks === 0, tip = stage === "aim" ? (first ? "Move the mouse or press A and D to aim. Hold Space or the mouse button for power." : "Aim, then hold Space or the mouse button") : stage === "power" ? "Let go in the green to kick" : "";
+      // From 59 yards the green lies under the red, and from 62 there is none.
+      const far = need < SAFE ? "Let go in the green to kick" : need < 0.99 ? "Let go in the red. Hard kicks pull to the left" : "Out of range. Full power and hope";
+      const tip = stage === "aim" ? (c.kicks ? "Aim, then hold Space or the mouse button. Esc to leave." : "Aim with the mouse or A and D. Hold Space or the mouse button for power. Esc to leave.") : stage === "power" ? far : "";
       if (stage !== "over") { hud.contest(stage === "aim" || stage === "power" || stage === "run" ? c : undefined, need, SAFE, tip); } else hud.contest(undefined);
       hud.power(power);
     },

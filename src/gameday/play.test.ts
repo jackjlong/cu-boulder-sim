@@ -15,7 +15,8 @@ async function contest(t: TestContext) {
   const { createPlay } = await import(`./play.ts?${Math.random()}`);
   // The walk and the menu are added later, like this one.
   for (const type of ["keydown", "keyup"]) page.addEventListener(type, (event) => heard.push(type + " " + (event as Event & Key).code));
-  const hud = { ...Object.fromEntries(["word", "end", "contest", "power", "say"].map((name) => [name, () => {}])), root: { contains: (e: unknown) => e === button } };
+  let tip = "";
+  const hud = { ...Object.fromEntries(["word", "end", "power", "say"].map((name) => [name, () => {}])), contest: (...[, , , words]: string[]) => { tip = words; }, root: { contains: (e: unknown) => e === button } };
   const play = createPlay({ canvas: drawn, walker: drawn, student: drawn, scene: drawn, sound: drawn, hud, show() {}, reduced: () => true });
   /** Press or let go of a key. Says who else heard it, and whether the browser does what it always does with that key. */
   const key = ({ code, type = "keydown", target = body, repeat = false }: Key) => {
@@ -25,7 +26,7 @@ async function contest(t: TestContext) {
     page.dispatchEvent(event);
     return { others: heard.length > 0, native: !event.defaultPrevented };
   };
-  return { play, key, button };
+  return { play, key, button, tip: () => tip };
 }
 
 test("during a kick no shortcut of the walk hears a key, and a stadium button still works with the keyboard", async (t) => {
@@ -40,4 +41,23 @@ test("during a kick no shortcut of the walk hears a key, and a stadium button st
   key({ code: "Escape", target: button });
   assert.equal(play.on, false, "Esc ends the contest from a button too");
   assert.equal(key({ code: "KeyM" }).others, true);
+});
+
+test("the tip tells how to leave, and never points at a green that is not there", async (t) => {
+  const { play, key, tip } = await contest(t);
+  play.start();
+  play.update(0);
+  assert.match(tip(), /Esc to leave/);
+  // 34, 59 and 63 yards, each after a kick that was much too weak.
+  for (const [made, words] of [[3, /in the green/], [14, /in the red/], [18, /Out of range/]] as const) {
+    Object.assign(play.contest, { made, misses: 0 });
+    for (const last of [false, true]) {
+      key({ code: "Space" });
+      play.update(0.3);
+      if (last) assert.match(tip(), words, `${play.contest.yards} yards`);
+      key({ code: "Space", type: "keyup" });
+      for (let i = 0; i < 900 && play.stage !== "aim"; i++) play.update(1 / 60);
+      assert.match(tip(), /Esc to leave/);
+    }
+  }
 });
