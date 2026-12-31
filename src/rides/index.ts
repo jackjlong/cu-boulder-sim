@@ -958,7 +958,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         finish();
         walker.teleport(x, z, yaw, pitch);
       }
-      if (dropping && !aloft() && !board.state.airborne) {
+      if (dropping && !aloft() && !(mode === "board" && board.state.airborne)) {
         say("");
         stepOff();
       }
