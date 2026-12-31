@@ -1,5 +1,6 @@
 import { Vector3, type PerspectiveCamera } from "three";
 import type { CampusWorld } from "../campus.ts";
+import { hints } from "../screens/hintArea.ts";
 import { reducedMotion } from "../screens/settings.ts";
 import type { createStudent } from "../student.ts";
 import type { Walker } from "../walk.ts";
@@ -34,7 +35,7 @@ const gates = [[336.3, 41], [371, 32], [301.6, 32], [257, -32], [300, -190], [37
 
 export function createGameDay({ canvas, world, walker, student, camera, prepare, riding }: GameDayOptions) {
   const day = createDay(), sound = createSound(), reduced = reducedMotion;
-  let scene: GameScene | undefined, boards: ReturnType<typeof createBoards> | undefined, play: Play | undefined, busy = false, card: Card = { is: "clock" }, contest: Contest | undefined, extra = 0, nextWave = 45, nextRun = 9, words = 0;
+  let scene: GameScene | undefined, boards: ReturnType<typeof createBoards> | undefined, play: Play | undefined, busy = false, built = false, card: Card = { is: "clock" }, contest: Contest | undefined, extra = 0, nextWave = 45, nextRun = 9, words = 0;
   let act: (() => void) | undefined, lightsOut: (() => void) | undefined;
   day.on((now) => { lightsOut?.(); lightsOut = now === "game" ? floodlights() : undefined; });
   const circles: { x: number; z: number; r: number }[] = [], place = new Vector3();
@@ -48,20 +49,28 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
     try {
       if (!scene) {
         await new Promise((done) => setTimeout(done, 20));
-        scene = createScene(world.elevationAt, walker.position);
-        boards = createBoards();
-        play = createPlay({ canvas, walker, student, scene, hud, sound, reduced: () => reduced.matches, show: (next, c) => { card = next; contest = c; } });
-        world.scene.add(scene.group);
+        const made = createScene(world.elevationAt, walker.position), screens = createBoards();
+        play = createPlay({ canvas, walker, student, scene: made, hud, sound, reduced: () => reduced.matches, show: (next, c) => { card = next; contest = c; } });
+        world.scene.add(made.group);
+        // Only now is there a crowd. After a fault above, the next try starts afresh, and after one below it goes on from here.
+        scene = made; boards = screens;
+      }
+      if (!built) {
         scene.update(camera, 0);
         const hidden: { frustumCulled: boolean; visible: boolean }[] = [];
         scene.group.traverse((o) => { if (!o.visible) { hidden.push(o); o.visible = true; } });
-        const built = prepare();
+        const shaders = prepare();
         for (const o of hidden) o.visible = false;
         scene.group.visible = false;
-        await built;
+        await shaders;
+        built = true;
       }
       day.set("game");
       nextWave = 45; nextRun = 9;
+    } catch (cause) {
+      console.warn(cause);
+      hud.offer("", "");
+      hints.notice("The stadium did not load. Press G at a gate to try again", 8);
     } finally { busy = false; }
   }
   function finish() {
