@@ -12,6 +12,7 @@ import {
 import type { WebGPURenderer } from "three/webgpu";
 import roadsRaw from "../data/processed/boulder/main-campus/grounds/roads.geojson?raw";
 import { surfaces } from "./districts.ts";
+import { breathe } from "./early.ts";
 import { SPAWN } from "./motion.ts";
 import { addFoothills } from "./foothills.ts";
 import { mergeStatic } from "./landmarkMesh.ts";
@@ -83,7 +84,7 @@ export interface CampusWorld {
   walks: number[][][];
 }
 
-export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, camera: PerspectiveCamera): CampusWorld {
+export async function createCampus(renderer: WebGPURenderer, manager: LoadingManager, camera: PerspectiveCamera): Promise<CampusWorld> {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
@@ -97,10 +98,13 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const outdoors = buildProps(elevationAt);
   const props = outdoors.flatMap((built) => built.props ?? []);
   const collision = collisionRings(outdoors);
+  await breathe();
   const trees = plantCampus(campusSites, collision.planting).trees.filter(clearOfBuses);
   const plantings = trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z)));
+  await breathe();
   const forest = createForest(plantings, { mask: clearView as never, until: 3400 });
   scene.add(forest.group);
+  await breathe();
   const field = campusSurface(land);
   const leeds = leedsSurface(elevationAt);
   const streets = createStreets(elevationAt);
@@ -109,11 +113,13 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const grass = createGrass({ height: elevationAt, cover: (x, z) => (underRoof(x, z) ? 0 : turf(x, z)), edge: turfEdge });
   const litter = createLitter({ trees: plantings, height: elevationAt, cover: turf, roofed: underRoof });
   scene.add(field, leeds, streets.group, grass.group, litter.mesh);
+  await breathe();
 
   const buildings = createCoreBuildings(elevationAt);
   for (const model of props) model.finish?.(buildings);
   const landmarks = campusSites.flatMap((site) => site.build?.(elevationAt, buildings) ?? []);
   for (const { group } of landmarks) mergeStatic(group);
+  await breathe();
   const models: Model[] = [...props, ...landmarks];
   const groups = models.map(({ group }) => group);
   scene.add(buildings, ...groups, finishSamples());

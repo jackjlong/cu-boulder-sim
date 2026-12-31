@@ -1,4 +1,4 @@
-import { picturesAsked } from "./early.ts";
+import { breathe, picturesAsked } from "./early.ts";
 import { canopyFocus } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 import { breezeTime } from "./breeze.ts";
 import { addSwifts } from "./air.ts";
@@ -77,8 +77,9 @@ async function start() {
     manager.setURLModifier((url) => assets[url] ?? assets[url.slice(url.lastIndexOf("/") + 1)] ?? url);
   }
   const camera = new PerspectiveCamera(settings.view, 1, 0.1, 14500);
-  const world = createCampus(renderer, manager, camera);
+  const world = await createCampus(renderer, manager, camera);
   picturesAsked();
+  await breathe();
   const walker = createWalker(canvas, world);
   const student = createStudent(world.elevationAt, walker.treads);
   const hoops = createBasketball(world, walker, student);
@@ -282,8 +283,6 @@ async function start() {
   /** Ask for the shaders of the first view and, to open `early`, of all that stands near on every side. Returns what is being built. */
   async function lookRound(early: boolean) {
     const { far } = camera;
-    // Each view takes about half a second. The page answers in between.
-    const breathe = () => new Promise((next) => setTimeout(next));
     await breathe();
     // The library windows look at the quad later.
     seenAt = sunDirection.value.y;
