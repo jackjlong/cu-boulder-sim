@@ -6,7 +6,7 @@ import { surfaces } from "../districts.ts";
 import { CHASE, landingPoint, travelTarget, WALK_LIMITS } from "../motion.ts";
 import type { createPeople } from "../people.ts";
 import type { createStudent } from "../student.ts";
-import { hints } from "../screens/hintArea.ts";
+import { hints, keyName } from "../screens/hintArea.ts";
 import type { Rank } from "../screens/hints.ts";
 import { reducedMotion } from "../screens/settings.ts";
 import { grassWash } from "../surfaces/index.ts";
@@ -113,7 +113,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   function rideButtons() {
     ridesButton.hidden = !!mode;
     menuRides.querySelector("span")!.textContent = mode === "bus" ? "Bus stop" : mode === "car" ? "Park" : mode ? "Step off" : "Rides";
-    menuRides.querySelector("kbd")!.textContent = mode === "bus" ? "E" : "Z";
+    menuRides.querySelector("kbd")!.textContent = keyName(mode === "bus" ? "E" : "Z");
     menuDrive.querySelector("span")!.hidden = !!mode || !sedan;
   }
 

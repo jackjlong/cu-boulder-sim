@@ -10,6 +10,10 @@ export const RANKS = ["choice", "notice", "action", "ride", "news", "tip"] as co
 export type Rank = (typeof RANKS)[number];
 export type Entry = Line & { rank: Rank };
 
+/** Keys are named by their place on a US keyboard. With the layout of the player's own, the letters it has there. */
+export const printed = (keys: string, layout?: ReadonlyMap<string, string>) =>
+  keys.replace(/\b[A-Z]\b/g, (letter) => layout?.get("Key" + letter)?.toUpperCase() ?? letter);
+
 const empty = ({ words, keys }: Line) => !words && !keys?.length;
 
 /** One line out of everything that wants to be said. Things to do right here share it, one for each key. */

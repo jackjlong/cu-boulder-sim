@@ -43,6 +43,7 @@ export const controlsFor = (rooms: boolean): readonly { title: string; rows: Con
       row("Hide or show the small map and names", "H", "KeyH"),
       row("Back to Norlin Quad", "R", "KeyR"),
       row("Menu", "Esc", "Escape"),
+      row("Keys on other keyboards", "in the same places as on a US one"),
     ],
   },
   {
