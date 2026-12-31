@@ -183,6 +183,8 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   el("resume").onclick = play;
   el("full").hidden = !document.fullscreenEnabled;
   el("full").onclick = async () => {
+    // Or the next Space presses the button again.
+    canvas.focus();
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
   };
