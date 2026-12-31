@@ -76,6 +76,8 @@ export interface CampusWorld {
   compact: (x: number, z: number) => void;
   /** Draws the pictures that stand in for distant trees, when the textures are ready. Pass `again` if another call follows. */
   paintTrees: (renderer: WebGPURenderer, again?: boolean) => void;
+  /** Draw a little less, for slow graphics chips. */
+  lighten: (on: boolean) => void;
   /** Moves flags and the like. Call it before each frame. */
   animate: () => void;
   nearTrunks: NearTrunk[];
@@ -219,6 +221,10 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
     compact,
     paintTrees: forest.prepare,
     cull,
+    lighten(on) {
+      grass.shorten(on);
+      light.coarsen(on);
+    },
     nearTrunks,
     trees,
     trunks: stems,

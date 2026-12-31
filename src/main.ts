@@ -27,7 +27,7 @@ import { handover } from "./kit/site.ts";
 import { createGameDay } from "./gameday/index.ts";
 import { createTogether } from "./together/index.ts";
 import { alone } from "./together/shared.ts";
-import { createFit, DOTS, SMOOTHEST } from "./fit.ts";
+import { createFit, DOTS, LIGHT, SMOOTHEST } from "./fit.ts";
 import { store } from "./screens/store.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
@@ -108,15 +108,16 @@ async function start() {
     store.set("dots", level);
     resize();
   });
-  const dots = () => DOTS[!fitting || settings.picture === "sharp" ? 0 : settings.picture === "smooth" ? SMOOTHEST : fit.level];
+  const level = () => (!fitting || settings.picture === "sharp" ? 0 : settings.picture === "smooth" ? SMOOTHEST : fit.level);
   onSetting((key) => key === "picture" && resize());
 
   function resize() {
     if (startup.failed) return;
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(dots() / (innerWidth * innerHeight))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(DOTS[level()] / (innerWidth * innerHeight))));
     renderer.setSize(innerWidth, innerHeight);
+    world.lighten(level() >= LIGHT);
   }
   window.addEventListener("resize", resize);
   resize();

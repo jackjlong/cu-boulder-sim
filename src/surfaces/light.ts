@@ -195,6 +195,7 @@ export function createLight(
     for (const { shadow } of cascades.lights) shadow!.needsUpdate = true;
   };
   setTime(when);
+  let nearest = shadowSize;
   const placed = new Vector3(1e6);
   const facing = new Quaternion();
 
@@ -202,6 +203,10 @@ export function createLight(
     sun,
     cascades,
     setTime,
+    /** For slow graphics chips: a smaller map for the shadows near the eye. */
+    coarsen(on: boolean) {
+      nearest = on ? 1536 : shadowSize;
+    },
     /** Record what covers the ground, so porches and courts lose sky light. `solids` are children of the scene. */
     survey: (solids: Object3D[], centre: { x: number; z: number }, span?: number, size?: number) => surveySky(renderer, scene, solids, centre, span, size),
     /** Call each frame before drawing. */
@@ -225,6 +230,7 @@ export function createLight(
       placed.copy(lens.position);
       facing.copy(lens.quaternion);
       cascades.lights.forEach(({ shadow }, i) => {
+        if (i === 0) shadow!.mapSize.setScalar(nearest);
         shadow!.camera.layers.mask = 1;
         shadow!.camera.layers.enable(SHADE_LAYER);
         for (const layer of i === 0 && sunDirection.value.y < LOW_SUN ? CASTERS[1] : CASTERS[i]) shadow!.camera.layers.enable(layer);

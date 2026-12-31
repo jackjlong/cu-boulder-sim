@@ -188,12 +188,15 @@ export function createGrass({ height, cover, edge }: GrassOptions) {
   }
 
   const ball = new Sphere();
+  let short = false;
   /** Choose the blocks with turf that are in the picture and near enough to show blades. */
   function choose({ x, y, z }: Vector3, view?: Sight) {
     const picks = list.image.data as Float32Array;
     let changed = false;
     for (const one of layers) {
       const { geometry, line, wide, from, to, turf } = one;
+      geometry.instanceCount = 0;
+      if (from && short) continue;
       let count = 0;
       for (let bz = Math.floor((z - to) / wide); bz * wide < z + to; bz++)
         for (let bx = Math.floor((x - to) / wide); bx * wide < x + to; bx++) {
@@ -246,6 +249,10 @@ export function createGrass({ height, cover, edge }: GrassOptions) {
 
   return {
     group,
+    /** For slow graphics chips: no single blades past 8 m. */
+    shorten(on: boolean) {
+      short = on;
+    },
     /** Height and cover near the eye, a pair for each cell, with the world place of its first corner. */
     ground: { map, corner: corner.value, unit: SPAN / CELLS, cells: CELLS },
     /** The blocks drawn in the last picture, for each layer: the corner of each and its size. */
