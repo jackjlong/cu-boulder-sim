@@ -2,7 +2,7 @@ import { createTrail } from "./props.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fly, goal, kickOff, net, powerFor, spotFor, straightAt, type Flight, type Hit } from "./ball.ts";
-import { hookFor, keepBest, ladder, meter, MISSES, newContest, readBest, record, SAFE, windFor } from "./contest.ts";
+import { holdFor, hookFor, keepBest, ladder, meter, MISSES, newContest, readBest, record, SAFE, windFor, windWords } from "./contest.ts";
 import { createDay } from "./day.ts";
 import { seats } from "../stadium/plan.ts";
 
@@ -106,6 +106,13 @@ test("the power bar climbs, falls back and stays inside 0 to 1", () => {
   let top = 0;
   for (let t = 0; t < 8; t += 0.01) { const m = meter(t); assert(m >= 0 && m <= 1); top = Math.max(top, m); }
   assert(top > 0.99);
+  for (let p = 0; p <= 1; p += 0.05) assert(Math.abs(meter(holdFor(p)) - p) < 1e-9, `holding ${holdFor(p)} s gives ${p}`);
+});
+
+test("the wind in words tells the kicker, who looks south, where it comes from", () => {
+  for (const [x, z, says] of [[3, 0, "from the right"], [-3, 0.5, "from the left"], [0, 3, "from behind"], [0.4, -3, "from ahead"], [-3, 3, "from the left and from behind"]] as const)
+    assert.equal(windWords({ x, z, mph: 7 }), `Wind 7 mph ${says}`);
+  assert.equal(windWords({ x: 0, z: 0, mph: 0 }), "No wind");
 });
 
 test("scoring: three points a kick, farther each time, three misses end it", () => {

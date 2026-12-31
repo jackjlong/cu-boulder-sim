@@ -3,7 +3,7 @@ import type { createStudent } from "../student.ts";
 import type { Walker } from "../walk.ts";
 import type { Card } from "./boards.ts";
 import { fly, goal, kickOff, powerFor, size, spotFor, straightAt, type Flight, type Outcome } from "./ball.ts";
-import { hookFor, keepBest, meter, newContest, readBest, record, SAFE, type Best, type Contest } from "./contest.ts";
+import { holdFor, hookFor, keepBest, meter, MISSES, newContest, readBest, record, SAFE, windWords, type Best, type Contest } from "./contest.ts";
 import type { Hud } from "./hud.ts";
 import { place, SWING, waiting } from "./moves.ts";
 import type { GameScene } from "./scene.ts";
@@ -57,6 +57,7 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
     scene.balls.put(ball, spot.x, spot.y + size.long, spot.z, axis.set(0, 1, 0), 0);
     scene.aim.position.set(spot.x, spot.y + 0.03, spot.z);
     hud.word(""); scene.trail.clear();
+    hud.say(`${c.yards} yards. ${windWords(c.wind)}. ${c.misses} of ${MISSES} misses. Hold Space for about ${holdFor((need + Math.max(SAFE, need)) / 2).toFixed(1)} seconds.`);
     show({ is: "kick", contest: c }, c);
     if (c.kicks) view = 0;
   }
@@ -121,7 +122,7 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
     keys.clear();
     document.body.classList.remove("kicking");
     student.hold(null, 0.35);
-    hud.contest(undefined); hud.word(""); hud.end(undefined, start, leave);
+    hud.contest(undefined); hud.word(""); hud.end(undefined, start, leave); hud.say("");
     walker.teleport(spot.x + 1.4, spot.z - 2.6, Math.PI, 0.02, spot.y);
     rest();
     show({ is: "clock" });
@@ -206,6 +207,7 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
           show({ is: "over", contest: c, best: won && c.points > 0 }, c);
           hud.word("");
           hud.end({ points: c.points, longest: c.longest, best: text }, start, leave);
+          hud.say(`${c.points} points. ${text}. Space to kick again, Escape to leave.`);
         } else ready();
       }
       scene.aim.visible = stage === "aim" || stage === "power";
