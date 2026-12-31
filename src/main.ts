@@ -115,7 +115,8 @@ async function start() {
   onSetting((key) => key === "picture" && resize());
 
   function resize() {
-    if (startup.failed) return;
+    // A window that is out of sight can say that it has no size. The last one stays until it is back.
+    if (startup.failed || !innerWidth || !innerHeight) return;
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(dots() / (innerWidth * innerHeight))));
@@ -308,8 +309,8 @@ async function start() {
       }));
     }
     // The window may have changed meanwhile.
-    Object.assign(camera, { aspect: innerWidth / innerHeight, far });
-    camera.updateProjectionMatrix();
+    camera.far = far;
+    resize();
     return near;
   }
 
