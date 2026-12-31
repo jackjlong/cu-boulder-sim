@@ -38,7 +38,7 @@ const LABELS: [string, number, number][] = [
   ["Farrand Field", 285, 307],
   ["Williams Village", 1706, 1090],
   ["Aerospace", 2314, -120],
-  ["University Hill", -821, 153],
+  ["University Hill", -458, 100],
   ["CINC", 2045, -960],
   ["Code Talker Hall", 112, -455],
 ];

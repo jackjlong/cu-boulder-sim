@@ -177,7 +177,7 @@ async function verify(browser, url, output) {
     ["leeds", "Leeds School of Business", 632, 408],
     ["fiske-stop", "Fiske Planetarium", 588, 567],
     ["lodge", "The Lodge", 1408.4, 598.85],
-    ["hill", "University Hill", -824, 154],
+    ["hill", "University Hill", -458, 100],
     ["sink", "The Sink · 13th Street", -448.2, 10.4],
     ["sigma-nu", "Sigma Nu", -692.75, -96.28],
   ];
