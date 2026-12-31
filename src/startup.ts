@@ -5,13 +5,11 @@ const offline = location.protocol === "file:";
 const failures = {
   webgl: [
     "3D graphics unavailable",
-    "The campus needs WebGPU or WebGL 2 to draw the scene. Close other graphics-heavy tabs or try a current version of Chrome, Edge or Safari.",
+    "Turn on graphics acceleration in the settings of this browser and restart it, or open this page in a current version of Chrome, Edge or Safari.",
   ],
   asset: [
-    "Missing campus image",
-    offline
-      ? "A terrain or texture image could not be read. If retrying fails, open a fresh copy of the standalone file."
-      : "A terrain or texture image did not load. Check your connection and try again.",
+    "The campus did not arrive completely",
+    offline ? "A picture in this file could not be read. If retrying fails, open a fresh copy." : "Check your connection and try again.",
   ],
   context: [
     "Graphics interrupted",
@@ -27,14 +25,9 @@ export function startupScreen(canvas: HTMLCanvasElement) {
   const screen = document.getElementById("loading")!;
   const hud = document.getElementById("hud")!;
   const panel = document.querySelector<HTMLDialogElement>("#panel")!;
-  let ready = false, preparing = false;
+  let ready = false;
   const progress = loadProgress((percent) => {
-    if (ready || screen.dataset.failure) return;
-    title.progress(percent / 100);
-    if (percent >= 70 && !preparing) {
-      preparing = true;
-      document.getElementById("slowMessage")!.textContent = "Preparing graphics for this computer. You can wait or try again.";
-    }
+    if (!ready && !screen.dataset.failure) title.progress(percent / 100);
   });
   document.documentElement.dataset.started = "";
 
@@ -48,7 +41,7 @@ export function startupScreen(canvas: HTMLCanvasElement) {
     panel.close();
     canvas.inert = hud.inert = panel.inert = true;
     document.getElementById("title")!.inert = true;
-    document.querySelector<HTMLVideoElement>("#film")!.pause();
+    document.querySelector<HTMLVideoElement>("#film")?.pause();
     document.getElementById("slow")!.hidden = true;
     [document.getElementById("loadingTitle")!.textContent, document.getElementById("loadingMessage")!.textContent] = failures[reason];
     screen.hidden = false;

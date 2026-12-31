@@ -318,8 +318,8 @@
         </div>
       </div>
       <p id="slow" role="status" hidden>
-        <span id="slowMessage">Loading is taking longer than usual. You can wait or try again.</span>
-        <button id="slowRetry" class="quiet" type="button">Try again</button>
+        <span>The first visit can take a minute. After that it is quicker.</span>
+        <button id="slowRetry" class="quiet" type="button" hidden>Try again</button>
       </p>
       <footer>
         <span>Unofficial fan project by Jack Long</span>
@@ -352,7 +352,7 @@
           // Play's autofocus can run after this failure and take focus back from Try again.
           el("title").inert = true;
           failed.hidden = false;
-          film?.pause();
+          if (film) film.pause();
           el("retry").focus();
         };
         el("retry").onclick = el("slowRetry").onclick = () => location.reload();
@@ -402,20 +402,27 @@
           if (!part) el("playFill").style.transform = "scaleX(0.28)";
           slow();
         }, true);
-        // A slow load can still succeed. Leave it running until the player chooses to retry.
+        // A slow load can still succeed. Leave it running until the player chooses to retry. On a first visit to a slow
+        // computer that would only start everything again, so it is not offered before most of those are done.
         setTimeout(() => {
           late = true;
           slow();
         }, 15000);
+        setTimeout(() => (el("slowRetry").hidden = false), 45000);
 
+        // A browser that is too old finds a mistake in the game's script and does not run it.
+        let old = false;
+        addEventListener("error", ({ error }) => (old = old || !!error && error.name === "SyntaxError"));
         // A failed stylesheet can still have an empty CSSStyleSheet in WebKit, so check the layout itself.
         if (getComputedStyle(el("view")).position !== "fixed")
           fail("style", "Layout unavailable", "The campus controls could not load. Check your connection and try again.");
         document.addEventListener("DOMContentLoaded", () => {
           if ("started" in root.dataset || failed.dataset.failure) return;
-          fail("script", "Campus did not start", offline
-            ? "Open a fresh copy of the standalone file with JavaScript enabled."
-            : "The simulator did not load. Check your connection and try again.");
+          fail("script", "Campus did not start", old
+            ? "This browser is too old for the game. Open this page in a current version of Chrome, Edge or Safari."
+            : offline
+              ? "Open a fresh copy of the standalone file with JavaScript enabled."
+              : "The simulator did not load. Check your connection and try again.");
         });
       }
     </script>

@@ -82,6 +82,17 @@ test("a browser that refuses workers loses only the head start on the pictures",
   }
 });
 
+test("a browser that cannot read the game is told so, instead of being sent to check its connection", () => {
+  const says = (error?: Error) => {
+    const { complete, part } = open();
+    complete({ started: false, error });
+    return part("loadingMessage").textContent;
+  };
+  assert.match(says(), /connection/);
+  assert.match(says(new TypeError("x is undefined")), /connection/);
+  assert.match(says(new SyntaxError("Unexpected token")), /too old/);
+});
+
 test("a page without its film can still offer another try", () => {
   const { complete, part, page, press, root } = open({ film: false });
   press();
