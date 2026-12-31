@@ -43,6 +43,8 @@ export function createPhoto(canvas: HTMLCanvasElement, walker: Walker, show: () 
     /** True when the key was for photo mode. Everything else, such as walking, goes on as usual. */
     key(code: string) {
       if (!on) return false;
+      // Enter on a button of the bar presses that button.
+      if (code === "Enter" && el("photoBar").contains(document.activeElement)) return false;
       if (code === "KeyP" || code === "Enter") wanted = true;
       else if (code === "Escape") set(false);
       else {
