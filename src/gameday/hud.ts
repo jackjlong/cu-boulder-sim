@@ -64,7 +64,8 @@ export function createHud({ sound, volume, offer }: { sound(): void; volume(v: n
   for (const e of [word, panel, end, loud]) e.hidden = true;
   button.onclick = () => { sound(); button.blur(); };
   slider.oninput = () => volume(Number(slider.value) / 100);
-  slider.onchange = () => slider.blur();
+  // After the mouse, the keys walk again. With the keyboard the slider keeps them, or each step would end it.
+  slider.onpointerup = () => slider.blur();
   return {
     root,
     /** A line with a key to press, or nothing. */
