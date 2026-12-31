@@ -6,7 +6,7 @@ import { createBasketball } from "./basketball/index.ts";
 import { createSocial } from "./social/index.ts";
 import { createPeople } from "./people.ts";
 import { drawMirror } from "./mirror.ts";
-import { drawAhead, linkPrograms, showAll } from "./programs.ts";
+import { drawAhead, keepNames, linkPrograms, showAll } from "./programs.ts";
 import { quadView } from "./reflections.ts";
 import { LoadingManager, PerspectiveCamera } from "three";
 import { campusTime, createPipeline, exposure, hazeRange, sunDirection } from "./surfaces/index.ts";
@@ -45,6 +45,7 @@ class CampusRenderer extends WebGPURenderer {
 
 async function start() {
   if (startup.failed) return;
+  keepNames();
 
   // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that.
   const renderer = new CampusRenderer({

@@ -1,5 +1,22 @@
 import type { Object3D, Scene } from "three";
-import type { WebGPURenderer } from "three/webgpu";
+import { LightsNode, Node, type WebGPURenderer } from "three/webgpu";
+
+/**
+ * Three names a shader after the nodes of its material, and works the name out again for every object. The first build
+ * changes nodes that read from the material, and the name with them, so the same shader was built again for the next
+ * object. Nodes here stay as they were made, so the first name holds. Lights come and go, and are named anew each time.
+ */
+export function keepNames() {
+  const { getCacheKey } = Node.prototype;
+  const names = new WeakMap<Node, number>();
+  Node.prototype.getCacheKey = function (this: Node, force?: boolean, ignores?: Set<Node>) {
+    // Only a material and the lights are asked like this. For the nodes below them three passes `ignores` along.
+    if (!force || ignores || this instanceof LightsNode) return getCacheKey.call(this, force, ignores);
+    const name = names.get(this) ?? getCacheKey.call(this, true);
+    names.set(this, name);
+    return name;
+  };
+}
 
 /**
  * Build every shader before anything is drawn. Otherwise each one is built at
