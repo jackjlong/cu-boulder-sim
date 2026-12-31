@@ -170,7 +170,6 @@ async function verify(browser, url, output) {
     ["events", "CU Events Center", 802, 366],
     ["kittredge", "Kittredge", 498, 653],
     ["law", "Wolf Law", 701, 790],
-    ["creek", "Code Talker Hall", 106, -439],
     ["east", "Aerospace", 2314, -83],
     ["seec", "SEEC", 2366, -86],
     ["village", "Williams Village", 1706, 1144],
@@ -182,7 +181,7 @@ async function verify(browser, url, output) {
     ["sink", "The Sink · 13th Street", -448.2, 10.4],
     ["sigma-nu", "Sigma Nu", -692.75, -96.28],
   ];
-  const farther = new Set(["creek", "east", "seec", "village", "cinc", "hill", "sink", "sigma-nu"]);
+  const farther = new Set(["east", "seec", "village", "cinc", "hill", "sink", "sigma-nu"]);
   // The map lists the stops of the other campuses on a tab of their own.
   async function countStops(page) {
     assert.match(await page.locator('#panel [data-visit="game"]').textContent(), /game day/i);

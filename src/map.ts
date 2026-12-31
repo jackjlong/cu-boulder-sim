@@ -38,7 +38,6 @@ export const stops: readonly Stop[] = [
   { id: "events", title: "CU Events Center", of: "CU Events Center", x: 802, z: 366, yaw: -2.39, pitch: 0.19 },
   { id: "kittredge", title: "Kittredge", aliases: "Kitt", x: 498, z: 653, yaw: -Math.PI / 2, pitch: 0.12 },
   { id: "law", title: "Wolf Law", of: "Wolf Law", x: 701, z: 790, yaw: Math.PI, pitch: 0.16 },
-  { id: "creek", title: "Code Talker Hall", of: "Code Talker Hall", x: 106, z: -439, yaw: 0, pitch: 0.27 },
   { id: "east", title: "Aerospace", of: "Aerospace Engineering Sciences Building", x: 2314, z: -83, yaw: -0.025, pitch: 0.15 },
   { id: "seec", title: "SEEC", of: "Sustainability, Energy and Environment Community", x: 2366, z: -86, yaw: -1.57, pitch: 0.16 },
   { id: "village", title: "Williams Village", aliases: "Will Vill, WillVill, village", x: 1706, z: 1144, yaw: 0.99, pitch: 0.3 },
