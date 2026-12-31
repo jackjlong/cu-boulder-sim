@@ -14,13 +14,13 @@ export function loadProgress(show: (percent: number) => void) {
     images(loaded: number, total: number) {
       if (!total || loaded > total) return;
       downloaded = loaded === total;
-      advance(downloaded ? 90 + built : Math.min(89, Math.round(30 + (60 * loaded) / total)));
+      advance(downloaded ? 70 + built : Math.min(69, Math.round(30 + (40 * loaded) / total)));
     },
     programs({ loaded, total }: Pick<ProgressEvent, "loaded" | "total">) {
       // Only the first playable frame can say 100%.
       if (!total || loaded > total) return;
-      built = Math.max(built, Math.floor((9 * loaded) / total));
-      if (downloaded) advance(90 + built);
+      built = Math.max(built, Math.floor((29 * loaded) / total));
+      if (downloaded) advance(70 + built);
     },
   };
 }

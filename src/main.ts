@@ -6,7 +6,7 @@ import { createBasketball } from "./basketball/index.ts";
 import { createSocial } from "./social/index.ts";
 import { createPeople } from "./people.ts";
 import { drawMirror } from "./mirror.ts";
-import { drawAhead, keepNames, linkPrograms, showAll } from "./programs.ts";
+import { buildInTurns, buildsBeside, drawAhead, keepNames, linkPrograms, showAll } from "./programs.ts";
 import { quadView } from "./reflections.ts";
 import { LoadingManager, PerspectiveCamera } from "three";
 import { campusTime, createPipeline, exposure, hazeRange, sunDirection } from "./surfaces/index.ts";
@@ -23,6 +23,7 @@ import { createOpening } from "./opening.ts";
 import { setupNavigation } from "./navigation.ts";
 import { hints } from "./screens/hintArea.ts";
 import { hourNow, onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
+import { handover } from "./kit/site.ts";
 import { createGameDay } from "./gameday/index.ts";
 import { createTogether } from "./together/index.ts";
 import { alone } from "./together/shared.ts";
@@ -34,21 +35,15 @@ const startup = startupScreen(canvas);
 const query = new URLSearchParams(location.search);
 const shot = query.get("shot");
 
-// Three's scene pass calls compileAsync without exposing its progress callback.
-// Count that work only on the way in. Later passes run during play.
-class CampusRenderer extends WebGPURenderer {
-  override compileAsync(...args: Parameters<WebGPURenderer["compileAsync"]>) {
-    const [scene, camera, target, progress = startup.ready ? null : startup.progress.programs] = args;
-    return super.compileAsync(scene, camera, target, progress);
-  }
-}
+/** The game opens once everything this many metres round the start can be drawn. Most of what stands farther away shares those shaders. */
+const AROUND = 120;
 
 async function start() {
   if (startup.failed) return;
   keepNames();
 
   // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that.
-  const renderer = new CampusRenderer({
+  const renderer = new WebGPURenderer({
     canvas,
     // The smoothing pass in the picture pipeline does this better.
     antialias: false,
@@ -133,6 +128,8 @@ async function start() {
   const opening = createOpening();
   /** Frames still to draw behind the film, so that the first ones of the game are not the slow ones. */
   let warm = 8;
+  /** Until this moment shaders are built beside the game, and its pace says little about the computer. */
+  let busyUntil = 0;
 
   let treeX = Infinity,
     treeZ = Infinity;
@@ -200,8 +197,8 @@ async function start() {
     });
   }
 
-  /** One frame. Returns the shaders that are still being built, for what it had to leave out. */
-  function render(dt: number) {
+  /** One frame. Returns the shaders that are still being built, for what it had to leave out. `spare` is for `drawAhead()`. */
+  function render(dt: number, spare = fitting ? 4 : Infinity) {
     rides.update(dt);
     navigation.update(dt, performance.now());
     const feet = walker.position;
@@ -259,7 +256,7 @@ async function start() {
     hazeRange.value = pinned?.clear ? 1e7 : clearAir;
     light.update();
     const building = drawAhead(renderer, () => {
-      if (!startup.ready || seenAt !== sunDirection.value.y) {
+      if (seenAt !== sunDirection.value.y) {
         // Uploads the trees and people that the library windows look at. They see another quad at another hour.
         seenAt = sunDirection.value.y;
         people.cull(world.cull(view.probe), rides.coveredByCar);
@@ -270,10 +267,56 @@ async function start() {
       together?.cull(inView, camera);
       light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
       picture.render();
-    });
+    }, spare);
     drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
     navigation.afterRender();
     return building;
+  }
+
+  /** Ask for the shaders of the first view and, to open `early`, of all that stands near on every side. Returns what is being built. */
+  function lookRound(early: boolean) {
+    const { aspect, far } = camera;
+    // The library windows look at the quad later.
+    seenAt = sunDirection.value.y;
+    if (early) camera.far = AROUND;
+    camera.updateProjectionMatrix();
+    const near = drawAhead(renderer, () => world.paintTrees(renderer, true));
+    // The first frame also puts the people, the rides and the student in their places.
+    near.push(...render(0, Infinity));
+    // With WebGL 2, three waits forever for a shader that a second draw replaces while it is still being built.
+    if (!early) return near;
+    // Three more views, wide enough to meet.
+    Object.assign(camera, { aspect: 1.5, fov: 90 });
+    camera.updateProjectionMatrix();
+    near.push(...drawAhead(renderer, () => {
+      for (let i = 0; i < 3; i++) {
+        camera.rotation.set(0, camera.rotation.y + Math.PI / 2, 0, "YXZ");
+        camera.updateMatrixWorld();
+        // Three draws the scene once for each frame number.
+        renderer.updateFrame();
+        light.update();
+        people.cull(world.cull(camera), rides.coveredByCar);
+        picture.render();
+      }
+    }));
+    Object.assign(camera, { aspect, far });
+    camera.updateProjectionMatrix();
+    return near;
+  }
+
+  const { programs } = startup.progress;
+  /** The share of linking in the work for a shader. With WebGL 2 most of it follows when something is first drawn with it. */
+  const linking = "device" in renderer.backend ? 1 : 0.4;
+  /** Draw behind the title, a second at a time, until nothing is left out. */
+  async function finish(draw: () => Promise<void>[]) {
+    for (let most = 0; !startup.failed; ) {
+      renderer.updateFrame();
+      const left = draw();
+      if (!left.length) return;
+      most = Math.max(most, left.length);
+      programs({ loaded: 1 - ((1 - linking) * left.length) / most, total: 1 });
+      await Promise.all(left);
+    }
   }
 
   let stills = 0;
@@ -284,7 +327,7 @@ async function start() {
       const gap = now - (lastFrame ?? now),
         dt = Math.min(gap / 1000, 0.1);
       lastFrame = now;
-      if (fitting && settings.picture === "fit") fit.frame(gap, !navigation.opening && !navigation.panel.open);
+      if (fitting && settings.picture === "fit") fit.frame(gap, now > busyUntil && !navigation.opening && !navigation.panel.open);
       // Nobody sees the campus behind the film, so leave the graphics chip to the film.
       const covered = startup.ready && navigation.opening && !title.live && warm-- <= 0;
       if (!covered) {
@@ -301,34 +344,47 @@ async function start() {
   // Before anything is hidden or planted, because the picture covers the whole core campus and University Hill to 9th
   // Street, at three points a metre.
   light.survey(world.solids, { x: 60, z: 140 }, 1680, 4916);
-  // What joins the campus with its first frame joins it now, so that its shaders are built with all the others.
-  world.animate();
-  walker.placeCamera(camera);
-  world.cull(camera);
   walker.indoors.prepare(spawn.x, spawn.z);
-  // Build shaders while the images download. The manager also finishes after an image error.
-  await Promise.all([images, linkPrograms(renderer, scene, picture.main)]);
-  if (startup.failed) return;
-  // Tree pictures, shadows and finishing passes have shaders of their own. Draw them once with everything in view, only to ask for those.
-  await Promise.all(drawAhead(renderer, () => {
-    world.paintTrees(renderer, true);
-    const restore = showAll(scene);
-    light.update();
-    picture.render();
-    restore();
-  }));
+  // Mixing the near and the far version of a hall takes shaders of its own, so until those are here each hall changes at once.
+  handover.mixes = false;
+  // Stills and measurements show everything from their first frame.
+  const early = fitting && buildsBeside(renderer);
+  const near = lookRound(early);
+  if (early) {
+    buildInTurns(renderer, near);
+    let built = 0;
+    for (const shader of near) void shader.then(() => programs({ loaded: ++built, total: near.length }));
+  }
+  const everything = linkPrograms(renderer, scene, picture.main, ({ loaded, total }) => early || programs({ loaded: loaded * linking, total })).then(() => {
+    handover.mixes = true;
+  });
+  // The images are still downloading. The manager also finishes after an image error.
+  await Promise.all([images, ...near, early || everything]);
   if (startup.failed) return;
   world.paintTrees(renderer);
-  // Three sets up the finishing passes again on their second frame. Draw behind the title until nothing is left out.
-  for (let i = 0; i < 5; i++) {
-    const building = render(0);
-    if (!building.length) break;
-    await Promise.all(building);
-    if (startup.failed) return;
+  if (!early) {
+    // Everything once, for the shaders of shadows and finishing passes, and to finish all others with WebGL 2.
+    await finish(() => drawAhead(renderer, () => {
+      const restore = showAll(scene);
+      light.update();
+      picture.render();
+      restore();
+    }, 1000));
+    await finish(() => render(0, 1000));
   }
+  if (startup.failed) return;
+  // Two frames behind the title. The first draws the shadows of the quad, and in the second the library windows look at it.
+  const spare = early ? 0 : Infinity;
+  render(0, spare);
+  seenAt = NaN;
+  render(0, spare);
+  // A computer that is too slow for this picture should not have to wait for the last shader.
+  if (early) busyUntil = performance.now() + 10000;
   startup.reveal();
   void rides.loadCar(manager);
   requestAnimationFrame(frame);
+  await everything;
+  busyUntil = 0;
 }
 
 function broken(cause: unknown) {

@@ -31,7 +31,7 @@ export function startupScreen(canvas: HTMLCanvasElement) {
   const progress = loadProgress((percent) => {
     if (ready || screen.dataset.failure) return;
     title.progress(percent / 100);
-    if (percent >= 90 && !preparing) {
+    if (percent >= 70 && !preparing) {
       preparing = true;
       document.getElementById("slowMessage")!.textContent = "Preparing graphics for this computer. You can wait or try again.";
     }

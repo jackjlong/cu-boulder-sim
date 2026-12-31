@@ -1,20 +1,40 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DirectionalLight, LightsNode, MeshStandardMaterial, type Node, type WebGPURenderer } from "three/webgpu";
-import { drawAhead, keepNames } from "./programs.ts";
+import { buildInTurns, buildsBeside, drawAhead, keepNames } from "./programs.ts";
 import { tint, withNodes } from "./surfaces/material.ts";
 import { shaderOf } from "./testShader.ts";
 
 /** A renderer that knows no shaders yet. Three waits for a new one unless it is given a list for the promise. */
 function renderer() {
-  const waited: string[] = [];
+  const waited: string[] = [], seen: string[] = [];
   const shaders = {
+    get: ({ initialCacheKey }: { initialCacheKey?: string }) => ({ pipeline: { name: initialCacheKey } }),
     getForRender(object: string, building: Promise<void>[] | null = null) {
       if (building) building.push(Promise.resolve());
       else waited.push(object);
     },
   };
-  return { waited, shaders, renderer: { _pipelines: shaders } as unknown as WebGPURenderer };
+  // Every object has a shader of its own, and writing one takes two milliseconds.
+  const written = new Map<unknown, string>();
+  const texts = {
+    nodeBuilderCache: written,
+    getForRender({ initialCacheKey: name }: { initialCacheKey: string }) {
+      if (!written.has(name)) for (const end = performance.now() + 2; performance.now() < end; );
+      written.set(name, "text");
+    },
+  };
+  const three = {
+    backend: { get: () => ({}) },
+    _pipelines: shaders,
+    _nodes: texts,
+    _objects: { get: ({ name }: { name: string }) => ({ initialCacheKey: name, _nodeBuilderState: undefined }) },
+    _renderObjectDirect(object: { name: string }) {
+      three._nodes.getForRender(three._objects.get(object));
+      seen.push(object.name);
+    },
+  };
+  return { waited, seen, shaders, three, renderer: three as unknown as WebGPURenderer };
 }
 
 test("a draw builds its shaders in the background and hands them back", () => {
@@ -36,6 +56,99 @@ test("later draws wait again, even after one that failed", () => {
   assert.throws(() => drawAhead(r, () => { throw new Error("lost"); }), /lost/);
   shaders.getForRender("sky");
   assert.deepEqual(waited, ["sky"]);
+});
+
+test("a draw with little time to spare writes one new shader and still draws what is known", () => {
+  const { seen, three, renderer: r } = renderer();
+  const show = (...names: string[]) => () => names.forEach((name) => three._renderObjectDirect({ name }));
+  drawAhead(r, show("wall"));
+  drawAhead(r, show("roof", "door", "wall"), 1);
+  assert.deepEqual(seen.splice(0), ["wall", "roof", "wall"]);
+  // One that was written between two draws counts too, but a draw without a limit leaves nothing out.
+  three._nodes.nodeBuilderCache.set("far hall", "text");
+  drawAhead(r, show("door"), 1);
+  assert.deepEqual(seen.splice(0), []);
+  three._nodes.nodeBuilderCache.set("farther hall", "text");
+  drawAhead(r, show("door"));
+  assert.deepEqual(seen.splice(0), ["door"]);
+  // A pass that finishes the picture cannot be left out.
+  drawAhead(r, () => three._renderObjectDirect({ name: "haze", isQuadMesh: true } as { name: string }), 0);
+  assert.deepEqual(seen.splice(0), ["haze"]);
+  // Outside such a draw nothing is left out.
+  show("door", "sky")();
+  assert.deepEqual(seen, ["door", "sky"]);
+});
+
+test("with WebGL 2, new shaders are drawn with for the first time in several draws, each waited for", () => {
+  const { seen, three, renderer: r } = renderer();
+  const programs = new Map<string, object>(), state = { currentProgram: null as object | null };
+  const program = (name: string) => programs.get(name) ?? programs.set(name, {}).get(name)!;
+  let waits = 0;
+  // The first draw with a shader takes two milliseconds.
+  const gl = { getError: () => { waits++; for (const end = performance.now() + 2; performance.now() < end; ); } };
+  Object.assign(three.backend, { gl, state, get: ({ name }: { name: string }) => ({ programGPU: program(name) }) });
+  const { _renderObjectDirect: drawObject } = three;
+  three._renderObjectDirect = (object) => {
+    drawObject(object);
+    state.currentProgram = program(object.name);
+  };
+  const names = ["wall", "wall", "roof", "door"];
+  for (const name of names) three._nodes.nodeBuilderCache.set(name, "text");
+  const draw = () => drawAhead(r, () => names.forEach((name) => three._renderObjectDirect({ name })), 1).length;
+  drawAhead(r, () => {});
+  assert.equal(draw(), 2, "the roof and the door are left out");
+  assert.deepEqual(seen.splice(0), ["wall", "wall"]);
+  assert.equal(draw(), 1);
+  assert.deepEqual(seen.splice(0), ["wall", "wall", "roof"]);
+  assert.equal(draw(), 0, "the picture is whole");
+  assert.deepEqual(seen, names);
+  assert.equal(waits, 3);
+});
+
+test("shaders are built a few at a time, and what is in the picture goes first", async () => {
+  const started: string[] = [], finish: (() => void)[] = [];
+  const device = {
+    createRenderPipelineAsync({ label }: { label: string }) {
+      started.push(label);
+      return new Promise<void>((ok) => finish.push(ok));
+    },
+  };
+  const { renderer: r } = renderer();
+  Object.assign(r, { backend: { device } });
+  const settle = () => new Promise((ok) => setTimeout(ok));
+  let first!: () => void;
+  buildInTurns(r, [new Promise<void>((ok) => (first = ok))], 2);
+  // Three empties its plan as soon as the call returns.
+  const ask = (label: string) => {
+    const plan = { label, multisample: {} };
+    void device.createRenderPipelineAsync(plan);
+    plan.label = "";
+  };
+  ["bus", "car", "far hall"].forEach(ask);
+  drawAhead(r, () => ask("tree"));
+  assert.deepEqual(started, ["bus"]);
+  first();
+  await settle();
+  assert.deepEqual(started, ["bus", "tree"]);
+  finish.forEach((ok) => ok());
+  await settle();
+  assert.deepEqual(started, ["bus", "tree", "car", "far hall"]);
+});
+
+test("the game opens early only where shaders are built beside the picture", (t) => {
+  const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)";
+  const early = (userAgent: string, backend: object = { device: {} }) => {
+    t.mock.getter(globalThis, "navigator", () => ({ userAgent, hardwareConcurrency: 8 }));
+    return buildsBeside({ backend } as unknown as WebGPURenderer);
+  };
+  const chrome = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36";
+  assert.equal(early(chrome), true);
+  assert.equal(early(chrome, { gl: {} }), false, "WebGL 2");
+  assert.equal(early(`${mac} Version/27.3 Safari/605.1.15`), true);
+  assert.equal(early(`${mac} Version/28.0 Safari/605.1.15`), true);
+  assert.equal(early(`${mac} Version/27.2.1 Safari/605.1.15`), false);
+  assert.equal(early(`${mac} Version/26.4 Safari/605.1.15`), false);
+  assert.equal(early("Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"), false);
 });
 
 test("the first build of a shader does not change its name, and a new light does", () => {

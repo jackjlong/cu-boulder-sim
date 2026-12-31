@@ -1,5 +1,18 @@
 import type { Object3D, Scene } from "three";
-import { LightsNode, Node, type WebGPURenderer } from "three/webgpu";
+import { LightsNode, Node, WebGPURenderer } from "three/webgpu";
+
+// Shaders are most of the wait on a first visit. This file decides when they are built, and three does the building.
+
+/** The parts of three's renderer that are steered here. A render object is one mesh with its shader and what the shader reads. */
+type RenderObject = { initialCacheKey: unknown; _nodeBuilderState: unknown };
+type Insides = {
+  backend: { get(pipeline: object): { programGPU?: WebGLProgram }; gl?: WebGL2RenderingContext; state?: { currentProgram: WebGLProgram | null } };
+  _pipelines: { get(object: unknown): { pipeline?: object }; getForRender(object: unknown, building?: Promise<void>[] | null): unknown };
+  _nodes: { nodeBuilderCache: Map<unknown, unknown>; getForRender(object: unknown): unknown };
+  _objects: { get(object: unknown, material: unknown, scene: unknown, camera: unknown, lights: unknown, context: unknown, clipping: unknown, pass: unknown): RenderObject };
+  _currentRenderContext: unknown;
+  _renderObjectDirect(object: Object3D, material: unknown, scene: unknown, camera: unknown, lights: unknown, group: unknown, clipping: unknown, pass: unknown): void;
+};
 
 /**
  * Three names a shader after the nodes of its material, and works the name out again for every object. The first build
@@ -18,47 +31,135 @@ export function keepNames() {
   };
 }
 
+/** A draw is going on, so the shaders that are asked for now belong to something in the picture. */
+let drawing = false;
+/** How many shaders the page had written when the last draw ended. */
+let known = 0;
+/** With WebGL 2, the shaders that something was drawn with. */
+const used = new WeakSet<WebGLProgram>();
+
 /**
- * Build every shader before anything is drawn. Otherwise each one is built at
- * its first draw, and the walk stutters when a new building comes into view.
+ * Draw without waiting for shaders. What needs one that is not built yet is left out of the picture, and the shader is
+ * built in the background. Returns a promise for each new shader and for each thing that was left out for lack of time.
  *
- * The haze, lights, sky and instance colors must exist by now, because they
- * choose the shaders. The reflections share the layout of the main picture, so
- * one pipeline for each material serves them all.
+ * A draw that waits builds them one after another, and Safari takes up to a second for each. Asked for this way, it
+ * builds as many at a time as the computer has cores.
+ *
+ * Before the browser can build a shader the page has to write it, which takes 10 to 20 ms. With WebGL 2 the browser also
+ * finishes a shader only when it first draws with it, which takes up to a second. `spare` is how many milliseconds this
+ * draw may spend on both. What needs more is left for a later draw.
+ */
+export function drawAhead(renderer: WebGPURenderer, draw: () => void, spare = Infinity) {
+  const three = renderer as unknown as Insides;
+  const { backend, _pipelines: shaders, _nodes: texts, _objects: objects } = three;
+  const { getForRender: ask } = shaders, { getForRender: write } = texts, { _renderObjectDirect: drawObject } = three;
+  const building: Promise<void>[] = [];
+  /** A moment for the page to answer, before a later draw goes on. */
+  let moment: Promise<void> | undefined;
+  // Those that `linkPrograms()` wrote since the last draw count as well, at about 10 ms each.
+  let spent = 10 * Math.max(0, texts.nodeBuilderCache.size - known);
+  shaders.getForRender = (object, own) => ask.call(shaders, object, own ?? building);
+  texts.getForRender = (object) => {
+    const start = performance.now();
+    const text = write.call(texts, object);
+    spent += performance.now() - start;
+    return text;
+  };
+  three._renderObjectDirect = (object, material, scene, camera, lights, group, clipping, pass) => {
+    // The finishing passes are quads. Without one of them there is no picture at all.
+    if (spent >= spare && !("isQuadMesh" in object)) {
+      const own = objects.get(object, material, scene, camera, lights, three._currentRenderContext, clipping, pass);
+      const { pipeline } = shaders.get(own), program = pipeline && backend.get(pipeline).programGPU;
+      if ((!own._nodeBuilderState && !texts.nodeBuilderCache.has(own.initialCacheKey)) || (backend.gl && !(program && used.has(program)))) {
+        building.push((moment ??= new Promise((next) => setTimeout(next))));
+        return;
+      }
+    }
+    drawObject.call(three, object, material, scene, camera, lights, group, clipping, pass);
+    const program = backend.state?.currentProgram;
+    if (!program || used.has(program)) return;
+    used.add(program);
+    // Any question makes the page wait for the draw. Safari ends the game when such a wait takes longer than 15 seconds, so
+    // the work of many shaders must not pile up.
+    const start = performance.now();
+    backend.gl!.getError();
+    spent += performance.now() - start;
+  };
+  drawing = true;
+  try {
+    draw();
+  } finally {
+    drawing = false;
+    known = texts.nodeBuilderCache.size;
+    shaders.getForRender = ask;
+    texts.getForRender = write;
+    three._renderObjectDirect = drawObject;
+  }
+  return building;
+}
+
+/**
+ * Whether the game can be played while shaders are being built. Chrome and its relatives build them beside the picture, and
+ * so does Safari since 27.3. Older ones build one after another in the line that also draws, so each would stop the
+ * picture for up to a second. Firefox and WebGL 2 are not tested, so they count as slow here.
+ */
+export function buildsBeside(renderer: WebGPURenderer) {
+  const [, chrome, major, minor] = /(Chrome)|Version\/(\d+)\.(\d+)\S* Safari/.exec(navigator.userAgent) ?? [];
+  return "device" in renderer.backend && (!!chrome || +major > 27 || (+major === 27 && +minor > 2));
+}
+
+/**
+ * From now on, start building a shader only when fewer than `atOnce` are being built. Each keeps a core of the computer
+ * busy for up to a second, and the game needs some for itself. Those in `first` were asked for before and count too. What
+ * a draw asks for goes ahead of what is only built in advance.
+ */
+export function buildInTurns(renderer: WebGPURenderer, first: Promise<void>[], atOnce = Math.max(1, (navigator.hardwareConcurrency >> 1) - 1)) {
+  const { device } = renderer.backend as unknown as { device: GPUDevice };
+  const build = device.createRenderPipelineAsync;
+  const drawn: (() => void)[] = [], ahead: (() => void)[] = [];
+  let busy = first.length;
+  const done = () => {
+    busy--;
+    const next = busy < atOnce && (drawn.shift() ?? ahead.shift());
+    if (!next) return;
+    busy++;
+    next();
+  };
+  for (const shader of first) void shader.then(done);
+  device.createRenderPipelineAsync = async (plan) => {
+    // Three clears its plan as soon as this returns, and uses it again.
+    const own = { ...plan, multisample: { ...plan.multisample } };
+    if (busy < atOnce) busy++;
+    else await new Promise<void>((go) => (drawing ? drawn : ahead).push(go));
+    try {
+      return await build.call(device, own);
+    } finally {
+      done();
+    }
+  };
+}
+
+/**
+ * Build every shader that is still missing, near or far, without drawing anything. Otherwise each one is only asked for
+ * when a player first sees something that needs it, and that thing comes into view late.
+ *
+ * The haze, lights, sky and instance colors must exist by now, because they choose the shaders. The reflections share the
+ * layout of the main picture, so one pipeline for each material serves them all.
  */
 export async function linkPrograms(
   renderer: WebGPURenderer,
   scene: Scene,
   main: { compileAsync(renderer: WebGPURenderer): Promise<void> },
+  progress?: (event: ProgressEvent) => void,
 ) {
   const restore = showAll(scene);
+  // Three's scene pass has no place for a progress callback, so add it to the call it makes.
+  renderer.compileAsync = (all, camera) => WebGPURenderer.prototype.compileAsync.call(renderer, all, camera, null, progress);
   // The renderer collects the objects before its first wait, so they can be put back at once.
   const built = main.compileAsync(renderer);
+  delete (renderer as Partial<WebGPURenderer>).compileAsync;
   restore();
   await built;
-}
-
-/** Three's own list of shaders. Given somewhere to put the promise, it builds a new one in the background. */
-type Shaders = { getForRender(object: unknown, building?: Promise<void>[] | null): unknown };
-
-/**
- * Draw without waiting for shaders. What needs one that is not built yet is left out of the picture, and the shader is
- * built in the background. Returns those that are being built.
- *
- * A draw that waits builds them one after another, and Safari takes up to a second for each. Asked for this way, it
- * builds as many at a time as the computer has cores.
- */
-export function drawAhead(renderer: WebGPURenderer, draw: () => void) {
-  const { _pipelines: shaders } = renderer as unknown as { _pipelines: Shaders };
-  const { getForRender } = shaders;
-  const building: Promise<void>[] = [];
-  shaders.getForRender = (object, own) => getForRender.call(shaders, object, own ?? building);
-  try {
-    draw();
-  } finally {
-    shaders.getForRender = getForRender;
-  }
-  return building;
 }
 
 /** Show the whole campus at once. Call the result to put everything back. */

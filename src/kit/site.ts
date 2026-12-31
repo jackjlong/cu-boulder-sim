@@ -17,8 +17,8 @@ export const supplyFinishes = (make: (finish: Finish) => Trio) => {
 
 /** Shadow cameras draw this layer as well, and the eye does not. The same number as in src/surfaces/trees/forest.ts. */
 const SHADE_LAYER = 4;
-/** Metres from the hall's walls where the change to the far version starts and ends. */
-export const handover = { from: 95, to: 125, build: 170, drop: 420 };
+/** Metres from the hall's walls where the change to the far version starts and ends. Without `mixes` it happens at once, halfway. */
+export const handover = { from: 95, to: 125, build: 170, drop: 420, mixes: true };
 
 export type HallStats = { triangles: number; draws: number; bytes: number; milliseconds: number };
 type Version = { group: Group; seen: Mesh[]; shade: Mesh; finishes: Finish[]; stats: HallStats };
@@ -134,6 +134,7 @@ export class HallModel extends Object3D {
     }
     let fade = this.hold ?? Math.min(1, Math.max(0, (away - from) / (to - from)));
     if (!this.near) fade = 1;
+    else if (!handover.mixes) fade = Math.round(fade);
     this.show(this.near, fade < 1, fade, "leaving");
     this.show(this.far, fade > 0, fade, "arriving");
     // Only one version throws the shadow.

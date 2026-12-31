@@ -128,7 +128,7 @@ async function slowLoad(browser, url, output) {
     // Every image arrives except the one held back.
     await page.waitForFunction(() => /^[4-9]\d%$/.test(document.querySelector("#walk").innerText));
     for (let quiet = 0; quiet < 5; quiet = waiting.size === 1 ? quiet + 1 : 0) await page.waitForTimeout(100);
-    assert.match(await page.innerText("#walk"), /^8\d%$/);
+    assert.match(await page.innerText("#walk"), /^6\d%$/);
     assert(await page.isHidden("#slow") && await page.isHidden("#loading"));
     await page.keyboard.press("m");
     assert(!(await page.isVisible("#panel")));
