@@ -96,6 +96,8 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
     canvas.addEventListener("pointerdown", (event) => { if (!contest) return; mine(event); if (event.button === 0) { canvas.focus(); if (stage !== "over") press(); } }, all);
     addEventListener("pointerup", () => release(), all);
     canvas.addEventListener("pointermove", (event) => { if (contest && stage === "aim") turnBy(event.movementX * 0.00055); event.stopImmediatePropagation(); }, all);
+    // A mouse that looks without a button turns the walker through this event, and the kicker with it.
+    addEventListener("mousemove", (event) => event.stopImmediatePropagation(), all);
     canvas.addEventListener("wheel", (event) => { mine(event); }, { ...all, passive: false });
     addEventListener("blur", () => { keys.clear(); if (held) { held = false; if (stage === "power") { stage = "aim"; power = 0; } } }, all);
   }
