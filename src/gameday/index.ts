@@ -83,9 +83,9 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
     sound.near(false);
     clearCircles();
   }
-  /** To the plaza outside gate 4, with game day on. The first screen and the menu lead here. Straight on is the gate. */
+  /** To the plaza outside gate 4, with game day on. The first screen and the menu lead here. */
   function visit() {
-    walker.teleport(338.2, 60, 0.1, 0.12);
+    walker.teleport(342, 60, 0.1, 0.12);
     void begin();
   }
 
