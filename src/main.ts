@@ -6,7 +6,7 @@ import { createBasketball } from "./basketball/index.ts";
 import { createSocial } from "./social/index.ts";
 import { createPeople } from "./people.ts";
 import { drawMirror } from "./mirror.ts";
-import { linkPrograms, showAll } from "./programs.ts";
+import { drawAhead, linkPrograms, showAll } from "./programs.ts";
 import { quadView } from "./reflections.ts";
 import { LoadingManager, PerspectiveCamera } from "three";
 import { campusTime, createPipeline, exposure, hazeRange, sunDirection } from "./surfaces/index.ts";
@@ -199,6 +199,7 @@ async function start() {
     });
   }
 
+  /** One frame. Returns the shaders that are still being built, for what it had to leave out. */
   function render(dt: number) {
     rides.update(dt);
     navigation.update(dt, performance.now());
@@ -256,23 +257,22 @@ async function start() {
     gameday?.update(dt, !!pinned);
     hazeRange.value = pinned?.clear ? 1e7 : clearAir;
     light.update();
-    if (!startup.ready || seenAt !== sunDirection.value.y) {
-      // Uploads the trees and people that the library windows look at. They see another quad at another hour.
-      seenAt = sunDirection.value.y;
-      people.cull(world.cull(view.probe), rides.coveredByCar);
-      light.hold(view.capture);
-    }
-    const inView = world.cull(camera, pinned?.clear);
-    people.cull(inView, rides.coveredByCar);
-    together?.cull(inView, camera);
-    light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
-    picture.render();
+    const building = drawAhead(renderer, () => {
+      if (!startup.ready || seenAt !== sunDirection.value.y) {
+        // Uploads the trees and people that the library windows look at. They see another quad at another hour.
+        seenAt = sunDirection.value.y;
+        people.cull(world.cull(view.probe), rides.coveredByCar);
+        light.hold(view.capture);
+      }
+      const inView = world.cull(camera, pinned?.clear);
+      people.cull(inView, rides.coveredByCar);
+      together?.cull(inView, camera);
+      light.hold(() => drawMirror(renderer, camera, lake, picture.drawTo));
+      picture.render();
+    });
     drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
-    if (!startup.ready) {
-      startup.reveal();
-      void rides.loadCar(manager);
-    }
     navigation.afterRender();
+    return building;
   }
 
   let stills = 0;
@@ -297,18 +297,36 @@ async function start() {
     // A still needs some frames for the smoothing pass to settle.
     if (!shot || ++stills < 48) requestAnimationFrame(frame);
   }
+  // Before anything is hidden or planted, because the picture covers the whole core campus and University Hill to 9th
+  // Street, at three points a metre.
+  light.survey(world.solids, { x: 60, z: 140 }, 1680, 4916);
+  // What joins the campus with its first frame joins it now, so that its shaders are built with all the others.
+  world.animate();
+  walker.placeCamera(camera);
+  world.cull(camera);
+  walker.indoors.prepare(spawn.x, spawn.z);
   // Build shaders while the images download. The manager also finishes after an image error.
   await Promise.all([images, linkPrograms(renderer, scene, picture.main)]);
   if (startup.failed) return;
+  // Tree pictures, shadows and finishing passes have shaders of their own. Draw them once with everything in view, only to ask for those.
+  await Promise.all(drawAhead(renderer, () => {
+    world.paintTrees(renderer, true);
+    const restore = showAll(scene);
+    light.update();
+    picture.render();
+    restore();
+  }));
+  if (startup.failed) return;
   world.paintTrees(renderer);
-  // Before anything is hidden, because the picture covers the whole core campus and University Hill to 9th Street,
-  // at three points a metre.
-  light.survey(world.solids, { x: 60, z: 140 }, 1680, 4916);
-  // One hidden frame with everything in it builds the shadow shaders too.
-  const restore = showAll(scene);
-  light.update();
-  picture.render();
-  restore();
+  // Three sets up the finishing passes again on their second frame. Draw behind the title until nothing is left out.
+  for (let i = 0; i < 5; i++) {
+    const building = render(0);
+    if (!building.length) break;
+    await Promise.all(building);
+    if (startup.failed) return;
+  }
+  startup.reveal();
+  void rides.loadCar(manager);
   requestAnimationFrame(frame);
 }
 

@@ -21,6 +21,29 @@ export async function linkPrograms(
   await built;
 }
 
+/** Three's own list of shaders. Given somewhere to put the promise, it builds a new one in the background. */
+type Shaders = { getForRender(object: unknown, building?: Promise<void>[] | null): unknown };
+
+/**
+ * Draw without waiting for shaders. What needs one that is not built yet is left out of the picture, and the shader is
+ * built in the background. Returns those that are being built.
+ *
+ * A draw that waits builds them one after another, and Safari takes up to a second for each. Asked for this way, it
+ * builds as many at a time as the computer has cores.
+ */
+export function drawAhead(renderer: WebGPURenderer, draw: () => void) {
+  const { _pipelines: shaders } = renderer as unknown as { _pipelines: Shaders };
+  const { getForRender } = shaders;
+  const building: Promise<void>[] = [];
+  shaders.getForRender = (object, own) => getForRender.call(shaders, object, own ?? building);
+  try {
+    draw();
+  } finally {
+    shaders.getForRender = getForRender;
+  }
+  return building;
+}
+
 /** Show the whole campus at once. Call the result to put everything back. */
 export function showAll(scene: Scene) {
   const before: [Object3D, boolean, boolean][] = [];

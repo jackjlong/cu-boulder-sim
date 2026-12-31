@@ -72,8 +72,8 @@ export interface CampusWorld {
   cull: (camera: PerspectiveCamera, clear?: boolean) => Volumes;
   /** Notes the trunks near the walker. */
   compact: (x: number, z: number) => void;
-  /** Draws the pictures that stand in for distant trees. Call once, when the textures are ready. */
-  paintTrees: (renderer: WebGPURenderer) => void;
+  /** Draws the pictures that stand in for distant trees, when the textures are ready. Pass `again` if another call follows. */
+  paintTrees: (renderer: WebGPURenderer, again?: boolean) => void;
   /** Moves flags and the like. Call it before each frame. */
   animate: () => void;
   nearTrunks: NearTrunk[];

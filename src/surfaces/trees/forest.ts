@@ -214,8 +214,8 @@ export function createForest(
 
   return {
     group,
-    /** Paint the distant trees. Call once, after `surfacesReady()` and before the first frame. */
-    prepare: (renderer: WebGPURenderer) => far.paint(renderer),
+    /** Paint the distant trees, after `surfacesReady()` and before the first frame. Pass `again` if another call follows. */
+    prepare: far.paint,
     /** Call each frame. `seconds` is the running clock for the wind. */
     update(camera: PerspectiveCamera, seconds: number, sight: Sight = own) {
       windBefore.value = windNow.value;

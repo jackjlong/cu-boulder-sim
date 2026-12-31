@@ -139,24 +139,31 @@ export function createPortraits(trees: Portrait[], { from, band, lead, until, sh
     }
   }
 
+  /** Every model, sitting for its picture. */
+  let sitters: Scene | undefined;
+  function seat() {
+    const scene = new Scene();
+    for (const tree of new Map(trees.map((tree) => [tree.model, tree])).values()) {
+      const { row, half, high } = sizes.get(tree.model)!;
+      const { wood, leaves } = tree.model.levels[0];
+      for (const [source, leafy] of [[wood, false], [leaves, true]] as const) {
+        const geometry = new InstancedBufferGeometry();
+        geometry.index = source.index;
+        for (const name in source.attributes) geometry.setAttribute(name, source.attributes[name]);
+        geometry.instanceCount = SIDES;
+        const mesh = new Mesh(geometry, sitting(tree.species, leafy, row, rows, half, high));
+        mesh.frustumCulled = false;
+        scene.add(mesh);
+      }
+    }
+    return scene;
+  }
+
   return {
     group,
-    /** Draw the pictures. Call once, when the leaf and bark textures are ready. */
-    paint(renderer: WebGPURenderer) {
-      const scene = new Scene();
-      for (const tree of new Map(trees.map((tree) => [tree.model, tree])).values()) {
-        const { row, half, high } = sizes.get(tree.model)!;
-        const { wood, leaves } = tree.model.levels[0];
-        for (const [source, leafy] of [[wood, false], [leaves, true]] as const) {
-          const geometry = new InstancedBufferGeometry();
-          geometry.index = source.index;
-          for (const name in source.attributes) geometry.setAttribute(name, source.attributes[name]);
-          geometry.instanceCount = SIDES;
-          const mesh = new Mesh(geometry, sitting(tree.species, leafy, row, rows, half, high));
-          mesh.frustumCulled = false;
-          scene.add(mesh);
-        }
-      }
+    /** Draw the pictures, when the leaf and bark textures are ready. With `again` the models keep their seats for another call. */
+    paint(renderer: WebGPURenderer, again = false) {
+      const scene = (sitters ??= seat());
       const before = { target: renderer.getRenderTarget(), mrt: renderer.getMRT(), colour: renderer.getClearColor(new Color() as never).clone(), alpha: renderer.getClearAlpha() };
       renderer.setMRT(null);
       renderer.setClearColor(new Color(0, 0, 0), 0);
@@ -164,9 +171,11 @@ export function createPortraits(trees: Portrait[], { from, band, lead, until, sh
       renderer.setRenderTarget(before.target);
       renderer.setMRT(before.mrt);
       renderer.setClearColor(before.colour, before.alpha);
+      if (again) return;
       scene.traverse((child) => {
         if (child instanceof Mesh) (child.material as MeshBasicNodeMaterial).dispose();
       });
+      sitters = undefined;
     },
   };
 }

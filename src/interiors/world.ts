@@ -128,6 +128,10 @@ export function createIndoors(
       placeAt(p.x, p.z)?.collider!.push(p, low, high, radius) ?? false,
     /** The building at a point, once its rooms are built. */
     placeAt,
+    /** Build the rooms close to a point now, before the game starts. */
+    prepare(x: number, z: number) {
+      for (const place of places) if (place.distance(x, z) < place.near) place.prepare();
+    },
     /** Build the rooms at a point now, for a jump from the map. */
     enter(x: number, z: number) {
       for (const place of places) if (inPlan(place.interior.plan, x, z)) place.prepare();
