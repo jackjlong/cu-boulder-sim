@@ -5,7 +5,7 @@ import vm from "node:vm";
 
 const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 /** The scripts that are part of the page itself: which device it is, and the one that works before the game has arrived. */
-const [, own] = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => code);
+const [device, own] = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => code);
 
 /** Runs the page's own script in a page that has just enough parts, and returns what can happen to it next. */
 function open({ search = "", styled = true, film = true, refuse = false } = {}) {
@@ -94,4 +94,52 @@ test("a page without its film can still offer another try", () => {
 test("only a named still hides the title", () => {
   assert.equal(open({ search: "?shot=quad" }).part("title").hidden, true);
   for (const search of ["", "?shot", "?shot=", "?inspect"]) assert.equal(open({ search }).part("title").hidden, false, search);
+});
+
+/** Runs the script that decides between the game and the page for phones. `main` is the pointer that the device puts first. */
+function visit({ main = "coarse", less = false, search = "?s=20", nav = {} as object } = {}) {
+  const parts: Record<string, any> = {};
+  const part = (name: string) => (parts[name] ??= { style: {}, play: async () => {} });
+  let page = "", copied = "", selected = { textContent: "" };
+  vm.runInNewContext(device, {
+    navigator: nav,
+    // Whatever it puts first, it may also claim to have a mouse or a pen.
+    matchMedia: (query: string) => ({ matches: query.includes("motion") ? less : query.includes("any-") || query === `(pointer: ${main})` }),
+    location: { origin: "https://sim.example", pathname: "/campus/", protocol: "https:", search },
+    document: { title: "CU Boulder Sim", write: (text: string) => (page += text), querySelector: part, execCommand: () => ((copied = selected.textContent), true) },
+    getSelection: () => ({ selectAllChildren: (what: { textContent: string }) => (selected = what) }),
+  });
+  return { game: page === "<!--", part, copied: () => copied };
+}
+
+test("phones and tablets get their own page, and every computer gets the game", () => {
+  assert.equal(visit({ main: "fine" }).game, true, "a laptop, with a touchscreen or without");
+  assert.equal(visit({ main: "none" }).game, true, "a computer without a mouse");
+  assert.equal(visit({ main: "coarse" }).game, false, "a phone or tablet, with a pen or without");
+});
+
+test("a phone shows the film, unless its owner wants less motion or less data", () => {
+  const film = (options: object) => visit(options).part("video").src;
+  assert.equal(film({}), "./loop.mp4");
+  assert.equal(film({ less: true }), undefined);
+  assert.equal(film({ nav: { connection: { saveData: true } } }), undefined);
+});
+
+test("the button on a phone hands on the plain link, by whatever way the browser allows", async () => {
+  const link = "https://sim.example/campus/", no = (name: string) => async () => { throw new DOMException("", name); };
+  const press = async (nav: object) => {
+    const visitor = visit({ nav });
+    await visitor.part("button").onclick();
+    return visitor;
+  };
+  const got: unknown[] = [], take = async (what: unknown) => void got.push(what);
+  await press({ share: take });
+  assert.equal((got[0] as { url: string }).url, link);
+  assert.equal((await press({ clipboard: { writeText: take } })).part("button").textContent, "Link copied");
+  assert.equal(got[1], link);
+  await press({ share: no("NotAllowedError"), clipboard: { writeText: take } });
+  assert.equal(got[2], link);
+  await press({ share: no("AbortError"), clipboard: { writeText: take } });
+  assert.equal(got.length, 3, "a closed list of apps is an answer too");
+  for (const nav of [{ clipboard: { writeText: no("NotAllowedError") } }, {}]) assert.equal((await press(nav)).copied(), "sim.example/campus");
 });

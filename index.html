@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>CU Boulder Sim</title>
     <meta name="description" content="Walk, ride and fly around the CU Boulder campus in your browser. An unofficial fan project." />
     <!-- What X, Messages and other apps show for a shared link. -->
@@ -14,23 +14,87 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A student on the lawn in front of Norlin Library in low evening sun" />
     <meta name="twitter:card" content="summary_large_image" />
-    <!-- The game needs a keyboard and a mouse or trackpad. A device with only a touchscreen gets this note
+    <link rel="icon" href="./mark.svg" />
+    <!-- Without scripts the template below stays open, so nothing after it would show. -->
+    <noscript><style>
+      html { padding: 12vh 8vw; background: #0c1108; color: white; font: 20px/1.5 system-ui; text-align: center; }
+      html::before { content: "Enable JavaScript and reopen this page to explore campus."; }
+    </style></noscript>
+    <!-- The game needs a keyboard and a mouse or trackpad. Where a finger comes first, visitors get this page
          instead. Browsers fetch tags they see ahead of the parser, but not tags inside a template, so the
          page starts with an open one after this script. On a computer the script comments that template out.
          On a touchscreen it stays, and nothing after it loads. -->
     <script>
-      const touchOnly = matchMedia("(any-pointer: coarse)").matches && !matchMedia("(any-pointer: fine)").matches;
-      document.write(!touchOnly ? "<" + "!--" : `
-        <body style="margin: 0; background: #192c32; color: white; font: 18px/1.5 system-ui; text-align: center">
-          <main id="computerOnly" style="max-width: 32em; margin: auto; padding: 22vh 24px 24px">
-            <p style="margin: 0; color: #ffd36b; font-weight: 700">CU Boulder Sim</p>
-            <h1 style="margin: 12px 0; font: 40px/1.1 Georgia, serif">Come back on a computer</h1>
-            <p>You walk around this campus with a keyboard and a mouse or trackpad, so it does not run on phones
-            or tablets. Open this page on a laptop or desktop to explore.</p>
+      {
+        // The main pointer decides. Many phones say that they have a fine one too, for a pen or for no reason.
+        const has = (query) => matchMedia(query).matches;
+        const touchOnly = has("(pointer: coarse)");
+        document.write(!touchOnly ? "<" + "!--" : `
+          <style>
+            body { margin: 0; background: #0c1108; color: white; font: 600 clamp(18px, 3vmin, 28px)/1.4 system-ui; text-align: center; }
+            /* The student and the library stay in the picture, whatever its shape. */
+            #cover, #cover * { position: fixed; top: 0; left: 0; width: 100%; height: 82%; object-fit: cover; object-position: 74%; }
+            #cover::after { content: ""; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(#0608048c, #06080400 42%, #06080400 54%, #0c1108 82%); }
+            video { opacity: 0; }
+            main { position: relative; box-sizing: border-box; min-height: 100vh; min-height: 100svh; display: flex; flex-direction: column; align-items: center;
+              padding: max(5vh, env(safe-area-inset-top)) 24px max(16px, env(safe-area-inset-bottom)); }
+            h1 { width: 100%; margin: 0 0 auto; line-height: 0; }
+            h1 img { width: min(80vw, 46vh); filter: drop-shadow(0 2px 14px #060804b3); }
+            p { max-width: 17em; margin: 16px 0; text-wrap: balance; }
+            b { overflow-wrap: anywhere; }
+            button { padding: 0.9em 1.5em; border: 0; border-radius: 0.36em; background: #e3c67f; color: #12100a; font: 800 1em/1 system-ui; }
+            footer { margin-top: 20px; font-size: max(12px, 0.66em); font-weight: 500; }
+            a { color: inherit; text-decoration: none; }
+            @media (orientation: landscape) {
+              body { font-size: clamp(15px, 5vh, 28px); }
+              #cover, #cover * { height: 100%; }
+              #cover::after { background: linear-gradient(90deg, #060804cc 30%, #06080400 68%); }
+              main { width: 54%; padding-left: max(24px, env(safe-area-inset-left)); justify-content: center; }
+              h1 { margin: 0; }
+              h1 img { width: min(100%, 64vh); }
+              p { margin: 12px 0; }
+              footer { margin-top: 12px; }
+            }
+          </style>
+          <div id="cover" aria-hidden="true"><img src="./poster.jpg" alt="" /><video muted loop playsinline></video></div>
+          <main id="computerOnly">
+            <h1><img src="./logo.svg" alt="CU Boulder Sim" /></h1>
+            <p>Open <b>it</b> on a computer to walk, ride and fly around campus.</p>
+            <button>Send to my computer</button>
+            <footer>Unofficial fan project by Jack Long<br /><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></footer>
           </main>`);
+        if (touchOnly) {
+          const [film, address, send] = ["video", "b", "button"].map((name) => document.querySelector(name));
+          const link = location.origin + location.pathname, offline = location.protocol === "file:";
+          send.hidden = offline;
+          if (!offline) address.textContent = link.replace(/^https?:\/\/|\/$/g, "");
+          if (!navigator.share) send.textContent = "Copy the link";
+          send.onclick = async () => {
+            try {
+              if (navigator.share) return await navigator.share({ title: document.title, url: link });
+            } catch ({ name }) {
+              // They closed the list of apps again.
+              if (name === "AbortError") return;
+            }
+            try {
+              await navigator.clipboard.writeText(link);
+            } catch {
+              // The browser inside another app may refuse that. Then the address is at least selected.
+              getSelection().selectAllChildren(address);
+              if (!document.execCommand("copy")) return;
+            }
+            send.textContent = "Link copied";
+          };
+          // It stays out of sight until it moves, because a phone that saves power shows a video with a button on it.
+          if (!offline && !(navigator.connection && navigator.connection.saveData) && !has("(prefers-reduced-motion: reduce)")) {
+            film.onplaying = () => (film.style.opacity = 1);
+            film.src = "./loop.mp4";
+            film.play().catch(() => {});
+          }
+        }
+      }
     </script>
     <template> -->
-    <link rel="icon" href="./mark.svg" />
     <link rel="preload" as="image" href="./poster.jpg" fetchpriority="high" />
     <!-- Keep the recovery action usable even if the stylesheet is unavailable. -->
     <style>
@@ -257,7 +321,6 @@
         <span id="slowMessage">Loading is taking longer than usual. You can wait or try again.</span>
         <button id="slowRetry" class="quiet" type="button">Try again</button>
       </p>
-      <noscript><p>Enable JavaScript and reopen this page to explore campus.</p></noscript>
       <footer>
         <span>Unofficial fan project by Jack Long</span>
         <span aria-hidden="true">·</span>

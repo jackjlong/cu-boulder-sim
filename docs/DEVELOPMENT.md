@@ -272,7 +272,7 @@ Check the doorway both from the path and while jumping away from the wall. The c
 
 ### Computers only
 
-The campus always runs at one quality level, for a keyboard and a mouse or trackpad. The script at the top of `index.html` decides who gets it. A device whose only pointer is a touchscreen gets a short note, and nothing after the open `<template>` loads. A touchscreen laptop or a tablet with a mouse still plays. Keep the script and template ahead of every tag that fetches a file. The narrow rules in `src/style.css` are for small windows and zoomed pages.
+The campus always shows the same detail, for a keyboard and a mouse or trackpad. Only the number of dots in the picture follows the computer (`src/fit.ts`) or the player's Picture setting. The script at the top of `index.html` decides who gets it. A phone or tablet, whose main pointer is a finger, gets a page of its own with the title film and a button that hands on the link. Nothing after the open `<template>` loads there. A touchscreen laptop still plays. Keep the script and template ahead of every tag that fetches a file. The narrow rules in `src/style.css` are for small windows and zoomed pages.
 
 ## Verification sequence
 
@@ -342,7 +342,7 @@ RECOVERY_ONLY=1 npm run check:browser -- "$PWD/checks.local/recovery" "dist/CU B
 
 One case holds the terrain request past the retry prompt, then lets it finish. Three more delay the M3, return a missing file or send invalid compressed data. Each checks walking and jetpack flight. The delayed case also verifies that the player can land and drive without reloading. GitHub Actions runs `check:open` with the car request held until the campus opens.
 
-The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each failure case checks disabled gameplay, a retry, a rendered avatar and a working map. The event test leaves the host graphics device alone. Two more pages imitate a phone, one for the site and one for the standalone file. They must show the note about using a computer without requesting any game file. GitHub Actions runs the source and packaging checks and `check:open`. These WebKit checks run locally.
+The cases run at once on separate pages. One checks the foreground canopy in a frozen 1440 × 900 quad view. If the opening camera or landscaping changes, inspect the screenshot before adjusting the upper-left sample. Others return one 404 for each of the stylesheet, module and terrain image in separate sessions. The runner also simulates unavailable WebGL 2 and dispatches a context loss event with the offline map open. Each failure case checks disabled gameplay, a retry, a rendered avatar and a working map. The event test leaves the host graphics device alone. Two more pages imitate a phone, one for the site and one for the standalone file. They must show the page for phones without requesting any game file. GitHub Actions runs the source and packaging checks and `check:open`. These WebKit checks run locally.
 
 ## Coordinating a change
 

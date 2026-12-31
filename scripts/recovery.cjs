@@ -228,27 +228,31 @@ async function film(browser, url, reducedMotion) {
   }
 }
 
-// The campus is for computers. A device with only a touchscreen gets a short
-// note and must not fetch or run the game.
+// The campus is for computers. A device with only a touchscreen gets a page
+// of its own and must not fetch or run the game.
 async function touchOnly(browser, url, output) {
+  const offline = url.startsWith("file:");
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const requests = [];
-  page.on("request", (request) => requests.push(request.url()));
+  page.on("request", (request) => /^(https?|file):/.test(request.url()) && requests.push(request.url()));
   try {
     await page.goto(url + "?inspect", { waitUntil: "load" });
     assert(await page.isVisible("#computerOnly"));
     assert.match(await page.textContent("#computerOnly"), /on a computer/);
+    // The film moves behind the words. The standalone file has only its first picture.
+    if (!offline) await page.waitForFunction(() => document.querySelector("video").currentTime > 0.2);
+    assert.equal(await page.isVisible("#computerOnly button"), !offline);
     // Nothing else may be on the page, not even hidden behind the note.
     const game = await page.evaluate(() => [
       document.querySelectorAll("canvas, dialog, #loading").length,
       "campusSnapshot" in window,
-      document.documentElement.scrollWidth > innerWidth,
+      document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight,
     ]);
     assert.deepEqual(game, [0, false, false]);
     await page.screenshot({ path: path.join(output, "computer-only.jpg"), quality: 95 });
-    const fetched = requests.filter((address) => /\.(js|css|webp|png|svg|bin)$/.test(address));
-    assert.deepEqual(fetched, [], "The game was fetched on a touch-only device");
-    console.log("Touch-only device shown the note, game not loaded.", new URL(url).protocol);
+    const fetched = requests.filter((address) => !/\/(logo\.svg|mark\.svg|poster\.jpg|loop\.mp4|favicon\.ico)$/.test(address));
+    assert.deepEqual(fetched, [url + "?inspect"], "The game was fetched on a touch-only device");
+    console.log("Touch-only device shown its page, game not loaded.", new URL(url).protocol);
   } finally {
     await page.close();
   }
