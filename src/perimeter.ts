@@ -373,7 +373,6 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
       energy ||
       ehs ||
       (ring.length > 26 && !campusPitch) ||
-      id === 431976854 ||
       (highX < -469 && lowZ < 290);
     const rise = flat
       ? 0
@@ -421,9 +420,6 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
         face(cap, [x, eave, z], [xx, eave, zz], peak(j), peak(i));
       }
     }
-    // Shorter, paired lights on the blocks directly across Euclid
-    // and Broadway. The distant commercial blocks use single panes.
-    const near = [431976854, 210256197, 103498259, 242398221, 242398194, 215702009].includes(id);
     // Orient the public faces outward, regardless of way winding.
     const winding = ShapeUtils.isClockWise(polygon) ? -1 : 1;
     for (let i = 0; i < ring.length; i++) {
@@ -535,7 +531,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
         const b = grade + 0.43;
         face(0xb19c85, point(0, b - 1.8), point(1, b - 1.8), point(1, b), point(0, b));
       }
-      if (!district && !near) {
+      if (!district) {
         if (length > 5)
           for (let l = 0; l < Math.min(levels, 4); l++) {
             const y = grade + 1 + l * story;
@@ -620,31 +616,6 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
                 point(b, y),
                 point(b, y + h),
                 point(a, y + h),
-              );
-            }
-            continue;
-          }
-          if (near) {
-            const mid = (u + v) / 2;
-            const radius = Math.min(0.84 / length, (v - u) / 2);
-            const bar = 0.05 / length;
-            const sill = radius + 0.13 / length;
-            face(
-              0xd4bda5,
-              point(mid - sill, y - 0.16),
-              point(mid + sill, y - 0.16),
-              point(mid + sill, y),
-              point(mid - sill, y),
-            );
-            for (const side of [-1, 1]) {
-              const start = mid + side * bar,
-                end = mid + side * radius;
-              face(
-                (level + k) % 2 ? 0x536673 : 0x465962,
-                point(start, y),
-                point(end, y),
-                point(end, y + 1.72),
-                point(start, y + 1.72),
               );
             }
             continue;

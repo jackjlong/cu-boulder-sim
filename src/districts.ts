@@ -1,14 +1,19 @@
 import { districtParts } from "./ground/boulderRoads.ts";
 import hill from "../data/processed/boulder/districts/hill.json" with { type: "json" };
+import heights from "../data/processed/boulder/districts/hillHeights.json" with { type: "json" };
 import existing from "../data/processed/boulder/districts/sites.json" with { type: "json" };
 import survey from "../data/processed/boulder/districts/surfaces.json" with { type: "json" };
 
-// Surveyed Hill building envelopes. Window layout and floor count are inferred. See hillHomes.ts for roof measurements.
+// Whatever has a height is drawn as a home by hillHomes.ts. The window layout and floor count are inferred.
+const floors = (height: number) => Math.max(1, Math.round((height - 2) / 3.1));
+const scanned: Record<string, number[]> = heights;
 export const sites = [
-  ...existing,
-  ...hill.map(({ id, ring, height }) => ({
-    id, ring, height, district: 0, name: "", entrances: [], levels: Math.max(1, Math.round((height - 2) / 3.1)),
-  })),
+  // The older outlines had no heights. scripts/scan/hillHeights.py measured those from campus to Baseline Road.
+  ...existing.map((b) => {
+    const roof = scanned[b.id];
+    return roof ? { ...b, height: roof[0], roof, levels: floors(roof[0]) } : b;
+  }),
+  ...hill.map(({ id, ring, height }) => ({ id, ring, height, district: 0, name: "", entrances: [], levels: floors(height) })),
 ];
 export const surfaces = { ...survey, streets: survey.streets.flatMap(districtParts) };
 
