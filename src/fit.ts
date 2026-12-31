@@ -17,6 +17,9 @@ const LOOK = 2000,
   SETTLE = 1000;
 /** A step must bring at least a tenth. Otherwise the wait is for the processor, or the browser holds the pace down. */
 const WORTH = 0.9;
+/** That wait can be over later, as when the game was still loading or another program was busy. So after this much more play
+ * it tries again, and then once more. */
+const AGAIN = [40e3, 160e3];
 
 /** `start` is the level that an earlier visit ended on. It begins one sharper, because that visit may have been a busy moment. */
 export function createFit(start: unknown, changed: (level: number) => void) {
@@ -25,7 +28,7 @@ export function createFit(start: unknown, changed: (level: number) => void) {
     sum = 0,
     slow = 0,
     wait = 0,
-    done = false;
+    tries = 0;
   let tried: { from: number; pace: number } | undefined;
 
   function set(next: number) {
@@ -36,10 +39,10 @@ export function createFit(start: unknown, changed: (level: number) => void) {
   }
   function judge(pace: number) {
     if (tried && pace > tried.pace * WORTH) {
-      const { from } = tried;
+      set(tried.from);
       tried = undefined;
-      done = true;
-      return set(from);
+      wait = AGAIN[tries++] ?? Infinity;
+      return;
     }
     tried = undefined;
     slow = pace > (level < LIGHT ? SLOW : SLOWEST) ? slow + 1 : 0;
@@ -55,7 +58,6 @@ export function createFit(start: unknown, changed: (level: number) => void) {
     },
     /** Every frame. `playing` is false behind the title and in the panels, where the pace says nothing. */
     frame(ms: number, playing: boolean) {
-      if (done) return;
       // A gap that long is a hidden page or a jump, not a pace.
       if (!playing || ms > 400) {
         times = [];
