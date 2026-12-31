@@ -21,6 +21,7 @@ import { startupScreen } from "./startup.ts";
 import { title } from "./title.ts";
 import { createOpening } from "./opening.ts";
 import { setupNavigation } from "./navigation.ts";
+import { stops } from "./map.ts";
 import { hints } from "./screens/hintArea.ts";
 import { hourNow, onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
 import { handover } from "./kit/site.ts";
@@ -40,6 +41,8 @@ const AROUND = 120;
 
 async function start() {
   if (startup.failed) return;
+  // A mistyped still would leave a visitor in front of a picture without a way in. They get the game.
+  if (shot && !["west", "steps"].includes(shot) && !stops.some(({ id }) => id === shot)) return location.replace(location.pathname);
   keepNames();
 
   // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that.

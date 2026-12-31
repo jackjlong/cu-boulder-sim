@@ -90,3 +90,8 @@ test("a page without its film can still offer another try", () => {
   assert.equal(part("loading").dataset.failure, "script");
   assert.equal(page.focus, "retry");
 });
+
+test("only a named still hides the title", () => {
+  assert.equal(open({ search: "?shot=quad" }).part("title").hidden, true);
+  for (const search of ["", "?shot", "?shot=", "?inspect"]) assert.equal(open({ search }).part("title").hidden, false, search);
+});
