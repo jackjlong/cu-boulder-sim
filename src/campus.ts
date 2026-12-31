@@ -26,7 +26,7 @@ import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, ope
 import { underRoof } from "./interiors/list.ts";
 import { layLand, measured } from "./ground/land.ts";
 import { turfEdge, turfMap } from "./ground/paint.ts";
-import { campusLamps } from "./ground/lamps.ts";
+import { campusLamps, doorstep } from "./ground/lamps.ts";
 import { createStreets } from "./ground/street.ts";
 import { campusSurface, leedsSurface } from "./terrain.ts";
 import { umcScreen } from "./halls/umc.ts";
@@ -121,7 +121,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const models: Model[] = [...props, ...landmarks];
   const groups = models.map(({ group }) => group);
   scene.add(buildings, ...groups, finishSamples());
-  const lamps = campusLamps(elevationAt, roads, collision.walker, [...trees, { ...SPAWN, clear: 6.5 }]);
+  const lamps = campusLamps(elevationAt, roads, collision.walker, [...trees, ...doors.flatMap(doorstep), { ...SPAWN, clear: 6.5 }], (x, z) => built(x, z) > 0.06);
   scene.add(...lamps.meshes);
   // Before the visibility filters copy any instance colors.
   applyLook(buildings, field, ...groups);

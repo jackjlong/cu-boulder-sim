@@ -5,13 +5,13 @@ import { chapterHouses } from "../chapterHouses.ts";
 import { sites as districts } from "../districts.ts";
 import { placeName, sites } from "../map.ts";
 import { landingPoint, SPAWN, WALK_LIMITS } from "../motion.ts";
-import { plantCampus } from "../planting.ts";
+import { plantCampus, rooted } from "../planting.ts";
 import { pavedDepth } from "../rides/ground.ts";
 import { clearOfBuses } from "../rides/route.ts";
 import { createScooter } from "../rides/scooter.ts";
 import { testGround, testRoads } from "../rides/testRoads.ts";
 import { choiceFor, choices, viewOf } from "../screens/choices.ts";
-import { buildProps, campusSites, collisionRings } from "../sites.ts";
+import { buildProps, campusSites, collisionRings, openDoors, walkingSurface } from "../sites.ts";
 import { campusWorld, withBlankCanvas } from "../testWorld.ts";
 import { destination } from "../wayfinding/destination.ts";
 import { facing } from "../wayfinding/facing.ts";
@@ -19,7 +19,7 @@ import { buildingOutlines } from "../wayfinding/label.ts";
 import { walkingGrid } from "../wayfinding/routes.ts";
 import { coreBuildings } from "../worlds/boulder/main-campus/core/footprints.ts";
 import { boulderRoads } from "./boulderRoads.ts";
-import { lampPosts, lines } from "./lamps.ts";
+import { doorstep, lampPosts, lines } from "./lamps.ts";
 import { turfMap } from "./paint.ts";
 
 const pavedAt = pavedDepth(testRoads.values());
@@ -27,9 +27,10 @@ const turf = turfMap();
 
 // Add the same stationary obstacles as createCampus. The test world alone has no trees or lamps.
 const survey = JSON.parse(readFileSync(new URL("../../data/processed/boulder/main-campus/grounds/roads.geojson", import.meta.url), "utf8"));
-const { planting } = withBlankCanvas(() => collisionRings(buildProps(testGround)));
-const trees = plantCampus(campusSites, planting).trees.filter(clearOfBuses);
-const posts = lampPosts(lines(survey), campusWorld.rings, [...trees, { ...SPAWN, clear: 6.5 }]);
+const outdoors = withBlankCanvas(() => buildProps(testGround)), surface = walkingSurface(testGround, outdoors), doors = openDoors(surface);
+const built = (x: number, z: number) => surface(x, z) - testGround(x, z);
+const trees = plantCampus(campusSites, collisionRings(outdoors).planting).trees.filter(clearOfBuses).filter(rooted(built, doors));
+const posts = lampPosts(lines(survey), campusWorld.rings, [...trees, ...doors.flatMap(doorstep), { ...SPAWN, clear: 6.5 }], (x, z) => built(x, z) > 0.06);
 const trunks = [...trees.map(({ x, z, trunk }) => ({ x, z, r: Math.max(0.18, trunk) })), ...posts.map(({ x, z }) => ({ x, z, r: 0.13 }))];
 const nearby = (x: number, z: number) => trunks.filter((p) => Math.abs(p.x - x) < 16 && Math.abs(p.z - z) < 16);
 
