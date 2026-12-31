@@ -18,7 +18,7 @@ import { createBoardModel, deckHeight } from "./boardModel.ts";
 import { bus, busStops } from "./busDriver.ts";
 import { floorAt, seats } from "./busModel.ts";
 import { createRideCamera } from "./camera.ts";
-import { createCar } from "./car.ts";
+import { createCar, wayOut } from "./car.ts";
 import { createCarModel } from "./carModel.ts";
 import { coloradoAvenue, nearestCarStart } from "./carStart.ts";
 import { rideChoices } from "./choices.ts";
@@ -488,6 +488,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   function stepOff() {
     if (mode === "car" && sedan) {
       const { x, z, yaw } = car.state;
+      const out = wayOut(car.state, landsClear);
       finish();
       car.place({ x, z, yaw });
       sedan.draw(car.state);
@@ -496,8 +497,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         p.x = x + Math.sin(yaw) * p.back;
         p.z = z + Math.cos(yaw) * p.back;
       }
-      const side = landsClear(x - Math.cos(yaw) * 1.65, z + Math.sin(yaw) * 1.65) ? -1.65 : 1.65;
-      walker.teleport(x + Math.cos(yaw) * side, z - Math.sin(yaw) * side, yaw);
+      walker.teleport(out.x, out.z, yaw);
       return;
     }
     if (aloft()) {
