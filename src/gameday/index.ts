@@ -7,7 +7,7 @@ import { floodlights } from "../stadium/floodlights.ts";
 import { centre, concourse, fieldWall, midfield, turfAt } from "../stadium/plan.ts";
 import { createBoards, type Card } from "./boards.ts";
 import type { Contest } from "./contest.ts";
-import { clockText, createDay } from "./day.ts";
+import { createDay } from "./day.ts";
 import { createHud } from "./hud.ts";
 import { createPlay, firstSpot, type Play } from "./play.ts";
 import { createScene, type GameScene } from "./scene.ts";
@@ -146,7 +146,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
       else {
         offers(x, y, z);
         const best = play!.best, toBall = z > -147 && z < -11 && Math.abs(x - centre.x) < fieldWall.s && y < -19;
-        hud.day(`<b>Game day</b><i></i><span>Kickoff in ${clockText(day.clock)}</span><i></i>${toBall ? "Walk to the ball by the south goal" : !within(x, z) ? "Walk in by any open gate" : best.points ? `Best ${best.points} points` : "Field goal contest on the field"}`);
+        hud.day(`<b>Game day</b><i></i><span>Pregame</span><i></i>${toBall ? "Walk to the ball by the south goal" : !within(x, z) ? "Walk in by any open gate" : best.points ? `Best ${best.points} points` : "Field goal contest on the field"}`);
         crowdRound(x, y, z);
         // Now and then the crowd sends a wave round.
         const run = scene!.ralphie;
@@ -159,7 +159,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
       const tension = play!.tension;
       extra += (tension - extra) * (1 - Math.exp(-dt * 1.5));
       scene!.crowd.mood(0.07 + 0.22 * extra);
-      boards!.show({ card, clock: clockText(day.clock), contest: play!.on ? contest : undefined, best: play!.best.points });
+      boards!.show({ card, contest: play!.on ? contest : undefined, best: play!.best.points });
       boards!.update();
       const c = Math.cos(walker.yaw), s = Math.sin(walker.yaw), bx = midfield.x - x, bz = -103 - z, far = Math.hypot(bx, bz) || 1;
       const inBowl = across(x, z), under = inBowl > 63.4 && inBowl < 78 && y < concourse.y + 0.6;

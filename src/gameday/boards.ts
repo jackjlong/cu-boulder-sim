@@ -76,7 +76,7 @@ function middle(g: G, x: number, y: number, w: number, h: number, card: Card) {
   }
 }
 
-export type Shown = { card: Card; clock: string; contest?: Contest; best: number };
+export type Shown = { card: Card; contest?: Contest; best: number };
 function side(g: G, x: number, w: number, h: number, name: string, score: number, color: string, foot: string) {
   words(g, name, x, h * 0.2, h * 0.085, color, w * 0.86);
   words(g, String(score), x, h * 0.5, h * 0.27, pale, w * 0.8);
@@ -96,14 +96,14 @@ const south = (s: Shown) => (g: G, w: number, h: number) => {
     words(g, `KICK ${s.contest.kicks + (s.contest.over || s.card.is === "result" ? 0 : 1)}`, w * 0.897, h * 0.82, h * 0.075, gold, w * 0.17, plain);
   } else {
     side(g, w * 0.103, w * 0.2, h, "COLORADO", 0, gold, "HOME");
-    side(g, w * 0.897, w * 0.2, h, "VISITOR", 0, pale, `KICKOFF ${s.clock}`);
+    side(g, w * 0.897, w * 0.2, h, "VISITOR", 0, pale, "PREGAME");
   }
 };
 const north = (s: Shown) => (g: G, w: number, h: number) => {
   ground(g, w, h);
   if (s.card.is === "clock") buffalo(g, w / 2, h * 0.34, h * 0.82); else middle(g, w / 2, h * 0.34, w * 0.94, h * 0.6, s.card);
   g.fillStyle = "#0a0a0a"; g.fillRect(0, h * 0.68, w, h * 0.32); g.fillStyle = gold; g.fillRect(0, h * 0.68, w, 4);
-  const [a, b, c] = s.contest ? [["POINTS", s.contest.points], ["MISSES", `${s.contest.misses}/${MISSES}`], ["BEST", s.best]] : [["COLORADO", 0], ["KICKOFF", s.clock], ["VISITOR", 0]];
+  const [a, b, c] = s.contest ? [["POINTS", s.contest.points], ["MISSES", `${s.contest.misses}/${MISSES}`], ["BEST", s.best]] : [["COLORADO", 0], ["GAME DAY", "PREGAME"], ["VISITOR", 0]];
   for (const [i, [name, value]] of [a, b, c].entries()) { const x = w * (0.18 + i * 0.32); words(g, String(name), x, h * 0.75, h * 0.045, gold, w * 0.28); words(g, String(value), x, h * 0.88, h * 0.12, pale, w * 0.27); }
 };
 const ribbon = (text: string, color: string) => (g: G, w: number, h: number) => {
@@ -120,7 +120,7 @@ export function createBoards() {
   const put = (screen: Screen, picture: (g: G, w: number, h: number) => void) => void queue.set(screen, picture);
   return {
     show(s: Shown) {
-      const c = s.contest, key = JSON.stringify([s.card.is, "big" in s.card ? s.card.big + s.card.small : "", "outcome" in s.card ? s.card.outcome : "", c?.kicks, c?.points, c?.misses, c?.over, s.best, c ? "" : s.clock]);
+      const c = s.contest, key = JSON.stringify([s.card.is, "big" in s.card ? s.card.big + s.card.small : "", "outcome" in s.card ? s.card.outcome : "", c?.kicks, c?.points, c?.misses, c?.over, s.best]);
       if (key === last) return;
       last = key;
       put(all.south, south(s)); put(all.north, north(s));

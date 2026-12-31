@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fly, goal, kickOff, net, powerFor, spotFor, straightAt, type Flight, type Hit } from "./ball.ts";
 import { hookFor, keepBest, ladder, meter, MISSES, newContest, readBest, record, SAFE, windFor } from "./contest.ts";
-import { clockText, createDay, WARMUP } from "./day.ts";
+import { createDay } from "./day.ts";
 import { seats } from "../stadium/plan.ts";
 
 const still = { x: 0, z: 0 };
@@ -164,10 +164,7 @@ test("the day changes once for each change, and its clock runs only on game day"
   day.set("game");
   day.set("game");
   day.tick(61);
-  assert.equal(day.clock, WARMUP - 61);
-  assert.equal(clockText(day.clock), "28:59");
-  day.tick(1e6);
-  assert.equal(day.clock, 300, "kickoff waits");
+  assert.equal(day.seconds, 61);
   day.set("ordinary");
   assert.equal(day.seconds, 0);
   stop();
