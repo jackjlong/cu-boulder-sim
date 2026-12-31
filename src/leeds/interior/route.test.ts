@@ -11,7 +11,7 @@ import { followRoute, walkingGrid } from "../../wayfinding/routes.ts";
 import { walkLeeds } from "../grounds.ts";
 import { arch } from "../wing.ts";
 import { collect, leeds } from "./index.ts";
-import { HALL } from "./plan.ts";
+import { AXIS, HALL, L2 } from "./plan.ts";
 import baked from "./tex/leeds.json" with { type: "json" };
 
 // Walks the public route of Leeds without drawing it: every line of the guide, both ways, over every stair.
@@ -68,6 +68,11 @@ test("a player can cross Leeds from the south approach to the west exit, walking
       const { x, z } = follow(line, speed, 30, { ...campusWorld, indoors }, reach).at(-1)!;
       assert(x < 613.8 && !within(x, z), `ended at ${x}, ${z}`);
     }
+});
+
+test("whoever stops at the foot of the main stair stands on the floor", () => {
+  for (const x of [AXIS - 0.4, AXIS, AXIS + 0.4])
+    for (let z = 361.2; z > 359.8; z -= 0.01) assert(rooms.floorAt(x, L2, z)! > L2 - 0.1, `the floor at ${z.toFixed(2)} is ${rooms.floorAt(x, L2, z)?.toFixed(2)}`);
 });
 
 test("the camera stays inside the rooms along the whole route", () => {

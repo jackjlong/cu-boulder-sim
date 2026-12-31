@@ -275,6 +275,8 @@ function mainStair(b: Builder) {
   }
   // Blue edge of the floor in the south opening, as in the 2025 photo.
   b.box(S.teal, AXIS - 2.5, AXIS + 2.5, L2 - 0.26, L2 - 0.004, Z - 0.02, Z, { skip: "s" });
+  // The floor ends a little before the first step.
+  b.shapes.face("floor", [[AXIS - WIDE / 2, L2, foot], [AXIS + WIDE / 2, L2, foot], [AXIS + WIDE / 2, L2, Z], [AXIS - WIDE / 2, L2, Z]]);
   // Bridge from the last step to the gallery.
   b.floor(S.charcoal, AXIS - WIDE / 2, AXIS + WIDE / 2, N, N + 0.42, L3);
   b.box(S.creamPlain, AXIS - WIDE / 2, AXIS + WIDE / 2, L3 - 0.4, L3 - 0.002, N, N + 0.42, { skip: "u" });
