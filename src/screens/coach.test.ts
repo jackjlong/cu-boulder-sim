@@ -4,6 +4,25 @@ import { Vector3 } from "three";
 import { interiors } from "../interiors/list.ts";
 import { placeName, placeOf } from "../map.ts";
 import { SPAWN } from "../motion.ts";
+import { centre } from "../stadium/plan.ts";
+import type { Walker } from "../walk.ts";
+import { createTips } from "./coach.ts";
+import { hints } from "./hintArea.ts";
+
+test("once game day has begun a new player still gets tips, away from the stadium", () => {
+  const walker = { position: new Vector3(SPAWN.x, 0, SPAWN.z), yaw: 0, speed: 0 } as Walker;
+  const tips = createTips(walker);
+  tips.connect({ state: {} }, { day: { now: "game" } });
+  const shown = () => {
+    tips.update(0.1);
+    return hints.uses("W A S D", "");
+  };
+  assert(shown());
+  walker.position.set(centre.x, 0, 60);
+  assert(!shown());
+  walker.position.set(SPAWN.x, 0, SPAWN.z);
+  assert(shown());
+});
 
 test("the compass names the room of a walker, and the building when a rider is over it", () => {
   for (const [x, z, room, building] of [[-20, -2, "Norlin Library · West reading room", "Norlin Library"], [106.7, -100, "Rec Center · Lobby", "Student Recreation Center"], [-688, -115, "Sigma Nu · Chapter Room", "Sigma Nu"]] as const) {
