@@ -6,7 +6,8 @@ import { reducedMotion } from "./screens/settings.ts";
 
 const el = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 const root = document.documentElement;
-const film = el<HTMLVideoElement>("film");
+/** Something that blocks videos may have taken it out of the page. */
+const film = document.getElementById("film") as HTMLVideoElement | null;
 const label = el("playLabel");
 const fill = el("playFill");
 
@@ -17,7 +18,7 @@ let live = false;
 let lifted = false;
 /** The live campus stands in for the film, with a slow camera of its own since this moment. */
 let since: number | undefined;
-const filmed = () => film.hasAttribute("src") && !film.error && !film.paused;
+const filmed = () => !!film?.hasAttribute("src") && !film.error && !film.paused;
 
 function showCampus() {
   if (live) return;
@@ -49,7 +50,7 @@ export const title = {
     ready = true;
     this.progress(1);
     // The standalone file has no film, and a browser may refuse to play one.
-    film.addEventListener("error", () => !reducedMotion.matches && showCampus());
+    film?.addEventListener("error", () => !reducedMotion.matches && showCampus());
     if (!filmed() && !reducedMotion.matches) showCampus();
     if (!root.dataset.wanted) return;
     // The first frames of the campus are slow ones. They pass behind the film while the button fills to its end.
@@ -64,8 +65,8 @@ export const title = {
   leave() {
     // The film runs on under the fade. Its memory is freed afterwards.
     setTimeout(() => {
-      film.removeAttribute("src");
-      film.load();
+      film?.removeAttribute("src");
+      film?.load();
       el("cover").hidden = el("title").hidden = true;
     }, 1200);
     live = true;

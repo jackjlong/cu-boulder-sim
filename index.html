@@ -289,7 +289,7 @@
           // Play's autofocus can run after this failure and take focus back from Try again.
           el("title").inert = true;
           failed.hidden = false;
-          film.pause();
+          film?.pause();
           el("retry").focus();
         };
         el("retry").onclick = el("slowRetry").onclick = () => location.reload();
@@ -302,7 +302,7 @@
           motion = JSON.parse(localStorage.getItem("cu-boulder-sim")).settings.motion;
         } catch {}
         const still = motion === "less" || (motion !== "full" && matchMedia("(prefers-reduced-motion: reduce)").matches);
-        if (!shot && !still && !offline) {
+        if (film && !shot && !still && !offline) {
           film.src = "./loop.mp4";
           film.play().catch(() => {});
         }
@@ -318,8 +318,12 @@
           const work = `let open = true, list = [];
             const next = async () => { while (open && list.length) await fetch(list.shift()).then((r) => r.arrayBuffer()).catch(() => {}); };
             onmessage = ({ data }) => { if (data) { list = data; for (let i = 0; i < 4; i++) next(); } else open = false; };`;
-          const worker = new Worker(URL.createObjectURL(new Blob([work], { type: "text/javascript" })));
-          window.earlyPictures = (go) => worker.postMessage(go && pictures.map((name) => new URL(name, document.baseURI).href));
+          try {
+            const worker = new Worker(URL.createObjectURL(new Blob([work], { type: "text/javascript" })));
+            window.earlyPictures = (go) => worker.postMessage(go && pictures.map((name) => new URL(name, document.baseURI).href));
+          } catch {
+            // This browser refuses workers. The game fetches the pictures itself, only later.
+          }
         }
 
         // Keep a press on Play until the campus is ready. src/title.ts carries it out.
