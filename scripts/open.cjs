@@ -19,30 +19,25 @@ const views = [
 const least = { ground: 0.25, walls: 0.08 };
 
 /** Runs in the page before the game. On a processor alone the whole campus takes minutes to draw, so this builds every
- * shader as usual, then draws only what is measured, one frame at a time. */
+ * shader as usual, but draws only what is measured, one frame at a time. */
 function prepare() {
   const frame = window.requestAnimationFrame.bind(window);
   let waiting = [],
     parts,
-    shown;
+    shown = new Set();
   window.requestAnimationFrame = (call) => (window.__campusReady ? waiting.push(call) : frame(call));
   Object.defineProperty(window, "campusParts", {
     get: () => parts,
     set(value) {
       parts = value;
-      const { picture, renderer, world } = parts;
-      const { render } = picture;
-      // The first call comes once every shader is built, to draw everything in a hidden frame. Leave that one out.
-      picture.render = () => {
-        shown = new Set();
-        picture.render = render;
-      };
+      const { renderer, world } = parts;
       const inside = (object, tops) => !!object && (tops.has(object) || inside(object.parent, tops));
       const campus = new Set([world.scene]);
       const list = renderer.drawingPipeline;
       const push = list.pushRenderItem;
       list.pushRenderItem = function (items, object, ...rest) {
-        if (!shown || shown.has(object) || !inside(object, campus)) push.call(this, items, object, ...rest);
+        // Three also comes here to collect what needs a shader, and then nothing may be left out.
+        if (renderer._compilationPromises || shown.has(object) || !inside(object, campus)) push.call(this, items, object, ...rest);
       };
     },
   });
