@@ -347,11 +347,6 @@ The cases run at once on separate pages. One checks the foreground canopy in a f
 
 Record the starting revision. Give parallel changes separate branches and worktrees with clear file ownership. Keep shared imports, data conventions and test integration under one owner. Review each diff, integrate on the active task branch, then rerun checks there. Record landed changes in the history with their verification scope. Keep unfinished experiments separate from the playable build.
 
-## Known faults
-
-1. **The stadium goes on in a hidden tab.** With the sound turned on at Folsom, the crowd stays as loud when the player looks at another tab. This was measured in Chrome. `src/gameday/sound.ts` rests only when the player is far away or turns it off. The open menu should keep the sound, because its volume slider needs something to hear.
-2. **Game day after a failed start.** `begin()` in `src/gameday/index.ts` keeps the scene as soon as it is made. If a later step fails, the next try skips the steps that are missing. This was read in the code and never seen in play, so make it happen before changing it.
-
 ## Before a release
 
 CI checks source, survey constraints and packaged output. Browser coverage is separate. Record the machine, browser, cold load, first interaction and any console errors. Exercise both the hosted path under a subdirectory and the extracted offline HTML with networking disabled. Compare both sets of assets.
