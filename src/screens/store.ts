@@ -13,19 +13,27 @@ function browserStorage(): Box | undefined {
 }
 
 export function createStore(box: Box | undefined = browserStorage()) {
-  let all: Record<string, unknown> = {};
-  try {
-    const saved: unknown = JSON.parse(box?.getItem(NAME) ?? "{}");
-    if (saved && typeof saved === "object" && !Array.isArray(saved)) all = saved as typeof all;
-  } catch {
-    // Blocked or damaged storage counts as a first visit.
+  /** What is saved right now, perhaps by another tab. Blocked or damaged storage counts as a first visit. */
+  function saved(): Record<string, unknown> {
+    try {
+      const found: unknown = JSON.parse(box?.getItem(NAME) ?? "{}");
+      if (found && typeof found === "object" && !Array.isArray(found)) return found as Record<string, unknown>;
+    } catch {
+      // Nothing usable.
+    }
+    return {};
   }
+  const all = saved();
+  /** What this tab changed and could not save yet. */
+  let unsaved: Record<string, unknown> = {};
   return {
     get: (key: string): unknown => all[key],
     set(key: string, value: unknown) {
-      all[key] = value;
+      all[key] = unsaved[key] = value;
       try {
-        box?.setItem(NAME, JSON.stringify(all));
+        // Only the change, because another tab may have saved something else since this one opened.
+        box?.setItem(NAME, JSON.stringify({ ...saved(), ...unsaved }));
+        unsaved = {};
       } catch {
         // Kept in memory instead.
       }

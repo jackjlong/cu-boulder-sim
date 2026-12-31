@@ -103,3 +103,30 @@ test("tips and settings survive storage that is blocked, damaged or full", () =>
   // Golden hour is for people who never chose. An hour that was chosen stays.
   assert.deepEqual([tidy({}).hour, tidy({ hour: "afternoon" }).hour], ["golden", "afternoon"]);
 });
+
+test("two tabs keep each other's settings", () => {
+  let saved: string | null = null, full = false;
+  const box = {
+    getItem: () => saved,
+    setItem(_: string, text: string) {
+      if (full) throw new Error("full");
+      saved = text;
+    },
+  };
+  const first = createStore(box), second = createStore(box);
+  first.set("settings", { motion: "less" });
+  second.set("dots", 2);
+  assert.deepEqual(JSON.parse(saved!), { settings: { motion: "less" }, dots: 2 });
+  // The later change to the same thing counts, and an older one does not come back with the next.
+  first.set("dots", 1);
+  second.set("dots", 3);
+  first.set("tips", ["walk"]);
+  assert.deepEqual(JSON.parse(saved!), { settings: { motion: "less" }, dots: 3, tips: ["walk"] });
+  // What did not fit goes along once there is room.
+  full = true;
+  first.set("tips", ["walk", "ride"]);
+  assert.deepEqual(first.get("tips"), ["walk", "ride"]);
+  full = false;
+  first.set("dots", 0);
+  assert.deepEqual(JSON.parse(saved!), { settings: { motion: "less" }, dots: 0, tips: ["walk", "ride"] });
+});
