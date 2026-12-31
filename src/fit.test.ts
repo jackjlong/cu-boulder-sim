@@ -27,6 +27,14 @@ test("a slower chip gets the first picture that runs well, in one step where it 
   assert.equal(play(5, 40, { seconds: 8 }).fit.level, SMOOTHEST);
 });
 
+test("the slowest computers get a smaller picture too", () => {
+  // More than half a second a frame, as long as a hidden page can take.
+  assert.deepEqual(play(60, 200).levels, [SMOOTHEST]);
+  assert.deepEqual(play(100, 1500, { seconds: 90 }).levels, [SMOOTHEST]);
+  // Half of the frames are that long.
+  assert.deepEqual(play(60, 150, { pace: (ms, i) => ms * (i % 2 ? 0.8 : 1.2) }).levels, [SMOOTHEST]);
+});
+
 test("when fewer dots do not help, the picture goes back and stays", () => {
   assert.deepEqual(play(40, 0.5).levels.slice(-1), [0]);
   assert.equal(play(40, 0.5, { seconds: 600 }).levels.length, 2);
