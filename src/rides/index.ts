@@ -215,6 +215,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     spaceTime = 0;
   let notice = "",
     noticeEnds = 0;
+  /** Away from the edge of the map, where everyone stops without a wall to be seen. */
+  let inland = true;
   /** When the strip of rides closes by itself, or 0. */
   let picking = 0;
 
@@ -814,11 +816,14 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
 
   // Hint
   function hint() {
+    const { x, z } = walker.position;
+    const edge = Math.min(x - WALK_LIMITS.left, WALK_LIMITS.right - x, z - WALK_LIMITS.top, WALK_LIMITS.bottom - z);
+    if (edge < 5.5 && inland) say("The map ends here");
+    inland = edge > (inland ? 5.5 : 30);
     let words = clock < noticeEnds ? notice : "";
     let list: Key[] = [];
     let rank: Rank = words ? "notice" : mode ? "ride" : "action";
     const early = since < 9;
-    const { x, z } = walker.position;
     const door = walker.indoors.places.some((p) => p.distance(x, z) < 3.5);
     if (picking) {
       if (clock > picking || indoors()) picking = 0;
