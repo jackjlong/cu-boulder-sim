@@ -17,6 +17,7 @@ import { recCenterRooms } from "./interiors/rec/index.ts";
 import { deckEntry, lobbyEntry, roofCourts } from "./interiors/rec/roof.ts";
 import type { Together } from "./together/index.ts";
 import type { Walker } from "./walk.ts";
+import { outsideGate4 } from "./stadium/plan.ts";
 import { title } from "./title.ts";
 
 // Joins the screens to the walk: the first screen, the bar at the top, the menu, the map, photo mode and the tips.
@@ -167,7 +168,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   function visitGame() {
     stopActivity();
     guide.clear();
-    if (gameday?.day.now === "game") walker.teleport(342, 60, 0.1, 0.12);
+    if (gameday?.day.now === "game") walker.teleport(...outsideGate4);
     else gameday?.visit();
     arrive("Folsom Field");
     play();

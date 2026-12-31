@@ -6,6 +6,8 @@ export type P3 = readonly [x: number, y: number, z: number];
 
 /** Both sidelines run north and south. The south end turns about one point. */
 export const centre = { x: 336.3, z: -45 };
+/** Where game day begins: x, z, yaw and pitch. Straight on lies the way in by gate 4 and down to the front row. */
+export const outsideGate4 = [centre.x, 60, 0, 0.12] as const;
 /** Playing field, from the scan and the drone photograph. End lines are 9.14 m beyond the goal lines. */
 export const pitch = { west: 312.16, east: 360.93, north: -141.06, south: -31.34, goalNorth: -131.92, goalSouth: -40.48 };
 export const midfield = { x: (pitch.west + pitch.east) / 2, z: -86.2 };
