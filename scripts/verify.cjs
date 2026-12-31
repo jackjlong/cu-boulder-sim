@@ -847,6 +847,28 @@ async function verify(browser, url, output) {
       await tour();
       return;
     }
+    if (part === "jumps") {
+      // Doors stay shut to a ride, so "Go inside" has to end it before the jump.
+      await page.click("#walk");
+      for (const [key, mode, name, x, z, room] of [
+        ["x", "skateboard", "UMC", -80.665, 179.6, "UMC · Atrium"],
+        ["b", "board", "Rec Center", 106.7, -100, "Rec Center · Lobby"],
+        ["t", "scooter", "Sigma Nu", -695.2, -115.09, "Sigma Nu · Chapter Room"],
+      ]) {
+        await page.keyboard.press("r");
+        await page.keyboard.press(key);
+        await page.waitForFunction((mode) => window.campusRides.state.mode === mode, mode);
+        await page.click("#map");
+        await page.fill("#lookup", name);
+        await page.click("#goInside");
+        await page.waitForFunction((room) => document.querySelector("#nearby").textContent === room, room);
+        standing(await state(page), x, z);
+        assert.equal(await page.evaluate(() => window.campusRides.state.mode), undefined);
+        await save(page, "inside-from-" + mode);
+      }
+      console.log("Go inside from a ride passed.");
+      return;
+    }
     if (part === "avenue") {
       await closeCamera();
       await avenueRun();
@@ -1191,8 +1213,9 @@ async function verify(browser, url, output) {
   else if (env.DETAIL || env.PROFILE || env.UMC || env.QUAD) jobs.push(desktop);
   else if (env.TOUR || env.EXTRA) jobs.push(...quarters("tour"));
   else if (env.GUIDE_ONLY) jobs.push(desktop);
+  else if (env.JUMPS_ONLY) jobs.push(() => desktop("jumps"));
   else {
-    jobs.push(desktop, ...quarters("doors"), () => desktop("avenue"));
+    jobs.push(desktop, ...quarters("doors"), () => desktop("avenue"), () => desktop("jumps"));
     if (!env.SKIP_TOUR) jobs.push(...quarters("tour"));
     jobs.push(portableCheck);
   }

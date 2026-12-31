@@ -527,6 +527,15 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     student.rotation.set(0, walker.yaw, 0);
     view.cut();
   }
+  /** Get off before the map moves the player, since doors stay shut to a ride. A scooter stays behind where it is. */
+  function leave() {
+    picking = 0;
+    if (!mode) return;
+    if (mode === "scooter" && mount) park(mount, scooter.state.x, scooter.state.z, scooter.state.yaw);
+    if (coach) coach.asked = false;
+    mount = coach = path = after = undefined;
+    finish();
+  }
 
   /** How the player stands or sits on the ride. */
   function ridden(t: number) {
@@ -921,6 +930,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       const carStatus = sedan ? "ready" : carFailed ? "unavailable" : "loading";
       return { mode, car: car.state, carStatus, trick: skateboard.trick, skateboard: skateboard.state, board: board.state, bike: bike.state, scooter: scooter.state, jetpack: jetpack.state, coach, coaches: fleet.coaches, path: !!path, seat, surveyed, crowd, spots: scooters, signs: fleet.signs };
     },
+    leave,
     toggleSkateboard,
     toggleRides: keys.KeyZ,
     menuRides() {
@@ -947,13 +957,10 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         after();
         after = undefined;
       } else if (mode && Math.hypot(position.x - last.x, position.z - last.z) > 0.5) {
-        // The map moved the player, so the ride stays behind.
+        // Something else moved the player, so the ride stays behind.
         const { x, z } = position;
         const { yaw, pitch } = walker;
-        if (mode === "scooter" && mount) park(mount, scooter.state.x, scooter.state.z, scooter.state.yaw);
-        if (coach) coach.asked = false;
-        mount = coach = path = undefined;
-        finish();
+        leave();
         walker.teleport(x, z, yaw, pitch);
       }
       if (dropping && !aloft() && !board.state.airborne) {

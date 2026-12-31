@@ -31,6 +31,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   let fresh = 0;
   let gesture: (kind: "wave" | "cheer") => void;
   let gameday: GameDay | undefined;
+  let riding: Rides | undefined;
   let others: Together | undefined;
 
   // Mouse capture. The browser frees the mouse on Escape and says nothing else, so that opens the menu.
@@ -64,6 +65,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   }
   function go(view: View, name: string) {
     stopActivity();
+    riding?.leave();
     guide.clear();
     walker.reset();
     walker.teleport(view.x, view.z, view.yaw, view.pitch);
@@ -166,6 +168,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     button.onclick = () => (button.dataset.visit === "game" ? visitGame() : map.visit(button.dataset.visit!));
   function visitGame() {
     stopActivity();
+    riding?.leave();
     guide.clear();
     if (gameday?.day.now === "game") walker.teleport(342, 60, 0.1, 0.12);
     else gameday?.visit();
@@ -334,6 +337,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       el("menuRides").onclick = ride(rides.menuRides);
       el("menuDrive").onclick = ride(rides.menuDrive);
       el("menuSkate").onclick = ride(rides.toggleSkateboard);
+      riding = rides;
       gesture = act;
       gameday = day;
       tips.connect(rides, day);
