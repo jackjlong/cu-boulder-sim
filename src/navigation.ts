@@ -326,7 +326,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       lastMap = now;
       const sector = Math.round((-walker.yaw * 4) / Math.PI);
       write(direction, ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][((sector % 8) + 8) % 8]);
-      if (!el("bearing").hidden) write(nearby, placeName(x, z));
+      if (!el("bearing").hidden) write(nearby, (!walker.inside && titled()) || placeName(x, z));
     }
   }
   return {
