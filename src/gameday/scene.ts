@@ -1,6 +1,7 @@
 import { Group, Vector3, type Camera } from "three/webgpu";
 import { dice } from "../people/dice.ts";
 import { createStand } from "../people/stand.ts";
+import { streetView } from "../stadium/gates.ts";
 import { centre } from "../stadium/plan.ts";
 import { WALL } from "../stadium/rim.ts";
 import { spotFor } from "./ball.ts";
@@ -20,7 +21,7 @@ export function createScene(ground: (x: number, z: number) => number, player: { 
   group.name = "game-day";
   const { places, section, chair } = crowdSeats(), luck = dice(991);
   const up = Uint8Array.from(section, (s) => (students.has(s) ? (luck() < 0.94 ? 1 : 0) : luck() < (visitors.has(s) ? 0.3 : 0.17) ? 1 : 0));
-  const crowd = createStand(places, { filled: 0.975, seed: 26, seatHeight: 0.44, look: (seat) => fanLook(seat + 7, section[seat]), upright: (seat) => !chair[seat] && up[seat] === 1 });
+  const crowd = createStand(places, { filled: 0.975, seed: 26, seatHeight: 0.44, look: (seat) => fanLook(seat + 7, section[seat]), upright: (seat) => !chair[seat] && up[seat] === 1, behind: streetView });
   const roster = fieldRoster(), walkers = arrivals(ground, player), ralphie = createRalphie();
   const company = createCompany([...roster.members, ...walkers, ...ralphie.members]);
   const figure = company.figure, flags = flagCloths(figure, roster.flags.map((m) => roster.members.indexOf(m)));

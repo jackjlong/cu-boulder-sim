@@ -3,7 +3,7 @@ import {
   varyingProperty, vec3, vec4, vertexIndex,
 } from "three/tsl";
 import {
-  BufferAttribute, Color, DoubleSide, Frustum, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, MeshStandardMaterial, Sphere, Vector3, type Camera, type DataTexture, type Node,
+  Box3, BufferAttribute, Color, DoubleSide, Frustum, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, MeshStandardMaterial, Sphere, Vector3, type Camera, type DataTexture, type Node,
 } from "three/webgpu";
 import { clearView } from "../worlds/boulder/main-campus/landscape/clearView.ts";
 import { createCast, createClips } from "./cast.ts";
@@ -50,6 +50,8 @@ export type StandOptions = {
   /** Metres within which fans are whole figures. */ near?: number;
   /** Clothes for the seat at this place in the list. Without it `someone` makes a fan up. */ look?: (seat: number) => Look;
   /** Whether this seat's fan is on their feet all the time. Without it `standing` decides. */ upright?: (seat: number) => boolean;
+  /** What stands between this eye and the seats, if anything does: a test that is true for a seat nobody can see from there. It may
+   * not leave a gap narrower than five metres among those it hides. */ behind?: (eye: Vector3) => ((x: number, y: number, z: number) => boolean) | undefined;
 };
 
 const WIDE = 2048;
@@ -136,7 +138,7 @@ const drawnOn = Fn(() => {
  * feet, not the bench. `x, z` is where the hips rest on the bench. `yaw` is the way they look: 0 toward -z, 1.57 toward -x.
  * Add `group` to a group that does not move, and call `update` every frame.
  */
-export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed = 1, seatHeight = 0.43, near = 26, look: chosen, upright: up }: StandOptions = {}) {
+export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed = 1, seatHeight = 0.43, near = 26, look: chosen, upright: up, behind }: StandOptions = {}) {
   const given = seats instanceof Float32Array ? seats : Float32Array.from(seats.flatMap(({ x, y, z, yaw }) => [x, y, z, yaw]));
   const taken: number[] = [], roll = dice(seed * 7919 + 3);
   for (let i = 0; i < given.length / 4; i++) if (roll() < filled) taken.push(i);
@@ -144,7 +146,7 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
   for (const i of taken) { cx += given[i * 4] / taken.length; cz += given[i * 4 + 2] / taken.length; }
 
   // Neighbours share a cell, and a cell is drawn or left out as a whole.
-  const cells = new Map<string, { list: number[]; ball: Sphere }>(), SIZE = 7;
+  const cells = new Map<string, { list: number[]; ball: Sphere; marks: number[][] }>(), SIZE = 7;
   const count = taken.length, table = numbers(WIDE, Math.max(1, Math.ceil((count * 2) / WIDE))), rows = table.image.data as Float32Array;
   const luck = new Float32Array(count), taste = new Float32Array(count), angle = new Float32Array(count), tall = new Float32Array(count), stands = new Uint8Array(count);
   const look = (i: number): Look => chosen?.(taken[i]) ?? someone(seed * 1000003 + taken[i], { bag: false, fan: true });
@@ -160,15 +162,18 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
     rows[i * 8 + 3] = ((yaw % 6.283185) + 6.283185) % 6.283185 + 8 * (sort + 8 * stands[i]);
     const key = `${Math.floor(x / SIZE)},${Math.floor(z / SIZE)}`;
     let cell = cells.get(key);
-    if (!cell) cells.set(key, (cell = { list: [], ball: new Sphere() }));
+    if (!cell) cells.set(key, (cell = { list: [], ball: new Sphere(), marks: [] }));
     cell.list.push(i);
   }
   const chance = numbers(WIDE, Math.max(1, Math.ceil(count / WIDE)));
   for (let i = 0; i < count; i++) (chance.image.data as Float32Array).set([luck[i], taste[i], angle[i], tall[i]], i * 4);
   const spot = new Vector3();
-  for (const { list, ball } of cells.values()) {
+  for (const { list, ball, marks } of cells.values()) {
     ball.setFromPoints(list.map((i) => new Vector3(rows[i * 8], rows[i * 8 + 1] + 0.9, rows[i * 8 + 2])));
     ball.radius += 1.2;
+    // Its corners and its middle, on the lowest floor and on the highest. Where all of them are out of sight, everybody is.
+    const { min, max } = new Box3().setFromPoints(list.map((i) => new Vector3(rows[i * 8], rows[i * 8 + 1], rows[i * 8 + 2])));
+    for (const y of [min.y, max.y]) marks.push([min.x, y, min.z], [max.x, y, min.z], [min.x, y, max.z], [max.x, y, max.z], [(min.x + max.x) / 2, y, (min.z + max.z) / 2]);
   }
 
   // Every posture of every small shape, one row each.
@@ -274,15 +279,16 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
     seen.multiplyMatrices(camera.projectionMatrix, view.copy(camera.matrixWorld).invert());
     frustum.setFromProjectionMatrix(seen, camera.coordinateSystem, camera.reversedDepth);
     for (const list of lists) list.length = 0;
-    const close: { i: number; d: number }[] = [];
+    const close: { i: number; d: number }[] = [], hidden = behind?.(eye);
     for (const cell of cells.values()) {
       const d = cell.ball.center.distanceTo(eye) - cell.ball.radius;
       // A margin, so the lists stay good until the camera has moved on.
       ball.center.copy(cell.ball.center);
       ball.radius = cell.ball.radius + 1 + Math.max(0, d) * 0.045;
-      if (!frustum.intersectsSphere(ball)) continue;
-      if (d > near) { const list = lists[d < 45 ? 0 : d < 75 ? 1 : 2]; for (const i of cell.list) list.push(i); continue; }
-      for (const i of cell.list) {
+      if (!frustum.intersectsSphere(ball) || (hidden && cell.marks.every(([x, y, z]) => hidden(x, y, z)))) continue;
+      const fans = hidden ? cell.list.filter((i) => !hidden(rows[i * 8], rows[i * 8 + 1], rows[i * 8 + 2])) : cell.list;
+      if (d > near) { const list = lists[d < 45 ? 0 : d < 75 ? 1 : 2]; for (const i of fans) list.push(i); continue; }
+      for (const i of fans) {
         const away = spot.set(rows[i * 8], rows[i * 8 + 1] + 0.9, rows[i * 8 + 2]).distanceTo(eye);
         if (away < near) close.push({ i, d: away });
         else lists[0].push(i);
