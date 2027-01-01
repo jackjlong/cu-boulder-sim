@@ -884,6 +884,8 @@ async function verify(browser, url, output) {
       await page.click("#map");
       await page.fill("#lookup", "Cristol");
       await page.click("#jump");
+      // The browser tells the game a moment later that the map is closed, and then the campus has the keys again. Nobody types faster than that.
+      await wait(200);
       await page.keyboard.press("p");
       await page.focus("#leavePhoto");
       await page.keyboard.press("Enter");
