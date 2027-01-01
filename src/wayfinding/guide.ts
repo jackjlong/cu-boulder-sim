@@ -1,6 +1,7 @@
 import { walkingGrid, followRoute } from "./routes.ts";
 import type { CampusWorld } from "../campus.ts";
 import { throughRooms } from "../interiors/guide.ts";
+import { write } from "../screens/write.ts";
 import type { Walker } from "../walk.ts";
 import { bearing, destination, type Destination, type Place } from "./destination.ts";
 
@@ -38,7 +39,8 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
     active = undefined;
     shown = "";
     guide.hidden = true;
-    name.textContent = meters.textContent = "";
+    write(name, "");
+    write(meters, "");
     delete guide.dataset.state;
   }
 
@@ -46,22 +48,20 @@ export function createGuide(walker: Walker, beginWalk: () => void, world: Campus
     if (!active) return;
     if (bearing(walker.position, active, walker.yaw).arrived) {
       guide.dataset.state = "arrived";
-      name.textContent = "Arrived · " + active.name;
-      meters.textContent = "";
+      write(name, "Arrived · " + active.name);
+      write(meters, "");
       active = undefined;
       timer = window.setTimeout(clear, 3000);
       return;
     }
     const { next, distance, direct } = active.course.update(walker.position);
-    const title = direct ? "Direct · " + active.name : active.name;
-    if (name.textContent !== title) name.textContent = title;
+    write(name, direct ? "Direct · " + active.name : active.name);
     const { relative } = bearing(walker.position, next, walker.yaw);
     if (relative !== lastAngle) {
       arrow.style.transform = "rotate(" + relative + "rad)";
       lastAngle = relative;
     }
-    const text = Math.round(distance) + " m";
-    if (meters.textContent !== text) meters.textContent = text;
+    write(meters, Math.round(distance) + " m");
   }
 
   pin.onclick = () => {

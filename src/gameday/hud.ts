@@ -1,4 +1,5 @@
 import { hints } from "../screens/hintArea.ts";
+import { write as put } from "../screens/write.ts";
 import { MISSES, type Contest } from "./contest.ts";
 
 // The words and buttons of game day over the picture. It has its own element and its own style, so nothing else changes.
@@ -18,7 +19,7 @@ const style = `
 #gameday .wind svg { width: 30px; height: 30px; fill: #ffd36b; stroke: none; }
 #gameday .miss { letter-spacing: 4px; font-weight: 800; font-size: 19px; }
 #gameday .miss em { color: #ff7a5c; font-style: normal; }
-#gameday .bar { position: relative; height: 20px; margin: 8px 0 8px; border-radius: 11px; background: #ffffff24; overflow: hidden; }
+#gameday .bar { position: relative; height: 20px; margin: 8px 0 8px; border-radius: 11px; background: #ffffff24; overflow: hidden; forced-color-adjust: none; }
 #gameday .bar > * { position: absolute; top: 0; bottom: 0; }
 #gameday .zone { background: #58c777b8; }
 #gameday .risk { right: 0; background: repeating-linear-gradient(-45deg, #e8604a 0 7px, #b8402f 7px 14px); opacity: .85; }
@@ -51,8 +52,7 @@ body.photo #gameday, body:has(dialog[open]) #gameday { visibility: hidden; }
 `;
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, name = "", inside = "") => { const e = document.createElement(tag); if (name) e.className = name; e.innerHTML = inside; return e; };
-/** Change an element only when it says something new. */
-const write = (e: Element, html: string) => { if (e.innerHTML !== html) e.innerHTML = html; };
+const write = (e: Element, html: string) => put(e, html, "innerHTML");
 
 export function createHud({ sound, volume, offer }: { sound(): void; volume(v: number): void; offer(): void }) {
   const sheet = document.createElement("style");

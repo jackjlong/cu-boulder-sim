@@ -4,6 +4,7 @@ import { sites as districts } from "../districts.ts";
 import { folsomNorth, folsomOutline } from "../folsom.ts";
 import { sewallHall } from "../sewall.ts";
 import { coreBuildings } from "../worlds/boulder/main-campus/core/footprints.ts";
+import { write } from "../screens/write.ts";
 import type { Walker } from "../walk.ts";
 import { facing, outlines } from "./facing.ts";
 
@@ -42,6 +43,8 @@ export function createBuildingLabel(walker: Walker) {
   let since = 0;
   let hidden = -Infinity;
   let shown = false;
+  /** The name in the label, also while it is faded out. */
+  let name = "";
 
   function show(value: boolean, now: number) {
     if (shown === value) return;
@@ -68,19 +71,19 @@ export function createBuildingLabel(walker: Walker) {
       ({ x, z } = position);
       yaw = walker.yaw;
       // Indoors the place name says it all, and the halls beyond the walls cannot be seen.
-      const name = walker.inside ? "" : facing(places, position, yaw, shown ? label.textContent! : ahead);
-      if (name !== ahead) {
-        ahead = name;
+      const found = walker.inside ? "" : facing(places, position, yaw, shown ? name : ahead);
+      if (found !== ahead) {
+        ahead = found;
         since = now;
       }
     }
     const next = ahead === other ? "" : ahead;
-    if (next === (shown ? label.textContent : "") || now - since < SETTLE) return;
+    if (next === (shown ? name : "") || now - since < SETTLE) return;
     show(false, now);
     if (!next || now - hidden < FADE) return;
     // The text stays in place after a fade. Returning to the same building
     // leaves the live region unchanged, so it is not read out twice.
-    if (label.textContent !== next) label.textContent = next;
+    write(label, (name = next));
     show(true, now);
   }
   return { update };

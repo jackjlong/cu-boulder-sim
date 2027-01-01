@@ -9,6 +9,7 @@ import type { createStudent } from "../student.ts";
 import { hints, keyName } from "../screens/hintArea.ts";
 import type { Rank } from "../screens/hints.ts";
 import { reducedMotion } from "../screens/settings.ts";
+import { write } from "../screens/write.ts";
 import { grassWash } from "../surfaces/index.ts";
 import type { Ride, Steering, Walker } from "../walk.ts";
 import type { GeoCollection, PlazaProps } from "../worlds/boulder/main-campus/grounds/types.ts";
@@ -308,8 +309,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         const angle = Math.round(Math.abs(slip) * 180 / Math.PI);
         const mph = String(Math.round(Math.abs(speed) * 2.23694));
         const label = angle >= 9 ? "Drift " + angle + "°" : speed < 0 ? "Reverse" : !car.state.asphalt ? "Off road" : "M3 Competition";
-        if (dial.textContent !== mph) dial.textContent = mph;
-        if (readout.textContent !== label) readout.textContent = label;
+        write(dial, mph);
+        write(readout, label);
         // Follow the direction of travel through a slide, with a small bias
         // toward the bonnet so catching the rear barely swings the camera.
         return { x, y, z, turn: follow(yaw - slip * 0.9, Math.abs(speed) > 0.5, dt) };

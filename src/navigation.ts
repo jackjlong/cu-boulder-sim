@@ -9,6 +9,7 @@ import { createPhoto } from "./screens/photo.ts";
 import { createTips } from "./screens/coach.ts";
 import { hints } from "./screens/hintArea.ts";
 import { change, onSetting, settings } from "./screens/settings.ts";
+import { write } from "./screens/write.ts";
 import type { View } from "./screens/choices.ts";
 import type { CampusWorld } from "./campus.ts";
 import type { GameDay } from "./gameday/index.ts";
@@ -170,7 +171,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     }
     activity("hoops");
   };
-  el("menuSocial").onclick = () => { stopActivity(); play(); activity("social"); };
+  el("menuQuad").onclick = () => { stopActivity(); play(); activity("social"); };
   window.addEventListener("keyup", e => { if (e.code === "Space") hoops.release(); });
   window.addEventListener("blur", hoops.cancelCharge);
   hints.beforeAction = key => {
@@ -309,9 +310,6 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   const building = createBuildingLabel(walker);
   const direction = el("direction"),
     nearby = el("nearby");
-  function write(node: HTMLElement, text: string) {
-    if (node.textContent !== text) node.textContent = text;
-  }
   function update(dt: number, now: number) {
     walker.update(dt);
     if (playing) guide.update();

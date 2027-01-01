@@ -15,6 +15,8 @@
     <meta property="og:image:alt" content="A student on the lawn in front of Norlin Library in low evening sun" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="./mark.svg" />
+    <!-- The page is dark already. This keeps the add-on Dark Reader from painting over its colors. -->
+    <meta name="darkreader-lock" />
     <!-- Without scripts the template below stays open, so nothing after it would show. -->
     <noscript><style>
       html { padding: 12vh 8vw; background: #0c1108; color: white; font: 20px/1.5 system-ui; text-align: center; }
@@ -185,7 +187,7 @@
         <button id="menuHoops">Basketball<kbd>O</kbd></button>
         <button id="menuRides"><span>Rides</span><kbd>Z</kbd></button>
         <button id="menuDrive" disabled>BMW M3<small>Loading…</small><span hidden><kbd>Z</kbd> then <kbd>6</kbd></span></button>
-        <button id="menuSocial">Quad social<kbd>U</kbd></button>
+        <button id="menuQuad">Quad social<kbd>U</kbd></button>
         <button data-screen="instructions">Controls</button>
         <button data-screen="settings">Settings</button>
         <button data-screen="credits">Credits</button>

@@ -11,6 +11,7 @@ import type { Surroundings, View } from "./arrival.ts";
 import { canLand, choiceFor, choices, find, viewOf, type Choice, type Group } from "./choices.ts";
 import { distanceBar, radarScale, radarStep } from "./mapRange.ts";
 import { reducedMotion } from "./settings.ts";
+import { write as put } from "./write.ts";
 
 // The campus map with its search and lists, and the small round map. Both are north up.
 
@@ -81,6 +82,8 @@ export function createMap(options: {
   bus.closePath();
 
   let centre = { x: MAIN.x, z: MAIN.z };
+  /** Whether the button shows all campuses, or comes back to this one. */
+  let leadsOut = true;
   let scale = 0.5;
   let selected: Choice | undefined;
   let group: Group = "sights";
@@ -301,7 +304,8 @@ export function createMap(options: {
     drawBar(ctx, bar, w - 10, h - 48);
     // For the browser checks: the middle of the plan and its pixels for each metre.
     plan.dataset.view = [centre.x, centre.z, scale].map((v) => v.toFixed(4)).join(" ");
-    zoom.textContent = !room && onMain() && scale > least() * 1.4 ? "All campuses" : "Main Campus";
+    leadsOut = !room && onMain() && scale > least() * 1.4;
+    put(zoom, leadsOut ? "All campuses" : "Main Campus");
   }
   /** The distance bar, with its bottom right corner at a point above the note in the corner. */
   function drawBar(ctx: CanvasRenderingContext2D, { pixels, label }: ReturnType<typeof distanceBar>, right: number, bottom: number) {
@@ -433,11 +437,11 @@ export function createMap(options: {
       select(undefined);
       show(tab.dataset.group as Group);
       if (group === "far") frame(ALL);
-      else if (zoom.textContent === "Main Campus") frame(MAIN);
+      else if (!leadsOut) frame(MAIN);
     };
   jump.onclick = () => selected && land(selected);
   enter.onclick = () => selected?.inside && go(selected.inside, selected.title);
-  zoom.onclick = () => frame(zoom.textContent === "All campuses" ? ALL : MAIN);
+  zoom.onclick = () => frame(leadsOut ? ALL : MAIN);
   el("zoomIn").onclick = () => zoomBy(1.6);
   el("zoomOut").onclick = () => zoomBy(1 / 1.6);
 

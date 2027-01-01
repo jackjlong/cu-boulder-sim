@@ -11,7 +11,7 @@ Vite replaces `dist/` on each build. Never use a generated HTML file as source.
 2. `src/campus.ts` assembles the world from the list in `src/sites.ts`. Ground, footprints, surroundings and walking constraints share local metres. Positive x points east, positive y up and positive z south.
 3. `src/walk.ts` reads input. `src/motion.ts` resolves movement, jumps, collisions and camera clearance. `src/student.ts` poses the avatar.
 4. `src/visibility.ts` limits geometry for the camera and sun. Check shadows, reflections and the transition between visible building ranges when changing it.
-5. `src/navigation.ts` joins the screens in `src/screens/`: the menu, settings, map, photo mode, tips and the one hint area. A ride or game puts its hint there with `hints.put(source, rank, line)`. `src/map.ts` owns the places and their names, and `src/wayfinding/atlas.ts` draws the plan. `src/postcard.ts` produces the saved view.
+5. `src/navigation.ts` joins the screens in `src/screens/`: the menu, settings, map, photo mode, tips and the one hint area. A ride or game puts its hint there with `hints.put(source, rank, line)`. Words that can change in any frame go through `write()` in `src/screens/write.ts`, which leaves a translated page alone. `src/map.ts` owns the places and their names, and `src/wayfinding/atlas.ts` draws the plan. `src/postcard.ts` produces the saved view.
 
 ### One look
 
