@@ -128,8 +128,11 @@ export class HallModel extends Object3D {
       }
     } else if (this.near && away > drop && this.hold === undefined) {
       this.near.group.removeFromParent();
-      this.near.seen[0]?.geometry.dispose();
-      for (const mesh of [...this.near.seen, this.near.shade]) mesh.geometry.dispose();
+      for (const mesh of [...this.near.seen, this.near.shade]) {
+        mesh.geometry.dispose();
+        // The renderer keeps every mesh it has drawn, with its triangles, until it is told to forget it.
+        mesh.dispose();
+      }
       this.near = undefined;
     }
     let fade = this.hold ?? Math.min(1, Math.max(0, (away - from) / (to - from)));
