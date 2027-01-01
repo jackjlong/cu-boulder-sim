@@ -41,6 +41,7 @@ import {
   type Scene,
 } from "three/webgpu";
 import { onSquare } from "../surfaces/frame.ts";
+import { daylight } from "../surfaces/sky.ts";
 import { surfaceMap } from "../surfaces/textures.ts";
 import type { Section } from "./build.ts";
 import { MOST_SKINS, ROWS, skinRow, type Skin } from "./skins.ts";
@@ -203,10 +204,11 @@ export function roomMaterials(skins: readonly Skin[], light: RoomLight, sections
   const look = () => {
     const id = varying(attribute("skin", "float") as unknown as F, "vSkin").add(0.5).toInt().mul(ROWS).toVar();
     const row = (k: number) => rows.element(id.add(k)) as unknown as V4;
-    const base = row(0).toVar();
     const joint = row(1).toVar();
     const weave = row(2).toVar();
     const rest = row(3).toVar();
+    // The sky behind a window goes dark at night.
+    const base = vec4(row(0).rgb.mul(mix(float(1), daylight, rest.w)), row(0).a).toVar();
 
     // Metres along the surface: x and z on floors, along and up on walls.
     const n = normalWorldGeometry.toVar();

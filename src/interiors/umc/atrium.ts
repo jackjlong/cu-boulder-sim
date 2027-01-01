@@ -30,7 +30,7 @@ export function slab(b: Builder, skin: Skin, axis: "x" | "z", at: number, face: 
 
 const green: Skin = { color: 0x6fae3a, rough: 0.5 };
 /** PHOTO: the windows over the balcony are near white, in thin green frames with a pale bar down the middle. */
-const brightSky: Skin = { color: 0xe4efea, glow: 0.7 };
+const brightSky: Skin = { color: 0xe4efea, glow: 0.7, sky: true };
 const greenFrame: Skin = { color: 0x5f9a80, rough: 0.5 };
 const dimRoom: Skin = { color: 0x5b5348, rough: 0.8, glow: 0.05 };
 

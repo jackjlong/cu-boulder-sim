@@ -349,6 +349,7 @@ export function bakeKey({ sections, lamps, skins }: Builder) {
   const add = (n: number) => (hash = Math.imul(hash ^ Math.round(n * 1000), 16777619));
   for (const { lit, loose } of sections) for (const soup of [lit, loose]) for (const list of [soup.position, soup.uv, soup.skin]) for (const n of list) add(n);
   for (const { middle, u, v, power, color } of lamps) for (const n of [...middle, ...u, ...v, power, ...color]) add(n);
-  for (const skin of skins) for (const row of skinRow(skin)) for (const n of row) add(n);
+  // The light is that of the day, also for a window that goes dark at night.
+  for (const skin of skins) for (const row of skinRow({ ...skin, sky: false })) for (const n of row) add(n);
   return (hash >>> 0).toString(16);
 }

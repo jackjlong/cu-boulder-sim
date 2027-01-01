@@ -21,13 +21,15 @@ export interface Skin {
   polish?: number;
   /** Own light, for lamps. 1 is white paper in the sun. */
   glow?: number;
+  /** The sky behind a window, which goes dark at night. */
+  sky?: boolean;
 }
 
 /** The rows of the shader's table: color and roughness, joints, texture, light. */
 export const ROWS = 4;
 export const MOST_SKINS = 96;
 
-export function skinRow({ color, rough = 0.85, metal = 0, joint, seam = 0.6, turned = false, vary = 0, fiber = 0, wood = 0, polish = 0, glow = 0 }: Skin) {
+export function skinRow({ color, rough = 0.85, metal = 0, joint, seam = 0.6, turned = false, vary = 0, fiber = 0, wood = 0, polish = 0, glow = 0, sky = false }: Skin) {
   const linear = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
   const [r, g, b] = [color >> 16, color >> 8, color].map((v) => linear((v & 255) / 255));
   const [along, up, width, shift = 0] = joint ?? [0, 0, 0];
@@ -36,6 +38,6 @@ export function skinRow({ color, rough = 0.85, metal = 0, joint, seam = 0.6, tur
     // A negative length marks tiles that run north and south.
     [turned ? -along : along, up, width, shift],
     [fiber, wood, vary, seam],
-    [metal, glow, polish, 0],
+    [metal, glow, polish, +sky],
   ] as const;
 }

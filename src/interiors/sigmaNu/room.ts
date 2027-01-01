@@ -24,7 +24,7 @@ const K = {
   stone: { color: 0xa47a62, joint: [0.42, 0.21, 0.025, 0.5], seam: 0.45, vary: 0.24, fiber: 0.35, rough: 1 },
   mantel: { color: 0xb09a7c, fiber: 0.4, rough: 1 },
   /** Glass block by the podium, with daylight behind it. */
-  block: { color: 0xd5e8ec, joint: [0.2, 0.2, 0.014], seam: 0.55, rough: 0.15, glow: 0.35 },
+  block: { color: 0xd5e8ec, joint: [0.2, 0.2, 0.014], seam: 0.55, rough: 0.15, glow: 0.35, sky: true },
   pipe: { color: 0xd9d3c2, rough: 0.55 },
   step: { color: 0x57534e, rough: 0.8, fiber: 0.3 },
   steel: { color: 0x8a8d8f, rough: 0.45, metal: 0.4 },

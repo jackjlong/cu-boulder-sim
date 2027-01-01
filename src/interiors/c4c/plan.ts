@@ -69,7 +69,7 @@ export const S = {
   galleryFloor: { color: 0x4c4a40, fiber: 0.8, rough: 1, glow: 0.04 },
   office: { color: 0x8a6846, rough: 0.6, glow: 0.05 },
   branch: { color: 0xa9c4bb, rough: 0.35, glow: 0.1 },
-  sky: { color: 0xdfe8f2, glow: 0.75 },
+  sky: { color: 0xdfe8f2, glow: 0.75, sky: true },
   lilac: { color: 0xa38be6, glow: 0.62 },
   amberLamp: { color: 0xffd873, glow: 0.8 },
   amber: { color: 0xd99a2c, joint: [0.6, 2.8, 0.004], seam: 0.8, rough: 0.35 },

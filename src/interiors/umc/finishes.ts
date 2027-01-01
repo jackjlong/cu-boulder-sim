@@ -14,5 +14,5 @@ export const plank: Skin = { color: 0xc4964a, wood: 0.74, joint: [1.18, 0.12, 0.
 export const orange: Skin = { color: 0xc45a28, rough: 0.82 };
 // PHOTO: lime walls behind the counters. The picture reads more yellow under the warm lamps.
 export const lime: Skin = { color: 0xa8b83c, rough: 0.86 };
-export const daylight: Skin = { color: 0x93abc4, glow: 0.48, fiber: 0.28 };
+export const daylight: Skin = { color: 0x93abc4, glow: 0.48, sky: true, fiber: 0.28 };
 export const office: Skin = { color: 0x8f8a78, rough: 0.2, glow: 0.1 };
