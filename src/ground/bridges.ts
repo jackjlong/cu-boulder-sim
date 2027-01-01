@@ -65,6 +65,22 @@ export const bridgeDecks = (base: Elevation): Elevation => (x, z) => {
   return under;
 };
 
+/** Where a deck lies on the bank, the scan took it for the ground, and grass came up through the slab. The ground goes below it there, and meets it at both ends. */
+const underDecks = (base: Elevation): Elevation => (x, z) => {
+  const ground = base(x, z);
+  for (let i = 0; i < bridges.length; i++) {
+    const [w, e, n, s] = box[i], { line, half } = bridges[i];
+    if (x < w || x > e || z < n || z > s) continue;
+    const deck = deckAt({ ...bridges[i], half: half + 1 }, x, z);
+    if (deck === undefined) continue;
+    let deep = 0.4;
+    for (const [[x0, z0], [x1, z1]] of [line.slice(0, 2), line.slice(-2).reverse()])
+      if (Math.hypot(x - x0, z - z0) < 4) deep = Math.min(deep, 0.02 + (0.1 * ((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0))) / Math.hypot(x1 - x0, z1 - z0));
+    if (deep > 0) return Math.min(ground, deck - deep);
+  }
+  return ground;
+};
+
 /** Points at the sides of a line, square to it, with the corners joined. */
 function side(line: Spot[], by: number): Spot[] {
   return line.map(([x, z, y], i) => {
@@ -109,6 +125,7 @@ const rails = bridges.flatMap(({ line, half }) =>
 
 export const bridgeSite: Site = {
   name: "Creek footbridges",
+  grade: underDecks,
   walk: bridgeDecks,
   low: rails,
   clear: [(x, z) => bridges.some((bridge) => deckAt({ ...bridge, half: 3.5 }, x, z) !== undefined)],
