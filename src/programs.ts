@@ -7,7 +7,12 @@ import { buildInWorkers } from "./shaderWorkers.ts";
 /** The parts of three's renderer that are steered here. A render object is one mesh with its shader and what the shader reads. */
 type RenderObject = { initialCacheKey: unknown; _nodeBuilderState: unknown };
 type Insides = {
-  backend: { get(pipeline: object): { programGPU?: WebGLProgram; error?: boolean }; gl?: WebGL2RenderingContext; state?: { currentProgram: WebGLProgram | null } };
+  backend: {
+    get(pipeline: object): { programGPU?: WebGLProgram; error?: boolean };
+    createRenderPipeline(object: { pipeline?: object }, building: Promise<void>[] | null): void;
+    gl?: WebGL2RenderingContext;
+    state?: { currentProgram: WebGLProgram | null };
+  };
   _pipelines: { get(object: unknown): { pipeline?: object }; getForRender(object: { object?: Object3D; material?: Material }, building?: Promise<void>[] | null): object };
   _nodes: { nodeBuilderCache: Map<unknown, unknown>; getForRender(object: unknown): unknown };
   _objects: { get(object: unknown, material: unknown, scene: unknown, camera: unknown, lights: unknown, context: unknown, clipping: unknown, pass: unknown): RenderObject };
@@ -40,6 +45,8 @@ let known = 0;
 const used = new WeakSet<WebGLProgram>();
 /** The shaders that every picture needs. */
 const needed = new Set<object>();
+/** The shaders that wait for their turn, and whether something in the picture needs them. */
+const waiting = new Map<object, { go(): void; seen: boolean }>();
 
 /**
  * Draw without waiting for shaders. What needs one that is not built yet is left out of the picture, and the shader is
@@ -63,6 +70,9 @@ export function drawAhead(renderer: WebGPURenderer, draw: () => void, spare = In
   let spent = 10 * Math.max(0, texts.nodeBuilderCache.size - known);
   shaders.getForRender = (object, own) => {
     const shader = ask.call(shaders, object, own ?? building), thing = object.object;
+    // It may have been asked for in advance. Somebody looks at it now.
+    const turn = waiting.get(shader);
+    if (turn) turn.seen = true;
     // The finishing passes are quads. Without the soft shade in corners (GTAO) the picture is still whole.
     if (thing?.name === "core-ground" || (thing && "isQuadMesh" in thing && object.material?.name !== "GTAO")) needed.add(shader);
     return shader;
@@ -136,23 +146,30 @@ export async function buildsBeside(renderer: WebGPURenderer) {
  * a draw asks for goes ahead of what is only built in advance.
  */
 export function buildInTurns(renderer: WebGPURenderer, first: Promise<void>[], atOnce = Math.max(1, (navigator.hardwareConcurrency >> 1) - 1)) {
-  const { device } = renderer.backend as unknown as { device: GPUDevice };
-  const build = device.createRenderPipelineAsync;
-  const drawn: (() => void)[] = [], ahead: (() => void)[] = [];
+  const { backend } = renderer as unknown as Insides, { device } = renderer.backend as unknown as { device: GPUDevice };
+  const build = device.createRenderPipelineAsync, { createRenderPipeline } = backend;
+  /** The shader that three asks for, as `drawAhead()` knows it. */
+  let asked: object | undefined;
+  backend.createRenderPipeline = (object, building) => {
+    asked = object.pipeline;
+    createRenderPipeline.call(backend, object, building);
+    asked = undefined;
+  };
   let busy = first.length;
   const done = () => {
     busy--;
-    const next = busy < atOnce && (drawn.shift() ?? ahead.shift());
-    if (!next) return;
+    if (busy >= atOnce || !waiting.size) return;
+    const all = [...waiting], [shader, { go }] = all.find(([, { seen }]) => seen) ?? all[0];
+    waiting.delete(shader);
     busy++;
-    next();
+    go();
   };
   for (const shader of first) void shader.then(done);
   device.createRenderPipelineAsync = async (plan) => {
     // Three clears its plan as soon as this returns, and uses it again.
     const own = { ...plan, multisample: { ...plan.multisample } };
     if (busy < atOnce) busy++;
-    else await new Promise<void>((go) => (drawing ? drawn : ahead).push(go));
+    else await new Promise<void>((go) => waiting.set(asked ?? own, { go, seen: drawing }));
     try {
       return await build.call(device, own);
     } finally {

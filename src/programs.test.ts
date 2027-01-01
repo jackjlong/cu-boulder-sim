@@ -180,6 +180,35 @@ test("shaders are built a few at a time, and what is in the picture goes first",
   assert.deepEqual(started, ["bus", "tree", "car", "far hall"]);
 });
 
+test("a shader that was asked for in advance goes first once something in the picture needs it", async () => {
+  const started: string[] = [];
+  let finish = () => {};
+  const device = {
+    createRenderPipelineAsync({ label }: { label: string }) {
+      started.push(label);
+      return new Promise<void>((ok) => (finish = ok));
+    },
+  };
+  const { shaders, renderer: r } = renderer();
+  const backend = { device, createRenderPipeline: ({ pipeline }: { pipeline: { label: string } }) => void device.createRenderPipelineAsync(pipeline) };
+  Object.assign(r, { backend });
+  // Like three, which asks for each shader only once.
+  const known = new Map<string, object>();
+  shaders.getForRender = ((label: string) => {
+    const pipeline = known.get(label) ?? { label, multisample: {} };
+    if (!known.has(label)) backend.createRenderPipeline({ pipeline: known.set(label, pipeline).get(label) as never });
+    return pipeline;
+  }) as never;
+  buildInTurns(r, [], 1);
+  for (const name of ["quad", "far hall", "car", "lodge"]) shaders.getForRender(name);
+  drawAhead(r, () => shaders.getForRender("car"));
+  for (let i = 0; i < 3; i++) {
+    finish();
+    await new Promise((ok) => setTimeout(ok));
+  }
+  assert.deepEqual(started, ["quad", "car", "far hall", "lodge"]);
+});
+
 test("the game opens early only where shaders are built beside the picture, and older Safari tries workers", async (t) => {
   const mac = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko)";
   let tried = 0;
