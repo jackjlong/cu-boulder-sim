@@ -7,12 +7,14 @@ import { doorways } from "../kit/hall.ts";
 import { courts } from "./plaza.ts";
 import { practice } from "./practice.ts";
 import { advance, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
+import { northRings } from "../north.ts";
 import { stadiumShapes } from "./access.ts";
 import { eastClub } from "./club.ts";
 import { folsomRooms } from "./folsomRooms.ts";
 import { Kit } from "./kit.ts";
-import { crossWalk, eastColumns, fan, lowerR, lowerY, midfield, outsideGate4, seatPlaces, seats, shoulder, spot, spotAt, terrace, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
+import { centre, crossWalk, eastColumns, fan, lowerR, lowerY, midfield, outsideGate4, seatPlaces, seats, shoulder, spot, spotAt, terrace, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
 import { championsFan } from "./stands.ts";
+import { struts } from "./street.ts";
 
 const bowl = new Collider(stadiumShapes());
 const street = -8.1;
@@ -201,6 +203,28 @@ test("walls hold from outside, and the field wall and the front rail hold from a
     const p: Feet = { x, y, z };
     assert.throws(() => walk(p, [spotAt(u, to)], RUN), /stuck/, `rail at ${u}`);
   }
+});
+
+test("the camera stops before the columns of the south board and of the concourse, and before the bison", () => {
+  const stops = (from: Vector3, to: Vector3) => (1 - bowl.sweep(from, to, 0.17)) * from.distanceTo(to);
+  for (const { x, z } of struts)
+    for (let a = 0; a < 2 * Math.PI; a += Math.PI / 12) {
+      const from = new Vector3(x + 4 * Math.sin(a), street + 1.52, z + 4 * Math.cos(a));
+      // Not through the wall of the stadium behind them.
+      if (Math.hypot(from.x - centre.x, from.z - centre.z) < 80.5) continue;
+      assert(stops(from, new Vector3(x, street + 2.4, z)) > 0.5, `the column at ${x.toFixed(1)}`);
+    }
+  // Nor does it slip past close beside one, which would cover a third of the picture.
+  for (const { x, z } of struts)
+    for (const side of [-0.65, 0.65]) assert(stops(new Vector3(x + side, street + 1.52, z + 5), new Vector3(x + side, street + 2.4, z - 1)) > 1, `beside the column at ${x.toFixed(1)}`);
+  const [a, , c] = northRings[0], bison = new Vector3((a.x + c.x) / 2, street + 2.4, (a.z + c.z) / 2);
+  for (const [dx, dz] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) assert(stops(new Vector3(bison.x + dx, street + 1.52, bison.z + dz), bison) > 1.4, "the bison");
+  // A walker between the two rows under the stands, with a column behind.
+  for (const u of [-20.4, -13.6, -6.8, 6.8, 13.6, 20.4])
+    for (const r of [68.2, 74.6]) {
+      const [[x, z], [cx, cz]] = [spotAt(u, 71.4), spotAt(u, r)];
+      assert(stops(new Vector3(x, -6.2, z), new Vector3(cx, -5.3, cz)) > 0.4, `the column at ${u} degrees, ${r} m`);
+    }
 });
 
 test("the seat list covers the stands, and every bench has a floor under it", () => {

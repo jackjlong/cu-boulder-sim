@@ -1,5 +1,6 @@
 import data from "../../data/processed/boulder/main-campus/core/folsom.json" with { type: "json" };
 import { Shapes, type P3, type Stop } from "../interiors/collider.ts";
+import { northRings } from "../north.ts";
 import { rampMesh, ramps, turfMesh } from "./field.ts";
 import { arches, GATE, HALF, pavilions, PROUD, wallGates } from "./gates.ts";
 import type { Kit } from "./kit.ts";
@@ -10,6 +11,7 @@ import {
 } from "./plan.ts";
 import { plazaShapes } from "./plaza.ts";
 import { WALL, wallY } from "./rim.ts";
+import { struts } from "./street.ts";
 
 // What carries and stops the walker in the stadium. Rows are smooth slopes through the middle of each tread, so an aisle climbs
 // evenly. A bench is one low sheet along its middle: it stops a step across the rows and leaves room to walk along them.
@@ -296,7 +298,7 @@ export function stadiumShapes() {
   }
 
   function post([x, y, z]: P3, half: number) {
-    s.box("block", x - half, x + half, y, y + 3, z - half, z + half);
+    s.box("wall", x - half, x + half, y, y + 3, z - half, z + half);
   }
 
   function north() {
@@ -401,6 +403,11 @@ export function stadiumShapes() {
   }
 
   function outside() {
+    // The columns of the south board and the bison beside Balch stop the walker with rings of their own. These keep the camera out,
+    // with a wide berth at the columns, or one of them fills half the picture.
+    for (const { x, z } of struts) s.box("lid", x - 0.8, x + 0.8, wallY.ground - 0.5, 4.5, z - 0.44, z + 0.44);
+    const [a, , c] = northRings[0];
+    s.box("lid", a.x, c.x, wallY.ground - 0.5, wallY.ground + 3.4, a.z, c.z);
     // Sides of the two ramps.
     const west = ramps.west.rows.map(({ x0, z }): P3 => [x0, -21, z]);
     s.fence("wall", [[298.1, -21, -148.2], ...west], 9.5);
