@@ -1,5 +1,17 @@
 # CU Boulder Sim history
 
+## December 31, 2026 · Before the release
+
+- **Walking.** Walls, railings, benches and bicycle racks stop you where they are drawn. Doors, steps and landings are clear of bushes, lamp posts and lawn. The camera stays under porch roofs.
+- **Map.** A jump lands in the open with the building in view. The search knows the names students use, such as the Rec, Will Vill and Coors. **M** closes the map after a click on it.
+- **University Hill.** 351 homes, apartments and shops stand where there were plain blocks. Most heights are measured. Wall colors, windows and doors are estimates.
+- **Game day.** The boards say **Pregame** in place of a countdown that never reached kickoff. Other keys rest during a kick, and the words and sounds of the stadium stay near Folsom.
+- **Rides.** The jetpack comes off when you land, and flying over a building no longer counts as being inside it. Buses brake for people who are about to cross.
+- **Speed.** Flying takes 19 to 29 percent less work for the processor, and slow computers get a lighter picture. A long session no longer fills up the memory.
+- **Phones and tablets** show a film of the campus and a button that sends the link to a computer.
+- **Trouble at the start.** If the browser cannot draw the campus, the game says so and offers another try.
+- **Details.** Sewall's fountain has lions with long manes, the beds have leaves and flowers, and the north bank of Varsity Lake slopes down like the real one.
+
 ## December 31, 2026 · A shorter wait
 
 - **Safari 27.** The campus opens there now.
