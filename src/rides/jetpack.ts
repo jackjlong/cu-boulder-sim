@@ -126,6 +126,8 @@ export function createJetpack(world: JetWorld) {
   const stay = () => (state.landing = undefined);
 
   function update(dt: number, input: JetInput) {
+    // A new picture behind an open panel takes no time.
+    if (!dt) return;
     // Long frames are cut up, so a slow computer flies the same line.
     const steps = Math.max(1, Math.ceil(dt / 0.02));
     for (let i = 0; i < steps; i++) step(dt / steps, input);

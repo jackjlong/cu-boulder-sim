@@ -9,8 +9,10 @@ import { campusWorld } from "../testWorld.ts";
 import { bus, busStops, createBus, roadUnder, speedLimits, stopMarks } from "./busDriver.ts";
 import { createRideCamera, openReach } from "./camera.ts";
 import { courtesy } from "./courtesy.ts";
+import { createBike } from "./bike.ts";
 import { createRoofs, type Crown, pavedDepth } from "./ground.ts";
 import { board, createHoverboard, type RideInput, type RideWorld } from "./hoverboard.ts";
+import { createJetpack } from "./jetpack.ts";
 import { parkingSpots } from "./parked.ts";
 import { atRail, footing, onBoard, onScooter } from "./pose.ts";
 import { busLoop, clearOfBuses, TIGHTEST } from "./route.ts";
@@ -43,6 +45,27 @@ function hold(ride: Ride, input: Partial<RideInput>, seconds: number, each?: () 
     each?.();
   }
 }
+
+// A new time of day or a new window size is drawn behind the open menu, in a frame that takes no time.
+test("a frame that takes no time leaves every ride as it is", () => {
+  const hills = flat({ elevationAt: (x, z) => 0.05 * z + 0.02 * x });
+  const pack = createJetpack(hills);
+  const rides = { hoverboard: createHoverboard(hills), scooter: createScooter(hills), bicycle: createBike(hills), jetpack: pack };
+  for (const [name, ride] of Object.entries(rides)) {
+    ride.place(3, -4, 0.3);
+    if (ride === pack) pack.lift();
+    const ahead = { ...still, go: 1, lift: 1, heading: 0.3 };
+    for (let i = 0; i < 120; i++) {
+      ride.update(1 / 60, ahead);
+      const before = structuredClone(ride.state);
+      ride.update(0, ahead);
+      for (const [part, value] of Object.entries(before)) {
+        const now = ride.state[part as keyof typeof ride.state];
+        assert(typeof value === "number" ? Math.abs(now - value) < 1e-9 : Object.is(now, value), `${name}: ${part} was ${value} and is ${now}`);
+      }
+    }
+  }
+});
 
 // Hoverboard
 

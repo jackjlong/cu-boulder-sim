@@ -79,6 +79,8 @@ export function createScooter(world: ScooterWorld, machine: Machine = scooter) {
   }
 
   function update(dt: number, input: RideInput) {
+    // A new picture behind an open panel takes no time.
+    if (!dt) return;
     const steps = Math.max(1, Math.ceil(dt / 0.02));
     for (let i = 0; i < steps; i++) step(dt / steps, input);
   }
