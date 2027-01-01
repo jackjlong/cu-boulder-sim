@@ -7,7 +7,6 @@ import {
   ConeGeometry,
   CylinderGeometry,
   Group,
-  IcosahedronGeometry,
   InstancedMesh,
   Matrix4,
   Mesh,
@@ -17,7 +16,7 @@ import {
   Vector3,
 } from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { hedges } from "./hedge.ts";
+import { bushes, hedges, type Bush } from "./hedge.ts";
 import type { Site } from "./site.ts";
 
 type Grade = (x: number, z: number) => number;
@@ -56,7 +55,7 @@ export function publicCourts(grade: Grade) {
     );
   const iron = 0x313338,
     stone = 0xc7ab8e;
-  function batch(geo: BoxGeometry | IcosahedronGeometry | CylinderGeometry, capacity: number) {
+  function batch(geo: BoxGeometry | CylinderGeometry, capacity: number) {
     const mesh = new InstancedMesh(geo, new MeshStandardMaterial({ roughness: 0.8 }), capacity);
     group.add(mesh);
     mesh.count = 0;
@@ -88,7 +87,6 @@ export function publicCourts(grade: Grade) {
   }
   const box = batch(new BoxGeometry(), 1875),
     round = batch(new CylinderGeometry(1, 1, 1, 12), 660);
-  const crown = batch(new IcosahedronGeometry(1, 0), 800);
   const shade = batch(new ConeGeometry(1, 1, 8), 8);
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
@@ -193,21 +191,18 @@ export function publicCourts(grade: Grade) {
   const random = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
   // Low, irregular plantings flank the residence walks. The flowers
   // frame the pale columns while leaving the center path clear.
+  const planting: Bush[] = [];
   for (const [x, z, w] of [
     [383.15, 184.6, 6],
     [383.15, 181.4, 2],
     [258.25, 370, 5],
-  ]) {
+  ])
     for (const side of [-1, 1])
-      for (let i = 0; i < w * 4; i++) {
-        const px = x + side * (2.5 + i * 0.25),
-          pz = z + random() * 0.92;
-        const h = 0.29 + random() * 0.31;
-        const base = grade(px, pz);
-        crown(px, base + h * 0.47, pz, 0.5, h, 0.54, random() < 0.5 ? 0x62772c : 0x4d6923, i);
-        crown(px, base + h, pz, 0.145, 0.11, 0.16, random() < 0.75 ? 0xefab28 : 0xb5412e, i);
+      for (let i = 0; i < w * 2.2; i++) {
+        const px = x + side * (2.6 + i * 0.45), pz = z + random() * 0.92;
+        planting.push({ x: px, y: grade(px, pz) - 0.05, z: pz, r: 0.34 + random() * 0.14, h: 0.5 + random() * 0.32, bloom: random() < 0.75 ? 0xefab28 : 0xb5412e });
       }
-  }
+  group.add(bushes(planting));
   const parked: typeof rings = [];
   parking(grade, box, round, parked);
   hillParking(grade, box, round, parked);

@@ -1,4 +1,5 @@
-import { BoxGeometry, Group, IcosahedronGeometry, MeshStandardMaterial } from "three";
+import { BoxGeometry, Group, MeshStandardMaterial } from "three";
+import { bushes, type Bush } from "./hedge.ts";
 import { lit } from "./kit/lit.ts";
 import { tintedBatch } from "./landmarkMesh.ts";
 import type { Site } from "./site.ts";
@@ -44,7 +45,7 @@ export function createSouth(grade: Grade): Group {
   group.name = "south-courts";
   const trim = new MeshStandardMaterial({ roughness: 0.89 });
   const details = tintedBatch(group, new BoxGeometry(), trim, "south-court-stonework");
-  const shrubs = tintedBatch(group, new IcosahedronGeometry(1, 0), trim, "south-court-planting");
+  const planting: Bush[] = [];
   const box = details.put;
   let seed = 2513;
   const rand = () => (seed = Math.imul(seed, 48271) >>> 0) / 4294967296;
@@ -59,22 +60,12 @@ export function createSouth(grade: Grade): Group {
       box(px, y - 0.08, z, width, 0.96, d, 0xb57658);
       box(px, y + 0.42, z, width + 0.012, 0.12, d + 0.07, stone);
       box(px, y + 0.49, z, width, 0.04, d - 0.29, 0x533c2c);
-      for (let j = 0; j < 7; j++) {
-        const a = px + (rand() - 0.5) * width,
-          b = z + (rand() - 0.5) * (d - 0.55);
-        const h = 0.21 + rand() * 0.38;
-        shrubs.put(a, y + 0.54, b, 0.37, h, 0.39, rand() > 0.6 ? 0x4f6828 : 0x687938, rand() * 3);
-        if (j % 2 === 0)
-          shrubs.put(
-            a,
-            y + 0.54 + h * 0.82,
-            b,
-            0.125,
-            0.114,
-            0.14,
-            x > 400 ? 0xf2e5c4 : 0xebbc46,
-            rand() * 3,
-          );
+      for (let j = 0; j < Math.round(d * 2.1); j++) {
+        const r = 0.3 + rand() * 0.12, inner = w / 2 - r - 0.12;
+        planting.push({
+          x: Math.min(x + inner, Math.max(x - inner, px + (rand() - 0.5) * width)), y: y + 0.46, z: z + (rand() - 0.5) * (d - 2 * r - 0.24),
+          r, h: 0.42 + rand() * 0.28, bloom: x > 400 ? 0xf2e5c4 : 0xebbc46,
+        });
       }
     }
   }
@@ -126,7 +117,7 @@ export function createSouth(grade: Grade): Group {
     box(x, y + 3.57, z, 0.146, 0.047, 0.146, gold);
   }
   details.finish();
-  shrubs.finish();
+  group.add(bushes(planting));
   return group;
 }
 

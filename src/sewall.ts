@@ -1,9 +1,11 @@
-import { BoxGeometry, CylinderGeometry, Group, IcosahedronGeometry, MeshStandardMaterial } from "three";
+import { BoxGeometry, CylinderGeometry, Group, Mesh, MeshStandardMaterial } from "three";
 import type { CoreBuilding } from "./worlds/boulder/main-campus/core/footprints.ts";
 import { tintedBatch } from "./landmarkMesh.ts";
 import { abs, color, positionLocal, sin } from "three/tsl";
 import { breezeTime } from "./breeze.ts";
-import { withNodes } from "./surfaces/index.ts";
+import { bushes, type Bush } from "./hedge.ts";
+import { sewallLion } from "./sewallLion.ts";
+import { plain, withNodes } from "./surfaces/index.ts";
 import data from "../data/processed/boulder/main-campus/core/sewall.json" with { type: "json" };
 import type { Site } from "./site.ts";
 
@@ -77,8 +79,8 @@ export function createSewall(elevationAt: (x: number, z: number) => number) {
   const box = boxes.put;
   // Klauder's south rose garden and recirculating lion fountain, described
   // in CU Boulder's Campus Design Guidelines, Landscaping Elements.
-  const ornaments = tintedBatch(group, new IcosahedronGeometry(1, 0), trim, "sewall-planting");
-  const oval = ornaments.put;
+  const statue = sewallLion(), carved = plain({ vertexColors: true, roughness: 0.95 });
+  const planting: Bush[] = [];
   const cx = -22.58,
     cz = -171.26;
   const basin = tintedBatch(group, new CylinderGeometry(1, 1, 1, 48), trim, "sewall-fountain");
@@ -99,33 +101,15 @@ export function createSewall(elevationAt: (x: number, z: number) => number) {
       box(cx + sign * r, 0.55, cz, 0.73, 1.38, 0.73, 0xb8825e);
       box(cx + sign * r, 1.24, cz, 0.9, 0.17, 0.91, cap);
     }
-    const lion = cx + sign * 2.01;
-    oval(lion, 1.68, cz, 0.38, 0.5, 0.29, stone);
-    oval(lion + sign * 0.18, 1.52, cz, 0.27, 0.25, 0.31, stone);
-    oval(lion - sign * 0.154, 2.04, cz, 0.37, 0.39, 0.37, 0xbfaa8d);
-    oval(lion - sign * 0.32, 2.05, cz, 0.29, 0.26, 0.27, cap);
-    oval(lion - sign * 0.49, 1.98, cz, 0.2, 0.14, 0.19, stone);
-    for (const side of [-1, 1]) {
-      oval(lion - sign * 0.22, 2.28, cz + side * 0.21, 0.11, 0.112, 0.084, stone);
-      oval(lion - sign * 0.53, 2.11, cz + side * 0.122, 0.035, 0.038, 0.035, dark);
-      oval(lion - sign * 0.24, 1.51, cz + side * 0.15, 0.12, 0.28, 0.114, cap);
-      oval(lion - sign * 0.318, 1.364, cz + side * 0.15, 0.17, 0.086, 0.118, stone);
-    }
-    for (let i = 0; i < 80; i++) {
-      const px = x + (rand() - 0.5) * 7.65,
-        pz = cz - 0.73 - rand() * 1.37;
-      const h = 0.31 + 0.28 * rand();
-      oval(px, h - 0.065, pz, 0.52, h + 0.08, 0.49, [0x486028, 0x334721, 0x617436][i % 3]);
-      for (let k = 0; k < 3; k++)
-        oval(
-          px + rand() * 0.43 - 0.21,
-          h * 2 + 0.026,
-          pz + rand() * 0.43 - 0.21,
-          0.079,
-          0.063,
-          0.077,
-          [0xb42043, 0xf58172, 0xe74e53][k],
-        );
+    const lion = new Mesh(statue, carved);
+    lion.name = "sewall-lion";
+    lion.position.set(cx + sign * 2.01, 1.32, cz);
+    lion.rotation.y = sign > 0 ? Math.PI : 0;
+    lion.castShadow = lion.receiveShadow = true;
+    group.add(lion);
+    for (let i = 0; i < 30; i++) {
+      const r = 0.36 + 0.14 * rand();
+      planting.push({ x: x + (rand() - 0.5) * 7.4, y: -0.05, z: cz - 0.75 - rand() * 1.3, r, h: 0.98 + 0.42 * rand(), bloom: [0xb42043, 0xf58172, 0xe74e53][i % 3] });
     }
   }
   // The court paths stay clear. Two slatted benches sit just inside
@@ -149,37 +133,14 @@ export function createSewall(elevationAt: (x: number, z: number) => number) {
       [0.45, 0.12, 0.71],
     ])
       basin.put(x, y + base, z, r, h, r, stone);
-    for (let k = 0; k < 60; k++) {
-      const t = k / 60,
-        r = 0.48 * (1 - t),
-        a = k * 2.4;
-      oval(
-        x + r * Math.cos(a) * 0.63,
-        y + 1 + t * 1.97,
-        z + r * Math.sin(a) * 0.63,
-        0.09 + r * 0.66,
-        0.35,
-        0.09 + r * 0.66,
-        [0x355730, 0x486a3d, 0x203f2b][k % 3],
-      );
-    }
+    planting.push({ x, y: y + 0.72, z, r: 0.46, h: 2.1, cone: true });
   }
-  for (const z of [-211.5, -191.05]) {
-    for (let i = 0; i < 120; i++) {
-      const x = -56 + rand() * 11.6,
-        pz = z + rand() * 1.96 - 0.98;
-      const h = rand() * 0.42 + 0.37;
-      oval(
-        x,
-        elevationAt(x, pz) - grade + h - 0.12,
-        pz,
-        0.59,
-        h + 0.09,
-        0.56,
-        [0x33552a, 0x576e2f, 0x435f27][i % 3],
-      );
+  for (const z of [-211.5, -191.05])
+    for (let i = 0; i < 26; i++) {
+      const x = -56 + ((i + rand()) * 11.6) / 26, pz = z + (rand() - 0.5) * 1.5;
+      planting.push({ x, y: elevationAt(x, pz) - grade - 0.05, z: pz, r: 0.52 + rand() * 0.2, h: 0.85 + rand() * 0.55 });
     }
-  }
+  group.add(bushes(planting));
   const water = new MeshStandardMaterial({ color: 0xc0e9ed, roughness: 0.19, metalness: 0.23 });
   // Bands of light run along each jet, away from the spout.
   const along = abs(positionLocal.x.add(22.58)).oneMinus().add(0.4);
@@ -188,12 +149,13 @@ export function createSewall(elevationAt: (x: number, z: number) => number) {
   });
   const streams = tintedBatch(group, new CylinderGeometry(1, 1, 1, 6), water, "sewall-jets", false);
   for (const sign of [-1, 1]) {
-    const jet = (t: number) => 1.96 + 0.68 * t - 2.12 * t * t;
-    for (let i = 0; i < 20; i++) {
-      const t = i / 20,
+    // From the mouth of the lion to the water of the basin.
+    const jet = (t: number) => 2.11 + 0.6 * t - 1.68 * t * t;
+    for (let i = 0; i < 24; i++) {
+      const t = i * 0.05,
         dy = jet(t + 0.05) - jet(t);
       streams.put(
-        cx + sign * (1.4 - t - 0.025),
+        cx + sign * (1.58 - t - 0.025),
         jet(t) + dy * 0.5,
         cz,
         0.023,
@@ -206,7 +168,6 @@ export function createSewall(elevationAt: (x: number, z: number) => number) {
     }
   }
   boxes.finish();
-  ornaments.finish();
   basin.finish();
   streams.finish();
   return group;
