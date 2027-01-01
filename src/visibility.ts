@@ -301,9 +301,7 @@ function indexVisibility(
   tiles: { box: Box3; data: ArrayLike<number>; active: boolean }[],
   limit?: number,
 ) {
-  const indices = geometry.getIndex()!;
-  // Where each tile sits in the packed index, or -1 when it is not there.
-  const offsets = tiles.map(() => -1);
+  const pack = packIndex(geometry, tiles.map(({ data }) => data));
   return (view: Volumes, shadow?: Casters) => {
     let changed = false;
     for (const tile of tiles) {
@@ -311,14 +309,23 @@ function indexVisibility(
       if (tile.active !== active) changed = true;
       tile.active = active;
     }
-    if (!changed) return;
+    if (changed) pack((i) => tiles[i].active);
+  };
+}
+
+/** Moves the lists that are wanted to the front of the geometry's index and draws only those. Returns how long they are together. */
+export function packIndex(geometry: BufferGeometry, lists: ArrayLike<number>[]) {
+  const indices = geometry.getIndex()!;
+  // Where each list sits in the packed index, or -1 when it is not there.
+  const offsets = lists.map(() => -1);
+  return (wanted: (i: number) => boolean) => {
     let count = 0,
       from = Infinity,
       to = 0;
-    for (const [i, { active, data }] of tiles.entries()) {
-      const offset = active ? count : -1;
-      if (active) count += data.length;
-      if (active && offsets[i] !== offset) {
+    for (const [i, data] of lists.entries()) {
+      const offset = wanted(i) ? count : -1;
+      if (offset >= 0) count += data.length;
+      if (offset >= 0 && offsets[i] !== offset) {
         indices.array.set(data, offset);
         from = Math.min(from, offset);
         to = count;
@@ -327,6 +334,7 @@ function indexVisibility(
     }
     geometry.setDrawRange(0, count);
     uploadSpan(indices, from, to);
+    return count;
   };
 }
 

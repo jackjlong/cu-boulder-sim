@@ -19,6 +19,7 @@ import {
   Raycaster,
   Sphere,
   Vector3,
+  type InstancedBufferGeometry,
 } from "three";
 import {
   cameraVolumes,
@@ -422,6 +423,51 @@ test("grass stands on the drawn ground and only where grass is mown", () => {
     const tips = Array.from({ length: index.count / 3 }, (_, t) => [0, 1, 2].filter((c) => blade.getX(index.getX(t * 3 + c)) === 1).length);
     assert(tips.every((count) => count <= 1) && tips.includes(1));
   }
+});
+
+test("blades stand on all the turf in the picture and nowhere else", () => {
+  // Turf in broad stripes on a slope. One stripe is only sports turf, which has blades too.
+  const cover = (x: number, z: number) => (Math.floor((x + z * 0.3) / 6) % 2 ? 1 : Math.floor(x / 20) % 2 ? 0.43 : 0);
+  const height = (x: number, z: number) => 40 + x * 0.12 - z * 0.05;
+  const blades = createGrass({ height, cover });
+  const view = cameraVolumes();
+  const camera = new PerspectiveCamera(62, 1.8, 0.1, 600);
+  const tufts = () => (blades.group.children as Mesh[]).map(({ geometry }) => (geometry as InstancedBufferGeometry).instanceCount);
+  const look = (x: number, z: number, up: number, yaw: number, pitch: number) => {
+    camera.position.set(x, height(x, z) + up, z);
+    camera.rotation.set(pitch, yaw, 0, "YXZ");
+    camera.updateMatrixWorld();
+    view.update(camera);
+    blades.update(camera, view);
+  };
+  const spot = new Sphere(new Vector3(), 0.05);
+  let turf = 0, bare = 0;
+  for (const [x, z, yaw, pitch] of [[3, -5, 0.4, -0.2], [-140, 60, 2.6, -0.6], [-131, 60, -1.3, 0], [212, 9, 4.4, -1.2]]) {
+    look(x, z, 2.2, yaw, pitch);
+    const [near, far] = blades.blocks();
+    for (const [blocks, from, to] of [[near, 0, 7.5], [far, 5.4, 20.9]] as const) {
+      const at = (px: number, pz: number) => blocks.some((b) => Math.abs(px - b.x - b.wide / 2) < b.wide / 2 + 1e-6 && Math.abs(pz - b.z - b.wide / 2) < b.wide / 2 + 1e-6);
+      for (let away = Math.max(from, 0.4); away < to; away += to / 40)
+        for (let turn = 0; turn < 6.28; turn += 0.13) {
+          const px = x + Math.cos(turn) * away, pz = z + Math.sin(turn) * away;
+          spot.center.set(px, height(px, pz), pz);
+          // The map has a number for every 25 cm, so leave out the edges.
+          const all = [-0.3, 0, 0.3].flatMap((a) => [-0.3, 0, 0.3].map((b) => cover(px + a, pz + b)));
+          if (view.sphere(spot) && all.every((v) => v > 0.35)) { turf++; assert(at(px, pz), `no blades at ${px.toFixed(1)}, ${pz.toFixed(1)}`); }
+          if (blocks === near && [-0.9, 0, 0.9].flatMap((a) => [-0.9, 0, 0.9].map((b) => cover(px + a, pz + b))).every((v) => !v)) { bare++; assert(!at(px, pz)); }
+        }
+      // Each block once.
+      assert.equal(new Set(blocks.map((b) => `${b.x.toFixed(2)},${b.z.toFixed(2)}`)).size, blocks.length);
+    }
+  }
+  assert(turf > 500 && bare > 500, `${turf} and ${bare}`);
+  // Looking up at the sky, and from high in the air, there are none.
+  look(3, -5, 2.2, 0.4, 1.4);
+  assert.deepEqual(tufts(), [0, 0]);
+  look(3, -5, 30, 0.4, -1.4);
+  assert.deepEqual(tufts(), [0, 0]);
+  look(3, -5, 12, 0.4, -1.4);
+  assert(tufts()[0] === 0 && tufts()[1] > 0);
 });
 
 test("enclosed dining views skip distant scenery until the opening is visible", () => {

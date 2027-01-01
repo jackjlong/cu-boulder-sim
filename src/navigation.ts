@@ -105,7 +105,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     walker.teleport(stop.x, stop.z, stop.yaw, stop.pitch);
     if (shot === "west") walker.teleport(-44, -1, 1.57, 0.075);
     if (shot === "steps") walker.teleport(-43, -1, -1.57, 0.3);
-    return { opening: false, panel: el("panel") as HTMLDialogElement, get redraw() { return false; }, connect() {}, meet() {}, update() {}, afterRender() {} };
+    return { opening: false, panel: el("panel") as HTMLDialogElement, posing: false, get redraw() { return false; }, refresh() {}, connect() {}, meet() {}, update() {}, afterRender() {} };
   }
 
   const menu = createMenu(walker, () => {
@@ -335,10 +335,13 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   return {
     get opening() { return !playing; },
     panel: menu.panel,
+    /** True in photo mode. */
+    get posing() { return photo.on; },
     /** True while a setting was just changed and the still picture behind the panel is out of date. */
     get redraw() {
       return fresh > 0 && fresh-- > 0;
     },
+    refresh: () => void (fresh = 24),
     /** Rides and game day are made after this, because they add their keys to the walk. */
     connect(rides: Rides, day: GameDay | undefined, act: typeof gesture) {
       const ride = (start: () => void) => () => {
@@ -369,9 +372,9 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       });
     },
     update,
-    afterRender() {
+    afterRender(rough: boolean) {
       hints.draw();
-      photo.afterRender();
+      photo.afterRender(rough);
     },
   };
 }

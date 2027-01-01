@@ -50,7 +50,8 @@ function gather(kind: "m" | "f" | "you", detail: number): Part[] {
   return parts;
 }
 
-const shapes = new Map<string, BufferGeometry>();
+type Shape = BufferGeometry & { /** Where the triangles of each piece end, and the thing it belongs to, or 0. */ pieces: { end: number; option: number }[] };
+const shapes = new Map<string, Shape>();
 /** All pieces of a build at one level of detail, merged. Every cast draws the same one, so nobody may change or dispose it. */
 function shapeOf(kind: "m" | "f" | "you", detail: number) {
   const known = shapes.get(kind + detail);
@@ -76,7 +77,8 @@ function shapeOf(kind: "m" | "f" | "you", detail: number) {
     v += count;
     i += level.index.length;
   }
-  const geometry = new BufferGeometry();
+  let end = 0;
+  const geometry = Object.assign(new BufferGeometry(), { pieces: parts.map(({ level, option }) => ({ end: (end += level.index.length), option })) });
   geometry.setAttribute("position", new BufferAttribute(position, 3));
   geometry.setAttribute("normal", new BufferAttribute(normal, 4, true));
   geometry.setAttribute("bones", new BufferAttribute(bones, 4, true));
@@ -96,6 +98,19 @@ export function figureGeometry(kind: "m" | "f" | "you", detail: number, people: 
   geometry.setAttribute("person", new InstancedBufferAttribute(new Float32Array(people), 1));
   geometry.instanceCount = 0;
   return geometry;
+}
+
+/** The triangles of a build that people in these clothes can show. For the few whose clothes never change. */
+export function onlyWorn(kind: "m" | "f" | "you", detail: number, wears: number) {
+  const { index, pieces } = shapeOf(kind, detail);
+  const kept = pieces.flatMap(({ end, option }, i) => {
+    const from = i ? pieces[i - 1].end : 0;
+    return option && !((wears >>> (option - 1)) & 1) ? [] : [(index!.array as Uint32Array).subarray(from, end)];
+  });
+  const all = new Uint32Array(kept.reduce((n, piece) => n + piece.length, 0));
+  let at = 0;
+  for (const piece of kept) { all.set(piece, at); at += piece.length; }
+  return new BufferAttribute(all, 1);
 }
 
 export function numbers(width: number, height: number) {

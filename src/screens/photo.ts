@@ -25,6 +25,7 @@ export function createPhoto(canvas: HTMLCanvasElement, walker: Walker, titled: (
     clearTimeout(timer);
     el("photoBar").hidden = !on;
     if (on) wake();
+    else wanted = false;
   }
   addEventListener("mousemove", wake);
   el("photoBar").addEventListener("focusin", () => {
@@ -54,9 +55,9 @@ export function createPhoto(canvas: HTMLCanvasElement, walker: Walker, titled: (
       }
       return true;
     },
-    /** Right after a frame is drawn, because the canvas is empty again later. */
-    afterRender() {
-      if (!wanted) return;
+    /** Right after a frame is drawn, because the canvas is empty again later. A picture that just grew is `rough` for some frames. */
+    afterRender(rough: boolean) {
+      if (!wanted || rough) return;
       wanted = false;
       const name = titled() ?? placeOf(walker);
       const image = postcard(canvas, name);

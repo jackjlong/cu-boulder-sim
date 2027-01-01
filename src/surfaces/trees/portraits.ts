@@ -135,6 +135,7 @@ export function createPortraits(trees: Portrait[], { from, band, lead, until, sh
       mesh.castShadow = shade;
       mesh.receiveShadow = !shade;
       if (shade) mesh.layers.set(shadeLayer);
+      else mesh.renderOrder = 6;
       group.add(mesh);
     }
   }

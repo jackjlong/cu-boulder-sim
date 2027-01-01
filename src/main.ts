@@ -28,7 +28,7 @@ import { handover } from "./kit/site.ts";
 import { createGameDay } from "./gameday/index.ts";
 import { createTogether } from "./together/index.ts";
 import { alone } from "./together/shared.ts";
-import { createFit, DOTS, SMOOTHEST } from "./fit.ts";
+import { createFit, DOTS, LIGHT, SMOOTHEST } from "./fit.ts";
 import { store } from "./screens/store.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
@@ -113,16 +113,25 @@ async function start() {
     store.set("dots", level);
     resize();
   });
-  const dots = () => DOTS[!fitting || settings.picture === "sharp" ? 0 : settings.picture === "smooth" ? SMOOTHEST : fit.level];
+  /** Photo mode always gets the sharpest picture, because a postcard is a copy of it. */
+  let posing = false;
+  const level = () => (!fitting || posing || settings.picture === "sharp" ? 0 : settings.picture === "smooth" ? SMOOTHEST : fit.level);
   onSetting((key) => key === "picture" && resize());
 
+  /** Frames until the smoothing pass has caught up with a new size. */
+  let rough = 0;
   function resize() {
     // A window that is out of sight can say that it has no size. The last one stays until it is back.
     if (startup.failed || !innerWidth || !innerHeight) return;
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(dots() / (innerWidth * innerHeight))));
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(DOTS[level()] / (innerWidth * innerHeight))));
     renderer.setSize(innerWidth, innerHeight);
+    world.lighten(level() >= LIGHT);
+    people.lighten(level() >= LIGHT);
+    rough = 24;
+    // A new size can empty the canvas, also behind an open panel.
+    navigation.refresh();
   }
   window.addEventListener("resize", resize);
   resize();
@@ -276,7 +285,7 @@ async function start() {
       picture.render();
     }, spare);
     drawn = { triangles: renderer.info.render.triangles, draws: renderer.info.render.drawCalls };
-    navigation.afterRender();
+    navigation.afterRender(rough-- > 0);
     return building;
   }
 
@@ -338,7 +347,12 @@ async function start() {
         dt = Math.min(gap / 1000, 0.1);
       lastFrame = now;
       unsettled -= dt;
-      if (fitting && settings.picture === "fit") fit.frame(gap, unsettled <= 0 && !navigation.opening && !navigation.panel.open);
+      if (posing !== navigation.posing) {
+        const before = level();
+        posing = !posing;
+        if (level() !== before) resize();
+      }
+      if (fitting && settings.picture === "fit") fit.frame(gap, unsettled <= 0 && !posing && !navigation.opening && !navigation.panel.open);
       // Nobody sees the campus behind the film, so leave the graphics chip to the film.
       const covered = startup.ready && navigation.opening && !title.live && warm-- <= 0;
       if (!covered) {

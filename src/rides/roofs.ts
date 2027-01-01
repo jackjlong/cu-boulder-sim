@@ -14,6 +14,8 @@ export function roofSurvey(solids: Object3D[]) {
   const visit = (object: Object3D) => {
     // The bare terrain has nothing on it to clear, and is the largest mesh by far.
     if (object.name === "core-ground") return;
+    // What only throws a shadow is there a second time to be seen.
+    if (!(object.layers.mask & 1)) return;
     if (object instanceof InstancedMesh) jobs.push(instances(object));
     else if (object instanceof Mesh) jobs.push(triangles(object));
   };
@@ -31,12 +33,14 @@ export function roofSurvey(solids: Object3D[]) {
 function triangles(mesh: Mesh): Job {
   const { position } = mesh.geometry.attributes;
   const index = mesh.geometry.userData.buildingEnds ? mesh.geometry.index?.array.slice() : mesh.geometry.index?.array;
+  // The meshes of a hall share its corners, and each draws a part of one index.
+  const { start, count: most } = mesh.geometry.drawRange;
   const matrix = mesh.matrixWorld;
   return function* (roofs) {
     if (!position) return;
     const corners = [new Vector3(), new Vector3(), new Vector3()] as const;
-    const count = index ? index.length : position.count;
-    for (let i = 0; i + 2 < count; i += 3) {
+    const end = Math.min(index ? index.length : position.count, start + most);
+    for (let i = start; i + 2 < end; i += 3) {
       for (let k = 0; k < 3; k++) corners[k].fromBufferAttribute(position, index ? index[i + k] : i + k).applyMatrix4(matrix);
       roofs.add(...corners);
       if (i % 3000 === 0) yield;

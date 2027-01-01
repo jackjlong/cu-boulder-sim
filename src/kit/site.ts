@@ -1,4 +1,4 @@
-import { Box3, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Object3D, Sphere, Vector3, type Camera, type Material } from "three";
+import { Box3, BufferAttribute, BufferGeometry, DoubleSide, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, Sphere, Vector3, type Camera, type Material } from "three";
 import { measured } from "../ground/land.ts";
 import type { Elevation, Site as GameSite } from "../site.ts";
 import type { Finish } from "./finish.ts";
@@ -23,7 +23,7 @@ const SHADE_LAYER = 4;
 export const handover = { from: 95, to: 125, build: 170, drop: 420, mixes: true };
 
 export type HallStats = { triangles: number; draws: number; bytes: number; milliseconds: number };
-type Version = { group: Group; seen: Mesh[]; shade: Mesh; finishes: Finish[]; stats: HallStats };
+type Version = { group: Group; seen: Mesh[]; shade: Mesh; looks: Trio[]; stats: HallStats };
 
 const shadowOnly = new MeshBasicMaterial({ side: DoubleSide });
 shadowOnly.name = "kit-shade";
@@ -50,18 +50,18 @@ function meshes(sink: Sink, milliseconds: number, label: string): Version {
     return geometry;
   };
   // Quiet and loud batches of one finish sit in separate runs, so join them where they touch.
-  const seen: Mesh[] = [], own: Finish[] = [];
+  const seen: Mesh[] = [], looks: Trio[] = [];
   let start = 0, casting = 0;
   for (const batch of batches) {
     list.set(batch.index.list.subarray(0, batch.index.length), start);
-    const mesh = new Mesh(slice(start, batch.index.length), finishes!(batch.finish).plain);
+    const look = finishes!(batch.finish), mesh = new Mesh(slice(start, batch.index.length), look.plain);
     mesh.name = `${label}-${typeof batch.finish === "string" ? batch.finish : "blocks"}`;
     mesh.receiveShadow = true;
     // A small order keeps the game from merging these with the other version. See mergeStatic.
     mesh.renderOrder = 0.001;
     mesh.userData.fade = 0;
     seen.push(mesh);
-    own.push(batch.finish);
+    looks.push(look);
     group.add(mesh);
     start += batch.index.length;
     if (batch.casts) casting = start;
@@ -73,7 +73,7 @@ function meshes(sink: Sink, milliseconds: number, label: string): Version {
   shade.renderOrder = 0.001;
   group.add(shade);
   const bytes = vertices * 28 + list.byteLength;
-  return { group, seen, shade, finishes: own, stats: { triangles: total / 3, draws: seen.length, bytes, milliseconds } };
+  return { group, seen, shade, looks, stats: { triangles: total / 3, draws: seen.length, bytes, milliseconds } };
 }
 
 let builtAt = -1;
@@ -90,6 +90,10 @@ export class HallModel extends Object3D {
   near?: Version;
   /** Lab only: 0 holds the near version, 1 the far one. */
   hold?: number;
+  /** Whether it draws its far version itself. If not, farField.ts draws it together with those of other halls. */
+  apart = true;
+  /** Where its parts were placed. */
+  private spot?: Matrix4;
 
   constructor(plan: HallPlan, ground: Elevation) {
     super();
@@ -111,15 +115,30 @@ export class HallModel extends Object3D {
 
   /** Build the near version now instead of on approach. */
   ready() {
-    if (!this.near) this.add((this.near = this.make(false)).group);
+    if (!this.near) {
+      this.add((this.near = this.make(false)).group);
+      this.spot = undefined;
+    }
     return this.near;
   }
 
+  /** Metres from the hall's walls to the eye. Halls are built in place, but a copy may be moved. */
+  away(eye: Vector3) {
+    return this.box.distanceToPoint(moved.setFromMatrixPosition(this.matrixWorld).negate().add(eye));
+  }
+
+  /** Its parts never move by themselves. So they are placed when they are new or when the hall is moved, not in every picture. */
+  updateMatrixWorld() {
+    this.updateMatrix();
+    spot.copy(this.matrix);
+    if (this.parent) spot.premultiply(this.parent.matrixWorld);
+    if (this.spot?.equals(spot)) return;
+    super.updateMatrixWorld(true);
+    this.spot = spot.clone();
+  }
+
   update(camera: Camera) {
-    const eye = here.setFromMatrixPosition(camera.matrixWorld);
-    // Halls are built in place, but a copy may be moved.
-    eye.sub(moved.setFromMatrixPosition(this.matrixWorld));
-    const away = this.box.distanceToPoint(eye);
+    const away = this.away(here.setFromMatrixPosition(camera.matrixWorld));
     const { from, to, build, drop } = handover;
     if (!this.near && away < build) {
       // One hall in a frame, unless it is already needed.
@@ -141,24 +160,25 @@ export class HallModel extends Object3D {
     if (!this.near) fade = 1;
     else if (!handover.mixes) fade = Math.round(fade);
     this.show(this.near, fade < 1, fade, "leaving");
-    this.show(this.far, fade > 0, fade, "arriving");
+    this.show(this.far, fade > 0, fade, "arriving", this.apart);
     // Only one version throws the shadow.
     if (this.near) this.near.shade.visible = fade < 1;
     this.far.shade.visible = fade >= 1;
   }
 
-  private show(version: Version | undefined, on: boolean, fade: number, way: "leaving" | "arriving") {
+  private show(version: Version | undefined, on: boolean, fade: number, way: "leaving" | "arriving", apart = true) {
     if (!version) return;
     version.group.visible = on;
     if (!on) return;
     const mixed = fade > 0 && fade < 1;
     version.seen.forEach((mesh, i) => {
-      mesh.material = finishes!(version.finishes[i])[mixed ? way : "plain"];
+      mesh.visible = apart;
+      mesh.material = version.looks[i][mixed ? way : "plain"];
       mesh.userData.fade = fade;
     });
   }
 }
-const here = new Vector3(), moved = new Vector3();
+const here = new Vector3(), moved = new Vector3(), spot = new Matrix4();
 
 const ringOf = (ring: readonly Pt[]): Ring => ring.map(([x, z]) => ({ x, z }));
 

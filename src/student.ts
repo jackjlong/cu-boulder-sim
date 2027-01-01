@@ -39,7 +39,7 @@ const wrap = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
 export function createStudent(grade: (x: number, z: number) => number, treads: (x: number, z: number) => number | null = () => null) {
   const group = new Group();
   group.name = "student";
-  const cast = createCast({ capacity: 1, builds: [player.build], details: [-1] });
+  const cast = createCast({ capacity: 1, builds: [player.build], details: [-1, 0] });
   let drawn: Pose | null = null, drawnYaw = 0;
   cast.dress(0, player);
   cast.show([[[0]]]);

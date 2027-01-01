@@ -18,7 +18,9 @@ import { addFoothills } from "./foothills.ts";
 import { mergeStatic } from "./landmarkMesh.ts";
 import { applyLook, massingReach } from "./look.ts";
 import { breezeTime } from "./breeze.ts";
+import { joinFar } from "./kit/farField.ts";
 import { finishSamples, installFinishes } from "./kit/finishes.ts";
+import { HallModel } from "./kit/site.ts";
 import { createForest, createGrass, createLight, createLitter, loadSurfaces, sunDirection } from "./surfaces/index.ts";
 import { plantCampus, rooted } from "./planting.ts";
 import { clearOfBuses } from "./rides/route.ts";
@@ -76,6 +78,8 @@ export interface CampusWorld {
   compact: (x: number, z: number) => void;
   /** Draws the pictures that stand in for distant trees, when the textures are ready. Pass `again` if another call follows. */
   paintTrees: (renderer: WebGPURenderer, again?: boolean) => void;
+  /** Draw a little less, for slow graphics chips. */
+  lighten: (on: boolean) => void;
   /** Moves flags and the like. Call it before each frame. */
   animate: () => void;
   nearTrunks: NearTrunk[];
@@ -132,6 +136,10 @@ export async function createCampus(renderer: WebGPURenderer, manager: LoadingMan
   scene.add(...lamps.meshes);
   // Before the visibility filters copy any instance colors.
   applyLook(buildings, field, ...groups);
+  const halls: HallModel[] = [];
+  for (const group of groups) group.traverse((child) => child instanceof HallModel && halls.push(child));
+  const farHalls = joinFar(halls);
+  scene.add(farHalls.group);
   const culled = (how: "whole" | "parts") =>
     models.filter(({ cull = "both" }) => cull === "both" || cull === how).map(({ group }) => group);
   const cullWhole = landmarkVisibility(culled("whole"));
@@ -165,7 +173,7 @@ export async function createCampus(renderer: WebGPURenderer, manager: LoadingMan
         instanceBatches.push(instanceVisibility(child, 16, DETAIL_RADIUS_M));
     });
   }
-  for (const mesh of lamps.meshes) instanceBatches.push(instanceVisibility(mesh, 40, 380));
+  for (const mesh of lamps.meshes) instanceBatches.push(instanceVisibility(mesh, 8, 380));
   const view = cameraVolumes(umcScreen, norlinScreens, {
     // North Dining, inset from the walls. Retain the full room and its shell.
     bounds: new Box3(new Vector3(-67.8, 2.8, 177.5), new Vector3(-26.2, 6.3, 188.7)),
@@ -184,14 +192,15 @@ export async function createCampus(renderer: WebGPURenderer, manager: LoadingMan
     // Another hour throws other shadows into the picture, even while the camera stands still.
     if (sunlight.dot(sunDirection.value) > -0.99999) settled = false;
     sunlight.copy(sunDirection.value).negate();
-    grass.update(camera);
-    litter.update(camera);
     if (view.update(camera, sunlight)) settled = false;
+    grass.update(camera, view);
+    litter.update(camera);
     forest.update(camera, breezeTime.value, view);
     if (settled) return view;
     settled = true;
     streets.update(camera);
     cullWhole(view, view);
+    farHalls.cull(camera.position, view);
     terrainInView(view);
     hillsInView(view);
     for (const cullStone of masonry) cullStone(view);
@@ -223,6 +232,10 @@ export async function createCampus(renderer: WebGPURenderer, manager: LoadingMan
     compact,
     paintTrees: forest.prepare,
     cull,
+    lighten(on) {
+      grass.shorten(on);
+      light.coarsen(on);
+    },
     nearTrunks,
     trees,
     trunks: stems,

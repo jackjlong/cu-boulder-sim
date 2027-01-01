@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { osmNumber } from "./districts.ts";
 import { doorstep } from "./ground/lamps.ts";
 import { Vector3 } from "three";
-import { lampPosts, lines } from "./ground/lamps.ts";
+import { inPatches, lampPosts, lines } from "./ground/lamps.ts";
 import { holdHour, hourNow, onSetting, settings, tidy } from "./screens/settings.ts";
 import { addLight, campusTime, night, sunAt } from "./surfaces/index.ts";
 import { lightMap, SIDE, SLOTS, SQUARE } from "./surfaces/lamps.ts";
@@ -96,4 +96,16 @@ test("lamp posts stand beside the walks, off the paving, clear of walls and trun
         const t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1)));
         assert(Math.hypot(x - a - dx * t, z - b - dz * t) > width / 2, `a post on the paving at ${x}, ${z}`);
       }
+});
+
+test("eight lamp posts in a row of the list stand near each other", () => {
+  const posts = lampPosts(lines(roads), [], []), sorted = inPatches(posts);
+  assert.deepEqual(new Set(sorted), new Set(posts));
+  assert.equal(sorted.length, posts.length);
+  const wide = (list: typeof posts) => {
+    const all: number[] = [];
+    for (let i = 0; i + 8 <= list.length; i += 8) { const some = list.slice(i, i + 8), span = (of: (p: (typeof posts)[number]) => number) => Math.max(...some.map(of)) - Math.min(...some.map(of)); all.push(Math.hypot(span((p) => p.x), span((p) => p.z))); }
+    return all.sort((a, b) => a - b)[all.length >> 1];
+  };
+  assert(wide(sorted) < wide(posts) / 3, `${wide(sorted)} m across, and ${wide(posts)} m unsorted`);
 });
