@@ -14,7 +14,7 @@ import { createScene, type GameScene } from "./scene.ts";
 import { createSound } from "./sound.ts";
 
 // Game day at Folsom Field. On an ordinary day this only looks how far away the player is. Game day starts from the menu or at a
-// gate, and everything it needs is made then. See checks.local/work/gameday/READY.md for how to start and test it.
+// gate, and everything it needs is made then.
 
 export type GameDayOptions = {
   canvas: HTMLCanvasElement;

@@ -1,27 +1,19 @@
-# [![CU Boulder Sim](docs/pictures/cu-boulder-sim.png)](https://jackjlong.github.io/cu-boulder-sim/)
+# CU Boulder Sim
+
+I recreated the CU Boulder campus in a browser game. Walk to class, skate across Norlin Quad, drive past Folsom Field or fly over it with a jetpack.
 
 **[Play the desktop browser preview for free](https://jackjlong.github.io/cu-boulder-sim/)**
 
-I'm Jack Long, and I've been recreating CU Boulder in a browser game. You can skate across Norlin Quad, fly over Folsom Field, or just walk around campus.
+[![A student with a jetpack flies over a full Folsom Field on game day](docs/pictures/folsom.jpg)](https://jackjlong.github.io/cu-boulder-sim/)
 
-If you go to CU, try taking your usual route to class and [let me know what I missed](https://github.com/jackjlong/cu-boulder-sim/issues).
+[<img src="docs/pictures/norlin-quad.jpg" width="49%" alt="A student walks across the Quad toward Norlin Library in the evening sun">](docs/pictures/norlin-quad.jpg)
+[<img src="docs/pictures/colorado-avenue.jpg" width="49%" alt="A blue BMW M3 waits at a crosswalk on Colorado Avenue beside Folsom Field">](docs/pictures/colorado-avenue.jpg)
 
-[<img src="docs/pictures/basketball.png" width="49%" alt="A basketball bounces on a sunlit gym floor in the trailer">](docs/pictures/basketball.png)
-[<img src="docs/pictures/campus-sunset.png" width="49%" alt="A view from the trailer of the sun setting over campus and the foothills">](docs/pictures/campus-sunset.png)
+I'm Jack Long. If you go to CU, try taking your usual route to class and [let me know what I missed](https://github.com/jackjlong/cu-boulder-sim/issues). You can also walk into parts of Norlin, the UMC, the C4C, Hellems, Leeds, the Rec Center and Folsom Field.
 
-On desktop, move with **WASD**, drag to look around, and press **M** for the map.
+## How to play
 
-With Node.js 22.18 or newer, run `npm ci` then `npm run dev` to play locally. [Development guide](docs/DEVELOPMENT.md)
-
-Press **Play** to begin. Use **M** for the map and search for any building by name. **Esc** opens the menu.
-
-### If the campus does not open
-
-- **3D graphics unavailable** means the browser could not start WebGPU or WebGL 2. Try a current version of Chrome, Edge or Safari.
-- **Missing campus image** means a terrain or texture file did not load. Check the connection or reopen an intact standalone file.
-- **Graphics interrupted** can appear during a walk. Press **Enter** or choose **Try again** to restart.
-
-### Controls
+You need a computer with a keyboard and a current version of Chrome, Edge or Safari. The first start takes from about ten seconds to more than a minute, depending on your computer and browser. After that it is quicker.
 
 | Action | Keys and mouse |
 | --- | --- |
@@ -38,25 +30,22 @@ Press **Play** to begin. Use **M** for the map and search for any building by na
 | Hoverboard | B |
 | Skateboard | X |
 | Photo mode | P |
+| Back to Norlin Quad | R |
 | Menu | Esc |
 
-## Develop locally
+If the game does not start, update your browser and try again. If that does not help, [tell me](https://github.com/jackjlong/cu-boulder-sim/issues) which computer and browser you use.
 
-Use Node 22.18 or newer with npm. From the repository root, install the locked dependencies once and start the development server.
+## How it is made
+
+The game is written in TypeScript with [three.js](https://threejs.org). It draws with WebGPU, or with WebGL 2 in a browser without it. The ground, the paths and the outlines of the buildings come from [OpenStreetMap](https://www.openstreetmap.org), open city data and a 2020 laser scan. More than a hundred buildings have a model of their own, measured from photographs where I found them. The [reference notes](docs/MAIN_CAMPUS_REFERENCES.md) say what is measured and what is a guess.
+
+To run it yourself, install [Node.js](https://nodejs.org) 22.18 or newer, then:
 
 ```sh
 npm ci
-npm run dev -- --host 127.0.0.1
+npm run dev
 ```
 
-For the production build and standalone file, run the following from the project root.
+The [development guide](docs/DEVELOPMENT.md) explains the code and the tests, and the [changelog](CHANGELOG.md) says what is new.
 
-```sh
-npm run check
-npm run offline
-npm run preview
-```
-
-See the [development guide](docs/DEVELOPMENT.md) for commands, module boundaries and testing details.
-
-Unofficial student project unaffiliated with the University of Colorado. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). [Credits](THIRD_PARTY.md)
+Unofficial fan project, not affiliated with the University of Colorado. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). [Credits](THIRD_PARTY.md)

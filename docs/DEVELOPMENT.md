@@ -1,8 +1,7 @@
 # Working on CU Boulder Sim
 
-See the [December 27 baseline](BASELINE_2026-12-27.md) for movement measurements and known gaps. Use the [workflow](WORKFLOW.md) for current branch and release instructions.
+The [README](../README.md) says how to play and how to run the code. The [workflow](WORKFLOW.md) covers branches and releases, and the [changelog](../CHANGELOG.md) what changed and when. A [note from December 27](BASELINE_2026-12-27.md) has the movement measurements.
 
-Start with the [play and build guide](../README.md) and [change history](../CHANGELOG.md).
 The source, processed data, public assets and lockfile in the same Git revision form one build.
 Vite replaces `dist/` on each build. Never use a generated HTML file as source.
 
@@ -259,7 +258,7 @@ Rules:
 | Rooms and doors | `src/interiors/` and `src/leeds/interior/`. See [Walking inside a building](#walking-inside-a-building). |
 | Building names on approach | `src/wayfinding/facing.ts` picks the building ahead. `src/wayfinding/label.ts` shows its name. |
 | Environment | `src/surfaces/`, `src/look.ts`, `src/terrain.ts`, `src/perimeter.ts`, `src/foothills.ts`, `src/people.ts`, `src/air.ts`, `src/breeze.ts`, `src/reflections.ts` and `src/programs.ts` |
-| Playing together | `src/together/` and `server/`. See [Playing together](#playing-together). |
+| Playing together | `src/together/` and `server/`. See [Playing together](#playing-together-in-development). |
 | Browser and offline builds | `vite.config.ts`, `scripts/offline.mjs`, `public/` and `THIRD_PARTY.md` |
 
 ### Changing a facade
@@ -272,7 +271,7 @@ Check the doorway both from the path and while jumping away from the wall. The c
 
 ### Computers only
 
-The campus always runs at one quality level, for a keyboard and a mouse or trackpad. The script at the top of `index.html` decides who gets it. A device whose only pointer is a touchscreen gets a short note, and nothing after the open `<template>` loads. A touchscreen laptop or a tablet with a mouse still plays. Keep the script and template ahead of every tag that fetches a file. The narrow rules in `src/style.css` are for small windows and zoomed pages.
+The campus always shows the same detail, for a keyboard and a mouse or trackpad. Only the number of dots in the picture follows the computer (`src/fit.ts`) or the player's Picture setting. The script at the top of `index.html` decides who gets it. A device whose only pointer is a touchscreen gets a short note, and nothing after the open `<template>` loads. A touchscreen laptop or a tablet with a mouse still plays. Keep the script and template ahead of every tag that fetches a file. The narrow rules in `src/style.css` are for small windows and zoomed pages.
 
 ## Verification sequence
 
@@ -283,7 +282,7 @@ Run from the repository root with the locked dependencies installed.
 1. `npm run check` runs `scripts/check.mjs`, which type-checks the app, runs every `*.test.ts` file under `src` and validates core buildings, landscape and grounds, all at once. The core check also builds district batches on a slope and inspects geometry and visibility ranges. CI deals the tests out over four machines, and `npm run check -- 2/4` runs the second part.
 2. `npm run offline` builds the static site and the portable file. It checks relative bundle paths, image bytes and embedded credits. CI runs both steps with Node 22. The single JavaScript chunk exceeds Vite's default warning threshold.
 3. `npm run check:open` builds the site into a folder of its own and opens it in Chromium with software WebGPU. It fails on any page, shader or pipeline error, and when the ground or the main walls are not drawn at three places. It takes about half a minute and CI runs it on every pull request. It needs Playwright 1.66 with its Chromium: `npm install --no-save playwright@1.66.1 && npx playwright install --only-shell chromium`. It leaves out trees, shadows and most small materials when drawing, because they take minutes without a graphics card. Their main shaders are still built.
-4. For interactive changes use the existing separate Playwright WebKit installation. If needed, point `NODE_PATH` at its node_modules directory. No browser dependency is bundled with the app.
+4. For interactive changes use Playwright's WebKit, installed outside the repository. Point `NODE_PATH` at its `node_modules` folder. No browser dependency is bundled with the app.
 
 ```sh
 npm run check:browser -- "$PWD/checks.local" "dist/CU Boulder Sim.html"
@@ -348,13 +347,6 @@ The cases run at once on separate pages. One checks the foreground canopy in a f
 
 Record the starting revision. Give parallel changes separate branches and worktrees with clear file ownership. Keep shared imports, data conventions and test integration under one owner. Review each diff, integrate on the active task branch, then rerun checks there. Record landed changes in the history with their verification scope. Keep unfinished experiments separate from the playable build.
 
-## Playtest review and regression cases
+## Before a release
 
-The current build wires input in `src/navigation.ts`, constructs controllers in `src/main.ts` and shares one player pose in `src/student.ts`. Two reviewers traced the following risks in the playtest source. Reproduce these in a browser before changing behavior.
-
-1. **Activity transitions.** Start basketball next to a scooter. Compare pressing E with clicking the ride hint. The hint calls the ride directly, so basketball can clear the new rider pose on the next frame. Route both paths through the same transition function, including field goal hints. Test that releasing an old pose cannot clear a newer one.
-2. **Pause and return.** Open Esc and the map during a dance challenge or free throws. The current navigation stops the activity. Preserve the round and score on temporary interruptions, cancel any held shot safely, and end the activity on deliberate travel. Joining the Quad social clears an active route. Offer a way back to the pinned place.
-3. **Sound.** Open the menu or hide the tab with stadium sound on. The frame loop pauses separately from the crowd audio. Test pause, mute, resume and tab changes during initialization.
-4. **Failed game-day setup.** Inject a one-time failure during board creation or shader compilation. Build into temporary objects and expose the scene only when all parts succeed. Verify that a retry works and ordinary exploration stays available.
-
-CI checks source, survey constraints and packaged output. Browser coverage is separate. For a release, record the machine, browser, cold load, first interaction and any console errors. Exercise both the hosted path under a subdirectory and the extracted offline HTML with networking disabled. Compare both sets of assets before updating either public site.
+CI checks source, survey constraints and packaged output. Browser coverage is separate. Record the machine, browser, cold load, first interaction and any console errors. Exercise both the hosted path under a subdirectory and the extracted offline HTML with networking disabled. Compare both sets of assets.
