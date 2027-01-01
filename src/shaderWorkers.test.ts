@@ -228,6 +228,27 @@ test("a worker whose graphics are refused or lost says so at once", async (t) =>
   assert.deepEqual(built, alone.slice(0, 1));
 });
 
+test("a worker that breaks down while others still start gets no work", async (t) => {
+  const built: string[] = [], { own, plan, renderer } = page(built);
+  quick(own, built);
+  let lose!: () => void, start!: () => void;
+  const lost = new Promise<void>((ok) => (lose = ok)), late = new Promise<void>((ok) => (start = ok));
+  workers(t, (name) => ({
+    requestAdapter: async () => {
+      if (name === "worker 2") await late;
+      return { features: [], requestDevice: async () => ({ ...device(built, name), ...(name === "worker 1" && { lost }), createRenderPipelineAsync: async ({ label }: any) => (built.push(`${name} ${label}`), {}) }) };
+    },
+  }));
+  const beside = buildInWorkers(renderer, 2);
+  await settle();
+  lose();
+  await settle();
+  start();
+  assert.equal(await beside, true);
+  await own.createRenderPipelineAsync(plan("a"));
+  assert.deepEqual(built, ["worker 2 a", "worker 2 finished it", alone[0]]);
+});
+
 test("a plan that cannot be sent to a worker is built by the page", async (t) => {
   const built: string[] = [], { own, plan, renderer } = page(built);
   quick(own, built);

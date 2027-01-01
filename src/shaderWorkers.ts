@@ -137,15 +137,20 @@ export async function buildInWorkers(renderer: WebGPURenderer, count = Math.max(
   }
 
   let crew: Hired[] = [];
+  /** One can break down while others still start, before it is in the crew. */
+  const gone = new Set<Hired>();
   const dismiss = (some: Hired[]) => {
     crew = crew.filter((worker) => !some.includes(worker));
-    for (const worker of some) worker.leave();
+    for (const worker of some) {
+      gone.add(worker);
+      worker.leave();
+    }
   };
   try {
     const script = URL.createObjectURL(new Blob([`(${work})()`], { type: "text/javascript" }));
     // When one falls silent, all go. Waiting as long for each of the others would only add up.
     const hired = Array.from({ length: count }, () => hire(script, () => dismiss(crew), (worker) => dismiss([worker])));
-    crew = (await Promise.all(hired)).filter((worker) => !!worker);
+    crew = (await Promise.all(hired)).filter((worker) => !!worker).filter((worker) => !gone.has(worker));
   } catch {
     // A page may not be allowed to start workers.
   }
