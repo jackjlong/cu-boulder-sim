@@ -76,6 +76,7 @@ export function createSound() {
   }
   async function build() {
     context = new AudioContext();
+    document.addEventListener("visibilitychange", hush);
     const squeeze = context.createDynamicsCompressor();
     squeeze.threshold.value = -20; squeeze.ratio.value = 6; squeeze.attack.value = 0.004;
     out = context.createGain(); out.gain.value = 0;
@@ -104,11 +105,13 @@ export function createSound() {
     ready = true;
   }
   const live = () => ready && wanted && near && context!.state === "running";
-  function hush(on: boolean) {
+  /** The sound engine rests while the sound is off, far from the stadium and behind another tab. */
+  function hush() {
     if (!context) return;
-    if (on) { void context.resume(); if (beat < context.currentTime) beat = context.currentTime + 0.1; }
-    else if (context.state === "running") void context.suspend();
+    if (wanted && near && !document.hidden) void context.resume();
+    else void context.suspend();
   }
+  const loudness = () => out.gain.setTargetAtTime(volume * volume * 1.1, context!.currentTime, 0.12);
   /** A burst of filtered noise. */
   function puff(at: number, length: number, tone: number, q: number, loud: number, to: AudioNode, type: BiquadFilterType = "bandpass") {
     const s = context!.createBufferSource(), f = context!.createBiquadFilter(), g = context!.createGain();
@@ -125,6 +128,8 @@ export function createSound() {
   /** Four bars of a street beat. The band marches two steps a second. */
   function drums(until: number) {
     const snare = "x.xxx.x.x.xxx.xxx.xxx.x.xxxxx.x.", bass = "x...x...x..xx...x...x...x.x.x...";
+    // Beats that went by behind an open menu are left out.
+    if (beat < context!.currentTime) beat = Math.ceil(context!.currentTime * 8) / 8;
     while (beat < until) {
       const step = Math.round((beat * 8)) % 32, at = beat;
       if (snare[step] === "x") { const hard = step % 4 === 0 ? 1 : 0.45; puff(at, 0.09, 3200, 0.7, 0.32 * hard, drumGain); tone(at, 0.06, 260, 190, 0.12 * hard, drumGain); }
@@ -137,11 +142,11 @@ export function createSound() {
   return {
     get on() { return wanted; },
     get volume() { return volume; },
-    set volume(v: number) { volume = Math.max(0, Math.min(1, v)); },
+    set volume(v: number) { volume = Math.max(0, Math.min(1, v)); if (ready) loudness(); },
     /** Call from a click or a key: browsers allow sound only then. */
-    toggle() { wanted = !wanted; if (wanted && !context) void build(); hush(wanted && near); return wanted; },
+    toggle() { wanted = !wanted; if (wanted && !context) void build(); hush(); return wanted; },
     /** Whether the player is close enough to hear anything. Far away the sound engine rests. */
-    near(on: boolean) { if (on !== near) { near = on; hush(wanted && on); } },
+    near(on: boolean) { if (on !== near) { near = on; hush(); } },
     /** Raise the crowd for some seconds, 0 to 1. */
     cheer(size: number) { excite = Math.max(excite, size); },
     groan() { excite *= 0.2; if (live()) { const s = context!.createBufferSource(), g = context!.createGain(); s.buffer = moan; g.gain.value = 1.5; s.connect(g).connect(room); s.start(); } },
@@ -163,7 +168,7 @@ export function createSound() {
       if (!live()) return;
       level += (excite - level) * (1 - Math.exp(-dt * (excite > level ? 5 : 1.2)));
       const t = context!.currentTime, set = (p: AudioParam, v: number) => p.setTargetAtTime(v, t, 0.12);
-      set(out.gain, volume * volume * 1.1);
+      loudness();
       set(crowd.gain.gain, ear.inside * (0.3 + 0.22 * tension));
       set(roar.gain.gain, ear.inside * (0.02 + 0.09 * tension + 0.62 * level));
       set(room.frequency, 700 + 8300 * (1 - ear.muffled) ** 2);

@@ -84,6 +84,15 @@ export function meter(seconds: number) {
   const u = t < 1 ? t : 2 - t;
   return u * (0.72 + 0.28 * u);
 }
+/** Seconds to hold for a power on the first climb. */
+export const holdFor = (power: number) => (FILL * (Math.sqrt(0.72 ** 2 + 4 * 0.28 * power) - 0.72)) / (2 * 0.28);
+
+/** The wind arrow in words, for someone who faces the south goal: right is west. */
+export function windWords({ x, z, mph }: Wind) {
+  if (!mph) return "No wind";
+  const across = Math.abs(x) > Math.abs(z) / 2 ? ` from the ${x < 0 ? "left" : "right"}` : "", along = Math.abs(z) > Math.abs(x) / 2 ? (z > 0 ? " from behind" : " from ahead") : "";
+  return `Wind ${mph} mph${across}${across && along ? " and" : ""}${along}`;
+}
 
 export type Best = { points: number; longest: number };
 type Store = Pick<Storage, "getItem" | "setItem">;

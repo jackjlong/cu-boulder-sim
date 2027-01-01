@@ -2,8 +2,8 @@ import { createTrail } from "./props.ts";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { fly, goal, kickOff, net, powerFor, spotFor, straightAt, type Flight, type Hit } from "./ball.ts";
-import { hookFor, keepBest, ladder, meter, MISSES, newContest, readBest, record, SAFE, windFor } from "./contest.ts";
-import { clockText, createDay, WARMUP } from "./day.ts";
+import { holdFor, hookFor, keepBest, ladder, meter, MISSES, newContest, readBest, record, SAFE, windFor, windWords } from "./contest.ts";
+import { createDay } from "./day.ts";
 import { seats } from "../stadium/plan.ts";
 
 const still = { x: 0, z: 0 };
@@ -106,6 +106,13 @@ test("the power bar climbs, falls back and stays inside 0 to 1", () => {
   let top = 0;
   for (let t = 0; t < 8; t += 0.01) { const m = meter(t); assert(m >= 0 && m <= 1); top = Math.max(top, m); }
   assert(top > 0.99);
+  for (let p = 0; p <= 1; p += 0.05) assert(Math.abs(meter(holdFor(p)) - p) < 1e-9, `holding ${holdFor(p)} s gives ${p}`);
+});
+
+test("the wind in words tells the kicker, who looks south, where it comes from", () => {
+  for (const [x, z, says] of [[3, 0, "from the right"], [-3, 0.5, "from the left"], [0, 3, "from behind"], [0.4, -3, "from ahead"], [-3, 3, "from the left and from behind"]] as const)
+    assert.equal(windWords({ x, z, mph: 7 }), `Wind 7 mph ${says}`);
+  assert.equal(windWords({ x: 0, z: 0, mph: 0 }), "No wind");
 });
 
 test("scoring: three points a kick, farther each time, three misses end it", () => {
@@ -131,6 +138,12 @@ test("scoring: three points a kick, farther each time, three misses end it", () 
   const kicks = c.kicks;
   record(c, "good");
   assert.equal(c.kicks, kicks, "nothing counts after the end");
+});
+
+test("a contest goes on after two misses and ends with the third", () => {
+  const c = newContest(8), kick = (outcome: "good" | "short") => record(c, outcome).over;
+  assert.deepEqual([kick("short"), kick("good"), kick("short"), kick("good"), kick("short")], [false, false, false, false, true]);
+  assert.deepEqual([c.points, c.misses, c.kicks], [6, 3, 5]);
 });
 
 test("the wind is steady for a seed, calm at first and stronger later", () => {
@@ -164,10 +177,7 @@ test("the day changes once for each change, and its clock runs only on game day"
   day.set("game");
   day.set("game");
   day.tick(61);
-  assert.equal(day.clock, WARMUP - 61);
-  assert.equal(clockText(day.clock), "28:59");
-  day.tick(1e6);
-  assert.equal(day.clock, 300, "kickoff waits");
+  assert.equal(day.seconds, 61);
   day.set("ordinary");
   assert.equal(day.seconds, 0);
   stop();

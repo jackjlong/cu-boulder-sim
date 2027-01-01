@@ -1,5 +1,5 @@
 import type { Hole, Kit } from "./kit.ts";
-import { centre, suites, westBack, westPaving, type P2, type P3 } from "./plan.ts";
+import { centre, chords, lower, lowerR, reach, spotAt, suites, upWest, westBack, westEnd, westPaving, type P2, type P3 } from "./plan.ts";
 
 /** Five floors of suites on the back of the west stand, against Balch. Roof from the scan, floors counted on the photographs. */
 export function westSuites(kit: Kit) {
@@ -137,6 +137,8 @@ export function masts(kit: Kit) {
 /** Paving between the west rows, Balch and the south-west gate. */
 export function westPavingMesh(kit: Kit) {
   const y = westPaving;
-  kit.plate("concrete", [[274.6, suites.north], [274.6, -168.4], [268, -168.8], [266.9, westBack.z0], [westBack.x1, westBack.z0], [westBack.x1, westBack.z1], [270.4, westBack.z1], [270.4, suites.north]], y);
-  kit.plate("concrete", [[273.4, -45], [274.3, -34.2], [259.8, -30.2], [259, -39], [270.7, -40], [270.7, -55.6], [272.9, -55.4]], -7.6);
+  // At the north end the back of the rows lies further east than the edge by the suites.
+  const back = chords(westEnd, upWest(suites.north), 3, 4).reverse().map((u) => spotAt(u, reach(u, lowerR(lower.rows) + 0.66))).filter(([x]) => x > 274.6);
+  kit.plate("concrete", [[274.6, suites.north], ...back, [274.6, -168.4], [268, -168.8], [266.9, westBack.z0], [westBack.x1, westBack.z0], [westBack.x1, westBack.z1], [270.4, westBack.z1], [270.4, suites.north]], y);
+  kit.plate("concrete", [[273.4, -45], [274.9, -31.9], [260, -28.8], [259, -39], [270.7, -40], [270.7, -55.6], [272.9, -55.4]], -7.6);
 }

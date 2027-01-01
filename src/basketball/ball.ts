@@ -104,7 +104,8 @@ export function fly(s: Shot, dt: number) {
 }
 
 /** The power meter while the key is held: it rises, falls and rises again. */
+export const FILL = 1.15;
 export function powerAt(seconds: number) {
-  const t = (seconds / 1.15) % 2;
+  const t = (seconds / FILL) % 2;
   return t < 1 ? t : 2 - t;
 }

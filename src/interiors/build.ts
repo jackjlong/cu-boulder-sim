@@ -217,7 +217,10 @@ export class Builder {
     this.wall(skin, other, to, -1, a, b, low, high);
     const [x0, x1, z0, z1] = axis === "x" ? [a, b, from, to] : [from, to, a, b];
     this.ceiling(skin, x0, x1, z0, z1, high);
-    if (sill) this.panel(skin, [0, low, 0], [1, 0, 0], [0, 0, -1], rect(x0, x1, -z1, -z0), [], { stop: "wall" });
+    if (!sill) return;
+    this.panel(skin, [0, low, 0], [1, 0, 0], [0, 0, -1], rect(x0, x1, -z1, -z0), [], { stop: "wall" });
+    // Nobody jumps into a window. The way out of its niche could lead through the glass.
+    for (const at of [at0, at1]) this.shapes.fence("block", axis === "x" ? [[at, low, from], [at, low, to]] : [[from, low, at], [to, low, at]], high - low);
   }
 
   /** Add a loose shape: furniture, rails, lamps. The room's light grid lights it. */
@@ -264,7 +267,8 @@ export class Builder {
     put("u", [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]]);
     put("n", [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]]);
     put("s", [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]);
-    if (stop) this.shapes.box(stop, x0, x1, y0, y1, z0, z1);
+    // Furniture is as tall as in `Piece.block`. Who jumped onto a low bench would land in it, and could leave through the wall behind.
+    if (stop) this.shapes.box(stop, x0, x1, y0, stop === "block" ? Math.max(y1, y0 + 1.6) : y1, z0, z1);
   }
   /** A lamp: a glowing rectangle that faces along u x v. */
   lamp(skin: Skin, middle: P3, u: P3, v: P3, power: number, color: readonly [number, number, number] = [1, 0.95, 0.87], drawn = true) {

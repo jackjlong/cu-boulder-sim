@@ -51,20 +51,21 @@ const write = (e: Element, html: string) => { if (e.innerHTML !== html) e.innerH
 export function createHud({ sound, volume, offer }: { sound(): void; volume(v: number): void; offer(): void }) {
   const sheet = document.createElement("style");
   sheet.textContent = style;
-  const root = make("div"), word = make("div", "word"), end = make("div", "end card"), panel = make("div", "play card"), loud = make("div", "sound");
+  const root = make("div"), word = make("div", "word"), end = make("div", "end card"), panel = make("div", "play card"), loud = make("div", "sound"), quiet = make("div", "unseen");
   root.id = "gameday";
-  word.setAttribute("role", "status");
+  for (const e of [word, quiet]) e.setAttribute("role", "status");
   panel.innerHTML = `<div class="row"><div class="far"></div><div class="wind"></div><div class="miss"></div></div><div class="bar"><div class="zone"></div><div class="risk"></div><div class="fill"></div></div><div class="tip"></div>`;
   loud.innerHTML = `<input type="range" min="0" max="100" value="50" aria-label="Volume" hidden><button>Turn sound on</button>`;
   const [slider, button] = [loud.querySelector("input")!, loud.querySelector("button")!];
   const part = (name: string) => panel.querySelector<HTMLElement>("." + name)!;
-  root.append(word, panel, end, loud);
+  root.append(word, panel, end, loud, quiet);
   document.head.append(sheet);
   document.body.append(root);
   for (const e of [word, panel, end, loud]) e.hidden = true;
   button.onclick = () => { sound(); button.blur(); };
   slider.oninput = () => volume(Number(slider.value) / 100);
-  slider.onchange = () => slider.blur();
+  // After the mouse, the keys walk again. With the keyboard the slider keeps them, or each step would end it.
+  slider.onpointerup = () => slider.blur();
   return {
     root,
     /** A line with a key to press, or nothing. */
@@ -86,6 +87,8 @@ export function createHud({ sound, volume, offer }: { sound(): void; volume(v: n
       part("risk").style.width = `${(1 - safe) * 100}%`;
       write(part("tip"), tip);
     },
+    /** Words for a screen reader alone, once for each kick. */
+    say(text: string) { quiet.textContent = text; },
     power(share: number) { part("fill").style.transform = `scaleX(${share.toFixed(4)})`; },
     word(text: string, small = "", good = true) { word.hidden = !text; if (text) { word.className = "word" + (good ? "" : " bad"); write(word, text + (small ? `<small>${small}</small>` : "")); } },
     end(lines: { points: number; longest: number; best: string } | undefined, again: () => void, leave: () => void) {

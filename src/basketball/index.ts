@@ -3,7 +3,7 @@ import { shape, handTurn } from "../people/postures.ts";
 import { ringSet } from "../rings.ts";
 import type { createStudent } from "../student.ts";
 import type { Walker } from "../walk.ts";
-import { fly, GREEN, powerAt, RELEASE, shoot, SWEET, type Shot } from "./ball.ts";
+import { FILL, fly, GREEN, powerAt, RELEASE, shoot, SWEET, type Shot } from "./ball.ts";
 import { createKit } from "./kit.ts";
 
 function court(world: CampusWorld, walker: Walker) {
@@ -67,7 +67,7 @@ export function createBasketball(world: CampusWorld, walker: Walker, student: Re
     shot = undefined;
     elapsed = power = lift = windup = netTime = 0;
     mark.style.left = "0%";
-    label.textContent = "Hold Space and release in green";
+    label.innerHTML = `Hold Space and release in green<span class="unseen">, after about ${(SWEET * FILL).toFixed(1)} seconds</span>`;
     kit!.dots.visible = false;
     kit!.net.scale.y = 1;
     kit!.ball.position.set(RELEASE.x, 1.22, -0.38);
@@ -86,7 +86,7 @@ export function createBasketball(world: CampusWorld, walker: Walker, student: Re
     hud.hidden = false;
     score.hidden = meter.hidden = base === undefined;
     if (base === undefined) {
-      label.textContent = "Stand still facing open, level ground outdoors";
+      label.textContent = walker.inside ? "Step outside to play basketball" : "Stand still facing open, level ground";
       warning = 2.5;
       return;
     }

@@ -45,11 +45,12 @@ export function courtLimit(x: number, z: number) {
 
 export function plaza(kit: Kit, ground: (x: number, z: number) => number) {
   const ring = ([w, e, n, s]: Area): P2[] => [[w, s], [e, s], [e, n], [w, n]];
-  for (const { area, y, mat } of courts) kit.plate(mat, ring(area), y, y - 2.8, "sandstone");
+  // Walls and steps go down to the lowest court.
+  for (const { area, y, mat } of courts) kit.plate(mat, ring(area), y, y - 5.2, "sandstone");
   for (const { area: [w, e, n, s], way, line } of stairs)
     for (let i = 1; i < line.length; i++) {
       const [[a, ya], [b, yb]] = [line[i - 1], line[i]];
-      const foot = line.at(-1)![1] - 0.5;
+      const foot = line.at(-1)![1] - 2.8;
       const count = kit.far || ya === yb ? 1 : Math.round((ya - yb) / 0.165);
       for (let k = 0; k < count; k++) {
         const [p, q] = [a + ((b - a) * k) / count, a + ((b - a) * (k + 1)) / count];
@@ -89,8 +90,9 @@ function walkByClub(kit: Kit, ground: (x: number, z: number) => number) {
   }
 }
 
-/** What carries and stops the walker in the courts. */
+/** What carries and stops the walker in the courts. Rails are too high for a jump, which would end behind the walls or in the planting bed. */
 export function plazaShapes(s: Shapes) {
+  const rails = [["wall", 1], ["block", 1.7]] as const;
   for (const { area: [w, e, n, so], y } of courts) s.face("floor", [[w, y, so], [e, y, so], [e, y, n], [w, y, n]]);
   for (const { area: [w, e, n, so], way, line } of stairs)
     for (let i = 1; i < line.length; i++) {
@@ -98,9 +100,13 @@ export function plazaShapes(s: Shapes) {
       const at = (t: number, y: number, side: number): P3 => (way === "n" ? [side < 0 ? w : e, y, t] : [t, y, side < 0 ? n : so]);
       s.face("floor", [at(a, ya, -1), at(a, ya, 1), at(b, yb, 1), at(b, yb, -1)]);
       const low = line.at(-1)![1] - 0.3;
-      for (const side of [-1, 1]) s.face("wall", [at(a, low, side), at(b, low, side), at(b, yb + 1, side), at(a, ya + 1, side)]);
+      for (const side of [-1, 1]) for (const [stop, high] of rails) s.face(stop, [at(a, low, side), at(b, low, side), at(b, yb + high, side), at(a, ya + high, side)]);
     }
-  for (const [y, line] of edges) s.fence("wall", line.map(([x, z]): P3 => [x, y - 3, z]), 4);
+  // Down to the lower court, or a way leads in under the landing above it.
+  for (const [y, line] of edges) for (const [stop, high] of rails) s.fence(stop, line.map(([x, z]): P3 => [x, y - 5.6, z]), 5.6 + high);
+  s.fence("wall", [[461, -21, -182], [461.7, -21, -181.9]], 5.6);
+  // The practice hall, which stands south of its survey outline.
+  s.fence("wall", [[468.4, -21, -176], [478, -21, -176]], 13);
   const [w, e, n, so] = bed.area;
   s.box("wall", w, e, -21, bed.y + 1, n, so);
 }

@@ -211,6 +211,7 @@ function sash(b: Builder, at: number, x: number, low: number, high: number, rows
 function cafe(b: Builder) {
   const [z0, z1, front] = [122.75, 127.05, EAST - 0.75];
   b.box(H.walnutDark, front + 0.04, EAST, FLOOR, FLOOR + 1.02, z0, z1, { skip: "de", stop: "wall" });
+  b.shapes.box("block", front + 0.04, EAST, FLOOR, FLOOR + 1.6, z0, z1);
   b.box(H.black, front + 0.07, EAST, FLOOR, FLOOR + 0.1, z0 - 0.01, z1 + 0.01, { skip: "de" });
   for (let i = 0; i < 43; i++) {
     const z = z0 + 0.05 + i * 0.1;

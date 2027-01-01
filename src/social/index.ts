@@ -121,6 +121,8 @@ export function createSocial(world: CampusWorld, walker: Walker, student: Return
   update(0);
   return {
     get on() { return active; },
+    /** Close enough to be asked in. */
+    get near() { return !walker.ride && !walker.inside && Math.hypot(walker.position.x - x, walker.position.z - z) < 8; },
     /** The dance the player does here. */
     get move() { return game && !game.done ? game.target : selected; },
     hint, choose, start, bump,

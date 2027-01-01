@@ -3,7 +3,7 @@ import type { createStudent } from "../student.ts";
 import type { Walker } from "../walk.ts";
 import type { Card } from "./boards.ts";
 import { fly, goal, kickOff, powerFor, size, spotFor, straightAt, type Flight, type Outcome } from "./ball.ts";
-import { hookFor, keepBest, meter, newContest, readBest, record, SAFE, type Best, type Contest } from "./contest.ts";
+import { holdFor, hookFor, keepBest, meter, MISSES, newContest, readBest, record, SAFE, windWords, type Best, type Contest } from "./contest.ts";
 import type { Hud } from "./hud.ts";
 import { place, SWING, waiting } from "./moves.ts";
 import type { GameScene } from "./scene.ts";
@@ -57,6 +57,7 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
     scene.balls.put(ball, spot.x, spot.y + size.long, spot.z, axis.set(0, 1, 0), 0);
     scene.aim.position.set(spot.x, spot.y + 0.03, spot.z);
     hud.word(""); scene.trail.clear();
+    hud.say(`${c.yards} yards. ${windWords(c.wind)}. ${c.misses} of ${MISSES} misses. Hold Space for about ${holdFor((need + Math.max(SAFE, need)) / 2).toFixed(1)} seconds.`);
     show({ is: "kick", contest: c }, c);
     if (c.kicks) view = 0;
   }
@@ -69,30 +70,34 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
     if (!held) return;
     held = false;
     if (stage !== "power") return;
-    // A tap by mistake is not a kick.
-    if (since < 0.09) { stage = "aim"; power = 0; return; }
+    // A tap is not a kick. In a quarter of a second there is not even power for the first one.
+    if (since < 0.25) { stage = "aim"; power = 0; return; }
     stage = "run"; since = 0;
   }
   const steering = new Set(["ArrowLeft", "ArrowRight", "KeyA", "KeyD"]);
   const mine = (event: Event) => { event.preventDefault(); event.stopImmediatePropagation(); };
+  const onButton = (event: Event) => event.target instanceof HTMLElement && hud.root.contains(event.target);
   function listen() {
     const stop = new AbortController(), all = { signal: stop.signal, capture: true };
     away.push(stop);
     hear = (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey || !contest) return;
-      const button = event.target instanceof HTMLElement && hud.root.contains(event.target);
       if (event.code === "Escape") { mine(event); return leave(); }
-      if (stage === "over") { if ((event.code === "Space" || event.code === "Enter") && !button && !event.repeat && since > 0.6) { mine(event); start(); } else if (!button && event.code !== "Tab") mine(event); return; }
-      if (event.code === "Tab" || button) return;
+      if (event.code === "Tab") return;
+      // A stadium button takes keys as on any page, but the walk's shortcuts stay quiet for it too.
+      if (onButton(event)) return event.stopImmediatePropagation();
       mine(event);
       if (event.repeat) return;
-      if (event.code === "Space") press();
+      if (stage === "over") { if ((event.code === "Space" || event.code === "Enter") && since > 0.6) start(); }
+      else if (event.code === "Space") press();
       else if (steering.has(event.code)) keys.add(event.code);
     };
-    addEventListener("keyup", (event) => { keys.delete(event.code); if (event.code === "Space") { if (contest && stage !== "over") mine(event); release(); } }, all);
+    addEventListener("keyup", (event) => { keys.delete(event.code); if (event.code === "Space") { if (contest && stage !== "over" && !onButton(event)) mine(event); release(); } }, all);
     canvas.addEventListener("pointerdown", (event) => { if (!contest) return; mine(event); if (event.button === 0) { canvas.focus(); if (stage !== "over") press(); } }, all);
     addEventListener("pointerup", () => release(), all);
     canvas.addEventListener("pointermove", (event) => { if (contest && stage === "aim") turnBy(event.movementX * 0.00055); event.stopImmediatePropagation(); }, all);
+    // A mouse that looks without a button turns the walker through this event, and the kicker with it.
+    addEventListener("mousemove", (event) => event.stopImmediatePropagation(), all);
     canvas.addEventListener("wheel", (event) => { mine(event); }, { ...all, passive: false });
     addEventListener("blur", () => { keys.clear(); if (held) { held = false; if (stage === "power") { stage = "aim"; power = 0; } } }, all);
   }
@@ -119,7 +124,7 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
     keys.clear();
     document.body.classList.remove("kicking");
     student.hold(null, 0.35);
-    hud.contest(undefined); hud.word(""); hud.end(undefined, start, leave);
+    hud.contest(undefined); hud.word(""); hud.end(undefined, start, leave); hud.say("");
     walker.teleport(spot.x + 1.4, spot.z - 2.6, Math.PI, 0.02, spot.y);
     rest();
     show({ is: "clock" });
@@ -204,11 +209,14 @@ export function createPlay({ canvas, walker, student, scene, hud, sound, show, r
           show({ is: "over", contest: c, best: won && c.points > 0 }, c);
           hud.word("");
           hud.end({ points: c.points, longest: c.longest, best: text }, start, leave);
+          hud.say(`${c.points} points. ${text}. Space to kick again, Escape to leave.`);
         } else ready();
       }
       scene.aim.visible = stage === "aim" || stage === "power";
       scene.aim.rotation.y = -aim;
-      const first = c.kicks === 0, tip = stage === "aim" ? (first ? "Move the mouse or press A and D to aim. Hold Space or the mouse button for power." : "Aim, then hold Space or the mouse button") : stage === "power" ? "Let go in the green to kick" : "";
+      // From 59 yards the green lies under the red, and from 62 there is none.
+      const far = need < SAFE ? "Let go in the green to kick" : need < 0.99 ? "Let go in the red. Hard kicks pull to the left" : "Out of range. Full power and hope";
+      const tip = stage === "aim" ? (c.kicks ? "Aim, then hold Space or the mouse button. Esc to leave." : "Aim with the mouse or A and D. Hold Space or the mouse button for power. Esc to leave.") : stage === "power" ? far : "";
       if (stage !== "over") { hud.contest(stage === "aim" || stage === "power" || stage === "run" ? c : undefined, need, SAFE, tip); } else hud.contest(undefined);
       hud.power(power);
     },

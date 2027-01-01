@@ -215,6 +215,7 @@ function northDining(b: Builder) {
     for (const d of [-1, 0, 1]) b.box(S.frameBlack, x + d - 0.033, x + d + 0.033, Y + 0.56, Y + 3.1, north + 0.21, north + 0.27);
     for (const h of [0.57, 2.36, 3.06]) b.box(S.frameBlack, x - 1.03, x + 1.03, Y + h - 0.032, Y + h + 0.032, north + 0.21, north + 0.27);
     b.box(S.quartz, x - 1.26, x + 1.26, Y + 0.43, Y + 0.56, north, north + 0.48, { stop: "wall" });
+    b.shapes.box("block", x - 1.26, x + 1.26, Y, Y + 1.6, north, north + 0.48);
     light(b, x, top, AISLE, 1.14);
     light(b, x, top, 187.6, 0.9);
     for (const z of ROWS) strip(b, S.tube, x, top - 0.065, z, 2.55, "x", 1.8, 0.18);
@@ -249,12 +250,19 @@ function northDining(b: Builder) {
   const mid = AISLE;
   b.box(S.walnut, end - 3.8, end, Y, Y + 0.34, mid - 3.2, mid + 3.2, { stop: "wall" });
   b.box(S.oak, end - 3.84, end, Y + 0.34, Y + 0.4, mid - 3.22, mid + 3.22);
+  // Walk up on it from its three open sides, as far as the sign in front of the curtain.
+  const [front, left, right, up] = [end - 3.84, mid - 3.22, mid + 3.22, Y + 0.4];
+  b.shapes.face("floor", [[front, up, left], [end, up, left], [end, up, right], [front, up, right]]);
+  b.shapes.face("floor", [[front - 0.4, Y, left - 0.4], [front, up, left], [front, up, right], [front - 0.4, Y, right + 0.4]]);
+  for (const [z, out] of [[left, left - 0.4], [right, right + 0.4]]) b.shapes.face("floor", [[front - 0.4, Y, out], [end, Y, out], [end, up, z], [front, up, z]]);
+  b.shapes.box("block", end - 0.5, end, up, Y + 3, left, right);
   for (let j = 0; j < 48; j++) new Piece(b, end - 0.26, Y, mid - 3.055 + j * 0.13).drum(drape, 0, 0, 0.4, 3.6, 0.09, 10);
   b.box(board, end - 0.5, end - 0.35, Y + 1.4, Y + 2.87, mid - 1.94, mid + 1.94);
   plate(b, "x", end - 0.5, -1, mid, Y + 2.14, ["NORTH DINING", "STAGE"], 3.75, 1.26, { back: "#212224", ink: "#e6c77f", size: 0.65 }, 160);
   for (const side of [-1, 1]) {
     const p = new Piece(b, end - 2, Y + 0.4, mid + side * 2.48);
     p.drum(S.base, 0, 0, 0, 1.21, 0.032).drum(S.base, 0, 0, 0, 0.04, 0.27).box(S.base, -0.25, 0.25, 1.18, 1.94, -0.25, 0.25);
+    b.shapes.box("block", end - 2.25, end - 1.75, Y + 0.4, Y + 2.34, mid + side * 2.48 - 0.25, mid + side * 2.48 + 0.25);
     light(b, end - 2.6, top, mid + side * 1.5, 1.3);
   }
   const mic = new Piece(b, end - 2.83, Y + 0.4, mid);

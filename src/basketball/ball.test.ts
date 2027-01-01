@@ -28,3 +28,9 @@ test("the meter swings between 0 and 1", () => {
   for (let t = 0; t < 6; t += 0.05) assert.ok(powerAt(t) >= 0 && powerAt(t) <= 1);
   assert.ok(Math.abs(powerAt(1.15) - 1) < 1e-9);
 });
+
+test("a dropped ball falls as fast as a real one", () => {
+  const s: Shot = { p: { x: 2, y: 3, f: 0 }, v: { x: 0, y: 0, f: 0 }, seconds: 0, remainder: 0, touched: false, hits: [], done: false };
+  fly(s, 0.45);
+  assert.ok(Math.abs(s.p.y - 2.007) < 0.01, `from 3 m, 0.45 s take it to ${s.p.y.toFixed(3)} m`);
+});
