@@ -404,10 +404,11 @@
         }, true);
         // A slow load can still succeed. Leave it running until the player chooses to retry. On a first visit to a slow
         // computer that would only start everything again, so it is not offered before most of those are done.
+        // Firefox needs every shader before the first picture, so there the first visit is always a long one.
         setTimeout(() => {
           late = true;
           slow();
-        }, 15000);
+        }, navigator.userAgent.includes("Firefox/") ? 0 : 15000);
         setTimeout(() => (el("slowRetry").hidden = false), 45000);
 
         // A browser that is too old finds a mistake in the game's script and does not run it.
