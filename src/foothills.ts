@@ -4,7 +4,7 @@ import { attribute, clamp, color, dot, float, max, mix, mx_noise_float, normalGe
 import { landEnds } from "./ground/land.ts";
 import { decode, type Baked, type Elevation } from "./ground/tin.ts";
 import { vertexNormals } from "./normals.ts";
-import { UNLIT, hazeRange, inHaze, skyLevel, sunDirection, sunColour } from "./surfaces/index.ts";
+import { UNLIT, hazeRange, inHaze, skyLevel, sunDirection, sunColour, turfSun } from "./surfaces/index.ts";
 import { surfaceMap } from "./surfaces/textures.ts";
 import { buildingVisibility, type Volumes } from "./visibility.ts";
 
@@ -37,9 +37,9 @@ function squeeze(points: Float32Array) {
 
 const lumps = (p: V3) => mx_noise_float(p).mul(0.5).add(0.5) as F;
 
-/** Sunlight and skylight on a slope, for land that the shadow maps never reach. */
-const lit = (normal: V3, soft: number) => {
-  const sun = clamp((dot(normal, sunDirection) as F).add(soft).div(1 + soft), 0, 1);
+/** Sunlight and skylight on a slope, for land that the shadow maps never reach. Turf takes more of a low sun. */
+const lit = (normal: V3, soft: number, turf: F = float(1)) => {
+  const sun = clamp((dot(normal, sunDirection) as F).add(soft).div(1 + soft), 0, 1).mul(turf);
   return vec3(0.44, 0.5, 0.6).mul(skyLevel).mul(normal.y.mul(0.35).add(0.65)).add(sunColour.mul(vec3(1.06, 1.05, 1.02)).mul(sun)) as V3;
 };
 
@@ -88,7 +88,7 @@ function landMaterial() {
   const roofs = mix(color(0x9a9088), color(0x8d6453), smoothstep(0.5, 0.62, lumps(vec3(at.xz.mul(0.06), 9))));
   const ground = mix(mix(grass, mix(rock, roofs, town), bare), color(0x55612d), lawn);
   const n = normalWorldGeometry as unknown as V3;
-  material.colorNode = mix(ground.mul(lit(n, 0.12)), leaf.mul(lit(n, 0.55)), wooded).mul(UNLIT);
+  material.colorNode = mix(ground.mul(lit(n, 0.12, mix(float(1), turfSun, lawn) as F)), leaf.mul(lit(n, 0.55)), wooded).mul(UNLIT);
   material.outputNode = air();
   return material;
 }
