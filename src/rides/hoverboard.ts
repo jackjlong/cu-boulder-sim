@@ -86,6 +86,8 @@ export function createHoverboard(world: RideWorld) {
     blocked: false,
   };
   let hopped = false;
+  /** The landing spot was picked from far away. */
+  let distant = false;
 
   /** The surface it floats over: the highest of a few points under and just ahead of it, so stairs pass below. */
   function surface() {
@@ -116,9 +118,16 @@ export function createHoverboard(world: RideWorld) {
   /** Come down on open ground, however high the board is. */
   function land() {
     state.landing = openSpot(world, state.x, state.z) ?? { x: state.x, z: state.z };
+    distant = Math.hypot(state.landing.x - state.x, state.landing.z - state.z) > 20;
   }
 
   function update(dt: number, input: RideInput) {
+    // Only the trees round the rider are known, so a distant spot is looked at again from close by.
+    const spot = state.landing;
+    if (spot && distant && Math.hypot(spot.x - state.x, spot.z - state.z) < 20) {
+      distant = false;
+      state.landing = openSpot(world, spot.x, spot.z) ?? spot;
+    }
     // Long frames are cut up, so a slow computer rides the same line.
     const steps = Math.max(1, Math.ceil(dt / 0.02));
     for (let i = 0; i < steps; i++) step(dt / steps, input);
@@ -295,7 +304,8 @@ export function createHoverboard(world: RideWorld) {
     // Flying: hold the height it was left at, and never sink into a roof.
     const above = roof(state.x, state.z);
     const floor = Math.max(rest, above + OVER_ROOF);
-    const limit = Math.max(ground + board.ceiling, above + OVER_ROOF);
+    // On the way down to open ground it climbs over anything.
+    const limit = state.landing ? Infinity : Math.max(ground + board.ceiling, above + OVER_ROOF);
     let wish = lift > 0 ? board.rise : lift < 0 ? -Math.min(board.sink, 1.2 + (state.y - floor) * 1.5) : 0;
     // Rise by itself to clear a roof ahead, when that roof is within reach.
     const reach = Math.max(0, state.speed) * 1.4;
