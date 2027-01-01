@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { sites } from "./districts.ts";
+import { chapterHouses } from "./chapterHouses.ts";
+import { ringOf, sites } from "./districts.ts";
 import { measured } from "./ground/land.ts";
+import { groundShrubs, groundTrees } from "./ground/trees.ts";
 import { hillHome } from "./hillHomes.ts";
 import { area, inside } from "./kit/plan.ts";
+import { nearSet, ringSet } from "./rings.ts";
 import { claims } from "./sites.ts";
+import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
 
 test("Hill roofs cover the measured plans without bridging their open corners", () => {
   const modeled = claims();
@@ -53,5 +57,49 @@ test("flat, gabled and hipped roofs follow the laser scan at the ridge and eaves
       }
     });
     assert(Math.abs(peak - top) < 1e-5);
+  }
+});
+
+test("the older outlines between campus and Baseline Road are homes, not campus blocks", () => {
+  const modeled = claims();
+  const blocks = sites.filter(({ id, ring: [[x, z]], district, name, ...site }) =>
+    x < 440 && z > -640 && z < 1000 && !district && !name && !modeled.has(id) && !("height" in site));
+  assert.deepEqual(blocks.map(({ id }) => id), []);
+});
+
+/** Where the doors of a home stand, front first, by the glass that only a door has, and which way they open. */
+function doors(site: (typeof sites)[number]) {
+  const found: { x: number; z: number; nx: number; nz: number }[] = [];
+  hillHome(site as Parameters<typeof hillHome>[0], measured, (_, a, b, c, d, finish) => {
+    const w = Math.hypot(b[0] - a[0], b[2] - a[2]);
+    if (finish !== "pair" || Math.abs(w - 0.72) > 0.001 || Math.abs(c[1] - b[1] - 0.74) > 0.001) return;
+    found.push({ x: (a[0] + b[0]) / 2, z: (a[2] + b[2]) / 2, nx: (b[2] - a[2]) / w, nz: (a[0] - b[0]) / w });
+  });
+  return found;
+}
+
+test("the doors of the homes open onto free ground, not onto a neighbor or a tree", () => {
+  const modeled = claims();
+  const built = ringSet([...sites, ...coreBuildings].map(({ ring }) => ringOf(ring as number[][])));
+  const plants = nearSet([...groundTrees(), ...groundShrubs()]);
+  let count = 0;
+  for (const site of sites) {
+    if (!("height" in site) || modeled.has(site.id)) continue;
+    for (const { x, z, nx, nz } of doors(site)) {
+      count++;
+      for (const d of [0.5, 1, 1.5])
+        assert(!built(x + nx * d, z + nz * d) && !plants.near(x + nx * d, z + nz * d, 0.25), `door of ${site.id} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    }
+  }
+  assert(count > 1900, `${count} doors`);
+});
+
+test("a chapter house without a model of its own shows its front door to the place where visitors arrive", () => {
+  for (const name of ["Alpha Chi Omega", "Phi Gamma Delta", "Pi Kappa Alpha"]) {
+    const { id, x, z } = chapterHouses.find((house) => house.name === name)!;
+    const site = sites.find((home) => home.id === id)!;
+    assert("height" in site, name);
+    const front = doors(site).find((door) => (x - door.x) * door.nx + (z - door.z) * door.nz > 4);
+    assert(front && Math.hypot(x - front.x, z - front.z) < 30, name);
   }
 });

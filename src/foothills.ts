@@ -1,6 +1,7 @@
 import country from "./ground/country.json" with { type: "json" };
 import { BufferAttribute, BufferGeometry, Box3, InstancedBufferAttribute, InstancedBufferGeometry, Mesh, MeshBasicNodeMaterial, Vector3, type Node, type Scene } from "three/webgpu";
 import { attribute, clamp, color, dot, float, max, mix, mx_noise_float, normalGeometry, normalWorldGeometry, positionGeometry, positionWorld, abs, smoothstep, texture, vec2, vec3 } from "three/tsl";
+import { landEnds } from "./ground/land.ts";
 import { decode, type Baked, type Elevation } from "./ground/tin.ts";
 import { vertexNormals } from "./normals.ts";
 import { UNLIT, hazeRange, inHaze, skyLevel, sunDirection, sunColour } from "./surfaces/index.ts";
@@ -66,10 +67,16 @@ function landMaterial() {
   const guess = vec3(woods, mix(float(0.2), 0.03, max(open, high)), woods.oneMinus().mul(0.8));
   const kinds = mix(guess, seen, known).toVar();
   const crisp = clump.sub(0.5).mul(0.55);
-  const wooded = smoothstep(0.38, 0.62, kinds.x.add(crisp)).toVar() as F;
-  const bare = smoothstep(0.36, 0.6, kinds.y.add(crisp.mul(0.5))).toVar() as F;
-
   const town = smoothstep(115, 60, at.y);
+  // Roofs between trees read as a town from campus, and as camouflage from the air over its western edge. The low land
+  // there is a meadow with soft patches instead, and starts in the color of the lawn it meets.
+  const meadow = town.mul(smoothstep(4500, 2600, at.xz.length())).mul(smoothstep(landEnds.x0 + 200, landEnds.x0, at.x)).toVar() as F;
+  const beside = smoothstep(landEnds.z0 - 400, landEnds.z0, at.z).mul(smoothstep(landEnds.z1 + 400, landEnds.z1, at.z));
+  const lawn = meadow.mul(smoothstep(landEnds.x0 - 400, landEnds.x0, at.x)).mul(beside).toVar() as F;
+  const soft = meadow.mul(0.35);
+  const wooded = smoothstep(float(0.38).sub(soft), soft.add(0.62), kinds.x.add(crisp)).mul(soft.oneMinus()).mul(lawn.oneMinus()).toVar() as F;
+  const bare = smoothstep(0.36, 0.6, kinds.y.add(crisp.mul(0.5))).mul(meadow.oneMinus()).toVar() as F;
+
   const crown = lumps(vec3(at.xz.mul(0.13), at.y.mul(0.06)));
   const leaf = mix(color(0x3f4e38), color(0x52633f), town).mul(crown.mul(0.75).add(0.52));
   // Late in September the meadows are straw with green in the hollows.
@@ -79,7 +86,7 @@ function landMaterial() {
   const stain = lumps(vec3(at.z.mul(0.075), along.mul(0.009), 3)).mul(0.6).add(lumps(vec3(at.z.mul(0.21), along.mul(0.03), 8)).mul(0.4));
   const rock = color(0xb59a90).mul(stain.mul(0.5).add(0.72));
   const roofs = mix(color(0x9a9088), color(0x8d6453), smoothstep(0.5, 0.62, lumps(vec3(at.xz.mul(0.06), 9))));
-  const ground = mix(grass, mix(rock, roofs, town), bare);
+  const ground = mix(mix(grass, mix(rock, roofs, town), bare), color(0x55612d), lawn);
   const n = normalWorldGeometry as unknown as V3;
   material.colorNode = mix(ground.mul(lit(n, 0.12)), leaf.mul(lit(n, 0.55)), wooded).mul(UNLIT);
   material.outputNode = air();

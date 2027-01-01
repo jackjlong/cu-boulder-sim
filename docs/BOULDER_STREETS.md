@@ -17,6 +17,8 @@ The [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program) suppl
 
 Of the 942 Hill footprints in this extract, ten belong to buildings with models of their own. The other 932 keep the surveyed outline. The shops on 13th Street, College and Pennsylvania are modeled one by one too, on outlines of the original districts. Five along University Avenue have custom rooflines and rear elevations. The [2020 USGS Denver scan](https://usgs-lidar-public.s3.amazonaws.com/CO_DRCOG_1_2020/ept.json) supplies heights, slope and ridge placement for 374 more. Two other fits overlap custom profiles, which take precedence. A fit requires returns within 20 cm over at least 55% of the plan and support along the ridge. One fitted roof may cover several wings. The remaining roofs use the City heights and estimated shapes.
 
+Another 351 homes, flats and shops keep their older OpenStreetMap outlines, from campus and Boulder Creek to the first row south of Baseline Road. The same scan supplies their heights and 130 of their roofs. A building newer than the scan gets a height from its floors. Finishes, windows and doors are estimates here too.
+
 Backyards have 2,166 additional trees estimated from the 2020 scan. The importer looks for peaks with returns at different heights, avoiding mapped trunks, buildings and paving. Each trunk may move a few metres clear of an obstruction. Species and the separation of overlapping crowns are approximate.
 
 The inherited street and path clips in `src/ground/boulder.json` under `tails` are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The 136 clipped ways retain their original IDs. City streets use −10,000,000 minus the City's object ID for this extract. Recheck object IDs when updating the source.
@@ -50,6 +52,7 @@ python3 scripts/ground/hillBlocks.py checks.local/gis
 SCAN_WORK=checks.local/hill python3 scripts/scan/hill.py
 python3 scripts/scan/hillCloud.py checks.local/hill/blocks
 python3 scripts/scan/hillRoofs.py checks.local/hill/blocks/cloud.npy
+python3 scripts/scan/hillHeights.py
 node --experimental-strip-types scripts/ground/heights.ts
 python3 scripts/ground/country.py checks.local/hill/country --heights-only
 node --experimental-strip-types scripts/ground/country.ts checks.local/hill/country --heights-only
@@ -57,4 +60,4 @@ node --experimental-strip-types scripts/ground/paint.ts
 python3 scripts/scan/hillCanopy.py checks.local/hill/blocks/cloud.npy
 ```
 
-The two country steps are needed only when the terrain edge changes. The [route tests](../src/ground/boulderRoutes.test.ts) exercise the ground, obstacles and paving together. Inspect the rendered street at player height after rebaking.
+`hillHeights.py` reads the raw tiles of the campus scan from `$SCAN_WORK/raw`, by default `checks.local/work/scan/raw`. The two country steps are needed only when the terrain edge changes. The [route tests](../src/ground/boulderRoutes.test.ts) exercise the ground, obstacles and paving together. Inspect the rendered street at player height after rebaking.

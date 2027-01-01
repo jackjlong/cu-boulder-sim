@@ -23,6 +23,7 @@ import {
   float,
   floor,
   fract,
+  fwidth,
   max,
   mix,
   normalWorldGeometry,
@@ -194,16 +195,18 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
   const indices: number[] = [],
     ends: number[] = [];
   type Point = [number, number, number];
-  function face(color: number, a: Point, b: Point, c: Point, d?: Point, finish?: HillFinish) {
+  function face(color: number, a: Point, b: Point, c: Point, d?: Point, finish?: HillFinish | number) {
     tint.setHex(color);
     const i = positions.length / 3;
     indices.push(i, i + 1, i + 2);
     if (d) indices.push(i, i + 2, i + 3);
     // Corner UV, glazing type and finish share four bytes. Only legacy
-    // district faces infer glass from their color. Blue paint is opaque.
+    // district faces infer glass from their color. Blue paint is opaque. A number
+    // is a row of so many windows in a wall of this color.
+    const row = typeof finish === "number";
     const glazing = finish === "pair" ? 255 : finish === "sash" ? 170 :
-      !finish && d && tint.b > tint.r && tint.b > tint.g ? 85 : 0;
-    const paint = !finish ? 0 : finish === "boards" ? 170 : finish === "brick" ? 255 : 85;
+      row || !finish && d && tint.b > tint.r && tint.b > tint.g ? 85 : 0;
+    const paint = row ? finish : !finish ? 0 : finish === "boards" ? 170 : finish === "brick" ? 255 : 85;
     pane.push(0, 0, glazing, paint, 255, 0, glazing, paint, 255, 255, glazing, paint);
     if (d) pane.push(0, 255, glazing, paint);
     for (const p of d ? [a, b, c, d] : [a, b, c]) {
@@ -375,7 +378,6 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
       energy ||
       ehs ||
       (ring.length > 26 && !campusPitch) ||
-      id === 431976854 ||
       (highX < -469 && lowZ < 290);
     const rise = flat
       ? 0
@@ -423,9 +425,6 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
         face(cap, [x, eave, z], [xx, eave, zz], peak(j), peak(i));
       }
     }
-    // Shorter, paired lights on the blocks directly across Euclid
-    // and Broadway. The distant commercial blocks use single panes.
-    const near = [431976854, 210256197, 103498259, 242398221, 242398194, 215702009].includes(id);
     // Orient the public faces outward, regardless of way winding.
     const winding = ShapeUtils.isClockWise(polygon) ? -1 : 1;
     for (let i = 0; i < ring.length; i++) {
@@ -537,12 +536,14 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
         const b = grade + 0.43;
         face(0xb19c85, point(0, b - 1.8), point(1, b - 1.8), point(1, b), point(0, b));
       }
-      if (!district && !near) {
-        if (length > 5)
-          for (let l = 0; l < Math.min(levels, 4); l++) {
+      if (!district) {
+        if (length > 5) {
+          const u = Math.min(0.16, 1.4 / length), count = Math.round((length * (1 - 2 * u)) / 2.8);
+          for (let l = 0; l < levels; l++) {
             const y = grade + 1 + l * story;
-            face(0x47575b, point(0.16, y), point(0.84, y), point(0.84, y + 1.43), point(0.16, y + 1.43));
+            face(stone, point(u, y), point(1 - u, y), point(1 - u, y + 1.43), point(u, y + 1.43), Math.max(1, count));
           }
+        }
         continue;
       }
       if (hut) continue;
@@ -629,31 +630,6 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
                 point(b, y),
                 point(b, y + h),
                 point(a, y + h),
-              );
-            }
-            continue;
-          }
-          if (near) {
-            const mid = (u + v) / 2;
-            const radius = Math.min(0.84 / length, (v - u) / 2);
-            const bar = 0.05 / length;
-            const sill = radius + 0.13 / length;
-            face(
-              0xd4bda5,
-              point(mid - sill, y - 0.16),
-              point(mid + sill, y - 0.16),
-              point(mid + sill, y),
-              point(mid - sill, y),
-            );
-            for (const side of [-1, 1]) {
-              const start = mid + side * bar,
-                end = mid + side * radius;
-              face(
-                (level + k) % 2 ? 0x536673 : 0x465962,
-                point(start, y),
-                point(end, y),
-                point(end, y + 1.72),
-                point(start, y + 1.72),
               );
             }
             continue;
@@ -838,11 +814,17 @@ const CLAY = vec3(0.38, 0.105, 0.055);
 // Kept outside eastSkyline. A callback made in there would hold its build arrays for good.
 function districtSurface() {
   const pane = attribute<"vec4">("pane", "vec4");
-  const window = step(0.1, pane.z);
   const home = step(0.5, pane.z);
   const base = attribute<"vec3">("color", "vec3");
+  // One face carries a whole row of windows in the wider city. Far away a row melts into its mean, or it would flicker.
+  const strip = step(0.1, pane.z).mul(home.oneMinus()).mul(step(0.002, pane.w));
+  const cell = pane.x.mul(pane.w.mul(255));
+  const place = fract(cell).sub(0.5).div(0.6);
+  const blur = fwidth(cell).toVar();
+  const open = mix(smoothstep(blur.negate(), blur, float(0.5).sub(place.abs())), 0.6, smoothstep(0.25, 0.8, blur));
+  const window = step(0.1, pane.z).mul(mix(float(1), open, strip)).toVar();
   // Upright faces in a warm color are masonry. They get the campus stone, tinted half way to their own color.
-  const warm = step(base.g.mul(1.25), base.r).mul(window.oneMinus()).mul(step(pane.w, 0.1));
+  const warm = step(base.g.mul(1.25), base.r).mul(max(window.oneMinus().mul(step(pane.w, 0.1)), strip));
   const up = normalWorldGeometry.y.abs();
   const masonry = warm.mul(step(up, 0.18));
   // Red slopes are clay tile. Brown ones are shingle, and flat ones are ledges and decks.
@@ -863,8 +845,8 @@ function districtSurface() {
     const lap = smoothstep(0.2, 0, fract(row));
     const joint = max(smoothstep(0.14, 0.04, fract(row)), smoothstep(0.06, 0.02, fract(along)));
     const courses = mix(wall.mul(lap.mul(-0.31).add(1)), mix(wall, color(palette.path), joint.mul(0.46)), brick);
-    const cladding = mix(wall, courses, step(0.5, pane.w).mul(seen));
-    const x = fract(pane.x.mul(step(0.9, pane.z).add(1)));
+    const cladding = mix(wall, courses, step(0.5, pane.w).mul(strip.oneMinus()).mul(seen));
+    const x = mix(fract(pane.x.mul(step(0.9, pane.z).add(1))), place.add(0.5), strip);
     const edge = max(x.sub(0.5).abs(), pane.y.sub(0.5).abs());
     const rail = pane.y.sub(mix(0.71, 0.51, home)).abs();
     const border = smoothstep(mix(0.445, 0.421, home), 0.49, edge);
@@ -877,14 +859,14 @@ function districtSurface() {
     const frame = mix(color(palette.ink), color(palette.limestone), home);
     const shade = smoothstep(0.39, 0.44, edge).mul(0.48).add(0.29).mul(home);
     const blind = smoothstep(0.12, 0.16, base.r).mul(smoothstep(0.58, 0.6, pane.y)).mul(home);
-    const glass = mix(base.mul(0.3).add(sky), color(palette.path), blind.mul(0.54)).mul(shade.oneMinus());
+    const glass = mix(mix(base, color(0x47575b), strip).mul(0.3).add(sky), color(palette.path), blind.mul(0.54)).mul(shade.oneMinus());
     return mix(cladding, mix(glass, frame, bars), window);
   })();
   const material = new SurfaceMaterial("plain", { name: "districts", side: DoubleSide, roughness: 0.85 }, {
     colorNode,
     emissiveNode: diffuseColor.rgb.mul(window).mul(0.31),
-    normalNode: mix(mix(coat.normalNode as V3, stone.normalNode as V3, masonry), roof.normalNode as V3, clay),
-    bumpShadeNode: mix(mix(float(1), stone.bumpShadeNode!, masonry), roof.bumpShadeNode!, clay),
+    normalNode: mix(mix(coat.normalNode as V3, stone.normalNode as V3, masonry.mul(window.oneMinus())), roof.normalNode as V3, clay),
+    bumpShadeNode: mix(mix(float(1), stone.bumpShadeNode!, masonry.mul(window.oneMinus())), roof.bumpShadeNode!, clay),
   });
   // The borrowed shaders read their numbers from the material.
   Object.assign(material.userData, cut.userData, clad.userData);
