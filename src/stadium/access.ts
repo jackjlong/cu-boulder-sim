@@ -5,7 +5,7 @@ import { arches, GATE, HALF, pavilions, PROUD, wallGates } from "./gates.ts";
 import type { Kit } from "./kit.ts";
 import {
   aisleWidth, centre, chords, clear, club, concourse, corner, cornerEnd, bankY, crossWalk, dalStand, dalSteps, eastColumns, eastEnd, fan, fanSpot, fanY, fieldWall, flightPlan,
-  flights, link, lower, lowerAisles, lowerLimits, lowerR, lowerY, portal, portals, radiusAt, reach, seats, shift, shoulder, southWalk, spotAt, suites, terrace,
+  flights, link, lower, lowerAisles, lowerLimits, lowerR, lowerY, midfield, pitch, portal, portals, radiusAt, reach, seats, shift, shoulder, southWalk, spotAt, suites, terrace,
   turfAt, upper, upperNorth, upperR, upperRows, upperWest, upperY, upWest, wallTop, westBack, westEnd, westPaving, type Along, type P2, type Seat,
 } from "./plan.ts";
 import { plazaShapes } from "./plaza.ts";
@@ -116,6 +116,14 @@ export function stadiumShapes() {
       // As far as the walk is more than a step above the rows.
       upright("block", p(r, y, end), p(36.3, y, cornerEnd(36.3)), -20.8, 1);
     }
+    // Team benches, their tables and the padded goal posts, where `furniture` draws them.
+    const thing = (x: number, z: number, a: number, b: number, high: number) => s.box("block", x - a, x + a, -21, turfAt(x) + high, z - b, z + b);
+    for (const w of [-1, 1]) {
+      const x = centre.x + w * 28.4;
+      for (let i = 0; i < 8; i++) thing(x + w * 0.05, midfield.z + (i - 3.5) * 3.5, 0.23, 1.6, 0.9);
+      for (const z of [-16, 16]) thing(x, midfield.z + z, 0.38, 1.1, 1.28);
+    }
+    for (const z of [pitch.north - 1.98, pitch.south + 1.98]) thing(midfield.x, z, 0.28, 0.28, 2.35);
   }
 
   function lowerRows() {
@@ -259,8 +267,9 @@ export function stadiumShapes() {
       const front = k % 2 ? [[2, 0], [2, 1.85], [1.65, 1.85], [1.65, 1.25], [0, 1.25]] : [[2.2, -PROUD], [HALF, 0], [arches.has(k) ? w : 0, 0]];
       for (const side of [-1, 1]) s.fence("wall", front.map(([v, out]) => at(c + side * v, WALL + PROUD + out, -10)), 5.2);
     }
+    // Food counters, too high for a jump into the booth.
     for (const c of [-65, -40.8, -13.6, 13.6, 40.8]) {
-      wall("block", [c - 4.3, c + 4.3], WALL - 3.49, y, y + 1.1, plain);
+      wall("block", [c - 4.3, c + 4.3], WALL - 3.49, y, y + 1.7, plain);
       for (const v of [c - 4.3, c + 4.3]) s.face("wall", [at(v, WALL - 3.3, y), at(v, WALL - 0.6, y), at(v, WALL - 0.6, y + 3.3), at(v, WALL - 3.3, y + 3.3)]);
     }
     for (let v = upperWest + 3.2; v < shoulder - 1; v += 6.8) {
@@ -270,10 +279,11 @@ export function stadiumShapes() {
     for (const u of eastColumns) for (const r of [68.6, 76.4]) post(at(u, reach(u, r), y), 0.3);
   }
 
-  /** Low sheets where the seat list has benches, high enough to stop a step down from the row above. Eight places share one, or fewer where the row bends. The short front rows past the
-   * turn have none: the only way from the south walk to the stairs down to the field leads over them. */
+  /** Low sheets where the seat list has benches, and chairs below Champions, high enough to stop a step down from the row above. Eight places share one, or fewer where the row bends.
+   * The short front rows past the turn have none: the only way from the south walk to the stairs down to the field leads over them. */
   function benches() {
     let run: Seat[] = [];
+    const solid = ({ kind, section }: Seat) => kind === "bench" || (section >= 125 && section < 200);
     const close = () => {
       if (run.length > 1) {
         const a = run[0], b = run.at(-1)!, l = Math.hypot(b.x - a.x, b.z - a.z), k = 0.12 / l;
@@ -284,13 +294,13 @@ export function stadiumShapes() {
     for (const seat of seats()) {
       if (seat.section < 200 && seat.row <= 1 - lower.first && seat.z > centre.z && Math.abs(seat.x - centre.x) > 3.6 * (seat.z - centre.z)) { close(); continue; }
       const last = run.at(-1);
-      if (last && (seat.kind !== "bench" || seat.row !== last.row || seat.section !== last.section || Math.hypot(seat.x - last.x, seat.z - last.z) > 0.7 || run.length > 8)) {
-        const near = seat.kind === "bench" && seat.row === last.row && Math.hypot(seat.x - last.x, seat.z - last.z) < 0.7;
+      if (last && (!solid(seat) || seat.row !== last.row || seat.section !== last.section || Math.hypot(seat.x - last.x, seat.z - last.z) > 0.7 || run.length > 8)) {
+        const near = solid(seat) && seat.row === last.row && Math.hypot(seat.x - last.x, seat.z - last.z) < 0.7;
         close();
         // The next sheet begins where this one ends.
         if (near) run.push(last);
       }
-      if (seat.kind === "bench") run.push(seat);
+      if (solid(seat)) run.push(seat);
     }
     close();
   }
@@ -412,6 +422,10 @@ export function stadiumShapes() {
     s.fence("wall", [[366.5, -21, -139.7], [377.5, -21, -140.3]], 9);
     s.fence("block", [[366.72, -21, -139.6], [366.72, -21, -148.12], [369.75, -21, -148.12]], 3);
     s.fence("block", [[298.1, -21, -148.12], [304.42, -21, -148.12]], 3);
+    // The first rows of the west stand come out over the ramp beside the field wall.
+    s.fence("block", [[305.8, -21, -149.35], [304.8, -21, -150.2], [303.6, -21, -151.4]], 3);
+    // Two lamp masts on their bases.
+    for (const z of [-23.58, -128.06]) s.box("block", 256.6, 258.25, -9, -4, z - 0.85, z + 0.85);
     // Outside edges that follow the survey: the club on the street side, the back of the north rows, and Balch.
     const run = (line: P2[]) => s.fence("wall", line.map(([x, z]): P3 => [x, -21, z]), 30);
     // From the end wall of the east rows, because the survey cuts across them.

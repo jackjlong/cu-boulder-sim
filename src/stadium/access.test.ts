@@ -126,8 +126,10 @@ test("from the walk between the tiers to the terrace at Champions and down its r
   const p: Feet = { x: spot(u, 60)[0], y: crossWalk.y, z: -134 };
   walk(p, [[401, -137], [403.4, -138.4], [403.4, -141], [399.6, -141], [401, -146]]);
   near(p.y!, -6.6, 0.02, "terrace");
-  walk(p, [[396, -160], [387.5, -165], [381, -154]]);
+  walk(p, [[396, -160], [386.86, -163.81], [376.6, -151.08]]);
   assert(p.y! < -9 && p.y! > -14.9);
+  // That was an aisle. Between two of them the chairs hold.
+  assert.throws(() => walk({ x: 382.65, y: bowl.floorAt(382.65, -9, -152.01)!, z: -152.01 }, [[378.62, -148.72]]), /stuck/);
   // And from the same walk down the wide stair to the street.
   const q: Feet = { x: 403, y: crossWalk.y, z: -131.6 };
   walk(q, [[413.6, -131.6]]);
@@ -171,13 +173,25 @@ test("walls hold from outside, and the field wall and the front rail hold from a
     [[413, 2], [418.6, 5], street], [[437.5, 14], [435.1, 9.2], -11], [[451, -42.5], [447.3, -47.2], -11.3], [[454.5, -49.5], [449.1, -53.5], -11.3], [[455, -28], [451, -28], -11.3], [[439, -137], [439, -132.6], -11.6], [[272, -35], [274.1, -32.1], -7.6], [[417.5, -135.5], [412.5, -135.5], -11.4], [[372, -178], [376.7, -176], -18.2],
     // In under the courts from the lowest one.
     [[463.5, -185], [463.5, -181], -20.3], [[461.4, -184.5], [461.4, -181], -20.3],
-    // A column in the east concourse.
-    [spotAt(eastColumns[0], 71), spotAt(eastColumns[0], 68.6), crossWalk.y],
+    // A column in the east concourse, a team bench, a goal post, a lamp mast and the rows at the foot of the west ramp.
+    [spotAt(eastColumns[0], 71), spotAt(eastColumns[0], 68.6), crossWalk.y], [[311, -91.6], [308, -91.6], -20.2], [[336.4, -35], [336.4, -29.5], -20], [[260, -21], [257.6, -23.3], -7.6], [[308, -150.2], [303.9, -150.2], -20.1],
   ] as [P2, P2, number?][]) assert.throws(() => walk({ x: from[0], y, z: from[1] }, [to], RUN), /stuck/, `into the wall at ${to}`);
   for (const [u, r, y, to] of [[95, 31.9, bowl.floorAt(...on(95, 31.9))!, 25], [20, 36, -16.76, 30], [20, 63.4, upper.foot, 58]]) {
     const [x, z] = spot(u, r);
     const p: Feet = { x, y, z };
     assert.throws(() => walk(p, [spotAt(u, to)], RUN), /stuck/, `rail at ${u}`);
+  }
+});
+
+test("nobody jumps over a food counter into its booth", () => {
+  for (const slant of [0, 0.5, 1]) for (let far = 70.5; far < 73.6; far += 0.05) {
+    const a = (13.6 * Math.PI) / 180 + slant, go = { x: Math.sin(a) * RUN, z: Math.cos(a) * RUN }, v = { ...go }, [x, z] = spotAt(13.6 - 3 * slant, far), p: Feet = { x, y: -7.72, z, lift: 0 };
+    for (let t = 0; t < 0.72; t += 1 / 60) {
+      p.lift = 6.2 * t * (0.72 - t);
+      advance(p, v, go, 1 / 60, world);
+    }
+    const r = Math.hypot(p.x - 336.3, p.z + 45);
+    assert(r < 74.2, `from ${far.toFixed(2)} to ${r.toFixed(2)} m`);
   }
 });
 
