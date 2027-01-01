@@ -69,7 +69,11 @@ export function drawAhead(renderer: WebGPURenderer, draw: () => void, spare = In
   // Those that `linkPrograms()` wrote since the last draw count as well, at about 10 ms each.
   let spent = 10 * Math.max(0, texts.nodeBuilderCache.size - known);
   shaders.getForRender = (object, own) => {
+    const start = performance.now(), before = spent;
     const shader = ask.call(shaders, object, own ?? building), thing = object.object;
+    // Firefox makes the page wait in here while it links a program for WebGL 2. Writing the text is a part of this.
+    const took = performance.now() - start;
+    if (took > 5) spent = before + took;
     // It may have been asked for in advance. Somebody looks at it now.
     const turn = waiting.get(shader);
     if (turn) turn.seen = true;
@@ -131,8 +135,8 @@ export function refused(renderer: WebGPURenderer) {
 /**
  * Whether the game can be played while shaders are being built. Chrome and its relatives build them beside the picture, and
  * so does Safari since 27.3. Older ones need workers for that. WebGL 2 finishes a shader only when it is drawn with, and
- * Firefox is not tested, so both count as slow. Ask as soon as the renderer is ready, because workers must know every
- * shader from the first.
+ * Firefox builds them in the line that also draws, in workers as well, so both count as slow. Ask as soon as the renderer
+ * is ready, because workers must know every shader from the first.
  */
 export async function buildsBeside(renderer: WebGPURenderer) {
   const [, chrome, major, minor] = /(Chrome)|Version\/(\d+)\.(\d+)\S* Safari/.exec(navigator.userAgent) ?? [];

@@ -130,6 +130,26 @@ test("with WebGL 2, new shaders are drawn with for the first time in several dra
   assert.equal(waits, 3);
 });
 
+test("where the page has to wait while a shader is built, that time counts too", () => {
+  const { seen, shaders, three, renderer: r } = renderer();
+  const built = new Set<string>(), { _renderObjectDirect: drawObject } = three;
+  // Firefox builds one with WebGL 2 as soon as three asks for it. It takes ten milliseconds here.
+  shaders.getForRender = (name) => {
+    if (!built.has(name)) for (const end = performance.now() + 10; performance.now() < end; );
+    built.add(name);
+  };
+  three._renderObjectDirect = (object) => {
+    shaders.getForRender(object.name);
+    drawObject(object);
+  };
+  const names = ["wall", "roof", "door"], draw = () => drawAhead(r, () => names.forEach((name) => three._renderObjectDirect({ name })), 9).length;
+  assert.equal(draw(), 2, "the roof and the door are left out");
+  assert.deepEqual(seen.splice(0), ["wall"]);
+  assert.equal(draw(), 1);
+  assert.equal(draw(), 0);
+  assert.deepEqual(seen, ["wall", "roof", ...names]);
+});
+
 test("what joins the campus late gets its shaders while it is still hidden, in the light of the campus", async () => {
   const scene = new Scene(), car = new Group(), paint = new Mesh(), hall = new Mesh();
   scene.add(hall, car.add(paint));

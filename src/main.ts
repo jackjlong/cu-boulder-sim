@@ -310,7 +310,8 @@ async function start() {
     camera.updateProjectionMatrix();
     const near = drawAhead(renderer, () => world.paintTrees(renderer, true));
     // The first frame also puts the people, the rides and the student in their places.
-    near.push(...render(0, Infinity));
+    if (waits) await finish(() => render(0, 1000), 0, first);
+    else near.push(...render(0, Infinity));
     // With WebGL 2, three waits forever for a shader that a second draw replaces while it is still being built.
     if (!early) return near;
     // Three more views, wide enough to meet.
@@ -335,16 +336,14 @@ async function start() {
   }
 
   const { programs } = startup.progress;
-  /** The share of linking in the work for a shader. With WebGL 2 most of it follows when something is first drawn with it. */
-  const linking = "device" in renderer.backend ? 1 : 0.4;
-  /** Draw behind the title, a second at a time, until nothing is left out. */
-  async function finish(draw: () => Promise<void>[]) {
+  /** Draw behind the title, a second at a time, until nothing is left out. The bar goes from one share of the wait to another. */
+  async function finish(draw: () => Promise<void>[], from = all, to = 1) {
     for (let most = 0; !startup.failed; ) {
       renderer.updateFrame();
       const left = draw();
       if (!left.length) return;
       most = Math.max(most, left.length);
-      programs({ loaded: 1 - ((1 - linking) * left.length) / most, total: 1 });
+      programs({ loaded: to - ((to - from) * left.length) / most, total: 1 });
       await Promise.all(left);
     }
   }
@@ -384,14 +383,28 @@ async function start() {
   // Mixing the near and the far version of a hall takes shaders of its own, so until those are here each hall changes at once.
   handover.mixes = false;
   // Stills and measurements show everything from their first frame.
-  const early = (await beside) && fitting;
+  const aside = await beside, early = aside && fitting, gpu = "device" in renderer.backend;
+  // Firefox builds one shader after another in the line that also draws its window. One at a time, the film goes on in
+  // between, and the browser answers. Safari without workers builds many at a time, if it gets them all at once.
+  const turns = gpu && navigator.userAgent.includes("Firefox/");
+  if (turns) buildInTurns(renderer, [], 1);
+  /** With WebGL 2 Firefox even makes the page wait for each, because it lacks the extension for building them beside it. */
+  const waits = !gpu && !(renderer.backend as unknown as { parallel: unknown }).parallel;
+  /** The shares of the wait that end with the shaders of the first view and with all others. The rest goes to drawing all once. */
+  const [first, all] = early ? [1, 1] : turns ? [0.5, 1] : waits ? [0.5, 0.7] : [0, gpu ? 1 : 0.4];
   const near = await lookRound(early);
-  if (early) {
-    buildInTurns(renderer, near);
-    let built = 0;
-    for (const shader of near) void shader.then(() => programs({ loaded: ++built, total: near.length }));
-  }
-  const everything = linkPrograms(renderer, scene, picture.main, ({ loaded, total }) => early || programs({ loaded: loaded * linking, total })).then(() => {
+  if (early) buildInTurns(renderer, near);
+  let built = 0, linked = 0;
+  const advance = () => programs({ loaded: first * (near.length ? built / near.length : 1) + (all - first) * linked, total: 1 });
+  for (const shader of near)
+    void shader.then(() => {
+      built++;
+      advance();
+    });
+  const everything = linkPrograms(renderer, scene, picture.main, ({ loaded, total }) => {
+    linked = loaded / total;
+    advance();
+  }).then(() => {
     handover.mixes = true;
   });
   // The images are still downloading. The manager also finishes after an image error.
