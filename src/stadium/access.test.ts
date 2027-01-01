@@ -262,6 +262,26 @@ test("nobody jumps over a food counter into its booth", () => {
   }
 });
 
+test("nobody who jumps over the field wall by its stair and turns back in the air lands behind it, or stays under the turf", () => {
+  for (const w of [-1, 1]) for (const turn of [0.25, 0.4]) for (let z = -46; z < -37; z += 0.25) for (const q of [31.2, 31.8, 32.3]) {
+    const x = 336.3 + w * q, p: Feet = { x, y: bowl.floorAt(x, -18, z)!, z }, v = { x: -w * RUN, z: 0 };
+    let falling = 0;
+    for (let t = 0; t < 1.2; t += 1 / 60) {
+      p.lift = Math.max(0, 6.2 * t * (0.72 - t));
+      advance(p, v, { x: t < turn ? -w * RUN : w * RUN, z: 0 }, 1 / 60, world);
+      const floor = bowl.floorAt(p.x, p.y!, p.z) ?? -21.4;
+      falling = floor < p.y! - 0.5 ? falling + 20 / 60 : 0;
+      p.y = falling ? Math.max(floor, p.y! - falling / 60) : floor;
+    }
+    assert(p.y! > -19.6 || Math.abs(p.x - 336.3) < 30.5, `from ${x.toFixed(1)}, ${z} to ${p.x.toFixed(1)}, ${p.y!.toFixed(1)}`);
+  }
+  for (const [x, z] of [[336, -36], [310, -60], [362, -130], [318, -36]]) {
+    const p: Feet = { x, y: -22, z };
+    walk(p, [[x + 1, z]]);
+    near(p.y!, turfAt(x + 1), 0.05, `field at ${x}, ${z}`);
+  }
+});
+
 test("up from the west ramp onto Dal Ward's stand, by its terraces and by the chairs, to the walk along the building", () => {
   const p: Feet = { x: 308, y: bowl.floorAt(308, -19, -151.6)!, z: -151.6 };
   // Finish the turn on the landing, south of the rail at z = -148.1.

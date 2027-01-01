@@ -62,6 +62,11 @@ export function stadiumShapes() {
   const drawn = { quad: (_: string, ...c: P3[]) => s.face("floor", c), box: () => {} } as unknown as Kit;
   turfMesh(drawn);
   rampMesh(drawn);
+  // Steps under the turf. Whoever gets below it all the same comes up again.
+  for (let y = -20.6; y > -22.5; y -= 0.5) {
+    flat("floor", [[305.9, -149.6], [366.7, -149.6], [366.7, centre.z], [305.9, centre.z]], y);
+    strip("floor", arc(-90, 90), [[0, y], [34.4, y]], plain);
+  }
   field();
   lowerRows();
   crossing();
@@ -113,7 +118,9 @@ export function stadiumShapes() {
       s.face("floor", [p(side, top - 0.7, centre.z - 1), p(s1, top - 0.7, centre.z - 1), p(s1, top, centre.z), p(side, top, centre.z)]);
       const line: [number, number][] = [[centre.z, wallTop(90)], [landing, top + 0.25], [foot, base + 0.95]];
       for (let i = 1; i < line.length; i++) upright(i > 1 ? "block" : "wall", p(side + 0.08, line[i - 1][1], line[i - 1][0]), p(side + 0.08, line[i][1], line[i][0]), -20.8, 0.45);
-      // Too high for a jump, because there is no way out of the gap behind.
+      // Too high for a jump, because there is no way out of the gap behind. Over the field wall one could turn back in the air and land there.
+      const edge = [p(side + 0.08, top - 0.7, centre.z - 1), p(side + 0.08, top, centre.z), p(side + 0.08, top, landing), p(side + 0.08, base, foot)];
+      for (let i = 1; i < edge.length; i++) upright("block", edge[i - 1], edge[i], -20.8, 1.6);
       upright("block", p(s1, top, end), p(s1, top, landing), -20.8, 1.6);
       upright("block", p(s1, top, landing), p(s1, base, foot), -20.8, 1.6);
       upright("block", p(s1, top, end), p(r, lowerY(-4), end), -20.8, 1.6);
