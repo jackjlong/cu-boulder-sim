@@ -11,6 +11,7 @@ import { leedsPatch } from "../leedsGround.ts";
 import { gradedGround } from "../sites.ts";
 import { leedsSurface } from "../terrain.ts";
 import { landGeometry, layLand, measured } from "./land.ts";
+import { flights } from "./walls.ts";
 
 const graded = gradedGround(measured);
 const land = layLand(graded);
@@ -120,4 +121,10 @@ test("no walk and no flower bed comes up through the landings of the halls", () 
     }
   }
   assert.deepEqual(covered, []);
+});
+
+test("no grey flight from the scan stands in Macky's red front stair", () => {
+  const macky = halls.find(({ name }) => name === "Macky Auditorium") as HallSite, { steps } = hallOutlines(macky.plan, land.elevationAt);
+  assert(steps.some(({ ring }) => inside(ring, -162.4, -107.7)), "the red stair has moved");
+  assert.deepEqual(flights.filter(([ax, az, bx, bz]) => steps.some(({ ring }) => inside(ring, (ax + bx) / 2, (az + bz) / 2))), []);
 });

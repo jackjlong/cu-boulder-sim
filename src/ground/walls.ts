@@ -54,6 +54,8 @@ const garden: Spot[][] = low.walls.map(([ax, az, bx, bz, ya, yb]) => {
   return [[ax - (bx - ax) * k, az - (bz - az) * k, ya], [bx + (bx - ax) * k, bz + (bz - az) * k, yb]];
 });
 const GARDEN = 0.42;
+/** Flights of steps from the scan. Macky draws its red front stair itself. */
+export const flights = low.steps.filter(([ax, az, bx, bz]) => Math.hypot((ax + bx) / 2 + 162.6, (az + bz) / 2 + 107.7) > 0.5);
 
 /** One flight as steps of about 15 cm, each a block that reaches down into the slope. */
 function flight([ax, az, bx, bz, ya, yb, wide]: number[], ground: Elevation, stone: number[], steel: number[]) {
@@ -122,7 +124,7 @@ export const wallSite: Site = {
       strip([[-h, foot, true], [-h, -0.09], [h, -0.09], [h, foot, true]], line, rubble);
       strip([[-h - 0.05, -0.09], [-h - 0.05, 0], [h + 0.05, 0], [h + 0.05, -0.09], [-h - 0.05, -0.09]], line, cap);
     });
-    for (const steps of [...low.steps, ...courtSteps]) flight(steps, ground, treads, steel);
+    for (const steps of [...flights, ...courtSteps]) flight(steps, ground, treads, steel);
     for (const { line, foot, thick, rail } of walls) {
       const h = thick / 2;
       strip([[-h, foot, true], [-h, 0], [h, 0], [h, foot, true]], line, stone);
