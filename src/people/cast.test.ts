@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import test from "node:test";
-import type { InstancedBufferGeometry, Mesh } from "three/webgpu";
+import type { InstancedBufferGeometry, Material, Mesh } from "three/webgpu";
 
 // Vite writes the carved pieces into the page as text. Do the same here.
 registerHooks({
@@ -16,6 +16,7 @@ const { createCast } = await import("./cast.ts");
 const { figureGeometry, wearing } = await import("./figure.ts");
 const { someone } = await import("./look.ts");
 const { player } = await import("./style.ts");
+const { shaderOf } = await import("../testShader.ts");
 
 const triangles = (mesh: Mesh) => mesh.geometry.index!.count / 3;
 /** The things that the pieces in a mesh belong to. 0 is what everybody has. */
@@ -89,4 +90,16 @@ test("whoever is drawn throws one shadow, with a simpler shape close by", () => 
   inside.dress(0, player);
   inside.show([[[0]]]);
   assert.deepEqual(inside.meshes[0].map(drawn), [[1, 0], [0, 0]]);
+});
+
+// Nothing keeps a first visit on Windows waiting longer than the noise in this shader. It once stood there 34 times.
+test("the shader of a person works out its noise in ten places, before anything reads it", () => {
+  const shader = shaderOf(createCast({ capacity: 1, builds: ["m"], details: [1] }).meshes[0][0].material as Material), main = shader.slice(shader.indexOf("fn main("));
+  const functions = [...shader.slice(0, shader.indexOf("fn main(")).matchAll(/^fn (\w+)([\s\S]*?)^}/gm)], calls = (name: string, code: string) => [...code.matchAll(new RegExp(`\\b${name}\\(`, "g"))].map((m) => m.index);
+  // Every noise begins with this number, and the functions around it are found from there.
+  const noise = new Set(functions.filter(([, , code]) => code.includes("3735928559")).map(([, name]) => name));
+  for (const _ of functions) for (const [, name, code] of functions) if ([...noise].some((inner) => calls(inner, code).length)) noise.add(name);
+  const places = [...noise].flatMap((name) => calls(name, main)).sort((a, b) => a - b);
+  assert.equal(places.length, 10);
+  assert.ok(places[9] < main.search(/= .*PersonNoise[ABC]\./), "something reads the noise before it is there");
 });
