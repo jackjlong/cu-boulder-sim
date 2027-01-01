@@ -1,4 +1,4 @@
-import { picturesAsked } from "./early.ts";
+import { breathe, picturesAsked } from "./early.ts";
 import { canopyFocus } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 import { breezeTime } from "./breeze.ts";
 import { addSwifts } from "./air.ts";
@@ -6,7 +6,7 @@ import { createBasketball } from "./basketball/index.ts";
 import { createSocial } from "./social/index.ts";
 import { createPeople } from "./people.ts";
 import { drawMirror } from "./mirror.ts";
-import { buildInTurns, buildsBeside, drawAhead, keepNames, linkPrograms, showAll } from "./programs.ts";
+import { buildInTurns, buildsBeside, drawAhead, keepNames, linkPrograms, refused, showAll } from "./programs.ts";
 import { quadView } from "./reflections.ts";
 import { LoadingManager, PerspectiveCamera } from "three";
 import { campusTime, createPipeline, exposure, hazeRange, sunDirection } from "./surfaces/index.ts";
@@ -21,6 +21,7 @@ import { startupScreen } from "./startup.ts";
 import { title } from "./title.ts";
 import { createOpening } from "./opening.ts";
 import { setupNavigation } from "./navigation.ts";
+import { stops } from "./map.ts";
 import { hints } from "./screens/hintArea.ts";
 import { hourNow, onSetting, reducedMotion as reduced, settings } from "./screens/settings.ts";
 import { handover } from "./kit/site.ts";
@@ -40,15 +41,17 @@ const AROUND = 120;
 
 async function start() {
   if (startup.failed) return;
+  // A mistyped still would leave a visitor in front of a picture without a way in. They get the game.
+  if (shot && !["west", "steps"].includes(shot) && !stops.some(({ id }) => id === shot)) return location.replace(location.pathname);
   keepNames();
 
-  // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that.
+  // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that, and so does a start after WebGPU failed.
   const renderer = new WebGPURenderer({
     canvas,
     // The smoothing pass in the picture pipeline does this better.
     antialias: false,
     powerPreference: "high-performance",
-    forceWebGL: query.has("webgl"),
+    forceWebGL: query.has("webgl") || startup.webgl,
   });
   renderer.onDeviceLost = () => startup.fail("context");
   try {
@@ -58,6 +61,7 @@ async function start() {
     console.warn(cause);
     return;
   }
+  startup.webgpu = "device" in renderer.backend;
   const beside = buildsBeside(renderer);
   const manager = new LoadingManager();
   // Subscribe before constructing the campus, even when every image is cached.
@@ -73,8 +77,9 @@ async function start() {
     manager.setURLModifier((url) => assets[url] ?? assets[url.slice(url.lastIndexOf("/") + 1)] ?? url);
   }
   const camera = new PerspectiveCamera(settings.view, 1, 0.1, 14500);
-  const world = createCampus(renderer, manager, camera);
+  const world = await createCampus(renderer, manager, camera);
   picturesAsked();
+  await breathe();
   const walker = createWalker(canvas, world);
   const student = createStudent(world.elevationAt, walker.treads);
   const hoops = createBasketball(world, walker, student);
@@ -112,7 +117,8 @@ async function start() {
   onSetting((key) => key === "picture" && resize());
 
   function resize() {
-    if (startup.failed) return;
+    // A window that is out of sight can say that it has no size. The last one stays until it is back.
+    if (startup.failed || !innerWidth || !innerHeight) return;
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(dots() / (innerWidth * innerHeight))));
@@ -277,8 +283,6 @@ async function start() {
   /** Ask for the shaders of the first view and, to open `early`, of all that stands near on every side. Returns what is being built. */
   async function lookRound(early: boolean) {
     const { far } = camera;
-    // Each view takes about half a second. The page answers in between.
-    const breathe = () => new Promise((next) => setTimeout(next));
     await breathe();
     // The library windows look at the quad later.
     seenAt = sunDirection.value.y;
@@ -305,8 +309,8 @@ async function start() {
       }));
     }
     // The window may have changed meanwhile.
-    Object.assign(camera, { aspect: innerWidth / innerHeight, far });
-    camera.updateProjectionMatrix();
+    camera.far = far;
+    resize();
     return near;
   }
 
@@ -385,6 +389,7 @@ async function start() {
   render(0, spare);
   seenAt = NaN;
   render(0, spare);
+  if (refused(renderer)) return startup.fail("scene");
   // A computer that is too slow for this picture should not have to wait for the last shader.
   if (early) unsettled = 10;
   startup.reveal();

@@ -20,6 +20,7 @@ export function createFit(start: unknown, changed: (level: number) => void) {
     sum = 0,
     slow = 0,
     wait = 0,
+    before = 0,
     done = false;
   let tried: { from: number; pace: number } | undefined;
 
@@ -51,8 +52,10 @@ export function createFit(start: unknown, changed: (level: number) => void) {
     /** Every frame. `playing` is false behind the title and in the panels, where the pace says nothing. */
     frame(ms: number, playing: boolean) {
       if (done) return;
-      // A gap that long is a hidden page or a jump, not a pace.
-      if (!playing || ms > 400) {
+      // One gap that long is a hidden page or a jump. The slowest computers need it for every frame.
+      const pause = ms > 400 && before < 200;
+      before = ms;
+      if (!playing || pause) {
         times = [];
         sum = 0;
         return;

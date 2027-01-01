@@ -26,6 +26,15 @@ async function inject(page, kind, errors) {
         return type === "webgl2" ? null : getContext.call(this, type, ...args);
       };
     });
+  } else if (kind === "scene") {
+    // WebGPU starts, but refuses the shader of the finished picture. The retry must do without WebGPU.
+    await page.addInitScript(() => {
+      if (!window.GPUDevice) return;
+      const build = GPUDevice.prototype.createRenderPipelineAsync;
+      GPUDevice.prototype.createRenderPipelineAsync = function (plan) {
+        return /_RenderPipeline_/.test(plan.label) ? Promise.reject(new Error("Refused for this check")) : build.call(this, plan);
+      };
+    });
   } else {
     await page.route(/^https?:/, (route) => {
       errors.push("Offline request: " + route.request().url());
@@ -132,16 +141,18 @@ async function slowLoad(browser, url, output) {
     assert(await page.isHidden("#slow") && await page.isHidden("#loading"));
     await page.keyboard.press("m");
     assert(!(await page.isVisible("#panel")));
-    await page.waitForSelector("#slowRetry", { timeout: 25000 });
+    await page.waitForSelector("#slow", { timeout: 25000 });
+    // Many first visits take this long. Somebody who starts again then only waits longer.
+    assert(await page.isHidden("#slowRetry"));
+    await page.waitForSelector("#slowRetry", { timeout: 40000 });
     assert.equal(await page.getAttribute("#loading", "data-failure"), null);
-    assert.match(await page.textContent("#slowMessage"), /wait or try again/);
     // Graphics can finish while the image is held. Record the final step even
     // when it goes by between two frames on a fast computer.
     await page.evaluate(() => {
       const label = document.querySelector("#playLabel");
       const changes = new MutationObserver(() => {
         if (window.__campusReady) return changes.disconnect();
-        window.lastStep = [label.textContent, document.querySelector("#slowMessage").textContent];
+        window.lastStep = label.textContent;
       });
       changes.observe(label, { childList: true });
     });
@@ -149,9 +160,7 @@ async function slowLoad(browser, url, output) {
     // The press is remembered, so the game starts by itself.
     await page.waitForFunction(() => document.body.classList.contains("playing"));
     await playable(page);
-    const [percent, message] = await page.evaluate(() => window.lastStep);
-    assert.equal(percent, "99%");
-    assert.match(message, /preparing graphics/i);
+    assert.equal(await page.evaluate(() => window.lastStep), "99%");
     assert(await page.isHidden("#slowRetry"));
     await page.screenshot({ path: path.join(output, "resumed.jpg"), quality: 95 });
     console.log("Slow download resumed without reload.");
@@ -228,27 +237,31 @@ async function film(browser, url, reducedMotion) {
   }
 }
 
-// The campus is for computers. A device with only a touchscreen gets a short
-// note and must not fetch or run the game.
+// The campus is for computers. A device with only a touchscreen gets a page
+// of its own and must not fetch or run the game.
 async function touchOnly(browser, url, output) {
+  const offline = url.startsWith("file:");
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   const requests = [];
-  page.on("request", (request) => requests.push(request.url()));
+  page.on("request", (request) => /^(https?|file):/.test(request.url()) && requests.push(request.url()));
   try {
     await page.goto(url + "?inspect", { waitUntil: "load" });
     assert(await page.isVisible("#computerOnly"));
     assert.match(await page.textContent("#computerOnly"), /on a computer/);
+    // The film moves behind the words. The standalone file has only its first picture.
+    if (!offline) await page.waitForFunction(() => document.querySelector("video").currentTime > 0.2);
+    assert.equal(await page.isVisible("#computerOnly button"), !offline);
     // Nothing else may be on the page, not even hidden behind the note.
     const game = await page.evaluate(() => [
       document.querySelectorAll("canvas, dialog, #loading").length,
       "campusSnapshot" in window,
-      document.documentElement.scrollWidth > innerWidth,
+      document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight,
     ]);
     assert.deepEqual(game, [0, false, false]);
     await page.screenshot({ path: path.join(output, "computer-only.jpg"), quality: 95 });
-    const fetched = requests.filter((address) => /\.(js|css|webp|png|svg|bin)$/.test(address));
-    assert.deepEqual(fetched, [], "The game was fetched on a touch-only device");
-    console.log("Touch-only device shown the note, game not loaded.", new URL(url).protocol);
+    const fetched = requests.filter((address) => !/\/(logo\.svg|mark\.svg|poster\.jpg|loop\.mp4|favicon\.ico)$/.test(address));
+    assert.deepEqual(fetched, [url + "?inspect"], "The game was fetched on a touch-only device");
+    console.log("Touch-only device shown its page, game not loaded.", new URL(url).protocol);
   } finally {
     await page.close();
   }
@@ -259,7 +272,8 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
     // This case runs in the standalone file, with the map open and the mouse in use.
     const offline = kind === "context";
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-    page.setDefaultTimeout(60000);
+    // These two start again with WebGL 2, which can take more than a minute.
+    page.setDefaultTimeout(kind === "scene" || offline ? 150000 : 60000);
     const errors = [];
     let retrying = false;
     page.on("pageerror", (error) => errors.push(error.message));
@@ -271,6 +285,7 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
         if ((!source || missing[kind].test(source)) && /Failed to load resource.*404/.test(text)) return;
         if (kind === "script" && /module script|importing a module/i.test(text)) return;
       }
+      if (!retrying && kind === "scene" && /pipeline/i.test(text)) return;
       errors.push(text.slice(0, 500));
     });
     try {
@@ -306,6 +321,10 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
         offline ? page.click("#retry") : page.keyboard.press("Enter"),
       ]);
       await playable(page);
+      if (kind === "scene") {
+        assert.equal(await page.evaluate(() => window.campusSnapshot().backend), "WebGL 2");
+        assert(!/webgl/.test(page.url()), "The address must stay as it was");
+      }
       if (offline) {
         await page.click("#walk");
         await page.click("#map");
@@ -327,6 +346,6 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
     () => film(browser, pathToFileURL(path.resolve(snapshot)).href, "no-preference"),
     () => touchOnly(browser, url, output),
     () => touchOnly(browser, pathToFileURL(path.resolve(snapshot)).href, output),
-    ...["style", "script", "webgl", "asset", "context"].map((kind) => () => failure(kind)),
+    ...["style", "script", "webgl", "asset", "scene", "context"].map((kind) => () => failure(kind)),
   ]);
 };

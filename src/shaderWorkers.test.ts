@@ -15,6 +15,7 @@ function device(built: string[], name: string) {
   };
   return {
     features: ["float32-filterable"],
+    lost: new Promise<void>(() => {}),
     queue: { onSubmittedWorkDone: async () => {} },
     createShaderModule: part,
     createBindGroupLayout: part,
@@ -33,10 +34,13 @@ function device(built: string[], name: string) {
   };
 }
 
+/** The workers that were started and not let go. */
+const staff: { onerror?: () => void }[] = [];
 /** A worker as in a browser: its script lives in a world of its own, and only plain data gets in and out. */
 function workers(t: { after(tidy: () => void): void }, gpu: (name: string) => object | undefined) {
   const hired: string[] = [];
   const own = Object.getOwnPropertyDescriptor(globalThis, "Worker");
+  staff.length = 0;
   t.after(() => (own ? Object.defineProperty(globalThis, "Worker", own) : Reflect.deleteProperty(globalThis, "Worker")));
   const pass = (data: unknown, to: () => ((event: { data: unknown }) => void) | undefined) => {
     const copy = structuredClone(data);
@@ -44,16 +48,21 @@ function workers(t: { after(tidy: () => void): void }, gpu: (name: string) => ob
   };
   class Worker {
     onmessage?: (event: { data: unknown }) => void;
+    onerror?: () => void;
     world: { onmessage?: (event: { data: unknown }) => void };
     constructor(url: string) {
       const name = `worker ${hired.push(url)}`;
+      staff.push(this);
       this.world = vm.createContext({ navigator: { gpu: gpu(name) }, postMessage: (data: unknown) => pass(data, () => this.onmessage) });
       void resolveObjectURL(url)!.text().then((script) => vm.runInContext(script, this.world));
     }
     postMessage(data: unknown) {
       pass(data, () => this.world.onmessage);
     }
-    terminate() {}
+    terminate() {
+      staff.splice(staff.indexOf(this), 1);
+      this.onmessage = this.world.onmessage = undefined;
+    }
   }
   Object.defineProperty(globalThis, "Worker", { value: Worker, configurable: true });
   return hired;
@@ -127,8 +136,110 @@ test("a worker that never answers does not keep the game waiting", async (t) => 
   assert.deepEqual(built, []);
   await settled(1000);
   await settled(5);
+  await settled(5);
   await wall;
   assert.deepEqual(built, ["page wall: vertex of wall fragment of wall, groups 2, 4 samples"]);
+});
+
+/** Let everything happen that needs no more time. */
+const settle = async () => {
+  for (let i = 0; i < 20; i++) await new Promise(setImmediate);
+};
+const names = ["a", "b", "c", "d"];
+const alone = names.map((name) => `page ${name}: vertex of ${name} fragment of ${name}, groups 2, 4 samples`);
+/** The page builds at once here, so that only the workers take time. */
+const quick = (own: ReturnType<typeof device>, built: string[]) =>
+  Object.assign(own, { createRenderPipelineAsync: async ({ label }: any) => void built.push(alone[names.indexOf(label)]) });
+
+test("workers that stop answering hold the game up once, not once for each shader", async (t) => {
+  const built: string[] = [], { own, plan, renderer } = page(built), never = () => new Promise<never>(() => {});
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  quick(own, built);
+  workers(t, (name) => ({ requestAdapter: async () => ({ features: [], requestDevice: async () => ({ ...device(built, name), createRenderPipelineAsync: never }) }) }));
+  assert.equal(await buildInWorkers(renderer, 2), true);
+  // One at a time, as during play.
+  const all = (async () => { for (const name of names) await own.createRenderPipelineAsync(plan(name)); })();
+  await settle();
+  t.mock.timers.tick(29_000);
+  await settle();
+  assert.deepEqual(built, []);
+  t.mock.timers.tick(1010);
+  await settle();
+  assert.deepEqual(built, alone);
+  assert.equal(staff.length, 0);
+  await all;
+});
+
+test("a worker that breaks down leaves its shaders to the page, and the others go on", async (t) => {
+  const built: string[] = [], { own, plan, renderer } = page(built);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  quick(own, built);
+  workers(t, (name) => ({ requestAdapter: async () => ({ features: [], requestDevice: async () => ({ ...device(built, name), createRenderPipelineAsync: async ({ label }: any) => (built.push(`${name} ${label}`), {}) }) }) }));
+  assert.equal(await buildInWorkers(renderer, 2), true);
+  const [first] = staff, one = own.createRenderPipelineAsync(plan("a"));
+  first.onerror!();
+  await settle();
+  assert.deepEqual(built.splice(0), alone.slice(0, 1));
+  await one;
+  await own.createRenderPipelineAsync(plan("b"));
+  assert.deepEqual(built.splice(0), ["worker 2 b", "worker 2 finished it", alone[1]]);
+  // The last one goes too.
+  staff[0].onerror!();
+  await own.createRenderPipelineAsync(plan("c"));
+  assert.deepEqual(built, [alone[2]]);
+});
+
+test("a slow worker may take its time as long as it answers", async (t) => {
+  const built: string[] = [], { own, plan, renderer } = page(built);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  quick(own, built);
+  // It builds one after another, and each takes 20 seconds.
+  let line = Promise.resolve();
+  const slow = ({ label }: any) => (line = line.then(() => new Promise((ok) => setTimeout(ok, 20_000))).then(() => void built.push(`worker ${label}`)));
+  workers(t, (name) => ({ requestAdapter: async () => ({ features: [], requestDevice: async () => ({ ...device(built, name), createRenderPipelineAsync: slow }) }) }));
+  assert.equal(await buildInWorkers(renderer, 1), true);
+  const all = Promise.all(names.map((name) => own.createRenderPipelineAsync(plan(name))));
+  for (let i = 0; i < 4; i++) {
+    await settle();
+    t.mock.timers.tick(20_000);
+  }
+  await all;
+  assert.deepEqual(built, names.flatMap((name, i) => [`worker ${name}`, "worker 1 finished it", alone[i]]));
+});
+
+test("a worker whose graphics are refused or lost says so at once", async (t) => {
+  const built: string[] = [], { own, plan, renderer } = page(built);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  quick(own, built);
+  workers(t, () => ({ requestAdapter: async () => ({ features: [], requestDevice: async () => { throw Error("refused"); } }) }));
+  let answer: boolean | undefined;
+  void buildInWorkers(renderer, 2).then((able) => (answer = able));
+  await settle();
+  assert.equal(answer, false);
+
+  let lose!: () => void;
+  const lost = new Promise<void>((ok) => (lose = ok));
+  workers(t, (name) => ({ requestAdapter: async () => ({ features: [], requestDevice: async () => ({ ...device(built, name), lost }) }) }));
+  assert.equal(await buildInWorkers(renderer, 1), true);
+  lose();
+  await settle();
+  assert.equal(staff.length, 0);
+  await own.createRenderPipelineAsync(plan("a"));
+  assert.deepEqual(built, alone.slice(0, 1));
+});
+
+test("a plan that cannot be sent to a worker is built by the page", async (t) => {
+  const built: string[] = [], { own, plan, renderer } = page(built);
+  quick(own, built);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  workers(t, (name) => ({ requestAdapter: async () => ({ features: [], requestDevice: async () => ({ ...device(built, name), createRenderPipelineAsync: async () => ({}) }) }) }));
+  assert.equal(await buildInWorkers(renderer, 1), true);
+  await own.createRenderPipelineAsync({ ...plan("a"), extra: () => {} });
+  assert.deepEqual(built.splice(0), alone.slice(0, 1));
+  // The worker is still there for the next one.
+  t.mock.timers.tick(60_000);
+  await own.createRenderPipelineAsync(plan("b"));
+  assert.deepEqual(built, ["worker 1 finished it", alone[1]]);
 });
 
 test("without graphics in the workers, or without workers, the page builds alone", async (t) => {

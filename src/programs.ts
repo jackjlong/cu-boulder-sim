@@ -1,4 +1,4 @@
-import type { Object3D, Scene } from "three";
+import type { Material, Object3D, Scene } from "three";
 import { LightsNode, Node, WebGPURenderer } from "three/webgpu";
 import { buildInWorkers } from "./shaderWorkers.ts";
 
@@ -7,8 +7,8 @@ import { buildInWorkers } from "./shaderWorkers.ts";
 /** The parts of three's renderer that are steered here. A render object is one mesh with its shader and what the shader reads. */
 type RenderObject = { initialCacheKey: unknown; _nodeBuilderState: unknown };
 type Insides = {
-  backend: { get(pipeline: object): { programGPU?: WebGLProgram }; gl?: WebGL2RenderingContext; state?: { currentProgram: WebGLProgram | null } };
-  _pipelines: { get(object: unknown): { pipeline?: object }; getForRender(object: unknown, building?: Promise<void>[] | null): unknown };
+  backend: { get(pipeline: object): { programGPU?: WebGLProgram; error?: boolean }; gl?: WebGL2RenderingContext; state?: { currentProgram: WebGLProgram | null } };
+  _pipelines: { get(object: unknown): { pipeline?: object }; getForRender(object: { object?: Object3D; material?: Material }, building?: Promise<void>[] | null): object };
   _nodes: { nodeBuilderCache: Map<unknown, unknown>; getForRender(object: unknown): unknown };
   _objects: { get(object: unknown, material: unknown, scene: unknown, camera: unknown, lights: unknown, context: unknown, clipping: unknown, pass: unknown): RenderObject };
   _currentRenderContext: unknown;
@@ -38,6 +38,8 @@ let drawing = false;
 let known = 0;
 /** With WebGL 2, the shaders that something was drawn with. */
 const used = new WeakSet<WebGLProgram>();
+/** The shaders that every picture needs. */
+const needed = new Set<object>();
 
 /**
  * Draw without waiting for shaders. What needs one that is not built yet is left out of the picture, and the shader is
@@ -59,7 +61,12 @@ export function drawAhead(renderer: WebGPURenderer, draw: () => void, spare = In
   let moment: Promise<void> | undefined;
   // Those that `linkPrograms()` wrote since the last draw count as well, at about 10 ms each.
   let spent = 10 * Math.max(0, texts.nodeBuilderCache.size - known);
-  shaders.getForRender = (object, own) => ask.call(shaders, object, own ?? building);
+  shaders.getForRender = (object, own) => {
+    const shader = ask.call(shaders, object, own ?? building), thing = object.object;
+    // The finishing passes are quads. Without the soft shade in corners (GTAO) the picture is still whole.
+    if (thing?.name === "core-ground" || (thing && "isQuadMesh" in thing && object.material?.name !== "GTAO")) needed.add(shader);
+    return shader;
+  };
   texts.getForRender = (object) => {
     const start = performance.now();
     const text = write.call(texts, object);
@@ -97,6 +104,18 @@ export function drawAhead(renderer: WebGPURenderer, draw: () => void, spare = In
     three._renderObjectDirect = drawObject;
   }
   return building;
+}
+
+/**
+ * Whether the browser refused a shader that every picture needs, so that there is no campus to see. Three only writes that
+ * to the console and leaves out what needs the shader. A tree or a ride may be missing.
+ */
+export function refused(renderer: WebGPURenderer) {
+  const { backend } = renderer as unknown as Insides, { gl } = backend;
+  return [...needed].some((shader) => {
+    const { error, programGPU } = backend.get(shader);
+    return error || (gl && programGPU && gl.getProgramParameter(programGPU, gl.LINK_STATUS) === false);
+  });
 }
 
 /**
