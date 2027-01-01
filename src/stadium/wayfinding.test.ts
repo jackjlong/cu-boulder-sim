@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Collider } from "../interiors/collider.ts";
+import { throughRooms } from "../interiors/guide.ts";
+import { campusWorld } from "../testWorld.ts";
+import { followRoute, walkingGrid } from "../wayfinding/routes.ts";
 import { stadiumShapes } from "./access.ts";
+import { folsomRooms } from "./folsomRooms.ts";
 import { wallGates } from "./gates.ts";
 import { concourse, lowerSections, portals, portalSections, spotAt, upper, upperSections } from "./plan.ts";
 import { exitSign, portalSign, signedPortals } from "./wayfinding.ts";
@@ -24,4 +28,14 @@ test("the signs hang between the walker and the ceiling", () => {
   }
   const soffit = upper.foot + ((portalSign.r - 0.08 - upper.start) * upper.rise) / upper.tread - 0.42;
   assert(portalSign.y1 + 0.03 < soffit);
+});
+
+test("directions lead round the stadium on the walks beside it, and out of it by a gate", () => {
+  const grid = walkingGrid(campusWorld), rec = { x: 106.7, z: -94 }, way = (x: number, z: number) => throughRooms(followRoute(grid, rec), rec, () => folsomRooms).update({ x, z });
+  // Past the bronze buffalo and behind Dal Ward. Straight on from there stands Balch.
+  for (const [x, z] of [[268, 27], [262, 0], [336, -202]]) assert(!way(x, z).direct, `a straight arrow at ${x}, ${z}`);
+  // On the walk above the south stands, where a jump into the stadium lands.
+  const { next } = way(336.3, 20);
+  assert(wallGates.some(({ at: [x, z] }) => Math.hypot(next.x - x, next.z - z) < 5), `no gate at ${next.x}, ${next.z}`);
+  for (const gate of folsomRooms.gates!) assert(grid.route(gate, rec), `no way on from ${gate.x}, ${gate.z}`);
 });

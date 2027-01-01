@@ -121,9 +121,12 @@ export function throughRooms(course: Course, goal: Point, inside: () => Interior
   return {
     update(from: Point & { y?: number }) {
       const interior = inside();
-      if (!interior) {
+      if (!interior?.paths) {
         way = checked = undefined;
-        return course.update(from);
+        const outdoors = course.update(from);
+        // A place under the sky, such as Folsom Field. Between its stands the walks outside are out of reach, so a gate comes first.
+        const gate = outdoors.direct && interior?.gates?.reduce((a, b) => (flat(from, b) + flat(b, goal) < flat(from, a) + flat(a, goal) ? b : a));
+        return gate ? { next: gate, distance: flat(from, gate) + flat(gate, goal), direct: true } : outdoors;
       }
       if (!checked || flat(checked, from) > 1) {
         checked = { x: from.x, z: from.z };
