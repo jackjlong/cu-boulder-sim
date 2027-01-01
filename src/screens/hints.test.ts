@@ -138,3 +138,7 @@ test("two tabs keep each other's settings", () => {
   first.set("dots", 0);
   assert.deepEqual(JSON.parse(saved!), { settings: { motion: "less" }, dots: 0, tips: ["walk", "ride"] });
 });
+
+test("the words in Controls name no letter, because the keys beside them change with the keyboard", () => {
+  for (const { rows } of controlsFor(true)) for (const { does } of rows) assert.doesNotMatch(does, /\b[A-Z]\b/, does);
+});
