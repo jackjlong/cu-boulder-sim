@@ -1,4 +1,4 @@
-import { uniform, Fn, fog, positionWorld, cameraPosition, renderGroup } from "three/tsl";
+import { uniform, Fn, fog, positionWorld, cameraPosition, modelViewProjection, renderGroup, vec4 } from "three/tsl";
 import {
   BackSide,
   DirectionalLight,
@@ -9,6 +9,7 @@ import {
   Scene,
   SphereGeometry,
   Vector3,
+  type Node,
   type Object3D,
   PerspectiveCamera,
   type WebGPURenderer,
@@ -160,11 +161,15 @@ export function createLight(
 
   const backdrop = new MeshBasicNodeMaterial({ side: BackSide, depthWrite: false, fog: false });
   backdrop.colorNode = Fn(() => fullSky(positionWorld.sub(cameraPosition).normalize() as V3, true))();
+  // At the very end of the depth range, because the farthest peaks lie behind the dome.
+  const place = modelViewProjection as Node<"vec4">;
+  backdrop.vertexNode = vec4(place.xy, place.ww);
   const dome = new Mesh(new SphereGeometry(1, 48, 24), backdrop);
   dome.name = "sky";
   dome.frustumCulled = false;
-  // Keep the sky first. With anything else first the shadow maps cost the GPU about 4 ms more, measured on an M3 Pro.
-  dome.renderOrder = -10;
+  // What stands far off is drawn last, so that the chip works out nothing that something nearer covers: trees in the
+  // distance are 6, the hills 7 and the sky is 10.
+  dome.renderOrder = 10;
   scene.add(dome);
 
   const air = haze();

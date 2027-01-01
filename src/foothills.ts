@@ -177,6 +177,7 @@ function pineMeshes(ground: Elevation) {
     const mesh = new Mesh(geometry, material);
     mesh.name = "pines";
     mesh.frustumCulled = false;
+    mesh.renderOrder = 7;
     return { mesh, box };
   });
 }
@@ -188,6 +189,7 @@ export function addFoothills(scene: Scene) {
   ["Front Range", "Plains", "Far peaks"].forEach((name, i) => {
     lands[i].mesh.name = name;
     lands[i].mesh.frustumCulled = false;
+    lands[i].mesh.renderOrder = 7;
     scene.add(lands[i].mesh);
   });
   const trees = pineMeshes(lands[0].heightAt);
