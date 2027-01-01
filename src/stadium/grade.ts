@@ -44,6 +44,8 @@ function limit(x: number, z: number) {
     else if (dx < 0 && z < -36 ? s < 66 : z > centre.z ? r < 76.5 : r < 86) most = -8.7;
   }
   if (x > dalStand.west - 14 && x < 372 && z > -169 && z <= -139) most = Math.min(most, Math.abs(dx) < 25 || z > -150 ? -21.4 : Infinity);
+  // The paving behind the north-west rows.
+  if (x > 268 && x < 276 && z > -169 && z < -143) most = Math.min(most, -7.3);
   // The stair from the street beside Champions.
   if (x > 402 && x < 416 && z > -141 && z < -128) most = Math.min(most, -11.35);
   const ramp = rampAt(x, z, 2.2);
