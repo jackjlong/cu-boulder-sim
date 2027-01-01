@@ -98,6 +98,13 @@ test("the net is fine enough wherever a site digs or levels the ground", () => {
   assert(bad < off.length * 0.02, `${bad} of ${off.length} points are off`);
 });
 
+test("the kerb between Baker Hall and Farrand Field does not go up and down", () => {
+  for (let x = 220; x <= 250; x++) {
+    const bump = land.elevationAt(x, 247) - (land.elevationAt(x - 2, 247) + land.elevationAt(x + 2, 247)) / 2;
+    assert(Math.abs(bump) < 0.1, `${bump.toFixed(2)} m at ${x}`);
+  }
+});
+
 test("the sidewalk of Wardenburg Drive is level where buses stood in the scan", () => {
   for (let x = 228; x <= 274; x++)
     for (const z of [341, 342.5, 344]) {
