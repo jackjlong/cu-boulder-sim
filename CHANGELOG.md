@@ -5,6 +5,7 @@
 - **Walking.** Walls, railings, benches and bicycle racks stop you where they are drawn. Doors, steps and landings are clear of bushes, lamp posts and lawn. The camera stays under porch roofs.
 - **Map.** A jump lands in the open with the building in view. The search knows the names students use, such as the Rec, Will Vill and Coors. **M** closes the map after a click on it.
 - **University Hill.** 351 homes, apartments and shops stand where there were plain blocks. Most heights are measured. Wall colors, windows and doors are estimates.
+- **Mary Rippon Outdoor Theatre.** The stage is a terrace in the south now, and twenty rows of stone benches climb from it toward Hellems. Walk down an aisle and up on the stage.
 - **Game day.** The boards say **Pregame** in place of a countdown that never reached kickoff. Other keys rest during a kick, and the words and sounds of the stadium stay near Folsom.
 - **Rides.** The jetpack comes off when you land, and flying over a building no longer counts as being inside it. Buses brake for people who are about to cross.
 - **Speed.** Flying takes 19 to 29 percent less work for the processor, and slow computers get a lighter picture. A long session no longer fills up the memory.

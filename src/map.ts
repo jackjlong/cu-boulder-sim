@@ -5,7 +5,7 @@ import { poolYard } from "./halls/recCenter.ts";
 import buildingCodes from "../data/processed/boulder/codes.json" with { type: "json" };
 import { sites as districts } from "./districts.ts";
 import { basinRing } from "./trumbo.ts";
-import { historicRings } from "./historic.ts";
+import { theaterRings } from "./halls/rippon.ts";
 import { northRings } from "./north.ts";
 import { franklinField } from "./perimeter.ts";
 import { SPAWN, SPAWN_YAW } from "./motion.ts";
@@ -92,7 +92,7 @@ function chapterSite({ id, ring }: { id: string | number; ring: number[][] }): L
 export const isPrivate = (name: string | null) => /^\d/.test(name ?? "") && !/Grandview|Hillside|17th/.test(name ?? "");
 
 const bronze = northRings[0].map(({ x, z }) => [x, z]);
-const theater = historicRings.map((r) => r.map(({ x, z }) => [x, z]));
+const theater = theaterRings.map((r) => r.map(({ x, z }) => [x, z]));
 export const sites: Landmark[] = [
   {
     name: "Dalton Trumbo Fountain Court",
@@ -105,7 +105,7 @@ export const sites: Landmark[] = [
     ring: theater[0],
     extra: theater.slice(1),
     aliases: "outdoor theater, Shakespeare",
-    entrances: [{ x: -162.57, z: 167 }],
+    entrances: [{ x: -162, z: 159.7 }],
   },
   { name: "Buff Pool", ring: poolYard, entrances: [{ x: 77, z: -107.6 }] },
   { name: "Monarch of the Plains", aliases: "buffalo, bison, bronze, statue, Ralphie", ring: bronze },
@@ -244,7 +244,7 @@ export function placeName(x: number, z: number) {
     }
   }
   if (x > 475 && x < 530 && z > 425 && z < 442) return "Center for Community";
-  if (x > -182 && x < -143 && z > 139 && z < 168) return "Mary Rippon Outdoor Theatre";
+  if (x > -182 && x < -143 && z > 139 && z < 177) return "Mary Rippon Outdoor Theatre";
   // Identify the approaches by the building across the court, even when
   // a rear service wall is closer to the center of the path.
   if (x > -93 && x < -46 && z > 136 && z < 168) return "Dalton Trumbo Fountain Court";

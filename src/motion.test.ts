@@ -285,7 +285,8 @@ test("historic approaches, field entrances and arts lobbies permit retreat", () 
     [-287.5, 90, -287.5, 66.52],
     [-287.95, 25, -287.95, 48.98],
     [-162.57, 77, -162.57, 109.4],
-    [-162.57, 169, -162.57, 150.22],
+    // Off the stage of the outdoor theater, to the first bench.
+    [-162, 169, -162, 159.33],
     [159.72, 350, 159.72, 339.97],
     // The work fence in front of Farrand Hall.
     [370, 298.08, 377.58, 298.08],

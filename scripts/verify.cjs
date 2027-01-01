@@ -574,7 +574,7 @@ async function verify(browser, url, output) {
               ["woodbury", -125.61, -35, 0, -54.7],
               ["guggenheim", -287.5, 90, 0, 66.52],
               ["hellems", -162.57, 77, Math.PI, 123.42],
-              ["theatre", -162.57, 169, 0, 150.22],
+              ["theatre", -162, 169, 0, 159.33],
               ["imig", 159.72, 350, 0, 339.97],
               ["farrand-hall", 364, 298.08, -Math.PI / 2, 377.58, "x"],
               ["atlas", 92.62, 96, Math.PI, 101.38],
