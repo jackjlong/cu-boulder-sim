@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { Mesh } from "three";
+import type { MeshStandardNodeMaterial, Node } from "three/webgpu";
 import { sites } from "./districts.ts";
 import { measured } from "./ground/land.ts";
 import { eastSkyline } from "./perimeter.ts";
 import { claims } from "./sites.ts";
+import { night } from "./surfaces/index.ts";
 import { withBlankCanvas } from "./testWorld.ts";
 
 test("the plain blocks of the wider city have a row of separate windows on every floor", () => {
@@ -23,4 +26,11 @@ test("the plain blocks of the wider city have a row of separate windows on every
     ring.map(([x, z], i) => (Math.hypot(ring[(i + 1) % ring.length][0] - x, ring[(i + 1) % ring.length][1] - z) > 5 ? levels : 0)));
   assert(rows > 20000);
   assert.equal(rows, floors.reduce((sum, n) => sum + n, 0));
+});
+
+test("the windows of the homes do not go on shining like the day at night", () => {
+  const { material } = withBlankCanvas(() => eastSkyline(measured)) as Mesh;
+  const parts: Node[] = [];
+  ((material as MeshStandardNodeMaterial).emissiveNode as Node).traverse((part) => parts.push(part));
+  assert(parts.includes(night as unknown as Node), "the panes give off the same light at every hour");
 });

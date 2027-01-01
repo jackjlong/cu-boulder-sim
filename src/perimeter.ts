@@ -33,7 +33,7 @@ import {
   vec3,
 } from "three/tsl";
 import type { V3 } from "./surfaces/frame.ts";
-import { sandstone, SurfaceMaterial, tile, type Nodes } from "./surfaces/index.ts";
+import { night, sandstone, SurfaceMaterial, tile, type Nodes } from "./surfaces/index.ts";
 import { plainNodes, REAL } from "./surfaces/plain.ts";
 import perimeter from "../data/processed/boulder/main-campus/core/perimeter.json" with { type: "json" };
 
@@ -810,6 +810,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
 /** Average colors of the campus stone and tile, so a face can be tinted toward the color it was given. */
 const STONE = vec3(0.47, 0.30, 0.19);
 const CLAY = vec3(0.38, 0.105, 0.055);
+const LAMP = vec3(0.3, 0.216, 0.126);
 
 // Kept outside eastSkyline. A callback made in there would hold its build arrays for good.
 function districtSurface() {
@@ -835,6 +836,17 @@ function districtSurface() {
   const own = base.mul(REAL);
   const laid = mix(own, mix(own.div(STONE), float(1), 0.5).mul(stone.colorNode as V3), masonry);
   const wall = mix(laid, mix(own.div(CLAY), float(1), 0.6).mul(roof.colorNode as V3), clay);
+  const x = mix(fract(pane.x.mul(step(0.9, pane.z).add(1))), place.add(0.5), strip);
+  const edge = max(x.sub(0.5).abs(), pane.y.sub(0.5).abs());
+  const rail = pane.y.sub(mix(0.71, 0.51, home)).abs();
+  const border = smoothstep(mix(0.445, 0.421, home), 0.49, edge);
+  // Upper sash divided into lights, with a heavier meeting rail and
+  // the shadow of the casing on the glass. The lower sash stays clear.
+  const muntin = max(smoothstep(0.026, 0.009, x.sub(0.5).abs()), smoothstep(0.017, 0.005, pane.y.sub(0.74).abs()));
+  const upper = muntin.mul(step(0.52, pane.y)).mul(home).mul(0.68);
+  const bars = max(max(border, upper), smoothstep(0.006, 0.023, rail).oneMinus());
+  // One home window in four has a blind.
+  const blinds = smoothstep(0.12, 0.16, base.r).mul(home);
   const colorNode = Fn(() => {
     // Side laps and running bond fade before individual courses get lost.
     const p = positionWorld, normal = normalWorldGeometry;
@@ -846,25 +858,17 @@ function districtSurface() {
     const joint = max(smoothstep(0.14, 0.04, fract(row)), smoothstep(0.06, 0.02, fract(along)));
     const courses = mix(wall.mul(lap.mul(-0.31).add(1)), mix(wall, color(palette.path), joint.mul(0.46)), brick);
     const cladding = mix(wall, courses, step(0.5, pane.w).mul(strip.oneMinus()).mul(seen));
-    const x = mix(fract(pane.x.mul(step(0.9, pane.z).add(1))), place.add(0.5), strip);
-    const edge = max(x.sub(0.5).abs(), pane.y.sub(0.5).abs());
-    const rail = pane.y.sub(mix(0.71, 0.51, home)).abs();
-    const border = smoothstep(mix(0.445, 0.421, home), 0.49, edge);
-    // Upper sash divided into lights, with a heavier meeting rail and
-    // the shadow of the casing on the glass. The lower sash stays clear.
-    const muntin = max(smoothstep(0.026, 0.009, x.sub(0.5).abs()), smoothstep(0.017, 0.005, pane.y.sub(0.74).abs()));
-    const upper = muntin.mul(step(0.52, pane.y)).mul(home).mul(0.68);
-    const bars = max(max(border, upper), smoothstep(0.006, 0.023, rail).oneMinus());
     const sky = vec3(0.11, 0.17, 0.25).mul(pane.y.mul(0.7).add(0.6));
     const frame = mix(color(palette.ink), color(palette.limestone), home);
     const shade = smoothstep(0.39, 0.44, edge).mul(0.48).add(0.29).mul(home);
-    const blind = smoothstep(0.12, 0.16, base.r).mul(smoothstep(0.58, 0.6, pane.y)).mul(home);
+    const blind = blinds.mul(smoothstep(0.58, 0.6, pane.y));
     const glass = mix(mix(base, color(0x47575b), strip).mul(0.3).add(sky), color(palette.path), blind.mul(0.54)).mul(shade.oneMinus());
     return mix(cladding, mix(glass, frame, bars), window);
   })();
   const material = new SurfaceMaterial("plain", { name: "districts", side: DoubleSide, roughness: 0.85 }, {
     colorNode,
-    emissiveNode: diffuseColor.rgb.mul(window).mul(0.31),
+    // Panes give back some sky. At night those of a home are dark, and a lamp is on behind the blinds.
+    emissiveNode: mix(diffuseColor.rgb.mul(0.31), LAMP.mul(blinds).mul(bars.oneMinus()), night.mul(home)).mul(window),
     normalNode: mix(mix(coat.normalNode as V3, stone.normalNode as V3, masonry.mul(window.oneMinus())), roof.normalNode as V3, clay),
     bumpShadeNode: mix(mix(float(1), stone.bumpShadeNode!, masonry.mul(window.oneMinus())), roof.bumpShadeNode!, clay),
   });
