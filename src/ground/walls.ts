@@ -25,6 +25,13 @@ const walls: Wall[] = [
     ],
     foot: -15.7, thick: 1.1, rail: true,
   },
+  // Regent Drive climbs above the service road beside it, north of Fiske. West of the wall people cross the street over the bank.
+  {
+    line: [
+      [600.5, 532.5, -4.95], [610.8, 528.7, -5.4], [620.1, 524.5, -5.85], [630.7, 518.4, -6.4], [640.4, 511.1, -7], [654.1, 499.7, -7.9], [657.1, 497.3, -8.1],
+    ],
+    foot: -9.2, thick: 1.4, rail: true,
+  },
 ];
 
 /** Points beside the line, with the corners joined. */
