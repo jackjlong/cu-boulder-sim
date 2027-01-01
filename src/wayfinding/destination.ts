@@ -25,7 +25,7 @@ const approaches = new Map<string, Point>([
   // fall on a shared wall, inside the stadium or behind the walking limit.
   ["Porter Biosciences", { x: 191.8, z: -37.6 }],
   ["Albert and Vera Ramírez Temporary Building 1", { x: 19.08, z: -198.63 }],
-  ["Claire Small Arts and Sciences", { x: 51.3, z: -190.4 }],
+  ["Clare Small Arts and Sciences", { x: 51.3, z: -190.4 }],
   ["Duane Physics and Astrophysics", { x: 252.6, z: 75.9 }],
   ["Duane D-Wing", { x: 219.8, z: 95.6 }],
   ["Dal Ward Athletic Center", { x: 336.25, z: -202.32 }],
@@ -42,9 +42,9 @@ const approaches = new Map<string, Point>([
   ["Engineering Center Office Tower", { x: 606.35, z: 164.3 }],
   ["South Tower", { x: 606.35, z: 164.3 }],
   ["Stores & Labs", { x: 701.2, z: 244.3 }],
+  ["Speech, Language, and Hearing Sciences Building", { x: 730.5, z: 535.2 }],
   ["Stearns East Hall", { x: 1664.2, z: 1090.7 }],
   ["Arnett Hall", { x: 842.4, z: 591.9 }],
-  ["955 Broadway", { x: 15.59, z: 450.06 }],
 ]);
 
 function inBounds({ x, z }: Point) {

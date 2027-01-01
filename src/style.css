@@ -159,6 +159,7 @@ button.close {
   text-shadow: 0 2px 14px #0007;
 }
 #place {
+  font-size: clamp(50px, 6vw, 96px);
   margin: 10px 0 12px;
   max-width: 62vw;
   text-wrap: balance;
@@ -181,7 +182,6 @@ button.close {
 /* The name of a place after a jump, for a few seconds. */
 .playing.arrived #intro {
   display: block;
-  bottom: 86px;
   animation: arrive 3.6s both;
 }
 /* Pale paving can lie behind the name. */
@@ -1204,9 +1204,6 @@ dialog[data-screen="destinations"]:not([open]) {
   .choose,
   #groups {
     margin-bottom: 6px;
-  }
-  .playing.arrived #intro {
-    bottom: 124px;
   }
 }
 /* A window taller than it is wide */

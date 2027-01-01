@@ -9,10 +9,11 @@ import { interiors } from "../interiors/list.ts";
 import { busStops } from "../rides/busDriver.ts";
 import { ringSet } from "../rings.ts";
 import { destination, type Place } from "../wayfinding/destination.ts";
+import { picked, standBefore, type Front, type Surroundings, type View } from "./arrival.ts";
 
 // What can be picked on the map: sights, halls, bus stops and the other campuses.
 
-export type View = { x: number; z: number; yaw: number; pitch: number };
+export type { View };
 export type Group = "sights" | "halls" | "bus" | "far";
 export type Choice = {
   id: string;
@@ -27,7 +28,7 @@ export type Choice = {
   inside?: View;
 };
 
-const FAR = new Set(["creek", "east", "seec", "village", "cinc", "hill", "sink", "sigma-nu"]);
+const FAR = new Set(["east", "seec", "village", "cinc", "hill", "sink", "sigma-nu"]);
 /** The first things to see, best first. The rest follow in the order of the list. */
 const FIRST = ["leeds", "quad", "folsom", "portico", "old-main", "umc", "varsity"];
 const named = new Map(sites.map((site) => [site.name, site]));
@@ -81,7 +82,11 @@ for (const site of sites) {
 const first = ({ title }: Choice) => Number(/Leeds|Rustandy/.test(title));
 halls.sort((a, b) => first(b) - first(a) || a.title.localeCompare(b.title));
 
-const buses = busStops.map((stop): Choice => ({ id: "bus-" + stop.short, title: stop.name, code: "", group: "bus", place: spot(stop.short + " bus stop", stop) }));
+// The bus stops in the street. Its mark, the guide and a jump lead to the sign beside it.
+const buses = busStops.map(({ name, short }): Choice => {
+  const [x, z] = picked[short + " bus stop"];
+  return { id: "bus-" + short, title: name, code: "", group: "bus", place: spot(short + " bus stop", { x, z }) };
+});
 
 export const choices: readonly Choice[] = [...sights, ...halls, ...buses];
 
@@ -91,21 +96,63 @@ export function choiceFor(site: Landmark): Choice {
   return known ?? { id: "site-" + site.name, title: site.name, code: codeOf(site.name), group: "halls", place: site, landmark: site };
 }
 
-/** Somewhere to stand with the front of a place in view. */
-export function viewOf(choice: Choice, rings: { x: number; z: number }[][]): View | undefined {
-  if (choice.stop) return choice.stop;
-  if (choice.landmark?.chapter) {
-    const { x, z, yaw } = choice.landmark.chapter;
-    return { x, z, yaw, pitch: 0.16 };
+/** A name the way people type it: without capitals, accents, punctuation and "the" in front. */
+const plain = (text: string) =>
+  text
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f'’]/g, "")
+    .toLowerCase()
+    .replace(/&/g, " and ")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim()
+    .replace(/^the /, "");
+const index = [
+  ...sites.map((site) => ({ choice: { ...choiceFor(site), title: site.name }, second: choiceFor(site).title, aliases: site.aliases })),
+  // Places without an outline of their own: a quad, a village and the bus stops.
+  ...choices
+    .filter(({ landmark }) => !landmark)
+    .map((choice) => ({ choice, second: choice.place.name, aliases: choice.group === "bus" ? "bus, bus stops, Buff Bus" : choice.stop?.aliases })),
+].map(({ choice, second, aliases = "" }) => {
+  const names = [plain(choice.title), plain(second)];
+  const short = [...aliases.split(",").map(plain), names[0].replace(/(\w)\w* ?/g, "$1")];
+  const code = choice.code.toLowerCase();
+  return { choice, names, short, code, all: [code, ...names, ...short].join(" ") };
+});
+
+/** The places that a typed name, short form, address or building code can mean, best first. */
+export function find(text: string): Choice[] {
+  const query = plain(text);
+  function rank({ choice, names, short, code }: (typeof index)[number]) {
+    if (code === query) return 0;
+    if (names.includes(query)) return 1;
+    if (short.includes(query)) return 2;
+    // A hall comes before the bus stop that is named after it.
+    if (choice.group === "bus") return 7;
+    if (names.some((name) => name.startsWith(query))) return 3;
+    if (short.some((name) => name.startsWith(query))) return 4;
+    return names.some((name) => name.includes(" " + query)) ? 5 : 6;
   }
-  const { ring, entrances } = choice.place;
-  const middle = { x: 0, z: 0 };
-  for (const [x, z] of ring) (middle.x += x / ring.length), (middle.z += z / ring.length);
-  const main = entrances?.filter(({ kind }) => kind === "main");
-  const door = destination(main?.length ? { ...choice.place, entrances: main } : choice.place, middle);
-  if (!door) return;
-  if (choice.group === "bus") return { x: door.x, z: door.z, yaw: 0, pitch: 0.04 };
-  // Straight out from the wall that the door is in.
+  const words = query.split(" ");
+  const found = query ? index.filter(({ all }) => words.every((word) => all.includes(word))) : [];
+  // People add words that the name on the map does not have, as in "physics building".
+  const bare = words.filter((word) => !["building", "hall", "center", "cu"].includes(word)).join(" ");
+  if (!found.length && bare && bare !== query) return find(bare);
+  const seen = new Set<string>();
+  return found
+    .sort((a, b) => rank(a) - rank(b))
+    .map(({ choice }) => choice)
+    .filter(({ title }) => !seen.has(title) && seen.add(title));
+}
+
+const middleOf = (ring: number[][]) => ring.reduce((sum, [x, z]) => ({ x: sum.x + x / ring.length, z: sum.z + z / ring.length }), { x: 0, z: 0 });
+/** The door to look at, or the nearest edge of a place without one. */
+function doorOf({ place }: Choice) {
+  const main = place.entrances?.filter(({ kind }) => kind === "main");
+  return destination(main?.length ? { ...place, entrances: main } : place, middleOf(place.ring));
+}
+/** Straight out from the wall that a door is in. */
+function outOf(ring: number[][], door: { x: number; z: number }) {
+  const middle = middleOf(ring);
   let out = { x: door.x - middle.x, z: door.z - middle.z };
   let least = Infinity;
   for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
@@ -119,10 +166,38 @@ export function viewOf(choice: Choice, rings: { x: number; z: number }[][]): Vie
     least = away;
     out = { x: -dz / long, z: dx / long };
   }
-  const walls = ringSet(rings);
   const own = ringSet([ring.map(([x, z]) => ({ x, z }))]);
-  if (own(door.x + out.x * 2, door.z + out.z * 2)) out = { x: -out.x, z: -out.z };
+  return own(door.x + out.x * 2, door.z + out.z * 2) ? { x: -out.x, z: -out.z } : out;
+}
+
+/** Whether the map can set the player down at a place. */
+export const canLand = (choice: Choice) => !!(choice.stop || choice.landmark?.chapter || doorOf(choice));
+
+/** Somewhere to stand with the front of a place in view. */
+export function viewOf(choice: Choice, world: Surroundings): View | undefined {
+  if (choice.stop) return choice.stop;
+  const spot = picked[choice.place.name];
+  if (spot) return { x: spot[0], z: spot[1], yaw: spot[2], pitch: spot[3] ?? 0.16 };
+  if (choice.landmark?.chapter) {
+    const { x, z, yaw } = choice.landmark.chapter;
+    return { x, z, yaw, pitch: 0.16 };
+  }
+  const door = doorOf(choice);
+  if (!door) return;
+  const { ring, entrances = [] } = choice.place;
+  const out = outOf(ring, door);
+  const walls = ringSet(world.rings);
   let clear = 2;
   while (clear < 24 && !walls(door.x + out.x * (clear + 1), door.z + out.z * (clear + 1), 0.6)) clear++;
-  return { x: door.x + out.x * clear, z: door.z + out.z * clear, yaw: Math.atan2(out.x, out.z), pitch: 0.16 };
+  const usual = { x: door.x + out.x * clear, z: door.z + out.z * clear, yaw: Math.atan2(out.x, out.z), pitch: 0.16 };
+  // The door first, then the other doors and the long sides.
+  const fronts: Front[] = [{ x: door.x, z: door.z, out, less: 0 }];
+  for (const { x, z, kind } of entrances)
+    if (kind === "main" || kind === "yes") fronts.push({ x, z, out: outOf(ring, { x, z }), less: kind === "main" ? 0.02 : 0.08 });
+  for (const [i, [bx, bz]] of ring.entries()) {
+    const [ax, az] = ring.at(i - 1)!;
+    const side = { x: (ax + bx) / 2, z: (az + bz) / 2 };
+    if (Math.hypot(bx - ax, bz - az) > 8) fronts.push({ ...side, out: outOf(ring, side), less: 0.15 });
+  }
+  return standBefore(ring.map(([x, z]) => ({ x, z })), fronts, usual, world);
 }

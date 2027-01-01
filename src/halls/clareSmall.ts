@@ -89,5 +89,5 @@ export const clareSmall = hallSite(
       vents({ at: [[60, -204], [83, -207]], y: 7.5, high: 1.6, radius: 0.15, finish: "steel" }),
     ],
   },
-  { footprints: ["Claire Small Arts and Sciences"] },
+  { footprints: ["Clare Small Arts and Sciences"] },
 );

@@ -30,7 +30,7 @@ OWN = {
     "Arnett Hall": ("src/halls/arnett.ts", "measured", "laser scan and one photograph"),
     "Joint Institute for Lab Astrophysics": ("src/halls/jila.ts", "measured", "laser scan and three photographs"),
     "Eaton Humanities": ("src/halls/humanities.ts", "part measured", "laser scan and estimated details"),
-    "Claire Small Arts and Sciences": ("src/halls/clareSmall.ts", "measured", "laser scan and one photograph"),
+    "Clare Small Arts and Sciences": ("src/halls/clareSmall.ts", "measured", "laser scan and one photograph"),
     "CU Student Recreation Center": ("src/halls/recCenter.ts", "measured", "laser scan and one photograph"),
     "Balch Fieldhouse": ("src/stadium/balch.ts", "measured", "laser scan"),
     "Indoor Practice Facility and Parking Garage": ("src/stadium/practice.ts", "measured", "laser scan"),

@@ -156,9 +156,9 @@ async function verify(browser, url, output) {
   const stops = [
     ["quad", "Norlin Quad", -100.75, -1.12],
     ["portico", "Norlin Library", -61, -7],
-    ["old-main", "Old Main", -211, -14],
+    ["old-main", "Old Main", -250, -70],
     ["macky", "Macky Auditorium", -163, -58],
-    ["umc", "University Memorial Center", -128, 214],
+    ["umc", "University Memorial Center", -50, 255],
     ["baker", "Baker Hall", 262, 267],
     ["varsity", "Varsity Lake", -280, -102.32],
     ["sewall", "Sewall Hall", -15, -142],
@@ -170,7 +170,6 @@ async function verify(browser, url, output) {
     ["events", "CU Events Center", 802, 366],
     ["kittredge", "Kittredge", 498, 653],
     ["law", "Wolf Law", 701, 790],
-    ["creek", "Code Talker Hall", 106, -439],
     ["east", "Aerospace", 2314, -83],
     ["seec", "SEEC", 2366, -86],
     ["village", "Williams Village", 1706, 1144],
@@ -178,11 +177,11 @@ async function verify(browser, url, output) {
     ["leeds", "Leeds School of Business", 632, 408],
     ["fiske-stop", "Fiske Planetarium", 588, 567],
     ["lodge", "The Lodge", 1408.4, 598.85],
-    ["hill", "University Hill", -824, 154],
+    ["hill", "University Hill", -458, 100],
     ["sink", "The Sink · 13th Street", -448.2, 10.4],
     ["sigma-nu", "Sigma Nu", -692.75, -96.28],
   ];
-  const farther = new Set(["creek", "east", "seec", "village", "cinc", "hill", "sink", "sigma-nu"]);
+  const farther = new Set(["east", "seec", "village", "cinc", "hill", "sink", "sigma-nu"]);
   // The map lists the stops of the other campuses on a tab of their own.
   async function countStops(page) {
     assert.match(await page.locator('#panel [data-visit="game"]').textContent(), /game day/i);
@@ -847,6 +846,47 @@ async function verify(browser, url, output) {
       await tour();
       return;
     }
+    if (part === "jumps") {
+      // Doors stay shut to a ride, so "Go inside" has to end it before the jump.
+      await page.click("#walk");
+      for (const [key, mode, name, x, z, room] of [
+        ["x", "skateboard", "UMC", -80.665, 179.6, "UMC · Atrium"],
+        ["b", "board", "Rec Center", 106.7, -100, "Rec Center · Lobby"],
+        ["t", "scooter", "Sigma Nu", -695.2, -115.09, "Sigma Nu · Chapter Room"],
+      ]) {
+        await page.keyboard.press("r");
+        await page.keyboard.press(key);
+        await page.waitForFunction((mode) => window.campusRides.state.mode === mode, mode);
+        await page.click("#map");
+        await page.fill("#lookup", name);
+        await page.click("#goInside");
+        await page.waitForFunction((room) => document.querySelector("#nearby").textContent === room, room);
+        standing(await state(page), x, z);
+        assert.equal(await page.evaluate(() => window.campusRides.state.mode), undefined);
+        await save(page, "inside-from-" + mode);
+      }
+      // M closes the map, also right after a click on it.
+      await page.keyboard.press("r");
+      await page.click("#map");
+      await clickPlan(page, 285, 307);
+      assert((await page.textContent("#mapLabel")).startsWith("Farrand Field · "));
+      await page.keyboard.press("m");
+      assert(await page.isHidden("#panel"));
+      // Enter on Leave closes photo mode. A picture after a jump has the title of the jump, not the name of the hall next door.
+      await page.click("#map");
+      await page.fill("#lookup", "Cristol");
+      await page.click("#jump");
+      await page.keyboard.press("p");
+      await page.focus("#leavePhoto");
+      await page.keyboard.press("Enter");
+      assert(await page.isHidden("#photoBar") && await page.isHidden("#panel"));
+      await page.keyboard.press("p");
+      await page.keyboard.press("p");
+      await page.waitForSelector("#save");
+      assert.equal(await page.getAttribute("#save", "download"), "CU Boulder Sim - Cristol Chemistry and Biochemistry.png");
+      console.log("Go inside from a ride, closing the map, leaving photo mode and the title of a picture passed.");
+      return;
+    }
     if (part === "avenue") {
       await closeCamera();
       await avenueRun();
@@ -1191,8 +1231,9 @@ async function verify(browser, url, output) {
   else if (env.DETAIL || env.PROFILE || env.UMC || env.QUAD) jobs.push(desktop);
   else if (env.TOUR || env.EXTRA) jobs.push(...quarters("tour"));
   else if (env.GUIDE_ONLY) jobs.push(desktop);
+  else if (env.JUMPS_ONLY) jobs.push(() => desktop("jumps"));
   else {
-    jobs.push(desktop, ...quarters("doors"), () => desktop("avenue"));
+    jobs.push(desktop, ...quarters("doors"), () => desktop("avenue"), () => desktop("jumps"));
     if (!env.SKIP_TOUR) jobs.push(...quarters("tour"));
     jobs.push(portableCheck);
   }

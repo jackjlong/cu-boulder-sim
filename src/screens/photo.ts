@@ -5,7 +5,8 @@ import type { Walker } from "../walk.ts";
 // Photo mode: nothing on the screen but the campus and one small bar, which goes away while the mouse rests.
 // The bar is part of the page and never in the picture.
 
-export function createPhoto(canvas: HTMLCanvasElement, walker: Walker, show: () => void) {
+/** `titled` gives the name that a jump just showed, for as long as the player keeps to its view. */
+export function createPhoto(canvas: HTMLCanvasElement, walker: Walker, titled: () => string | undefined, show: () => void) {
   const el = (id: string) => document.getElementById(id)!;
   const { classList } = document.body;
   let on = false;
@@ -43,6 +44,8 @@ export function createPhoto(canvas: HTMLCanvasElement, walker: Walker, show: () 
     /** True when the key was for photo mode. Everything else, such as walking, goes on as usual. */
     key(code: string) {
       if (!on) return false;
+      // Enter on a button of the bar presses that button.
+      if (code === "Enter" && el("photoBar").contains(document.activeElement)) return false;
       if (code === "KeyP" || code === "Enter") wanted = true;
       else if (code === "Escape") set(false);
       else {
@@ -55,7 +58,7 @@ export function createPhoto(canvas: HTMLCanvasElement, walker: Walker, show: () 
     afterRender() {
       if (!wanted) return;
       wanted = false;
-      const name = placeName(walker.position.x, walker.position.z);
+      const name = titled() ?? placeName(walker.position.x, walker.position.z);
       const image = postcard(canvas, name);
       (el("preview") as HTMLImageElement).src = image;
       const save = el("save") as HTMLAnchorElement;

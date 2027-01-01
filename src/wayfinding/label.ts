@@ -1,5 +1,5 @@
 import { lodgeSite } from "../lodge.ts";
-import { chapterById, stops } from "../map.ts";
+import { chapterById, isPrivate, stops } from "../map.ts";
 import { sites as districts } from "../districts.ts";
 import { folsomNorth, folsomOutline } from "../folsom.ts";
 import { sewallHall } from "../sewall.ts";
@@ -23,7 +23,7 @@ export function buildingOutlines() {
   const folsom = stops.find((s) => s.id === "folsom")!.title;
   return outlines([
     ...[...coreBuildings, ...districts].map(({ id, name, ring }) => ({
-      ring, name: lodgeSite.footprints?.includes(id) ? lodgeSite.name : chapterById.get(id)?.name ?? name,
+      ring, name: lodgeSite.footprints?.includes(id) ? lodgeSite.name : chapterById.get(id)?.name ?? (isPrivate(name) ? null : name),
     })),
     sewallHall,
     { name: folsom, ring: folsomOutline },

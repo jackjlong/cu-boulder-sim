@@ -3,13 +3,14 @@ import { drawIndoorRoutes, indoorFrame } from "./indoorMap.ts";
 import { codeOf, placeName, sites, stops } from "../map.ts";
 import { extent, width, depth } from "../districts.ts";
 import { WALK_LIMITS } from "../motion.ts";
-import type { CampusWorld } from "../campus.ts";
 import loop from "../rides/loop.json" with { type: "json" };
 import { campusPicture, ink, paintCampus } from "../wayfinding/atlas.ts";
 import type { createGuide } from "../wayfinding/guide.ts";
 import type { Walker } from "../walk.ts";
-import { choiceFor, choices, viewOf, type Choice, type Group, type View } from "./choices.ts";
+import type { Surroundings, View } from "./arrival.ts";
+import { canLand, choiceFor, choices, find, viewOf, type Choice, type Group } from "./choices.ts";
 import { distanceBar, radarScale, radarStep } from "./mapRange.ts";
+import { reducedMotion } from "./settings.ts";
 
 // The campus map with its search and lists, and the small round map. Both are north up.
 
@@ -37,14 +38,14 @@ const LABELS: [string, number, number][] = [
   ["Farrand Field", 285, 307],
   ["Williams Village", 1706, 1090],
   ["Aerospace", 2314, -120],
-  ["University Hill", -821, 153],
+  ["University Hill", -458, 100],
   ["CINC", 2045, -960],
   ["Code Talker Hall", 112, -455],
 ];
 
 export function createMap(options: {
   walker: Walker;
-  world: Pick<CampusWorld, "rings">;
+  world: Surroundings;
   guide: Pick<ReturnType<typeof createGuide>, "select" | "mark">;
   go(view: View, title: string): void;
 }) {
@@ -60,7 +61,6 @@ export function createMap(options: {
     jump = el("jump"),
     enter = el("goInside");
   const picture = campusPicture();
-  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let reach = radarScale.walk;
   let lastRadar = 0;
 
@@ -71,14 +71,11 @@ export function createMap(options: {
       path.closePath();
     }
     const code = codeOf(site.name).toLowerCase();
-    const initials = site.name.split(/\s+/).map((part) => part[0]).join("").toLowerCase();
     let x = 0,
       z = 0;
     for (const [px, pz] of site.ring) (x += px / site.ring.length), (z += pz / site.ring.length);
-    return { site, path, code, initials, x, z, terms: `${site.name} ${code} ${initials} ${site.aliases ?? ""}`.toLowerCase() };
+    return { site, path, code, x, z };
   });
-  // Places without an outline of their own: a quad, a village and the bus stops.
-  const points = choices.filter((c) => !c.landmark);
   const bus = new Path2D();
   for (const [x, z] of loop.line) bus.lineTo(x, z);
   bus.closePath();
@@ -346,7 +343,7 @@ export function createMap(options: {
     const { x, z } = walker.position;
     // The game stands still behind a panel, so a long gap counts as one short step.
     const now = performance.now();
-    reach = radarStep(reach, !!walker.ride, walker.speed, Math.min(0.1, (now - lastRadar) / 1000), reduced.matches);
+    reach = radarStep(reach, !!walker.ride, walker.speed, Math.min(0.1, (now - lastRadar) / 1000), reducedMotion.matches);
     lastRadar = now;
     const room = walker.inside;
     const s = room?.paths ? 4.5 : reach,
@@ -378,7 +375,7 @@ export function createMap(options: {
     selected = choice;
     const { x, z } = walker.position;
     guide.select(choice?.place, placeName(x, z));
-    jump.hidden = !choice || !viewOf(choice, world.rings);
+    jump.hidden = !choice || !canLand(choice);
     enter.hidden = !choice?.inside;
     for (const row of [...list.children, ...matches.children]) row.setAttribute("aria-pressed", String((row as HTMLElement).dataset.id === choice?.id));
     const [px, pz] = choice?.landmark?.ring[0] ?? choice?.place.ring[0] ?? [0, 0];
@@ -415,31 +412,18 @@ export function createMap(options: {
     list.scrollTop = 0;
   }
   function search() {
-    const query = field.value.trim().toLowerCase();
+    const query = field.value.trim();
     matches.hidden = !query;
     list.hidden = tabs.hidden = !!query;
     matches.replaceChildren();
     if (!query) return select(undefined);
-    // Exact names and campus shorthand win over partial names. In
-    // particular, "stadium" should find Folsom before its ticket office.
-    function rank({ site, initials, code }: (typeof landmarks)[number]) {
-      const name = site.name.toLowerCase();
-      if (code === query) return -1;
-      if (name === query) return 0;
-      if (initials === query || site.aliases?.toLowerCase().split(" ").includes(query)) return 1;
-      return name.startsWith(query) ? 2 : 3;
-    }
-    const found = landmarks.filter((l) => l.terms.includes(query)).sort((a, b) => rank(a) - rank(b));
-    const rows = found.map(({ site }) => ({ ...choiceFor(site), title: site.name }));
-    const extra = points.filter(({ title, place }) => (title + " " + place.name).toLowerCase().includes(query));
-    const exact = extra.filter(({ title }) => title.toLowerCase() === query);
-    const all = [...exact, ...rows, ...extra.filter((c) => !exact.includes(c))];
+    const all = find(query);
     matches.append(...all.map(rowFor));
     select(all[0]);
     if (!all.length) matches.textContent = "No place with that name. Try a building code such as KOBL.";
   }
   const land = (choice: Choice) => {
-    const view = viewOf(choice, world.rings);
+    const view = viewOf(choice, world);
     if (view) go(view, choice.title);
   };
 

@@ -227,7 +227,7 @@ No visitor-area interior cues were found for any of these. Each is **unavailable
 | `RAMY` | Ramaley Biology | 95, -32 | [Calendar](https://calendar.colorado.edu/ramaley_biology): 1800 Colorado Avenue. [2020 addition](https://www.colorado.edu/fm/ramaley-expansion): exposed ground concrete floors. Public access uncertain |
 | `MUEN` | Muenzinger Psychology | 158, 17 | [Calendar](https://calendar.colorado.edu/muenzinger_psychology): 1905 Colorado Avenue, classrooms and talks |
 | `GOLD` | Gold Biosciences Building | 223, 1 | [Calendar](https://calendar.colorado.edu/gold_biosciences_building): 1945 Colorado Avenue |
-| `CLRE` | Claire Small Arts and Sciences | 68, -201 | [Calendar](https://calendar.colorado.edu/clare_small_arts_and_sciences): 1725 Pleasant Street. CU spells it "Clare" |
+| `CLRE` | Clare Small Arts and Sciences | 68, -201 | [Calendar](https://calendar.colorado.edu/clare_small_arts_and_sciences): 1725 Pleasant Street |
 | `CIRE` | Cooperative Institute for Research in Environmental Sciences Building | -52, 99 | [Research buildings](https://www.colorado.edu/res/research-building-system): conference rooms, no visitor area listed |
 | `SLHS` | Speech, Language, and Hearing Sciences Building | 713, 533 | [Contact](https://www.colorado.edu/slhs/contact-us): 2501 Kittredge Loop Drive. It has a clinic, so keep the interior closed for privacy |
 | `DDW` | Duane D-Wing | 212, 81 | [CU map PDF](https://www.colorado.edu/biofrontiers/sites/default/files/attached-files/self-guided_tour_1819_maponly.pdf): name and grid square only |
@@ -235,7 +235,6 @@ No visitor-area interior cues were found for any of these. Each is **unavailable
 
 ## Code list notes
 
-- `CLRE` is spelled "Claire" in `codes.json`. CU's own page uses "Clare". Nothing was changed.
 - CU's research building page lists the Marine Street Science Center (RL6, 3215 Marine Street), and LASP lists its Astrophysical Research Lab (1255 38th Street). Neither has an entry in `codes.json`. [Research buildings](https://www.colorado.edu/res/research-building-system), [LASP contact](https://lasp.colorado.edu/our-story/contact/)
 - `sites.json` names a building "Center for Astrophysics and Space Astronomy" at (2099, 76). It may be the same place as LASP's Astrophysical Research Lab, but that is not confirmed.
 

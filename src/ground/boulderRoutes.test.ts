@@ -65,13 +65,18 @@ test("each chapter walk and jump reaches the same clear spot facing its own buil
     const choice = choiceFor(site);
     assert.deepEqual(destination(choice.place, SPAWN), { name, x, z, target: "approach" });
     assert(grid.route(SPAWN, { x, z }), name);
-    const view = viewOf(choice, campusWorld.rings);
+    const view = viewOf(choice, { ...campusWorld, trees, trunks });
     assert(view && view.x === x && view.z === z && view.yaw === yaw, name);
     const at = landingPoint(view.x, view.z, { ...campusWorld, nearTrunks: nearby(x, z) });
     assert.deepEqual(at, { x, z }, name);
     assert.equal(placeName(at.x, at.z), name);
     assert.equal(facing(outlines, at, view.yaw), name);
   }
+});
+
+test("the walks between Leeds, the Events Center and Kittredge are on campus, the city is not", () => {
+  for (const [x, z] of [[754, 536], [591, 270], [804, 202], [330, 540]]) assert.equal(placeName(x, z), "CU Boulder");
+  for (const [x, z] of [[700, 0], [1100, 300], [150, 560]]) assert.equal(placeName(x, z), "Boulder");
 });
 
 test("the Hill streets reach the ride map and follow the grade from Arapahoe to Baseline", () => {

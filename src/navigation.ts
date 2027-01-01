@@ -27,10 +27,13 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   let playing = false;
   let lastMap = -Infinity;
   let arrival = 0;
+  /** The title of the last jump, and the view it opened on. */
+  let landed: { name: string; x: number; z: number; yaw: number } | undefined;
   /** Frames still to draw behind an open panel, so that a new setting can be seen. */
   let fresh = 0;
   let gesture: (kind: "wave" | "cheer") => void;
   let gameday: GameDay | undefined;
+  let riding: Rides | undefined;
   let others: Together | undefined;
 
   // Mouse capture. The browser frees the mouse on Escape and says nothing else, so that opens the menu.
@@ -64,6 +67,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   }
   function go(view: View, name: string) {
     stopActivity();
+    riding?.leave();
     guide.clear();
     walker.reset();
     walker.teleport(view.x, view.z, view.yaw, view.pitch);
@@ -81,9 +85,18 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     void place.offsetWidth;
     body.classList.add("arrived");
     el("said").textContent = "You are at " + name;
+    const { position: { x, z }, yaw } = walker;
+    landed = { name, x, z, yaw };
     clearTimeout(arrival);
     arrival = window.setTimeout(() => body.classList.remove("arrived"), 3600);
   }
+  /** That title, until the player walks or turns away. The place name can be that of the building next door. */
+  function titled() {
+    const { position: { x, z }, yaw } = walker;
+    return landed && Math.hypot(x - landed.x, z - landed.z) < 6 && Math.cos(yaw - landed.yaw) > 0.7 ? landed.name : undefined;
+  }
+  // The title stands above the hints, however many rows they take.
+  new ResizeObserver(([{ contentRect }]) => (el("intro").style.bottom = contentRect.height + 44 + "px")).observe(el("dock"));
   const guide = createGuide(walker, play, world);
   if (shot) {
     el("hud").hidden = true;
@@ -101,7 +114,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   }, () => (fresh = 24));
   const tips = createTips(walker);
   const map = createMap({ walker, world, guide, go });
-  const photo = createPhoto(canvas, walker, () => {
+  const photo = createPhoto(canvas, walker, titled, () => {
     free();
     menu.show("result");
   });
@@ -166,6 +179,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     button.onclick = () => (button.dataset.visit === "game" ? visitGame() : map.visit(button.dataset.visit!));
   function visitGame() {
     stopActivity();
+    riding?.leave();
     guide.clear();
     if (gameday?.day.now === "game") walker.teleport(342, 60, 0.1, 0.12);
     else gameday?.visit();
@@ -224,7 +238,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       if (canvas.inert || event.ctrlKey || event.metaKey || event.altKey || event.repeat) return;
       const { code, target } = event;
       if (menu.panel.open) {
-        if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target === el("plan")) return;
+        if (target instanceof HTMLInputElement || target instanceof HTMLSelectElement) return;
         if (code === "KeyM" && menu.screen === "destinations") menu.close();
         if (code.startsWith("Key")) event.preventDefault();
         return;
@@ -312,7 +326,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       lastMap = now;
       const sector = Math.round((-walker.yaw * 4) / Math.PI);
       write(direction, ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][((sector % 8) + 8) % 8]);
-      if (!el("bearing").hidden) write(nearby, placeName(x, z));
+      if (!el("bearing").hidden) write(nearby, (!walker.inside && titled()) || placeName(x, z));
     }
   }
   return {
@@ -334,6 +348,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       el("menuRides").onclick = ride(rides.menuRides);
       el("menuDrive").onclick = ride(rides.menuDrive);
       el("menuSkate").onclick = ride(rides.toggleSkateboard);
+      riding = rides;
       gesture = act;
       gameday = day;
       tips.connect(rides, day);
