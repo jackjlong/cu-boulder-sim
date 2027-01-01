@@ -90,9 +90,9 @@ export function cameraCeiling(x: number, z: number, roofs = covers) {
 
 /** Whether a low roof is here, over a floor at this height: 1 under one of less than 3.07 m and for a metre in front of its
  * eave, 0 under one above 3.23 m and from 2.5 m away. Hardly any roof on campus lies between the two heights. */
-export function lowRoof(x: number, z: number, floor: number) {
+export function lowRoof(x: number, z: number, floor: number, roofs = covers) {
   let low = 0;
-  for (const [west, east, north, south, beam] of covers) {
+  for (const [west, east, north, south, beam] of roofs) {
     const gap = Math.max(west - x, x - east, north - z, z - south);
     if (gap < 2.5) low = Math.max(low, (1 - MathUtils.smoothstep(gap, 1, 2.5)) * (1 - MathUtils.smoothstep(beam - floor, 3.07, 3.23)));
   }

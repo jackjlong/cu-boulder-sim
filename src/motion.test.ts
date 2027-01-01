@@ -1,4 +1,6 @@
 import { extent } from "./districts.ts";
+import { PerspectiveCamera } from "three";
+import { createRideCamera } from "./rides/camera.ts";
 import { testGround } from "./rides/testRoads.ts";
 import { campusWorld } from "./testWorld.ts";
 import { parking } from "./parking.ts";
@@ -370,7 +372,7 @@ test("nobody is lifted or dropped a storey in one step where stairs, porches and
   }
 });
 
-test("turning round at a low door keeps the camera under the roof of the porch", () => {
+test("turning round at a low door keeps the camera under the roof of the porch, on foot and on a ride", () => {
   for (const [name, x, z, [west, east, north, south], roof] of [
     ["Willard", 384.5, 388.8, [384.2, 385.6, 387.8, 391.1], 2.22],
     ["Buchanan", -225.4, 165.6, [-226, -223.4, 163.3, 167.9], 9.55],
@@ -379,10 +381,16 @@ test("turning round at a low door keeps the camera under the roof of the porch",
     ["Mathematics, a walk cut into the building", 554, 107.4, [551, 557, 105.4, 108.4], -5.9],
   ] as const) {
     let under = 0;
-    const shoulder = createShoulder(buildings);
+    const shoulder = createShoulder(buildings), lens = new PerspectiveCamera(55);
+    const ride = createRideCamera({ ...buildings, elevationAt: testGround, topAt: () => -Infinity }, { matches: true });
     for (let i = 0; i < 24; i++) {
       const yaw = (i * Math.PI) / 12, floor = testGround(x, z);
       const eye = walkView({ x, z }, floor, 0, yaw, CHASE, 0, cameraReach({ x, z }, yaw, buildings, CHASE), 55, testGround, shoulder);
+      const riding = (high: number, low: boolean) => ride.follow(lens, 0.02, { focus: { x, y: floor + high, z }, yaw, tilt: 0, arm: CHASE, pace: 0, high, low, lean: 0 });
+      riding(6, false);
+      assert(lens.position.y > floor + 6, `${name}: a roof pulls the lens down to ${lens.position.y.toFixed(2)} behind a flyer above it`);
+      riding(0, true);
+      assert(lens.position.distanceTo({ x: eye.x, y: floor + eye.up, z: eye.z }) < 0.01, `${name}: a rider sees from ${lens.position.toArray().map((v) => v.toFixed(2))}`);
       if (eye.x < west || eye.x > east || eye.z < north || eye.z > south) continue;
       under++;
       assert(floor + eye.up < roof, `${name}: lens at ${(floor + eye.up).toFixed(2)}`);

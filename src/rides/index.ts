@@ -1116,6 +1116,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
           // Walking with a jetpack on keeps the camera of the walk.
           pace: mode === "jetpack" && !wearing.carry ? 0 : Math.min(1, Math.abs(s.speed) / pace.boost),
           high: walker.position.y - height(walker.position.x, walker.position.z),
+          low: mode === "scooter" || mode === "bike" || mode === "skateboard",
           open: !!wearing.carry && mode === "jetpack" && yard(walker.position.x, walker.position.z),
           lean: s.lean,
         });

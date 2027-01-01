@@ -24,22 +24,22 @@ export function createShoulder(world: Parameters<typeof cameraReach>[2]) {
 }
 
 /** Clip both ends of the walking camera arm under porch roofs. Without a
- * ceiling a short arm rises above the player and can pass through a balcony. */
+ * ceiling a short arm rises above the player and can pass through a balcony. Rides that fly pass no `roofs`. */
 export function walkView(
   position: { x: number; z: number }, floor: number, jump: number, yaw: number,
   arm: number, tilt: number, clearance: number, fov: number, ground: Elevation,
-  shoulder?: ReturnType<typeof createShoulder>,
+  shoulder?: ReturnType<typeof createShoulder>, roofs?: Parameters<typeof cameraCeiling>[2],
 ) {
   const pose = followCamera(arm, tilt, clearance, fov);
   const { back } = pose;
   let x = position.x + Math.sin(yaw) * back;
   let z = position.z + Math.cos(yaw) * back;
   const lift = jumpFollow(back, jump);
-  const ceiling = Math.min(cameraCeiling(position.x, position.z), cameraCeiling(x, z)) - floor;
+  const ceiling = Math.min(cameraCeiling(position.x, position.z, roofs), cameraCeiling(x, z, roofs)) - floor;
   // Under a low roof there is no room to rise over the head as a wall closes in behind. The lens then slides along its
   // arm toward the shoulders and past one of them, as indoors. Either end counts from its own floor, so that nothing
   // changes on the steps in front of the door.
-  const low = Math.max(lowRoof(position.x, position.z, ground(position.x, position.z)), lowRoof(x, z, ground(x, z)));
+  const low = Math.max(lowRoof(position.x, position.z, ground(position.x, position.z), roofs), lowRoof(x, z, ground(x, z), roofs));
   let aside = 0;
   if (low) {
     const whole = followCamera(arm, tilt, arm, fov), close = 1 - MathUtils.smoothstep(back, 0.6, 1.9);
