@@ -22,7 +22,7 @@ import { createCar, wayOut } from "./car.ts";
 import { createCarModel } from "./carModel.ts";
 import { coloradoAvenue, nearestCarStart } from "./carStart.ts";
 import { rideChoices } from "./choices.ts";
-import { courtesy, createStillness } from "./courtesy.ts";
+import { createCourtesy, createStillness } from "./courtesy.ts";
 import { createDownwash } from "./downwash.ts";
 import { type Coach, createFleet, doorway } from "./fleet.ts";
 import { type Crown, createRoofs, crownOf, pavedDepth } from "./ground.ts";
@@ -83,6 +83,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   /** The same for the buses, with where people will be in a moment. Nobody on foot looks out for a bus. */
   const traffic: Point[] = [];
   const isStill = createStillness();
+  const care = createCourtesy();
   const posts = Array.from({ length: 24 }, () => ({ x: 1e9, z: 1e9, r: 0.3 }));
   const crowns: Crown[] = [];
   let crownsAt = { x: Infinity, z: Infinity };
@@ -262,8 +263,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
 
   /** The player's wish, with care for the people ahead. */
   function among(ride: { x: number; z: number; yaw: number; speed: number }): RideInput {
-    if (input.go <= 0) return input;
-    return { ...input, ...courtesy(ride, crowd, input.steer, (x, z) => !landsClear(x, z)) };
+    return care(input, ride, crowd, (x, z) => !landsClear(x, z));
   }
   const indoors = () => !!walker.inside && !yard(walker.position.x, walker.position.z);
   function aloft() {

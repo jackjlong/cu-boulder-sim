@@ -10,6 +10,9 @@ export const CREEP = 2.4;
 /** How hard it slows for somebody, in metres a second squared. Every ride can brake harder than this. */
 const BRAKE = 8;
 
+/** Farther than this from the rider's own line it does not turn for anybody, and waits until they have stepped aside. */
+const ASTRAY = 0.8;
+
 type Ride = Point & { yaw: number; speed: number };
 export type Courtesy = { steer: number; most: number };
 
@@ -48,6 +51,34 @@ export function courtesy(ride: Ride, people: Iterable<Point>, steer: number, blo
       return { steer: Math.max(-1, Math.min(1, Math.atan2(to, Math.max(1.2, first)) * 3.2)), most };
     }
   return { steer, most };
+}
+
+/**
+ * Cares for the people ahead and remembers the line that the rider was on. Once everybody is passed, the ride turns back
+ * to it. Otherwise a few people in a row would send it off to a side where nobody steered it.
+ */
+export function createCourtesy() {
+  let line: number | undefined;
+  return <Input extends { go: number; steer: number }>(input: Input, ride: Ride, people: Iterable<Point>, blocked?: (x: number, z: number) => boolean): Input & Partial<Courtesy> => {
+    // Whoever steers or stops chooses a new line.
+    if (input.go <= 0 || input.steer) line = undefined;
+    if (input.go <= 0) return input;
+    const help = courtesy(ride, people, input.steer, blocked);
+    if (!input.steer && help.steer) line ??= ride.yaw;
+    if (line === undefined) return { ...input, ...help };
+    // To the left of the line this is more than zero.
+    const astray = Math.atan2(Math.sin(ride.yaw - line), Math.cos(ride.yaw - line));
+    if (help.steer) {
+      const farther = Math.abs(astray) > ASTRAY && Math.sign(help.steer) !== Math.sign(astray);
+      return { ...input, ...(farther ? { steer: 0, most: Math.min(help.most, CREEP) } : help) };
+    }
+    // By now a wall or a tree can stand where the line goes on.
+    if ([0.8, 1.6, 2.4].some((d) => blocked?.(ride.x - Math.sin(line!) * d, ride.z - Math.cos(line!) * d))) {
+      line = undefined;
+      return { ...input, ...help };
+    }
+    return { ...input, steer: Math.max(-1, Math.min(1, astray * 1.6)), most: help.most };
+  };
 }
 
 /** Finds the people who sit or stand still. They cannot step aside for boards, bikes and scooters. */

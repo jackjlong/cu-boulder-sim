@@ -8,7 +8,7 @@ import { surfaces } from "../districts.ts";
 import { campusWorld } from "../testWorld.ts";
 import { bus, busStops, createBus, roadUnder, speedLimits, stopMarks } from "./busDriver.ts";
 import { createRideCamera, openReach } from "./camera.ts";
-import { courtesy } from "./courtesy.ts";
+import { courtesy, createCourtesy } from "./courtesy.ts";
 import { createBike } from "./bike.ts";
 import { createRoofs, type Crown, pavedDepth } from "./ground.ts";
 import { board, createHoverboard, type RideInput, type RideWorld } from "./hoverboard.ts";
@@ -604,6 +604,28 @@ test("rides pass people who come toward them, go the same way or follow, without
           assert(nearest > 0.45, `${what}: passed at ${nearest.toFixed(2)} m`);
           assert(pushed < 0.4, `${what}: pushed somebody ${pushed.toFixed(2)} m`);
         }
+});
+
+test("with only W held a ride goes round one person after another and comes back to its own line", () => {
+  for (const make of [createScooter, createHoverboard]) {
+    const ride = make(flat()), care = createCourtesy();
+    ride.place(0, 0, 0);
+    // All stand a little to the left, so each is passed on the right.
+    const people = Array.from({ length: 8 }, (_, i) => ({ x: -0.1 + i * 0.5, z: -4 - i * 5 }));
+    let most = 0;
+    for (let t = 0; t < 14; t += 1 / 60) {
+      ride.update(1 / 60, care({ ...still, go: 1 }, ride.state, people));
+      most = Math.max(most, Math.abs(ride.state.yaw));
+      for (const p of people) assert(Math.hypot(p.x - ride.state.x, p.z - ride.state.z) > 0.45, `${make.name} ran into somebody`);
+    }
+    assert(most < 1.2, `${make.name} turned ${most.toFixed(2)} away`);
+    assert(Math.abs(ride.state.yaw) < 0.06, `${make.name} goes on at ${ride.state.yaw.toFixed(2)}`);
+    // Whoever steers chooses a new line.
+    for (let t = 0; t < 1; t += 1 / 60) ride.update(1 / 60, care({ ...still, go: 1, steer: 1 }, ride.state, people));
+    const chosen = ride.state.yaw;
+    for (let t = 0; t < 2; t += 1 / 60) ride.update(1 / 60, care({ ...still, go: 1 }, ride.state, people));
+    assert(chosen < -0.3 && Math.abs(ride.state.yaw - chosen) < 0.35, `${make.name} turned back from ${chosen.toFixed(2)} to ${ride.state.yaw.toFixed(2)}`);
+  }
 });
 
 test("with nowhere to go around, a ride slows to a creep before somebody in front", () => {
