@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createFit, DOTS, LIGHT, SMOOTHEST, timePicture } from "./fit.ts";
+import { createFit, DOTS, LIGHT, onNewScreen, SMOOTHEST, timePicture } from "./fit.ts";
 
 /** Plays for a while on a computer that needs `base` milliseconds a frame and `perMillion` more for each million dots. The
  * lighter levels take `off` that base. `most` is how many dots the window has, and `wait` what the chip needed behind the title. */
@@ -121,6 +121,20 @@ test("it never swings back and forth", () => {
 test("the next visit starts one level sharper, and nonsense starts at the sharpest", () => {
   const level = (start: unknown) => createFit(start, () => {}).level;
   assert.deepEqual([undefined, 0, 1, 3, 99, -4, 1.5, "2", null].map(level), [0, 0, 0, 2, 4, 0, 0, 0, 0]);
+});
+
+test("a window gets a new picture on every screen it comes to, not only on the first", () => {
+  const asked: string[] = [];
+  let move = () => {}, drawn = 0;
+  const matchMedia = (query: string) => (asked.push(query), { addEventListener: (_: string, then: () => void) => (move = then) });
+  Object.assign(globalThis, { devicePixelRatio: 1, matchMedia });
+  onNewScreen(() => drawn++);
+  for (const devicePixelRatio of [2, 1, 1.25]) {
+    Object.assign(globalThis, { devicePixelRatio });
+    move();
+  }
+  assert.equal(drawn, 3);
+  assert.deepEqual(asked, [1, 2, 1, 1.25].map((density) => `(resolution: ${density}dppx)`));
 });
 
 test("behind the title and after a pause nothing is measured", () => {

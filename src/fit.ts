@@ -36,6 +36,15 @@ export async function timePicture(draw: () => void, done: () => Promise<unknown>
   }
 }
 
+/** Calls back whenever the window has come to a finer or coarser screen. It keeps its size there, so browsers say nothing. */
+export function onNewScreen(then: () => void) {
+  const moved = () => {
+    then();
+    onNewScreen(then);
+  };
+  matchMedia(`(resolution: ${devicePixelRatio}dppx)`).addEventListener("change", moved, { once: true });
+}
+
 /** `start` is the level that an earlier visit ended on. It begins one sharper, because that visit may have been a busy moment.
  * `most` says how many dots fill the window at its full density. In a small one the first levels are all the same. */
 export function createFit(start: unknown, changed: (level: number) => void, most = () => Infinity) {

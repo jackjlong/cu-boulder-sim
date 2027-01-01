@@ -28,7 +28,7 @@ import { handover } from "./kit/site.ts";
 import { createGameDay } from "./gameday/index.ts";
 import { createTogether } from "./together/index.ts";
 import { alone } from "./together/shared.ts";
-import { createFit, DOTS, LIGHT, SMOOTHEST, timePicture } from "./fit.ts";
+import { createFit, DOTS, LIGHT, onNewScreen, SMOOTHEST, timePicture } from "./fit.ts";
 import { store } from "./screens/store.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
@@ -145,6 +145,7 @@ async function start() {
     navigation.refresh();
   }
   window.addEventListener("resize", resize);
+  onNewScreen(resize);
   resize();
 
   let lastFrame: number | undefined;
