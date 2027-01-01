@@ -1,14 +1,18 @@
 import data from "../../data/processed/boulder/main-campus/core/folsom.json" with { type: "json" };
 import { Shapes, type P3, type Stop } from "../interiors/collider.ts";
+import { balch } from "./balch.ts";
+import { champions } from "./champions.ts";
+import { dalWardHall } from "./dalHall.ts";
 import { rampMesh, ramps, turfMesh } from "./field.ts";
 import { arches, GATE, HALF, pavilions, PROUD, wallGates } from "./gates.ts";
 import type { Kit } from "./kit.ts";
 import {
   aisleWidth, centre, chords, clear, club, concourse, corner, cornerEnd, bankY, crossWalk, dalStand, dalSteps, eastColumns, eastEnd, fan, fanSpot, fanY, fieldWall, flightPlan,
   flights, link, lower, lowerAisles, lowerLimits, lowerR, lowerY, midfield, pitch, portal, portals, radiusAt, reach, seats, shift, shoulder, southWalk, spotAt, suites, terrace,
-  turfAt, upper, upperNorth, upperR, upperRows, upperWest, upperY, upWest, wallTop, westBack, westEnd, westPaving, type Along, type P2, type Seat,
+  turfAt, undercroft, upper, upperNorth, upperR, upperRows, upperWest, upperY, upWest, wallTop, westBack, westEnd, westPaving, type Along, type P2, type Seat,
 } from "./plan.ts";
 import { plazaShapes } from "./plaza.ts";
+import { practice } from "./practice.ts";
 import { WALL, wallY } from "./rim.ts";
 
 // What carries and stops the walker in the stadium. Rows are smooth slopes through the middle of each tread, so an aisle climbs
@@ -151,7 +155,11 @@ export function stadiumShapes() {
       // The side of the west stand along the ramp, from the end of the field wall.
       if (from === westEnd) {
         const side = [[304.42, -19.3, -147.6] as P3, ...joints.filter((u) => u < westEnd + 18).reverse().map((u) => point(u, line[0][0]))];
-        for (let i = 1; i < side.length; i++) { const [[ax, ay, az], [bx, by, bz]] = [side[i - 1], side[i]]; s.face("block", [[ax, -21, az], [bx, -21, bz], [bx, by + 1.6, bz], [ax, ay + 1.6, az]]); }
+        for (let i = 1; i < side.length; i++) {
+          const [[ax, ay, az], [bx, by, bz]] = [side[i - 1], side[i]];
+          s.face("wall", [[ax, -21, az], [bx, -21, bz], [bx, by, bz], [ax, ay, az]]);
+          s.face("block", [[ax, ay, az], [bx, by, bz], [bx, by + 1.6, bz], [ax, ay + 1.6, az]]);
+        }
       }
       if (first < 0) {
         // The foot of the rows on the walk.
@@ -317,8 +325,9 @@ export function stadiumShapes() {
     flat("floor", [[270.7, -40], [270.7, -55.6], [273.5, -55.5], [273.5, -45]], -7.62);
     flat("floor", [[275.4, suites.north], [275.4, -168.4], [268, -168.8], [266.9, westBack.z0], [westBack.x1, westBack.z0], [westBack.x1, westBack.z1], [270, westBack.z1], [270, suites.north]], westPaving);
     s.box("wall", westBack.x0, westBack.x1, -10, 0, westBack.z0, westBack.z1);
-    // The low wall at its north end. Beyond it the lawn falls away under the rows.
-    s.fence("block", [[266, westPaving, -167.5], [278, westPaving, -167.5]], 1.6);
+    // The low wall at its north end is a step. Where the lawn beside it is deeper than that, nobody gets over the edge or in under it.
+    flat("floor", [[270.3, -167.5], [275.4, -167.5], [275.4, -167.25], [270.3, -167.25]], westPaving + 0.3);
+    for (const edge of [[[270.6, -168.7], [268, -168.8], [267.5, -157]], [[275.4, -168.4], [275.4, -167.5], [278.1, -167.5]]]) s.fence("block", edge.map(([x, z]): P3 => [x, -21, z]), 21 + westPaving + 1.6);
     // Rows below Champions, their walls, and the terrace above them.
     const n = 18;
     const on = (t: number, k: number, y: number): P3 => {
@@ -378,9 +387,11 @@ export function stadiumShapes() {
       for (const [i, { z0, z1, y }] of terraces.steps.entries()) {
         // Out to the rail in front, where people stand to look at the field.
         level(x0 - 0.3, x1 + 0.3, z0 + 0.3, z1, y);
+        // The side wall as it is drawn, for the camera. On the ramps one walks right beside it.
+        line(left ? west : east, left && i === 4 ? dalSteps.landing[1] : z0, left ? west : east, z1, -21, 21.35 + y, "wall");
         const above = terraces.steps[i - 1];
         if (above) {
-          line(c0, z1, c1, z1, y, above.y - y + 0.8);
+          line(c0, z1, c1, z1, y, above.y - y + 0.8, "wall");
           s.face("floor", [[on - 0.65, y, z1 + 1.96], [on + 0.65, y, z1 + 1.96], [on + 0.65, above.y, z1], [on - 0.65, above.y, z1]]);
           // These steps have an open side and nothing behind them. Close both, or a way leads under the next terrace.
           line(left ? c1 : c0, z1 + 1.3, left ? c1 : c0, z1, y, 1.6);
@@ -401,6 +412,7 @@ export function stadiumShapes() {
     for (const [x0, x1] of terraces.blocks) level(x0, x1, terraces.steps[0].z1, back, walk);
     line(west, back, east, back, walk - 1, 9, "wall");
     line(west, south + 0.1, east, south + 0.1, -21, 3.05);
+    line(west, south + 0.1, east, south + 0.1, -21, 2.05, "wall");
     const { x0, x1, landing, foot, top, low } = dalSteps;
     line(east, south, east, back, -21, 8.8);
     line(west, landing[1], west, back, -21, 8.8);
@@ -411,9 +423,12 @@ export function stadiumShapes() {
   }
 
   function outside() {
-    // Sides of the two ramps.
-    const west = ramps.west.rows.map(({ x0, z }): P3 => [x0, -21, z]);
-    s.fence("wall", [[298.1, -21, -148.2], ...west], 9.5);
+    // Sides of the two ramps. The west one has a low wall under the rows, then a bank, and from there on it is a step above the lawn.
+    const edge = ramps.west.rows.map(({ x0, z }): P3 => [x0, -21, z]);
+    s.fence("wall", [[298.1, -21, -148.2], ...edge.slice(0, 4)], 3);
+    s.fence("wall", [[300.7, -21, -164.3], ...edge.slice(3, 5)], 9.5);
+    const open = ramps.west.rows.slice(4);
+    for (let i = 1; i < open.length; i++) { const [p, q] = [open[i - 1], open[i]]; s.face("floor", [[p.x0, p.y, p.z], [q.x0, q.y, q.z], [q.x0 - 0.35, q.y - 0.5, q.z], [p.x0 - 0.35, p.y - 0.5, p.z]]); }
     s.fence("wall", [[fan.high[0][0], -21, fan.high[0][1]], ...ramps.east.rows.filter(({ z }) => z < -168).map(({ x1, z }): P3 => [x1, -21, z])], 9);
     // Their edges along Dal Ward, where the ground beside the paving is lower.
     s.fence("block", ramps.west.rows.filter(({ z }) => z <= -166).map(({ x1, y, z }): P3 => [x1, y - 1, z]), 3);
@@ -428,14 +443,17 @@ export function stadiumShapes() {
     for (const z of [-23.58, -128.06]) s.box("block", 256.6, 258.25, -9, -4, z - 0.85, z + 0.85);
     // Outside edges that follow the survey: the club on the street side, the back of the north rows, and Balch.
     const run = (line: P2[]) => s.fence("wall", line.map(([x, z]): P3 => [x, -21, z]), 30);
-    // From the end wall of the east rows, because the survey cuts across them.
-    run([spotAt(shoulder, 87), ...outline.slice(30, 77)]);
-    run(outline.slice(143, 165));
+    // From the end wall of the east rows, because the survey cuts across them, and straight along the fences at both ends of the undercroft.
+    // The survey also counts the bridge to Champions, 19 m above the road.
+    run([spotAt(shoulder, 87), undercroft.south, ...outline.slice(33, 69), undercroft.tower, undercroft.north, outline[76]]);
+    run(outline.slice(148, 165));
+    // The halls beside the bowl as they are drawn. In places they stand in front of their mapped outlines.
+    for (const { masses } of [balch.plan, champions, dalWardHall, practice.plan])
+      for (const { outline: line, foot = -21 } of masses) if (foot < 0) s.fence("wall", [...line, line[0]].map(([x, z]): P3 => [x, foot, z]), 9 - foot);
     // The club is drawn in front of its survey in places: the south tower and its wing, the towers with the portal, the north tower, and two pale gates.
     run([[422.9, 0.2], [415.7, 6.3], [424.9, 11.3], [433.7, 12.4], [438.4, 3.4], [438.6, -6.4], [442, -16.6]]);
     run([[447, -46.3], [447.9, -46.3], [447.9, -52.3], [451.1, -52.3], [451.1, -75.9], [449, -75.9]]);
     run([[450.6, -121.2], [450.6, -132.7], [436.2, -132.7]]);
     for (const z of [-28, -107]) s.box("wall", 450.3, 451.2, -21, -7.2, z - 2.7, z + 2.7);
-    s.fence("wall", [[298.2, -21, -151], [296, -21, -166.6], [276.58, -21, -169.63]], 15.2);
   }
 }

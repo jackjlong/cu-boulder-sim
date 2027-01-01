@@ -13,13 +13,15 @@ export const folsomPitch = data.pitch as Point[];
 
 // One outer boundary, so the player cannot wedge between overlapping rings. Inside it, and at the gates,
 // src/stadium/folsomRooms.ts takes over with its own walls and floors.
-const east = folsomOutline.findIndex(([x]) => x === 367.8);
-const west = folsomOutline.findIndex(([x]) => x === 305.51);
+// The survey also holds the bridge to Champions, which is high above the road.
+const walls = folsomOutline.filter(([x, z]) => x < 443 || x > 448 || z > -132.5);
+const east = walls.findIndex(([x]) => x === 367.8);
+const west = walls.findIndex(([x]) => x === 305.51);
 export const folsomRings = [
   [
-    ...folsomOutline.slice(0, east + 1),
+    ...walls.slice(0, east + 1),
     ...folsomNorth.slice(0, 11).reverse(),
-    ...folsomOutline.slice(west),
+    ...walls.slice(west),
   ].map(([x, z]) => ({ x, z })),
   ...struts.map(({ x, z }) =>
     [

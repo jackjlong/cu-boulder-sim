@@ -1,5 +1,5 @@
 import type { Hole, Kit } from "./kit.ts";
-import { chords, club, concourse, eastColumns, reach, shift, shoulder, spotAt, upEast, upper, upperNorth, upperR, type Along, type P2, type P3 } from "./plan.ts";
+import { chords, club, concourse, eastColumns, reach, shift, shoulder, spotAt, undercroft, upEast, upper, upperNorth, upperR, type Along, type P2, type P3 } from "./plan.ts";
 import { tubes } from "./street.ts";
 import { rim, WALL, wallY } from "./rim.ts";
 import { sweep } from "./stands.ts";
@@ -412,8 +412,13 @@ function under(kit: Kit) {
   kit.sheet("hall", p(upperNorth - 0.05, front, y - 0.05), p(upperNorth - 0.05, back, y - 0.05), p(upperNorth - 0.05, back, high), p(upperNorth - 0.05, front, soffit(front)));
   kit.bar("hall", p(upperNorth - 0.15, front + 0.4, y - 0.05), p(upperNorth - 0.15, front + 0.4, soffit(front + 0.4)), 0.35);
   kit.bar("hall", p(upperNorth - 0.15, back - 0.1, y - 0.05), p(upperNorth - 0.15, back - 0.1, 4), 0.35);
+  // Its foot down to the lawn. From there one looks up through the floor.
+  kit.sheet("precast", p(upperNorth - 0.05, 85, -13), p(upperNorth - 0.05, back + 0.3, -13), p(upperNorth - 0.05, back + 0.3, y), p(upperNorth - 0.05, 85, y));
   // Sandstone end wall beside the first tall section, seen from the plaza, with doors at its foot.
   const [p0, p1] = [spotAt(shoulder, rim(shoulder)), spotAt(shoulder, 87)];
+  // Nobody walks under the club: iron fences close both ends.
+  kit.fence("black", p1, undercroft.south, () => wallY.ground);
+  kit.fence("black", undercroft.north, undercroft.tower, () => -11.45);
   kit.wall("sandstone", p0, p1, wallY.foot, [2.4, 7.4], [
     { s: 5.6, y0: -2.6, y1: 2.2, w: 1.5, deep: 0.35, bars: [1, 6], sill: "precast" },
     { s: 5, y0: wallY.ground, y1: -5.5, w: 3.6, deep: 0.5, bars: [4, 1] },

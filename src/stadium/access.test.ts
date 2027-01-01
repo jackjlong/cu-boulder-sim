@@ -82,18 +82,28 @@ test("in beside Balch, and down both ramps to the field", () => {
     walk(w, [...by, [336, -100]], RUN);
     near(w.y!, turfAt(336), 0.03, "field");
   }
+  // Nothing is drawn across the last aisle in the west, the edge of the ramp beside it, the paving by Balch and the road under the bridge to Champions. The wall at the end of the paving is only 30 cm high.
+  walk({ x: 286, y: -12.05, z: -152 }, [[303, -152], [280, -152]]);
+  walk({ x: 303, y: -18.1, z: -172 }, [[297, -178]]);
+  walk({ x: 262, y: -7.4, z: -148.5 }, [[271, -148.5], [272, -160], [274, -172], [274, -160]]);
+  walk({ x: 453, y: -12.7, z: -138 }, [[430, -137]]);
+});
+
+test("the camera stays on the player's side of both ramps and of the halls beside the bowl", () => {
+  for (const [x, y, z, x1, z1] of [[312.2, -17.5, -158, 315.6, -158], [360.6, -17.4, -160, 357.2, -160], [431, -10.1, -138.6, 431, -142], [335, -12.5, -205.2, 335, -201], [262, -5.8, -130.4, 262, -127]])
+    assert(bowl.sweep(new Vector3(x, y, z), new Vector3(x1, y + 0.4, z1), 0.17) < 1, `through the wall beside ${x}, ${z}`);
 });
 
 test("there is a floor underfoot wherever somebody presses on beside the field, the ramps and the rows", () => {
   // Each of these led under the turf, a ramp or a stand, or off a high edge. The way to go is in degrees from east, by south.
   const from: [what: string, x: number, z: number, near: number, way: number][] = [
     ["off the east side of the turf", 364, -143, -20.3, 0], ["south from the foot of the east ramp", 368.2, -149.5, -20.1, 90], ["south from the foot of the west ramp", 302, -149.5, -20.1, 90],
-    ["off the west ramp by Dal Ward", 307.5, -175, -17.6, 0], ["off its bend", 310, -167.5, -18.5, -50], ["off the east ramp by Dal Ward", 365.5, -175, -18.3, 180], ["off its bend", 362.5, -168.5, -18.6, 220],
+    ["off the west ramp by Dal Ward", 307.5, -175, -17.6, 0], ["off its bend", 310, -167.5, -18.5, -50], ["from there to the end of the rows", 302.6, -163.4, -18.8, 165], ["off the east ramp by Dal Ward", 365.5, -175, -18.3, 180], ["off its bend", 362.5, -168.5, -18.6, 220],
     ["under the rows by Champions", 373.8, -169.5, -18.5, -80], ["from the front rows to the south walk", 300.6, -39, -17.4, 90], ["the same in the east", 372, -39, -17.4, 90],
     ["over the rail of the stair to the field", 304.6, -36.6, -18.5, 180], ["the same in the east", 368, -36.6, -18.5, 0], ["behind the field wall", 304.9, -104, -19.85, 185], ["the same in the east", 367.7, -104, -19.85, -5],
     ["up the steps in Dal Ward's stand", 322.6, -150, -19.1, -90], ["aside from those steps", 321.4, -157.2, -16.7, -20], ["the same in the east", 351.4, -157.2, -16.7, 200],
     ["off the terrace at Champions", 378, -174, -6.6, 200], ["over the rail in front of its rows", 374.2, -146, -14.8, 140], ["over the end of the east rows", 390, -138.4, -11.4, -90],
-    ["over the end of the west rows", 285.5, -166.3, -11, -90], ["off the paving behind them", 273, -164, -7.1, 0], ["over the low wall at its end", 274, -166, -7.1, -90],
+    ["over the end of the west rows", 285.5, -166.3, -11, -90], ["off the paving behind them", 273, -164, -7.1, 0], ["over the low wall beside them", 276.5, -166.5, -7.1, 0],
     ["from the gate beside Balch to the rows", 274.6, -53.4, -7.6, 0], ["from there to the end of the upper tier", 271, -36, -7.6, 90], ["beside the steps at Champions", 403.6, -142.7, -7.6, 180], ["between Balch and the paving", 272.4, -121, -7.1, 180],
     ["off the side of the steps at Champions", 401.2, -141.4, -7, -90], ["from there between the two stands", 399.3, -140.02, -6.6, 180],
     ["over the north end of the upper tier", 412.6, -128.3, -1.6, -90], ["along the last row of the east stand", 410.3, -3.2, 4.3, 120], ["over the rail of the level floor at Champions", 409, -140.5, -7.7, 90],
@@ -140,7 +150,7 @@ test("walls close the ends of the stands, seen from the ramp, the concourse and 
   const ray = new Ray(), [a, b, c, hit] = [0, 0, 0, 0].map(() => new Vector3()), along = (from: P2, to: P2, k: number, y: number) => new Vector3(from[0] + (to[0] - from[0]) * k, y, from[1] + (to[1] - from[1]) * k);
   const end: [P2, P2] = [spotAt(shoulder, 77.6), spotAt(shoulder, 87)];
   for (const [draw, x, y, z, line, at] of [
-    [championsFan, 364, -17, -178, [fan.low[0], fan.high[0]], [-18, -16]], [championsFan, 364, -17, -178, terrace[0], [-18, -16]], [eastClub, 410.3, -6, -12.1, end, [-7, -3]], [eastClub, 408.5, 5.4, -7, end, [6.6]],
+    [championsFan, 364, -17, -178, [fan.low[0], fan.high[0]], [-18, -16]], [championsFan, 364, -17, -178, terrace[0], [-18, -16]], [eastClub, 410.3, -6, -12.1, end, [-7, -3]], [eastClub, 408.5, 5.4, -7, end, [6.6]], [eastClub, 430, -10, -138, [[425.6, -129.45], [427.4, -129.45]], [-11, -9]],
   ] as [(kit: Kit) => void, number, number, number, [P2, P2], number[]][]) {
     const kit = new Kit();
     draw(kit);
@@ -169,7 +179,8 @@ test("down the courts between Champions and the practice hall", () => {
 test("walls hold from outside, and the field wall and the front rail hold from above", () => {
   for (const [from, to, y = street] of [
     [spotAt(20, 84), spotAt(20, 70)], [[456, -40], [430, -40]], [spotAt(-40.8, 84), spotAt(-40.8, 79)], [spotAt(13.6, 84), spotAt(13.6, 79)], [spotAt(1.4, 82), spotAt(1.4, 78)],
-    // The club and Champions are drawn in front of their survey.
+    // The club, Champions and Dal Ward's street front are drawn in front of their survey.
+    [[425, -137.5], [425, -141], -11.6], [[338.5, -204.9], [338.5, -202.5], -14], [[320, -203.5], [320, -201.8], -13.9], [[277.9, -168.2], [277.2, -166.5], -7.9],
     [[413, 2], [418.6, 5], street], [[437.5, 14], [435.1, 9.2], -11], [[451, -42.5], [447.3, -47.2], -11.3], [[454.5, -49.5], [449.1, -53.5], -11.3], [[455, -28], [451, -28], -11.3], [[439, -137], [439, -132.6], -11.6], [[272, -35], [274.1, -32.1], -7.6], [[417.5, -135.5], [412.5, -135.5], -11.4], [[372, -178], [376.7, -176], -18.2],
     // In under the courts from the lowest one.
     [[463.5, -185], [463.5, -181], -20.3], [[461.4, -184.5], [461.4, -181], -20.3],

@@ -218,6 +218,9 @@ export const concourse = { y: -7.72, r0: 63.2, short: 1.45 };
 export const eastColumns: Along[] = [];
 for (let u = shoulder + 4; u < upperNorth - 1; u += Math.abs(u) > 90 ? 7.6 : 6.4) if (![72.4, 79.5, 95.5, 112.8, 130, 147.3, 164.7].some((g) => Math.abs(g - u) < 1.6)) eastColumns.push(u);
 
+/** Corners of the open ground floor under the club, where iron fences close it: by the south tower, and from the north tower to the end of the rows. */
+export const undercroft = { south: [422.9, 0.2] as P2, tower: [436.2, -132.7] as P2, north: [427.4, -129.5] as P2 };
+
 /** Every seat in the ground, one call a seat. `yaw` is the way the person looks: 0 is north. `y` is the floor under the feet. */
 export type Seat = { x: number; y: number; z: number; yaw: number; section: number; row: number; kind: "bench" | "chair" };
 
