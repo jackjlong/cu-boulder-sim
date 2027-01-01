@@ -1,10 +1,11 @@
 import {
-  attribute, bitAnd, clamp, cos, float, floor, Fn, fract, int, ivec2, max, mix, mod, mul, normalLocal, positionPrevious, select, shiftRight, sin, smoothstep, sub, add, step, textureLoad, uniform,
+  attribute, bitAnd, bool, clamp, cos, float, floor, Fn, fract, int, ivec2, max, mix, mod, mul, normalLocal, positionPrevious, select, shiftRight, sin, smoothstep, sub, add, step, textureLoad, uniform,
   varyingProperty, vec3, vec4, vertexIndex,
 } from "three/tsl";
 import {
   BufferAttribute, Color, DoubleSide, Frustum, Group, InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, Mesh, MeshStandardMaterial, Sphere, Vector3, type Camera, type DataTexture, type Node,
 } from "three/webgpu";
+import { clearView } from "../worlds/boulder/main-campus/landscape/clearView.ts";
 import { createCast, createClips } from "./cast.ts";
 import { fanPiece, numbers, wearing, zoneNames } from "./figure.ts";
 import { dice } from "./dice.ts";
@@ -247,6 +248,8 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
     geometry.instanceCount = 0;
     const material = Object.assign(new MeshStandardMaterial({ roughness: 0.9, side: level === 2 ? DoubleSide : 0 }), {
       positionNode: seated, colorNode: (level === 2 ? colourOf : drawnOn()).mul(shadeOf.mul(0.5).add(0.5)), aoNode: shadeOf,
+      // Like everybody on campus, those between the camera and the student make way.
+      maskNode: level ? null : clearView,
     });
     const mesh = new Mesh(geometry, material);
     mesh.name = `fans-${level}`;
@@ -259,7 +262,7 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
   // Whole figures for the seats beside the camera.
   const FRAMES = 48, CLOSE = 48;
   const clips = createClips(Object.fromEntries(poses.map((keys, i) => [`${i}`, { frames: FRAMES, pose: (part: number) => { const u = Math.min(1, (part * FRAMES) / (FRAMES - 2)) * (KEYS - 1), k = Math.min(KEYS - 2, Math.floor(u)); return blend(keys[k], keys[k + 1], u - k); } }])));
-  const cast = createCast({ capacity: CLOSE, builds: ["m", "f"], details: [0, 1, 2], clips, stillFrom: 9, shadowsTo: 1 });
+  const cast = createCast({ capacity: CLOSE, builds: ["m", "f"], details: [0, 1, 2], clips, mask: clearView, shadowMask: bool(true), stillFrom: 9, shadowsTo: 1 });
   group.add(cast.group);
   const slot = new Map<number, number>(), free = Array.from({ length: CLOSE }, (_, i) => i), builds = new Uint8Array(CLOSE), fine = new Uint8Array(CLOSE);
 
