@@ -53,7 +53,11 @@ async function start() {
     powerPreference: "high-performance",
     forceWebGL: query.has("webgl") || startup.webgl,
   });
-  renderer.onDeviceLost = () => startup.fail("context");
+  renderer.onDeviceLost = ({ message }) => {
+    // The browser's own reason, for a player's report. The page shows only what they can do about it.
+    console.warn("The graphics were lost:", message);
+    startup.fail("context");
+  };
   try {
     await renderer.init();
   } catch (cause) {
