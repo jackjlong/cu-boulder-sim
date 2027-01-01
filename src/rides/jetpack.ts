@@ -90,7 +90,11 @@ export function createJetpack(world: JetWorld) {
     aired = HEAVE;
   const watch = createWatch();
   /** Set once a landing hangs still. From then on trees and bushes let the wearer through, until clear of the leaves. */
-  let through = false;
+  let through = false,
+    /** The body is among leaves. */
+    leaves = false,
+    /** How often this landing has hung. */
+    hung = 0;
 
   const roof = (x: number, z: number, reach = 0) => world.roofs?.topAt(x, z, reach) ?? -Infinity;
   const solid = (x: number, z: number) => roof(x, z, RADIUS) > state.y + STEP;
@@ -119,12 +123,16 @@ export function createJetpack(world: JetWorld) {
     spool = SPOOL * (1 - 0.65 * Math.min(1, Math.hypot(vx, vz) / 6));
     aired = 0;
   }
+  function aim(spot = openSpot(world, state.x, state.z) ?? { x: state.x, z: state.z }) {
+    state.landing = spot;
+    watch.reset();
+  }
   /** Come down on open ground, however high and wherever this is. */
   function land() {
     if (state.on === "ground") return;
     state.on = "air";
-    state.landing = openSpot(world, state.x, state.z) ?? { x: state.x, z: state.z };
-    watch.reset();
+    hung = 0;
+    aim();
   }
   /** Take over again on the way down. */
   const stay = () => (state.landing = undefined);
@@ -162,13 +170,15 @@ export function createJetpack(world: JetWorld) {
       let top = -Infinity;
       if (away > 0.8)
         for (let d = 0.5; d <= Math.min(away, 6); d += 0.5) top = Math.max(top, roof(state.x + (dx / away) * d, state.z + (dz / away) * d, RADIUS));
-      up = top > state.y + STEP ? 1 : top > state.y - SKIM ? 0 : -1;
+      // On its way through leaves it stays level, or it would set down in a gap that bushes close. Right here it comes down in any case.
+      const here = hung > 0 && hung % 2 === 0;
+      up = top > state.y + STEP ? 1 : top > state.y - SKIM || (through && leaves && !here) ? 0 : -1;
       if (watch.hangs(dt, away, state.y)) {
         // Treetops or bushes close together, a porch roof, a rail or a parapet can hold it for good.
-        // Then it goes through the leaves, and the ground right here will do. Over anything else it picks a spot anew.
+        // Then it goes through the leaves to a spot picked anew. If that hangs too, the ground right here will do, and so on in turn.
         through = true;
-        if (state.floor < world.elevationAt(state.x, state.z) + 0.5) state.landing = { x: state.x, z: state.z };
-        else land();
+        hung++;
+        aim(hung % 2 ? undefined : { x: state.x, z: state.z });
       }
     } else if (go || steer) {
       const top = fast ? jet.boost : jet.cruise;
@@ -274,13 +284,18 @@ export function createJetpack(world: JetWorld) {
   };
 
   function move(dt: number) {
+    leaves = false;
     if (within(state.x, state.z)) {
       // Under an eave or a bridge the roof map knows no walls, so keep to those of the walker.
-      const p = { x: state.x, z: state.z };
-      advance(p, v, { ...v }, dt, world);
-      state.x = p.x;
-      state.z = p.z;
-      return;
+      const p = { x: state.x, z: state.z },
+        pace = { ...v };
+      advance(p, pace, v, dt, world);
+      // Low over the rows of a stadium this is no eave, and its outline would throw the wearer out across the stands.
+      if (Math.hypot(p.x - state.x, p.z - state.z) < 1) {
+        Object.assign(state, p);
+        Object.assign(v, pace);
+        return;
+      }
     }
     const count = Math.ceil((Math.hypot(v.x, v.z) * dt) / 0.3) || 1;
     for (let i = 0; i < count; i++) {
@@ -325,7 +340,6 @@ export function createJetpack(world: JetWorld) {
       }
     // Treetops push the body round or over them.
     const body = { x: state.x, y: state.y + 1, z: state.z };
-    let leaves = false;
     for (const crown of world.crowns ?? []) {
       const out = leaveCrown(through ? { ...body } : body, crown, 0.7);
       if (!out) continue;

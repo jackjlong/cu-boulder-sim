@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { RUN } from "../motion.ts";
+import { advance, RUN } from "../motion.ts";
 import { createRoofs, type Crown, crownOf } from "./ground.ts";
 import { createJetpack, jet, type JetInput, type JetWorld } from "./jetpack.ts";
 
@@ -17,6 +17,10 @@ function hallWorld(high = 12): JetWorld {
   return flat({ rings: [hall], roofs, standAt: roofs.standAt });
 }
 const flat = (extra: Partial<JetWorld> = {}): JetWorld => ({ rings: [], nearTrunks: [], elevationAt: () => 0, ...extra });
+const bushes = (at: number[][], elevationAt: JetWorld["elevationAt"]) => {
+  const all = at.map(([x, z]) => ({ x, z, r: 0.18, height: 0.8, crown: 0.6 }));
+  return { nearTrunks: all, crowns: all.map((bush) => crownOf(bush, elevationAt(bush.x, bush.z))), elevationAt };
+};
 type Pack = ReturnType<typeof createJetpack>;
 function hold(pack: Pack, input: Partial<JetInput>, seconds: number, each?: () => void, hz = 60) {
   for (let i = 0; i < Math.round(seconds * hz); i++) {
@@ -272,20 +276,25 @@ test("a takeoff builds: the thrust comes first, then the feet leave slowly, and 
 test("taken off under a porch roof behind a rail, it comes down right there", () => {
   // The open ground is south of the porch, and the rail lets nobody through to it.
   const world = { ...hallWorld(5), rings: [[{ x: -30, z: -29.6 }, { x: 30, z: -29.6 }, { x: 30, z: -29.5 }, { x: -30, z: -29.5 }]] };
-  const pack = createJetpack(world);
-  pack.place(0, -31.5, 0);
-  pack.lift();
-  hold(pack, { lift: 1 }, 1);
-  assert(pack.state.y > 0.3 && pack.state.y < 1, "the roof holds it down at " + pack.state.y);
-  pack.land();
-  hold(pack, {}, 6);
-  assert(pack.state.on === "ground" && pack.state.z < -29.6, `${pack.state.on} at ${pack.state.y.toFixed(2)}, ${pack.state.z.toFixed(2)}`);
+  // Once in the open, and once between shrubs.
+  for (const more of [{}, bushes([[-1.1, -31.5], [1.1, -31.5]], () => 0)]) {
+    const pack = createJetpack({ ...world, ...more });
+    pack.place(0, -31.5, 0);
+    pack.lift();
+    hold(pack, { lift: 1 }, 1);
+    assert(pack.state.y > 0.3 && pack.state.y < 1, "the roof holds it down at " + pack.state.y);
+    pack.land();
+    hold(pack, {}, 6);
+    assert(pack.state.on === "ground" && pack.state.z < -29.6, `${pack.state.on} at ${pack.state.y.toFixed(2)}, ${pack.state.z.toFixed(2)}`);
+  }
 });
 
-/** Three trees as they stand on campus, and somebody who takes the pack off right over the gap between them. */
+/** Three trees as they stand on campus. */
+const crownsOfThree = () =>
+  [{ x: 2.2, z: 0.6, height: 12.4, crown: 3.1 }, { x: -2.7, z: 1.6, height: 13.5, crown: 3.4 }, { x: 1.2, z: -3.4, height: 14.6, crown: 3.3 }].map((tree) => crownOf(tree, 0));
+/** Somebody takes the pack off right over the gap between them. */
 function amongTreetops() {
-  const trees = [{ x: 2.2, z: 0.6, height: 12.4, crown: 3.1 }, { x: -2.7, z: 1.6, height: 13.5, crown: 3.4 }, { x: 1.2, z: -3.4, height: 14.6, crown: 3.3 }];
-  const pack = createJetpack(flat({ crowns: trees.map((tree) => crownOf(tree, 0)) }));
+  const pack = createJetpack(flat({ crowns: crownsOfThree() }));
   pack.place(0, 0, 0);
   Object.assign(pack.state, { y: 11.2, on: "air" });
   pack.land();
@@ -309,6 +318,95 @@ test("two bushes on the bank of the creek do not hold a landing", () => {
   pack.state.landing = { x: 0.2, z: -7.7 };
   hold(pack, {}, 6);
   assert(pack.state.on === "ground", `hangs at ${pack.state.z.toFixed(2)}`);
+});
+
+/** Whoever stands here can take a few steps in some direction. */
+const leadsOn = (world: JetWorld, at: { x: number; z: number }) =>
+  [0, 1, 2, 3, 4, 5, 6, 7].some((i) => {
+    const p = { x: at.x, z: at.z },
+      pace = { x: 3 * Math.cos((i * Math.PI) / 4), z: 3 * Math.sin((i * Math.PI) / 4) };
+    advance(p, { ...pace }, pace, 1, world);
+    return Math.hypot(p.x - at.x, p.z - at.z) > 1;
+  });
+
+test("bushes along the creek do not shut in whoever lands between them", () => {
+  // As they stand at the foot of 17th Street. A body fits between the water and the three in front, and no step leads out.
+  const creek = [{ x: -30, z: -1.4 }, { x: 30, z: 2.8 }, { x: 30, z: 20 }, { x: -30, z: 20 }];
+  const row = [[0.4, 0.4], [-0.4, 0.4], [0, -0.7], [1.8, 0.4], [0.5, -1.9]];
+  const world = flat({ rings: [creek], ...bushes(row, (_, z) => Math.max(-0.5, -0.4 * z)) });
+  assert(!leadsOn(world, { x: 0, z: -0.04 }), "the gap is closed");
+  const pack = createJetpack(world),
+    { state } = pack;
+  for (let x = -0.5; x < 1; x += 0.1)
+    for (const y of [1, 2, 3, 4]) {
+      pack.place(x, 1.9, 0);
+      Object.assign(state, { y, on: "air" });
+      pack.land();
+      // More bushes up the slope send it further.
+      state.landing = { x: 0.2, z: -7 };
+      hold(pack, {}, 8);
+      assert(state.on === "ground" && leadsOn(world, state), `from ${x.toFixed(1)}, ${y} m up: ${state.on} at ${state.x.toFixed(2)}, ${state.z.toFixed(2)}`);
+    }
+});
+
+test("coming down through treetops over a bed of bushes, it goes on to where a step is possible", () => {
+  const bed = Array.from({ length: 19 * 19 }, (_, i) => [((i % 19) - 9) * 1.1, (Math.floor(i / 19) - 9) * 1.1]);
+  const under = bushes(bed, () => 0);
+  const world = flat({ ...under, crowns: [...under.crowns, ...crownsOfThree()] });
+  assert(!leadsOn(world, { x: 0.55, z: 0.55 }), "the gaps in the bed are closed");
+  const pack = createJetpack(world);
+  for (const y of [9, 11.2, 13]) {
+    pack.place(0, 0, 0);
+    Object.assign(pack.state, { y, on: "air" });
+    pack.land();
+    // The spot without the bed, where the treetops hold it.
+    pack.state.landing = { x: 2.3, z: 5.5 };
+    hold(pack, {}, 10);
+    assert(pack.state.on === "ground" && leadsOn(world, pack.state), `from ${y} m: ${pack.state.on} at ${pack.state.x.toFixed(2)}, ${pack.state.z.toFixed(2)}`);
+  }
+});
+
+test("over a hedge inside the outline of a stadium it goes on to clear floor", () => {
+  const outline = [{ x: -40, z: -60 }, { x: 40, z: -60 }, { x: 40, z: 60 }, { x: -40, z: 60 }];
+  const hedge = Array.from({ length: 20 }, (_, i) => [0, (i - 10) * 1.2]);
+  const world = flat({ rings: [outline], yard: () => true, ...bushes(hedge, () => 0) });
+  for (const y of [0.9, 1.3, 2, 6]) {
+    const pack = createJetpack(world);
+    pack.place(0.2, 0.5, 0);
+    Object.assign(pack.state, { y, on: "air" });
+    pack.land();
+    hold(pack, {}, 5);
+    assert(pack.state.on !== "air" && Math.abs(pack.state.x) > 1, `from ${y} m: ${pack.state.on} at ${pack.state.x.toFixed(2)}, ${pack.state.y.toFixed(2)} m up`);
+  }
+});
+
+test("with leaves as far as it can see, it comes down through them right there", () => {
+  const pack = createJetpack(flat({ crowns: [{ x: 0, y: 6, z: 0, wide: 140, tall: 4 }] }));
+  pack.place(0, 0, 0);
+  Object.assign(pack.state, { y: 14, on: "air" });
+  pack.land();
+  hold(pack, {}, 10);
+  assert(pack.state.on === "ground", `hangs ${pack.state.y.toFixed(1)} m up`);
+});
+
+test("low over the rows of a stadium nobody is thrown out across the stands", () => {
+  // The roof map has one height for a whole square, so it can stand half a metre over the feet, as an eave does.
+  const outline = [{ x: -40, z: -60 }, { x: 40, z: -60 }, { x: 40, z: 60 }, { x: -40, z: 60 }];
+  const row = (x: number) => (x < 0 ? -Infinity : 1.1 + Math.floor(x) * 0.6);
+  const rows = { topAt: (x: number, _: number, reach = 0) => row(x + reach) };
+  const world = flat({ rings: [outline], roofs: rows, standAt: (x) => row(x) - 0.5 + (x - Math.floor(x) - 1) / 2, yard: (x) => x < 0 });
+  for (const keys of [{ go: 1 }, { go: 1, steer: 1 }, { go: 1, fast: true }, { steer: -1 }])
+    for (const heading of [-Math.PI / 2, -1, -2.2]) {
+      const pack = createJetpack(world);
+      pack.place(-6, 0, heading);
+      Object.assign(pack.state, { y: 6, on: "air" });
+      let { x, z } = pack.state;
+      hold(pack, { ...keys, heading, lift: -1 }, 4, () => {
+        const jump = Math.hypot(pack.state.x - x, pack.state.z - z);
+        assert(jump < 0.7, `thrown ${jump.toFixed(1)} m from ${x.toFixed(1)}, ${z.toFixed(1)}`);
+        ({ x, z } = pack.state);
+      });
+    }
 });
 
 test("held on the wall in front of the stands, it picks another spot", () => {
@@ -340,6 +438,10 @@ test("taking over in the middle of the leaves throws nobody out of them, and out
   assert(pack.state.on === "air" && !pack.state.landing && pack.state.y > 4, `${pack.state.on} at ${pack.state.y.toFixed(1)}`);
   hold(pack, { lift: 1 }, 2, smooth);
   assert(pack.state.y > 15, "held at " + pack.state.y.toFixed(1));
+  // Back over the gap.
+  Object.assign(pack.velocity, { x: 0, z: 0 });
+  last = Object.assign(pack.state, { x: 0, z: 0 });
+  last = { ...last };
   hold(pack, { lift: -1 }, 5, smooth);
   assert(pack.state.y > 10, "through the leaves to " + pack.state.y.toFixed(1));
 });
