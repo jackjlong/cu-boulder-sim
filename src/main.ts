@@ -6,7 +6,7 @@ import { createBasketball } from "./basketball/index.ts";
 import { createSocial } from "./social/index.ts";
 import { createPeople } from "./people.ts";
 import { drawMirror } from "./mirror.ts";
-import { buildInTurns, buildsBeside, drawAhead, drawnByProcessor, keepNames, linkPrograms, refused, showAll, wholeWebGPU } from "./programs.ts";
+import { buildInTurns, buildsBeside, chipDone, drawAhead, drawnByProcessor, keepNames, linkPrograms, refused, showAll, wholeWebGPU } from "./programs.ts";
 import { quadView } from "./reflections.ts";
 import { LoadingManager, PerspectiveCamera } from "three";
 import { campusTime, createPipeline, exposure, hazeRange, sunDirection } from "./surfaces/index.ts";
@@ -438,14 +438,13 @@ async function start() {
   if (fitting) await seen();
   if (startup.failed) return;
   // The title still hides the campus, so this costs nobody a picture.
-  const queue = (renderer.backend as unknown as { device?: GPUDevice }).device?.queue;
-  if (fitting && settings.picture === "fit" && queue?.onSubmittedWorkDone) {
+  if (fitting && settings.picture === "fit") {
     const draw = () => {
       renderer.updateFrame();
       render(0, spare);
     };
     // A chip that stands still must not keep the game closed.
-    const done = () => Promise.race([queue.onSubmittedWorkDone(), new Promise((next) => setTimeout(next, 1000))]).catch(() => {});
+    const done = () => Promise.race([chipDone(renderer), new Promise((next) => setTimeout(next, 1000))]).catch(() => {});
     const before = fit.level;
     fit.begin(await timePicture(draw, done));
     if (startup.failed) return;

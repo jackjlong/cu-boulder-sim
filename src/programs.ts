@@ -167,6 +167,17 @@ export function drawnByProcessor({ backend }: WebGPURenderer) {
   return /swiftshader|llvmpipe|softpipe|basic render|\bwarp\b/i.test(names.join(" "));
 }
 
+/** Waits until the graphics chip has finished everything that was sent to it so far. With WebGL 2 the page has to ask again and again. */
+export async function chipDone({ backend }: WebGPURenderer) {
+  const { device, gl } = backend as unknown as { device?: GPUDevice; gl?: WebGL2RenderingContext };
+  if (!gl) return device?.queue.onSubmittedWorkDone();
+  const mark = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+  if (!mark) return;
+  gl.flush();
+  while (gl.clientWaitSync(mark, 0, 0) === gl.TIMEOUT_EXPIRED) await new Promise((next) => setTimeout(next));
+  gl.deleteSync(mark);
+}
+
 /**
  * From now on, start building a shader only when fewer than `atOnce` are being built. Each keeps a core of the computer
  * busy for up to a second, and the game needs some for itself. Those in `first` were asked for before and count too. What

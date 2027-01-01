@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DirectionalLight, Group, LightsNode, Mesh, MeshStandardMaterial, type Node, Scene, WebGPURenderer } from "three/webgpu";
-import { buildInTurns, buildsBeside, drawAhead, drawnByProcessor, keepNames, linkPrograms, refused, wholeWebGPU } from "./programs.ts";
+import { buildInTurns, buildsBeside, chipDone, drawAhead, drawnByProcessor, keepNames, linkPrograms, refused, wholeWebGPU } from "./programs.ts";
 import { tint, withNodes } from "./surfaces/material.ts";
 import { shaderOf } from "./testShader.ts";
 
@@ -284,6 +284,28 @@ test("the first build of a shader does not change its name, and a new light does
   const lights = new LightsNode().setLights([new DirectionalLight()]);
   const one = name(lights);
   assert.notEqual(name(lights.setLights([new DirectionalLight(), new DirectionalLight()])), one);
+});
+
+test("the game hears when the chip has finished, with WebGPU and with WebGL 2", async () => {
+  const log: string[] = [], wait = (backend: object) => chipDone({ backend } as unknown as WebGPURenderer);
+  await wait({ device: { queue: { onSubmittedWorkDone: async () => void log.push("told") } } });
+  assert.deepEqual(log.splice(0), ["told"]);
+  /** A chip that is busy for the first three questions. */
+  const gl = (mark: object | null, after = "ALREADY_SIGNALED", busy = 3) => ({
+    SYNC_GPU_COMMANDS_COMPLETE: 1,
+    TIMEOUT_EXPIRED: "TIMEOUT_EXPIRED",
+    fenceSync: () => (log.push("mark"), mark),
+    flush: () => log.push("send"),
+    clientWaitSync: (_: object, flags: number, wait: number) => (log.push(`asked ${flags} ${wait}`), busy-- > 0 ? "TIMEOUT_EXPIRED" : after),
+    deleteSync: () => log.push("clear"),
+  });
+  await wait({ gl: gl({}) });
+  assert.deepEqual(log.splice(0), ["mark", "send", ...Array(4).fill("asked 0 0"), "clear"]);
+  // A context that is lost meanwhile, and one that was lost before.
+  await wait({ gl: gl({}, "WAIT_FAILED", 1) });
+  assert.deepEqual(log.splice(0), ["mark", "send", "asked 0 0", "asked 0 0", "clear"]);
+  await wait({ gl: gl(null) });
+  assert.deepEqual(log, ["mark"]);
 });
 
 test("a browser that draws without a graphics chip is known by the name it gives", () => {
