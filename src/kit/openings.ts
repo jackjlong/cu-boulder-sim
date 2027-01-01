@@ -428,7 +428,8 @@ export function drawOpening({ sink, face, wall, ground }: Draw, o: Opening, u: n
         sink.face(finish, [p(u0, v, 0), p(u1, v, 0), p(u1, v + 0.015, -back), p(u0, v + 0.015, -back)], [0, 1, 0]);
         sink.face(finish, [p(a, v - high, 0), p(b, v - high, 0), p(b, v - high, lip), p(a, v - high, lip)], [0, -1, 0]);
         for (const [e, d] of [[a, -1], [b, 1]] as const) sink.face(finish, [p(e, v - high, 0), p(e, v - high, lip), p(e, v - 0.02, lip), p(e, v, 0)], [f.right[0] * d, 0, f.right[2] * d]);
-      } else sink.face(s ? trim : wall, [f.at(u0, v, 0), f.at(u1, v, 0), f.at(u1, v, -back), f.at(u0, v, -back)], [0, 1, 0]);
+        // A porch has a floor of its own there, and two in one plane would flicker.
+      } else if (!room) sink.face(s ? trim : wall, [f.at(u0, v, 0), f.at(u1, v, 0), f.at(u1, v, -back), f.at(u0, v, -back)], [0, 1, 0]);
     }
     if (room) continue;
     stoneBars(sink, o, face, hole, o.barsBack === undefined ? Math.min(out, 0.03) - 0.02 : -Math.min(o.barsBack, back - 0.05), -back);

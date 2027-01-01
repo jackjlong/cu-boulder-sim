@@ -5,7 +5,7 @@ import { withBlankCanvas } from "../testWorld.ts";
 import { finishSamples } from "./finishes.ts";
 import { drawHall, type HallPlan } from "./hall.ts";
 import { Sink, turnedShaft } from "./mesh.ts";
-import { loggia, middle, punched, tall } from "./kinds.ts";
+import { loggia, middle, portal, punched, tall } from "./kinds.ts";
 import { steps } from "./parts.ts";
 import { box, sidesOf } from "./plan.ts";
 import { flat, hip, scanned, shellOf } from "./roof.ts";
@@ -106,6 +106,15 @@ test("a raised loggia floor ends where the wall under it starts", () => {
   const { sink } = drawHall({ name: "Test", floor: 0, masses: [{ outline: box(0, 20, 0, 10), roof: flat({ y: 6 }), faces: [{ on: "s", rows: [{ at: middle(), sill: 0, put }] }] }] }, new Sink(), () => 0.2);
   const lows = trianglesOf(sink, "panels").flat().map(([, y]) => y);
   assert.ok(lows.length && Math.min(...lows) > -1e-4, `reaches down to ${Math.min(...lows)}`);
+});
+
+test("the floor of a porch is alone in its plane, up to the edge", () => {
+  for (const change of [{}, { surround: null }]) {
+    const put = portal({ w: 6, h: 3, head: "flat", room: { deep: 3, floor: "panels" }, ...change });
+    const { sink } = drawHall({ name: "Test", floor: 1, masses: [{ outline: box(0, 20, 0, 10), roof: flat({ y: 6 }), faces: [{ on: "s", rows: [{ at: middle(), sill: 0, put }] }] }] }, new Sink(), () => 0);
+    const edge = (corners: number[][]) => corners.every(([x, y]) => x > 6.99 && x < 13.01 && Math.abs(y - 1) < 1e-4) && corners.some(([, , z]) => z > 9.99);
+    assert.deepEqual(used(sink).filter((finish) => trianglesOf(sink, finish as string).some(edge)), ["panels"]);
+  }
 });
 
 test("level planes of a scan can take a finish of their own", () => {
