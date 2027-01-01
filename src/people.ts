@@ -17,7 +17,7 @@ import { benches, createSpots, type Spot } from "./people/spots.ts";
 import { cycle, lawn, phone, sit, stand, talk, walkHolding } from "./people/postures.ts";
 import type { GeoCollection, GreenProps } from "./worlds/boulder/main-campus/grounds/types.ts";
 import type { Volumes } from "./visibility.ts";
-import { clearView } from "./worlds/boulder/main-campus/landscape/clearView.ts";
+import { clearOfPeople } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 
 const BUILDS = ["m", "f"] as const;
 /** Metres from the eye at which people get simpler, and past which they are not drawn. */
@@ -61,7 +61,7 @@ export function createPeople(world: CampusWorld) {
   const spots = createSpots(paths, greens, benches);
   const walkers = createWalkers(paths);
   const riders = walkers.people.filter((w) => w.kind === "ride");
-  const mask = clearView, shadowMask = bool(true);
+  const mask = clearOfPeople, shadowMask = bool(true);
   const cast = createCast({ capacity: MOST, builds: [...BUILDS], details: [0, 1, 2], clips: clips(), mask, shadowMask, shadowsTo: 1 });
   const bicycles = createRiddenBicycles(riders.length, { mask, shadowMask });
   const group = new Group();

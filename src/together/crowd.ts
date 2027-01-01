@@ -11,7 +11,7 @@ import { onBack } from "../rides/jetpackModel.ts";
 import { createStride } from "../stride.ts";
 import type { Volumes } from "../visibility.ts";
 import type { Walker } from "../walk.ts";
-import { clearView } from "../worlds/boulder/main-campus/landscape/clearView.ts";
+import { clearOfPeople } from "../worlds/boulder/main-campus/landscape/clearView.ts";
 import { createDancer, danceOf, dapTurn } from "./moving.ts";
 import { createMounts, tip, type Seat } from "./mounts.ts";
 import { createTrack, type Track } from "./track.ts";
@@ -80,7 +80,7 @@ type Drawn = Other & {
 };
 
 export function createCrowd(world: CampusWorld, walker: Walker, { blow }: Pick<Rides, "blow">) {
-  const cast = createCast({ capacity: ROOM, builds: ["m", "f"], details: [0, 1, 2], mask: clearView, shadowMask: bool(true), shadowsTo: 1 });
+  const cast = createCast({ capacity: ROOM, builds: ["m", "f"], details: [0, 1, 2], mask: clearOfPeople, shadowMask: bool(true), shadowsTo: 1 });
   const mounts = createMounts(ROOM);
   const group = new Group();
   group.name = "other players";
