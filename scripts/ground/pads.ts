@@ -28,6 +28,8 @@ export const boxes: Box[] = [
 ];
 export const rings: number[][][] = [
   [[-41.9, -10.47], [-38.24, -14.23], [-26.9, -14.23], [-26.9, 12], [-38.13, 12], [-41.9, 9.97]], // Norlin, west apron
+  // CASE, the plaza between its two blocks. In the infrared band of the aerial survey it is paved and the lawn ends beside it.
+  [[43.1, 236.6], [51.2, 236.6], [51.6, 248], [48.05, 268.5], [47.7, 280], [38, 280], [38.7, 275.9], [43.1, 253.6]],
 ];
 /** Folsom's gates and the theatre's steps, with the width of each. */
 export const lines: [line: number[][], width: number][] = [
