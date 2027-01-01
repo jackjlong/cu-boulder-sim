@@ -1,9 +1,9 @@
 import data from "../../data/processed/boulder/main-campus/core/folsom.json" with { type: "json" };
 import { Shapes, type P3, type Stop } from "../interiors/collider.ts";
+import { rampMesh, ramps, turfMesh } from "./field.ts";
 import { balch } from "./balch.ts";
 import { champions } from "./champions.ts";
 import { dalWardHall } from "./dalHall.ts";
-import { rampMesh, ramps, turfMesh } from "./field.ts";
 import { arches, GATE, HALF, pavilions, PROUD, wallGates } from "./gates.ts";
 import type { Kit } from "./kit.ts";
 import {
@@ -319,7 +319,8 @@ export function stadiumShapes() {
 
   function north() {
     // Paving at the gate beside Balch and behind the north-west rows.
-    flat("floor", [[273.5, -45], [274.3, -34.2], [259.8, -30.2], [258.6, -30.2], [258.6, -39.2], [270.7, -40]], -7.62);
+    // It begins where the ground has come down to it. Beside it the lawn stands higher and carries the walker.
+    flat("floor", [[268.6, -38.5], [270.7, -40], [273.5, -45], [274.3, -34.2], [261.3, -30.6], [258.6, -30.7], [258.6, -36], [260.8, -38.2]], -7.62);
     // On to the end wall of the upper tier. West of here the ground itself is as high.
     flat("floor", [[261.8, -31.2], [274.3, -34.7], [274.9, -31.9], [261.8, -29.2]], -7.62);
     flat("floor", [[270.7, -40], [270.7, -55.6], [273.5, -55.5], [273.5, -45]], -7.62);
@@ -423,7 +424,8 @@ export function stadiumShapes() {
   }
 
   function outside() {
-    // Sides of the two ramps. The west one has a low wall under the rows, then a bank, and from there on it is a step above the lawn.
+    // Sides of the two ramps.
+    // The west one has a low wall under the rows, then a bank, and from there on it is a step above the lawn.
     const edge = ramps.west.rows.map(({ x0, z }): P3 => [x0, -21, z]);
     s.fence("wall", [[298.1, -21, -148.2], ...edge.slice(0, 4)], 3);
     s.fence("wall", [[300.7, -21, -164.3], ...edge.slice(3, 5)], 9.5);

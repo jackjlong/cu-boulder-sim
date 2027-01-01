@@ -7,6 +7,7 @@ import { advance, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
 import { stadiumShapes } from "./access.ts";
 import { eastClub } from "./club.ts";
 import { folsomRooms } from "./folsomRooms.ts";
+import { gradeBowl } from "./grade.ts";
 import { Kit } from "./kit.ts";
 import { crossWalk, eastColumns, fan, lowerR, lowerY, midfield, seatPlaces, seats, shoulder, spot, spotAt, terrace, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
 import { championsFan } from "./stands.ts";
@@ -87,6 +88,18 @@ test("in beside Balch, and down both ramps to the field", () => {
   walk({ x: 303, y: -18.1, z: -172 }, [[297, -178]]);
   walk({ x: 262, y: -7.4, z: -148.5 }, [[271, -148.5], [272, -160], [274, -172], [274, -160]]);
   walk({ x: 453, y: -12.7, z: -138 }, [[430, -137]]);
+});
+
+test("the lawn by Balch neither hides the feet nor comes up through the paving", () => {
+  // From the street the floor begins level with the ground, or a visitor would walk in under it.
+  for (let z = -38; z < -30.8; z += 0.25) {
+    let x = 257;
+    while (bowl.floorAt(x, -7.3, z) === undefined) x += 0.02;
+    near(gradeBowl(() => -7.35)(x, z), -7.62, 0.25, `ground at ${x.toFixed(1)}, ${z}`);
+  }
+  // Beside the way in the lawn itself carries the walker. No floor lies under it.
+  for (const [x, z] of [[262, -40], [267, -41]]) assert.equal(bowl.floorAt(x, -7.3, z), undefined);
+  for (let z = -166; z < -145; z += 3) assert(gradeBowl(() => -7)(270, z) < -7.1, `lawn over the paving at ${z}`);
 });
 
 test("the camera stays on the player's side of both ramps and of the halls beside the bowl", () => {
@@ -194,18 +207,6 @@ test("walls hold from outside, and the field wall and the front rail hold from a
   }
 });
 
-test("nobody jumps over a food counter into its booth", () => {
-  for (const slant of [0, 0.5, 1]) for (let far = 70.5; far < 73.6; far += 0.05) {
-    const a = (13.6 * Math.PI) / 180 + slant, go = { x: Math.sin(a) * RUN, z: Math.cos(a) * RUN }, v = { ...go }, [x, z] = spotAt(13.6 - 3 * slant, far), p: Feet = { x, y: -7.72, z, lift: 0 };
-    for (let t = 0; t < 0.72; t += 1 / 60) {
-      p.lift = 6.2 * t * (0.72 - t);
-      advance(p, v, go, 1 / 60, world);
-    }
-    const r = Math.hypot(p.x - 336.3, p.z + 45);
-    assert(r < 74.2, `from ${far.toFixed(2)} to ${r.toFixed(2)} m`);
-  }
-});
-
 test("the seat list covers the stands, and every bench has a floor under it", () => {
   let n = 0, kinds: Record<string, number> = {};
   const sections = new Set<number>();
@@ -246,6 +247,18 @@ test("a bench stops a step across the rows, and the way along a row stays open",
     assert.throws(() => walk(stand(), [to(-2)]), /stuck/, `up in ${number}`);
     const beside = row[middle + 5];
     walk(stand(), [[beside.x + ahead[0] * 0.42, beside.z + ahead[1] * 0.42]]);
+  }
+});
+
+test("nobody jumps over a food counter into its booth", () => {
+  for (const slant of [0, 0.5, 1]) for (let far = 70.5; far < 73.6; far += 0.05) {
+    const a = (13.6 * Math.PI) / 180 + slant, go = { x: Math.sin(a) * RUN, z: Math.cos(a) * RUN }, v = { ...go }, [x, z] = spotAt(13.6 - 3 * slant, far), p: Feet = { x, y: -7.72, z, lift: 0 };
+    for (let t = 0; t < 0.72; t += 1 / 60) {
+      p.lift = 6.2 * t * (0.72 - t);
+      advance(p, v, go, 1 / 60, world);
+    }
+    const r = Math.hypot(p.x - 336.3, p.z + 45);
+    assert(r < 74.2, `from ${far.toFixed(2)} to ${r.toFixed(2)} m`);
   }
 });
 
