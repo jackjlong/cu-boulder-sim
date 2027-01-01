@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { layLand, measured } from "../ground/land.ts";
+import { campusSites, gradedGround } from "../sites.ts";
 import { campusWorld } from "../testWorld.ts";
 import { footAt, gaitPose, roll, strideAt } from "./gait.ts";
 import { dice } from "./dice.ts";
@@ -72,6 +74,17 @@ test("walkers stay off walls and out of the player for two minutes", () => {
   assert.ok(inWall / counted < 0.002, `${inWall} of ${counted} are in a wall`);
   assert.equal(jumps, 0);
   assert.equal(met, 0);
+});
+
+test("nobody walks up a wall, and a stair stays open", () => {
+  const over = (elevationAt: Ground["elevationAt"]) => createPaths({ rings: [], trunks: [], walks: [[[0, 0], [10, 0]]], elevationAt });
+  assert.equal(over((x) => (x < 5 ? 0 : 3)).clear(0), false);
+  assert.equal(over((x) => Math.max(0, x - 4) * 0.6).clear(0), true);
+  // The underpass from the round plaza to the Hill: the ground there is the road over the tunnel, 2.9 m up.
+  const real = createPaths({ ...campusWorld, elevationAt: layLand(gradedGround(measured, campusSites)).elevationAt });
+  const face = real.edges.findIndex((e) => e.length < 4 && Math.hypot(real.nodes[e.a].x + 330.1, real.nodes[e.a].z - 131.7) < 0.5);
+  assert.ok(face >= 0, "the walk through the underpass is gone from the map");
+  assert.equal(real.clear(face), false);
 });
 
 test("the same places have the same people, clear of walls and walks", () => {

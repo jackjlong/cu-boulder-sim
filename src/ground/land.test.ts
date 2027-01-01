@@ -93,3 +93,11 @@ test("the net is fine enough wherever a site digs or levels the ground", () => {
   const bad = off.filter((d) => d > 0.35).length;
   assert(bad < off.length * 0.02, `${bad} of ${off.length} points are off`);
 });
+
+test("the sidewalk of Wardenburg Drive is level where buses stood in the scan", () => {
+  for (let x = 228; x <= 274; x++)
+    for (const z of [341, 342.5, 344]) {
+      const over = land.elevationAt(x, z) - land.elevationAt(x, 348);
+      assert(over < 0.2, `${over.toFixed(2)} m over the street at ${x}, ${z}`);
+    }
+});

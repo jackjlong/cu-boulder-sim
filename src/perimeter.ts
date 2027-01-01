@@ -256,8 +256,10 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
     const marine = /Marine Court/.test(name);
     const housingCourt = athens || facultyCourt || marine;
     const service = SERVICE.has(id);
-    const shedlet = mainCampus && !name && area < 90;
-    const floors = mainCampus ? campusFloors(id, name, levels, area) : levels;
+    // Low buildings at Research Park. The map gives no floors for them.
+    const greenhouse = id === 177434080, hut = name === "GONG";
+    const shedlet = hut || (mainCampus && !name && area < 90);
+    const floors = greenhouse || hut ? 1 : mainCampus ? campusFloors(id, name, levels, area) : levels;
     const story = practice
       ? 6.4
       : autopark
@@ -278,7 +280,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
                       ? 3.55
                       : police
                         ? 3.35
-                        : shedlet
+                        : shedlet || greenhouse
                           ? 2.7
                           : lab
                             ? 4.4
@@ -304,7 +306,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
                 : chap
                   ? grade + 16.8
                   : grade + floors * story + 1.1;
-    const stone = chap
+    const stone = greenhouse ? 0xc8cec8 : chap
       ? 0xc4a06a
       : autopark
         ? 0xc4beb2
@@ -379,8 +381,8 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
       ? 0
       : campusPitch
         ? campusPitch.rise
-        : Math.min(housingCourt ? 2.15 : slhs ? 2.8 : 4.4, distance * (housingCourt ? 0.16 : slhs ? 0.15 : 0.14));
-    const cap = education || slhs || housingCourt || observatory || police
+        : Math.min(housingCourt || greenhouse ? 2.15 : slhs ? 2.8 : 4.4, distance * (housingCourt ? 0.16 : slhs ? 0.15 : 0.14));
+    const cap = greenhouse ? 0xbccac6 : education || slhs || housingCourt || observatory || police
       ? 0x994d38
       : chap
         ? 0xc4b08a
@@ -531,7 +533,7 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
           face(0x688184, glass(l, y + 0.37), glass(r, y + 0.37), glass(r, y + 2.27), glass(l, y + 2.27));
         }
       }
-      if (district && length > 4) {
+      if (district && (length > 4 || greenhouse)) {
         const b = grade + 0.43;
         face(0xb19c85, point(0, b - 1.8), point(1, b - 1.8), point(1, b), point(0, b));
       }
@@ -541,6 +543,13 @@ export function eastSkyline(ground: (x: number, z: number) => number) {
             const y = grade + 1 + l * story;
             face(0x47575b, point(0.16, y), point(0.84, y), point(0.84, y + 1.43), point(0.16, y + 1.43));
           }
+        continue;
+      }
+      if (hut) continue;
+      if (greenhouse) {
+        const panes = Math.round(length / 1.6);
+        for (let k = 0; k < panes; k++)
+          face(0x8ba3ad, point((k + 0.04) / panes, grade + 0.5), point((k + 0.96) / panes, grade + 0.5), point((k + 0.96) / panes, eave - 0.45), point((k + 0.04) / panes, eave - 0.45));
         continue;
       }
       if (observatory) {

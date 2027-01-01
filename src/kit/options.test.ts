@@ -39,6 +39,12 @@ test("a row can look simpler from afar, or show only there", () => {
   assert.equal(count({ near: false }, true), count({}, true));
 });
 
+test("a porch as wide as Norlin's keeps its back wall from afar, and a small one is a dark field", () => {
+  const far = (w: number) => used(drawn({ faces: [{ on: "s", rows: [{ at: middle(), sill: 0, put: loggia({ w, h: 5, bays: 1, room: { walls: "limestone" } }) }] }] }, true).sink);
+  assert.ok(far(4).includes("dark") && !far(4).includes("limestone"));
+  assert.ok(far(16).includes("limestone") && !far(16).includes("dark"));
+});
+
 test("round shafts of laid stone have flat faces, and smooth ones stay round", () => {
   const normals = (finish: "sandstone" | "limestone") => {
     const sink = new Sink();

@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { osmNumber } from "./districts.ts";
+import { doorstep } from "./ground/lamps.ts";
 import { Vector3 } from "three";
 import { lampPosts, lines } from "./ground/lamps.ts";
 import { holdHour, hourNow, onSetting, settings, tidy } from "./screens/settings.ts";
@@ -58,6 +60,22 @@ test("a light can be moved, changed and taken away, and its place is used again"
     light.remove();
     light.remove();
   }
+});
+
+test("lamp posts leave doors, stairs and tunnels free", () => {
+  const door = { x: 0, y: 0, z: 0, nx: 0, nz: 1, wide: 2 };
+  // A walk that runs past a door 5 m out, climbs a stair and goes on. One post would stand on the stair and one at its foot.
+  const walk = { kind: "path", width: 2, line: [[-65, 5], [65, 5]] }, stair = (x: number) => x > 27 && x < 53;
+  const guess = lampPosts([walk], [], []), posts = lampPosts([walk], [], doorstep(door), stair);
+  const before = ({ x, z }: { x: number; z: number }) => z > 0 && z < 8.5 && Math.abs(x) < 1.6;
+  const foot = ({ x }: { x: number }) => !stair(x) && (stair(x - 1.1) || stair(x + 1.1));
+  assert(guess.some(before) && guess.some(({ x }) => stair(x)) && guess.some(foot), "this walk does not test anything");
+  assert(posts.length > 1 && !posts.some(before) && !posts.some(({ x }) => stair(x)) && !posts.some(foot));
+
+  // The districts repeat the tunnels of the survey without saying so.
+  const under = new Set(roads.features.filter((f: any) => f.properties.tunnel).map((f: any) => osmNumber(f.properties.osm_id)));
+  assert(under.size > 5);
+  for (const { id } of lines(roads) as { id?: number }[]) assert(!under.has(id), `tunnel ${id} would get lamp posts on the road above`);
 });
 
 test("lamp posts stand beside the walks, off the paving, clear of walls and trunks", () => {

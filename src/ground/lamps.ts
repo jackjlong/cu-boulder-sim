@@ -1,6 +1,7 @@
 import { BoxGeometry, BufferGeometry, Color, CylinderGeometry, Float32BufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial } from "three/webgpu";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { osmNumber, surfaces } from "../districts.ts";
+import type { Doorway } from "../kit/hall.ts";
 import { lit } from "../kit/lit.ts";
 import { perimeterRoads } from "../perimeter.ts";
 import { clearOfBuses } from "../rides/route.ts";
@@ -41,7 +42,7 @@ const toLine = (x: number, z: number, [a, b, c, d]: number[]) => {
   return Math.hypot(x - a - dx * t, z - b - dz * t);
 };
 
-/** Every walk and street, each once: the survey of Main Campus, its rim, and the districts round them. */
+/** Every walk and street under the sky, each once: the survey of Main Campus, its rim, and the districts round them. */
 export function lines(roads: GeoCollection<LineProps>): Line[] {
   const survey = roads.features.filter(({ properties: p }) => !p.tunnel).map(({ properties: p, geometry }) => ({
     id: osmNumber(p.osm_id),
@@ -50,12 +51,14 @@ export function lines(roads: GeoCollection<LineProps>): Line[] {
     line: geometry.coordinates as number[][],
   }));
   const rim = perimeterRoads.map(({ id, kind, width, line }) => ({ id, kind: kind === "street" || kind === "broadway" ? "road" : kind === "crossing" ? kind : "path", width, line }));
-  const known = new Set([...survey, ...rim].map(({ id }) => id));
+  // The districts have the tunnels too, but do not say that they are tunnels.
+  const known = new Set([...roads.features.map(({ properties: p }) => osmNumber(p.osm_id)), ...rim.map(({ id }) => id)]);
   return [...survey, ...rim, ...(surfaces.streets as (Line & { id: number })[]).filter(({ id }) => !known.has(id))];
 }
 
-/** Where posts stand: beside each walk, first on one side and then on the other, clear of paving, walls and trunks. */
-export function lampPosts(lines: readonly Line[], walls: readonly Ring[], trunks: readonly Trunk[]): Post[] {
+/** Where posts stand: beside each walk, first on one side and then on the other, clear of paving, walls and trunks, and never on
+ * something built, such as a stair, or right at its foot. */
+export function lampPosts(lines: readonly Line[], walls: readonly Ring[], trunks: readonly Trunk[], built = (_x: number, _z: number) => false): Post[] {
   const paving = near<number[]>(), solid = near<number[]>(), trees = near<Trunk>(), posts = near<Post>();
   // Cut long pieces short, so that each lies in the squares round its middle.
   const pieces = (points: readonly number[][], put: (x: number, z: number, piece: number[]) => void) => {
@@ -89,7 +92,7 @@ export function lampPosts(lines: readonly Line[], walls: readonly Ring[], trunks
     for (const piece of paving.at(x, z)) if (toLine(x, z, piece) < piece[4] + 0.45) return false;
     for (const piece of solid.at(x, z)) if (toLine(x, z, piece) < 1.2) return false;
     for (const tree of trees.at(x, z)) if (Math.hypot(tree.x - x, tree.z - z) < (tree.clear ?? 1.9)) return false;
-    if (inside(x, z)) return false;
+    if (inside(x, z) || [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([dx, dz]) => built(x + dx, z + dz))) return false;
     const post = { x, z, yaw, street };
     posts.put(x, z, post);
     out.push(post);
@@ -136,10 +139,14 @@ function postShape(high: number, arm: number) {
   return mergeGeometries(parts);
 }
 
+/** The way up to a doorway, which posts leave free for 8.5 m. */
+export const doorstep = ({ x, z, nx, nz, wide }: Doorway): Trunk[] =>
+  [[1.5, 3.5], [6, 2.5]].map(([out, room]) => ({ x: x + nx * out, z: z + nz * out, clear: room + wide / 2 }));
+
 /** Posts to add to the scene. Call it after the halls are built, because they say where their own lamps and doors are. */
-export function campusLamps(ground: Elevation, roads: GeoCollection<LineProps>, walls: readonly Ring[], trunks: readonly Trunk[]) {
+export function campusLamps(ground: Elevation, roads: GeoCollection<LineProps>, walls: readonly Ring[], trunks: readonly Trunk[], built: (x: number, z: number) => boolean) {
   const taken = near<{ x: number; z: number }>();
-  const posts = lampPosts(lines(roads), walls, [...trunks, ...lit.lamps.filter(({ style }) => style !== "wall")]).filter(clearOfBuses);
+  const posts = lampPosts(lines(roads), walls, [...trunks, ...lit.lamps.filter(({ style }) => style !== "wall")], built).filter(clearOfBuses);
   const material = new MeshStandardMaterial({ name: "lamp-post", vertexColors: true, roughness: 0.6, metalness: 0.2 });
   const meshes = [WALK, STREET].map(({ high }, i) => {
     const arm = i ? 1.3 : 0.42;

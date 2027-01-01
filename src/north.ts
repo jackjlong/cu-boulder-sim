@@ -83,7 +83,8 @@ function bison(y: number) {
     horn.computeVertexNormals();
     forms.push(horn);
   }
-  const geometry = mergeGeometries(forms).rotateY(-0.52).translate(bx, y, bz);
+  // It lies along its plinth and looks east, as in the photograph from the south-east.
+  const geometry = mergeGeometries(forms).rotateY(-0.1).translate(bx, y, bz);
   const bronze = new Mesh(
     geometry,
     new MeshStandardMaterial({ color: 0x413c38, metalness: 0.66, roughness: 0.42 }),

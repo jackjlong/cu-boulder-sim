@@ -1,9 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { InstancedMesh, Matrix4, Vector3 } from "three";
+import { courtsSite } from "./courts.ts";
 import { sites as districtSites } from "./districts.ts";
-import { treeBlocker } from "./planting.ts";
+import { layLand, measured } from "./ground/land.ts";
+import { groundShrubs } from "./ground/trees.ts";
+import { inside } from "./kit/plan.ts";
+import type { HallSite } from "./kit/site.ts";
+import { eastSkyline } from "./perimeter.ts";
+import { plantCampus, rooted, treeBlocker } from "./planting.ts";
 import type { Site } from "./site.ts";
-import { campusSites, claims, collisionRings, gradedGround, walkingSurface } from "./sites.ts";
+import { buildProps, campusSites, claims, collisionRings, gradedGround, openDoors, walkingSurface } from "./sites.ts";
+import { withBlankCanvas } from "./testWorld.ts";
 import { buildFacadeBatches } from "./worlds/boulder/main-campus/core/buildings.ts";
 import { openRing } from "./worlds/boulder/main-campus/core/facade.ts";
 import { coreBuildings } from "./worlds/boulder/main-campus/core/footprints.ts";
@@ -90,5 +98,74 @@ test("a site with walls of its own replaces the mapped ones", () => {
   for (const { ring } of [hall, wing]) {
     assert.deepEqual(has(ring, false), [true, true, true]);
     assert.deepEqual(has(ring, true), [false, false, false]);
+  }
+});
+
+test("no plain block is drawn where a hall has a plan", () => {
+  const owners = claims(), masses = campusSites.flatMap((site) => ("plan" in site ? (site as HallSite).plan.masses : []));
+  for (const { id, ring } of districtSites) {
+    const [x, z] = [0, 1].map((k) => ring.reduce((sum, p) => sum + p[k], 0) / ring.length);
+    assert(owners.has(id) || !masses.some(({ outline }) => inside(outline, x, z)), `block ${id} stands in a hall at ${x}, ${z}`);
+  }
+});
+
+// The outdoors as createCampus builds it.
+const { elevationAt } = layLand(gradedGround(measured)), built = withBlankCanvas(() => buildProps(elevationAt)), surface = walkingSurface(elevationAt, built);
+
+test("no tree grows inside a hall as it is drawn", () => {
+  // The scan has the north and west walls of the CASE building 3 to 4 m outside the outline on the map, and trees stood in between.
+  const { trees } = plantCampus(campusSites, collisionRings(campusSites.map((site) => ({ site }))).planting);
+  for (const site of campusSites)
+    if ("plan" in site && !site.ownWalls)
+      for (const { outline, foot } of (site as HallSite).plan.masses)
+        if (foot === undefined) for (const { x, z } of trees) assert(!inside(outline, x, z), `a plant at ${x}, ${z} inside ${site.name}`);
+});
+
+test("the picnic tables stand on the terrace of the UMC", () => {
+  const { group } = built.find(({ site }) => site === courtsSite)!.props!, at = new Matrix4(), p = new Vector3();
+  let pieces = 0;
+  group.traverse((child) => {
+    if (!(child instanceof InstancedMesh)) return;
+    for (let i = 0; i < child.count; i++) {
+      child.getMatrixAt(i, at);
+      p.setFromMatrixPosition(at);
+      if (p.x < -77 || p.x > -47.5 || Math.abs(p.z - 245.8) > 1.6) continue;
+      pieces++;
+      assert(p.y > surface(p.x, p.z), `a piece at ${p.x}, ${p.z} lies ${surface(p.x, p.z) - p.y} m under the floor`);
+    }
+  });
+  assert(pieces >= 4 * 12, `${pieces} pieces`);
+});
+
+test("no plant grows through steps or in a doorway", () => {
+  const door = { x: 0, y: 0, z: 0, nx: 0, nz: 1, wide: 2 };
+  // A terrace half a metre high east of x 10, and a kerb west of x -10.
+  const keep = rooted((x) => (x > 10 ? 0.5 : x < -10 ? 0.3 : 0), [door]);
+  const shrub = (x: number, z: number) => keep({ x, z, height: 1, crown: 0.6, trunk: 0.05 }), tree = (x: number, z: number) => keep({ x, z, height: 9, crown: 3, trunk: 0.2 });
+  assert(shrub(5, 9) && !shrub(12, 9) && !shrub(-12, 9));
+  assert(tree(5, 9) && !tree(12, 9) && tree(-12, 9));
+  assert(!shrub(0.5, 2) && shrub(1.6, 2) && shrub(0, 5));
+  assert(!tree(0.5, 2) && tree(0, 3.5));
+
+  // The west steps of Old Main and of Crosman, where the scan has a railing as a shrub.
+  const doors = openDoors(surface);
+  for (const [x, z] of [[-26.97, -1.95], [-162.57, 109.8]]) assert(doors.some((d) => Math.hypot(d.x - x, d.z - z) < 0.3), `the open door at ${x}, ${z} is missing`);
+  const planted = plantCampus(campusSites, collisionRings(built).planting).trees.filter(rooted((x, z) => surface(x, z) - elevationAt(x, z), doors));
+  for (const [x, z] of [[-233.3, -58.9], [510.3, 283.5]]) {
+    assert(groundShrubs().some((s) => s.x === x && s.z === z) && surface(x, z) - elevationAt(x, z) > 0.5, `no shrub on steps at ${x}, ${z}`);
+    assert(!planted.some((s) => s.x === x && s.z === z), `a shrub grows through the steps at ${x}, ${z}`);
+  }
+});
+
+test("the greenhouse and the two huts at Research Park are one storey high", () => {
+  const { array } = eastSkyline(elevationAt).geometry.attributes.position, low = districtSites.filter(({ id, name }) => id === 177434080 || name === "GONG");
+  assert.equal(low.length, 3);
+  for (const { name, ring } of low) {
+    const [xs, zs] = [0, 1].map((i) => ring.map((p) => p[i]));
+    let top = -Infinity;
+    for (let i = 0; i < array.length; i += 3)
+      if (array[i] >= Math.min(...xs) && array[i] <= Math.max(...xs) && array[i + 2] >= Math.min(...zs) && array[i + 2] <= Math.max(...zs)) top = Math.max(top, array[i + 1]);
+    const high = top - Math.min(...ring.map(([x, z]) => elevationAt(x, z)));
+    assert(high > 3 && high < 7, `${name} is ${high.toFixed(1)} m high`);
   }
 });

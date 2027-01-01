@@ -360,7 +360,10 @@ export function drawOpening({ sink, face, wall, ground }: Draw, o: Opening, u: n
   }
 
   if (far) {
-    // One flat picture in the plane of the wall, so nothing can flicker at a distance.
+    // One flat picture in the plane of the wall, so nothing can flicker at a distance. Only a porch as wide as Norlin's keeps
+    // its room, or it would be a black band across the front.
+    const porch = o.w > 10 ? room : undefined;
+    if (porch) drawRoom({ sink, face, wall, ground }, o, porch, u, v, width, 0);
     for (const hole of holes) {
       const path = around(hole, !!s?.foot);
       const small = farSill(o);
@@ -372,7 +375,7 @@ export function drawOpening({ sink, face, wall, ground }: Draw, o: Opening, u: n
         const a = hole.lo[0].u, b = hole.lo[hole.lo.length - 1].u, side = wide * 1.35, y = hole.lo[0].v;
         for (const e of [a - side, b]) sink.face(trim, [f.at(e, y, 0), f.at(e + side, y, 0), f.at(e + side, y + o.h, 0), f.at(e, y + o.h, 0)]);
       } else if (s) mould(sink, trim, face, path, [[wide, 0], [0, 0]], head, !!s.foot);
-      cells(o, hole).forEach((c) => {
+      if (!porch) cells(o, hole).forEach((c) => {
         const fill = o.fill;
         const finish: Finish = !fill || fill.kind === "sash" ? glassOf(fill) : fill.kind === "doors" ? (fill.style === "glazed" ? "glass" : (fill.finish ?? "wood")) : fill.kind === "blind" ? (fill.finish ?? TRIM) : "dark";
         // From afar the dark frame and bars blend with the glass, so the glass gives that much less light.

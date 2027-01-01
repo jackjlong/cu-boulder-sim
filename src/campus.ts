@@ -20,14 +20,14 @@ import { applyLook, massingReach } from "./look.ts";
 import { breezeTime } from "./breeze.ts";
 import { finishSamples, installFinishes } from "./kit/finishes.ts";
 import { createForest, createGrass, createLight, createLitter, loadSurfaces, sunDirection } from "./surfaces/index.ts";
-import { plantCampus } from "./planting.ts";
+import { plantCampus, rooted } from "./planting.ts";
 import { clearOfBuses } from "./rides/route.ts";
 import type { Model } from "./site.ts";
-import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
+import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, openDoors, walkingSurface } from "./sites.ts";
 import { underRoof } from "./interiors/list.ts";
 import { layLand, measured } from "./ground/land.ts";
 import { turfEdge, turfMap } from "./ground/paint.ts";
-import { campusLamps } from "./ground/lamps.ts";
+import { campusLamps, doorstep } from "./ground/lamps.ts";
 import { createStreets } from "./ground/street.ts";
 import { campusSurface, leedsSurface } from "./terrain.ts";
 import { umcScreen } from "./halls/umc.ts";
@@ -99,7 +99,11 @@ export async function createCampus(renderer: WebGPURenderer, manager: LoadingMan
   const props = outdoors.flatMap((built) => built.props ?? []);
   await breathe();
   const collision = collisionRings(outdoors);
-  const trees = plantCampus(campusSites, collision.planting).trees.filter(clearOfBuses);
+  const surface = walkingSurface(elevationAt, outdoors);
+  /** How far steps, decks and terraces lie above the ground. */
+  const built = (x: number, z: number) => surface(x, z) - elevationAt(x, z);
+  const doors = openDoors(surface);
+  const trees = plantCampus(campusSites, collision.planting).trees.filter(clearOfBuses).filter(rooted(built, doors));
   const plantings = trees.map((tree) => asPlanting(tree, elevationAt(tree.x, tree.z)));
   await breathe();
   const forest = createForest(plantings, { mask: clearView as never, until: 3400 });
@@ -123,7 +127,7 @@ export async function createCampus(renderer: WebGPURenderer, manager: LoadingMan
   const models: Model[] = [...props, ...landmarks];
   const groups = models.map(({ group }) => group);
   scene.add(buildings, ...groups, finishSamples());
-  const lamps = campusLamps(elevationAt, roads, collision.walker, [...trees, { ...SPAWN, clear: 6.5 }]);
+  const lamps = campusLamps(elevationAt, roads, collision.walker, [...trees, ...doors.flatMap(doorstep), { ...SPAWN, clear: 6.5 }], (x, z) => built(x, z) > 0.06);
   scene.add(...lamps.meshes);
   // Before the visibility filters copy any instance colors.
   applyLook(buildings, field, ...groups);
@@ -211,7 +215,7 @@ export async function createCampus(renderer: WebGPURenderer, manager: LoadingMan
     scene,
     light,
     solids: [field, leeds, streets.group, buildings, ...groups],
-    elevationAt: walkingSurface(elevationAt, outdoors),
+    elevationAt: surface,
     treadAt: drawnTreads(elevationAt, outdoors),
     cameraRings: collision.camera,
     rings: collision.walker,

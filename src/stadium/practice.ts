@@ -29,8 +29,9 @@ const masses: Mass[] = [
     ],
   },
   {
+    // One pair of doors opens on the lower court, the other on the upper one. See plaza.ts.
     name: "entrance", outline: box(469.1, 480, -187.9, -176), roof: gable({ eave: -8.1, ridge: -5.84, along: "e", over: 0.4 }),
-    faces: [{ on: "w", rows: [row(up(-20.2), middle(), storefront({ w: 5, h: 4, cols: 4, fill: { kind: "doors", style: "glazed", leaf: 2.4 } })), row(up(-14.6), middle(), panel({ w: 6, h: 3.4 }))] }, { on: "s", rows: [row(up(-15.4), [3], glassDoors({ w: 2, h: 2.8 }))] }],
+    faces: [{ on: "w", rows: [row(up(-20.2), [3.15], storefront({ w: 5, h: 4, cols: 4, fill: { kind: "doors", style: "glazed", leaf: 2.4 } })), row(up(-14.6), middle(), panel({ w: 6, h: 3.4 }))] }, { on: "s", rows: [row(up(-12.7), [3], glassDoors({ w: 2, h: 2.8 }))] }],
   },
 ];
 

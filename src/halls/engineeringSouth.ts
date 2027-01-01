@@ -62,7 +62,7 @@ const masses: Mass[] = [
   // The workshops and the yard.
   { name: "workshop shed", outline: box(681.2, 693.2, 208.2, 218), foot: -6.7, roof: tiles([687.7, -1.63, 212.8, 26.9, 0]) },
   { name: "yard stair", outline: box(711.2, 714.7, 216.8, 223.8), roof: tiles([712.9, -4.83, 220.6, 26.4, 180]), faces: [{ on: "e", rows: [row(up(-13.7), beside([714.7, 218.5]), shutter(3, 3.4))] }] },
-  { name: "workshops", outline: box(674.5, 714.4, 208.1, 217.8), roof: deck(roof), faces: [{ on: "e", none: true }, { on: "s", rows: dress(["s", 217.8, 699.8, 711], [-7.23], [702.6, 704.12, 709.2], { ...hooded, foot: 2.5 }) }] },
+  { name: "workshops", outline: box(674.5, 714.4, 208.1, 217.8), roof: deck(roof), faces: [{ on: "s", rows: dress(["s", 217.8, 699.8, 711], [-7.23], [702.6, 704.12, 709.2], { ...hooded, foot: 2.5 }) }] },
   {
     name: "yard shed", outline: box(701, 708.2, 235.2, 242.3), roof: tiles([705, -5.81, 239.2, 26.4, 0]),
     faces: [

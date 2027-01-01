@@ -141,11 +141,11 @@ export function publicCourts(grade: Grade) {
   ];
   for (const { west, east, north, south } of clipped) block((west + east) / 2, (north + south) / 2, east - west, south - north);
   group.add(hedges(clipped.map((one) => ({ ...one, foot: grade(one.west, one.south) - 0.1 }))));
-  // UMC south terrace.
+  // UMC south terrace. Its paving is a deck, up to 3 m above the measured ground.
   // Fixed picnic tables, four individual seats on steel pedestals.
   for (const x of [-75.5, -70.2, -54.1, -49.1]) {
     const z = x < -60 ? 246 : 245.6;
-    const y = grade(x, z);
+    const y = 7.26;
     block(x, z, 2.24, 2.24);
     tall.push(rings[rings.length - 1]);
     round(x, y + 0.34, z, 0.095, 0.89, 0.095, iron);
