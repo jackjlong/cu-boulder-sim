@@ -237,6 +237,48 @@ async function film(browser, url, reducedMotion) {
   }
 }
 
+// Many open a link in a tab behind the others and come to it later. Everything loads there, and the last step waits for them.
+// Opened like a player's page, which also times the graphics chip then.
+async function behindOthers(browser, url) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.setDefaultTimeout(120000);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  try {
+    // No tab is ever hidden here, so the page is told that it is: no animation frames, and timers once a second.
+    await page.addInitScript(() => {
+      const frame = window.requestAnimationFrame.bind(window), timer = window.setTimeout.bind(window), held = [];
+      const listen = document.addEventListener;
+      let hidden = true;
+      Object.defineProperty(Document.prototype, "hidden", { get: () => hidden });
+      window.requestAnimationFrame = (draw) => (hidden ? held.push(draw) : frame(draw));
+      window.setTimeout = (run, ms = 0, ...rest) => timer(run, hidden ? Math.max(ms, 1000) : ms, ...rest);
+      // Only the start listens for this once.
+      document.addEventListener = function (type, run, options) {
+        window.waits ||= type === "visibilitychange" && !!options?.once;
+        listen.call(this, type, run, options);
+      };
+      window.comeToIt = () => {
+        hidden = false;
+        document.dispatchEvent(new Event("visibilitychange"));
+        held.splice(0).forEach(frame);
+      };
+    });
+    await page.goto(url + "?inspect&fit");
+    await page.waitForFunction(() => window.waits || window.__campusReady, null, { polling: 500 });
+    await page.waitForTimeout(1000);
+    assert(!(await page.evaluate(() => window.__campusReady)), "The start did not wait for somebody to look");
+    await page.evaluate(() => window.comeToIt());
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.body.classList.contains("playing"));
+    await playable(page);
+    assert.deepEqual(errors, []);
+    console.log("A tab behind the others started once somebody came to it.");
+  } finally {
+    await page.close();
+  }
+}
+
 // The campus is for computers. A device with only a touchscreen gets a page
 // of its own and must not fetch or run the game.
 async function touchOnly(browser, url, output) {
@@ -344,6 +386,7 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
     () => film(browser, url, "no-preference"),
     () => film(browser, url, "reduce"),
     () => film(browser, pathToFileURL(path.resolve(snapshot)).href, "no-preference"),
+    () => behindOthers(browser, url),
     () => touchOnly(browser, url, output),
     () => touchOnly(browser, pathToFileURL(path.resolve(snapshot)).href, output),
     ...["style", "script", "webgl", "asset", "scene", "context"].map((kind) => () => failure(kind)),

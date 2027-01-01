@@ -14,3 +14,7 @@ export const picturesAsked = () => window.earlyPictures?.(false);
  * one, and browsers let a timer there wait for up to a second.
  */
 export const breathe = () => new Promise<void>((next) => (document.hidden ? next() : setTimeout(next)));
+
+/** Once the tab is in front. Many open a link in a tab behind the others and come to it later. */
+export const seen = () =>
+  new Promise<void>((next) => (document.hidden ? document.addEventListener("visibilitychange", () => next(), { once: true }) : next()));

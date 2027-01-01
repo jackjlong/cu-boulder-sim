@@ -1,4 +1,4 @@
-import { breathe, picturesAsked } from "./early.ts";
+import { breathe, picturesAsked, seen } from "./early.ts";
 import { canopyFocus } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 import { breezeTime } from "./breeze.ts";
 import { addSwifts } from "./air.ts";
@@ -414,9 +414,12 @@ async function start() {
   seenAt = NaN;
   render(0, spare);
   if (refused(renderer)) return startup.fail("scene");
-  // The title still hides the campus, so this costs nobody a picture. A page in the background gets its answers late.
+  // In a tab behind the others the film stands still and the chip answers late, so the rest waits until somebody looks.
+  if (fitting) await seen();
+  if (startup.failed) return;
+  // The title still hides the campus, so this costs nobody a picture.
   const queue = (renderer.backend as unknown as { device?: GPUDevice }).device?.queue;
-  if (fitting && settings.picture === "fit" && !document.hidden && queue?.onSubmittedWorkDone) {
+  if (fitting && settings.picture === "fit" && queue?.onSubmittedWorkDone) {
     const draw = () => {
       renderer.updateFrame();
       render(0, spare);
