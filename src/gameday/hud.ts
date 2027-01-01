@@ -40,6 +40,8 @@ body.kicking #gameday .sound { bottom: 24px; right: 22px; }
 body.photo #gameday, body:has(dialog[open]) #gameday { visibility: hidden; }
 [data-motion="full"] #gameday .word { animation: gameday-in .32s cubic-bezier(.2,1.5,.4,1); }
 @keyframes gameday-in { from { transform: translate(-50%, 0) scale(.6); opacity: 0; } }
+/* In a low window, as on most laptops, the card would cover the ball of the first kicks. */
+@media (max-height: 800px) { #gameday .play { bottom: 10px; padding: 5px 18px 7px; } #gameday .far { font-size: 24px; line-height: 1.1; } #gameday .wind svg { width: 24px; height: 24px; } #gameday .bar { height: 16px; margin: 5px 0; } }
 @media (max-width: 1100px) { #gameday .sound input { display: none; } body.kicking #gameday .sound { top: 14px; bottom: auto; } }
 @media (max-width: 900px) { body:not(.kicking) #gameday .sound { bottom: 14px; } #gameday .sound button { height: 38px; font-size: 13px; padding: 0 12px; } }
 `;
