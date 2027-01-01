@@ -94,7 +94,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
   }
 
   addEventListener("keydown", (event) => {
-    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || canvas.inert || play?.on || document.querySelector("dialog[open]")) return;
+    if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || canvas.inert || play?.on || document.querySelector("dialog[open], body.photo")) return;
     if (offered && event.code === offered) { event.preventDefault(); event.stopPropagation(); act?.(); }
     // Before the rides hear it, so that E beside the ball does not also ride a scooter that stands there.
   }, true);
