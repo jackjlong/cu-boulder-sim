@@ -1,10 +1,10 @@
 import data from "../../data/processed/boulder/main-campus/core/folsom.json" with { type: "json" };
 import { Shapes, type P3, type Stop } from "../interiors/collider.ts";
 import { rampMesh, ramps, turfMesh } from "./field.ts";
-import { GATE, wallGates } from "./gates.ts";
+import { arches, GATE, HALF, pavilions, PROUD, wallGates } from "./gates.ts";
 import type { Kit } from "./kit.ts";
 import {
-  aisleWidth, centre, chords, clear, club, concourse, corner, cornerEnd, bankY, crossWalk, dalStand, dalSteps, eastEnd, fan, fanSpot, fanY, fieldWall, flightPlan,
+  aisleWidth, centre, chords, clear, club, concourse, corner, cornerEnd, bankY, crossWalk, dalStand, dalSteps, eastColumns, eastEnd, fan, fanSpot, fanY, fieldWall, flightPlan,
   flights, link, lower, lowerAisles, lowerLimits, lowerR, lowerY, portal, portals, radiusAt, reach, seats, shift, shoulder, southWalk, spotAt, suites, terrace,
   turfAt, upper, upperNorth, upperR, upperRows, upperWest, upperY, upWest, wallTop, westBack, westEnd, westPaving, type Along, type P2, type Seat,
 } from "./plan.ts";
@@ -206,8 +206,11 @@ export function stadiumShapes() {
       } else {
         strip("floor", arc(from, to), [[last, upperY(n - 1)], [club.wall, upperY(n - 1)]]);
         wall("wall", arc(from, to), club.wall, -8, club.top + 0.2);
-        // Side of the taller rows above the south end, too high for a jump into the wall below.
-        across("block", from, slope(upper.south, n), -8, 1.6);
+        // Side of the taller rows above the south end, too high for a jump into the wall below, and the end of the concourse.
+        across("block", from, [...slope(upper.south, n), [87, upperY(n - 1)]], -8, 1.6);
+        const end = shift(from, concourse.short, 82);
+        across("wall", end, [[WALL - 0.62, soffit(WALL - 0.62)], [upperR(n), soffit(upperR(n))], [86.7, soffit(upperR(n))]], y - 0.3, 0);
+        wall("wall", [from, end], WALL - 0.62, y - 0.3, soffit(WALL - 0.62));
       }
       // Below: the floor, the raking ceiling, the wall behind the first rows and the outer wall.
       const outer = n === upper.south ? WALL - 0.62 : 86.6;
@@ -231,8 +234,9 @@ export function stadiumShapes() {
       wall("wall", [a, ...arc(upperWest, upperNorth).filter((u) => u > a + 0.1 && u < b - 0.1), b], upper.start - 0.05, y - 0.2, upper.foot - 0.05);
       for (const [p, q] of clear(a, b, upper.start, heads, 0.75)) wall("block", [p, ...arc(p, q).slice(1, -1), q], upper.start - 0.05, upper.foot - 0.05, upper.foot + 1.07);
     }
-    for (const [u, n] of [[upperWest, upper.south], [upperNorth, upper.east]] as const) {
-      across("wall", u, [[upper.start - 0.1, upper.foot], ...slope(0, n), [n === upper.south ? WALL + 0.4 : 87, upperY(n - 1) + 0.3]], -14, 1.1);
+    for (const [u, out, n] of [[upperWest, upperWest - 0.35, upper.south], [upperNorth, upperNorth + 0.4, upper.east]] as const) {
+      // Both faces of the end walls, too high for a jump: beyond them it goes 11 m down and in under the rows.
+      for (const [stop, v, high] of [["wall", u, 1.1], ["block", u, 1.7], ["wall", out, 1.1]] as const) across(stop, v, [[upper.start - 0.1, upper.foot], ...slope(0, n), [n === upper.south ? WALL + 0.4 : 87, upperY(n - 1) + 0.3]], -14, high);
     }
 
     // The street wall, open at three gates.
@@ -250,14 +254,20 @@ export function stadiumShapes() {
       s.face("floor", [at(g - w, WALL - 2.88, y), at(g + w, WALL - 2.88, y), at(g + w, WALL + 0.6, wallY.ground + 0.05), at(g - w, WALL + 0.6, wallY.ground + 0.05)]);
       u = g + w;
     }
+    // Fronts of the pavilions, open at the gates and slanted at the sides to slide past, and the porches between them as far as their glass.
+    for (const { k, u: c } of pavilions) {
+      const front = k % 2 ? [[2, 0], [2, 1.85], [1.65, 1.85], [1.65, 1.25], [0, 1.25]] : [[2.2, -PROUD], [HALF, 0], [arches.has(k) ? w : 0, 0]];
+      for (const side of [-1, 1]) s.fence("wall", front.map(([v, out]) => at(c + side * v, WALL + PROUD + out, -10)), 5.2);
+    }
     for (const c of [-65, -40.8, -13.6, 13.6, 40.8]) {
-      wall("block", [c - 4.2, c, c + 4.2], WALL - 3.3, y, y + 1.1, plain);
+      wall("block", [c - 4.3, c + 4.3], WALL - 3.49, y, y + 1.1, plain);
       for (const v of [c - 4.3, c + 4.3]) s.face("wall", [at(v, WALL - 3.3, y), at(v, WALL - 0.6, y), at(v, WALL - 0.6, y + 3.3), at(v, WALL - 3.3, y + 3.3)]);
     }
     for (let v = upperWest + 3.2; v < shoulder - 1; v += 6.8) {
       if ([-26.5, 0, 26.5, -52.8, 52.8, -76.5].some((p) => Math.abs(p - v) < 1.6)) continue;
       for (const r of [68.2, 74.6]) post(at(v, r, y), 0.3);
     }
+    for (const u of eastColumns) for (const r of [68.6, 76.4]) post(at(u, reach(u, r), y), 0.3);
   }
 
   /** Low sheets where the seat list has benches, high enough to stop a step down from the row above. Eight places share one, or fewer where the row bends. The short front rows past the
@@ -317,6 +327,7 @@ export function stadiumShapes() {
     // Too high for a jump: from the pit in front and from under the rows there is no way back. The end of the terrace drops 12 m to the ramp.
     s.fence("block", [on(1, 0, fan.y1), ...Array.from({ length: n + 1 }, (_, k) => on(0, k, fan.y0)), on(1, n, fan.y1)], 1.6);
     s.fence("block", terrace[0].map(([x, z]): P3 => [x, fan.y1, z]), 1.6);
+    s.fence("wall", terrace[0].map(([x, z]): P3 => [x, -21, z]), 14.4);
     for (let i = 1; i < terrace.length; i++) flat("floor", [terrace[i - 1][0], terrace[i][0], terrace[i][1], terrace[i - 1][1]], fan.y1);
     flat("floor", [terrace[17][1], terrace[18][1], [406.9, -143.1]], fan.y1);
     // Down from the terrace to the level floor, and from there to the street.
@@ -336,10 +347,12 @@ export function stadiumShapes() {
     slope(x3, 415.5, foot, foot, z0, z1);
     s.fence("wall", [[394.5, -21, -139.65], [398.2, -21, -139.65], [398.2, -21, -139.25], [402, -21, -139.25]], 15.5);
     s.fence("wall", [[steps.x0, -21, steps.z1], [steps.x0, -21, -143.1], [406.9, -21, -143.1]], 15.5);
-    s.fence("wall", [[406.9, -21, -143.1], [414.45, -21, -143.1], [414.45, -21, -138.05], [404.75, -21, -138.05], [404.75, -21, z1], [414.2, -21, z1]], 14.4);
-    s.fence("wall", [[404.75, -21, z0], [414.2, -21, z0]], 14.4);
-    // Between this side of the stair and the upper tier there is no way out either.
-    s.fence("block", [[404.75, -21, z0], [414.2, -21, z0]], 15);
+    // Too high for a jump: into the planter, or between the stair and the upper tier, where there is no way out either.
+    for (const [stop, high] of [["wall", 14.4], ["block", 15]] as const) {
+      s.fence(stop, [[406.9, -21, -143.1], [414.45, -21, -143.1], [414.45, -21, -138.05], [404.75, -21, -138.05], [404.75, -21, z1], [414.2, -21, z1]], high);
+      s.fence(stop, [[404.75, -21, z0], [414.2, -21, z0]], high);
+    }
+    s.fence("wall", [[x3, -21, z1], [x3, -21, -138.05]], 11.7);
     // Champions, which stands west of its survey outline.
     s.fence("wall", ([[383.7, -200.7], [383.7, -192.2], [378.5, -183.9], [377.28, -178.11], [392.48, -170.44], [403.15, -161.15], [406.81, -146.44], [406.9, -143], [433, -143]] as P2[]).map(([x, z]): P3 => [x, -21, z]), 30);
     dalRows();
@@ -400,9 +413,15 @@ export function stadiumShapes() {
     s.fence("block", [[366.72, -21, -139.6], [366.72, -21, -148.12], [369.75, -21, -148.12]], 3);
     s.fence("block", [[298.1, -21, -148.12], [304.42, -21, -148.12]], 3);
     // Outside edges that follow the survey: the club on the street side, the back of the north rows, and Balch.
-    const run = (from: number, to: number) => s.fence("wall", outline.slice(from, to + 1).map(([x, z]): P3 => [x, -21, z]), 30);
-    run(29, 76);
-    run(143, 164);
+    const run = (line: P2[]) => s.fence("wall", line.map(([x, z]): P3 => [x, -21, z]), 30);
+    // From the end wall of the east rows, because the survey cuts across them.
+    run([spotAt(shoulder, 87), ...outline.slice(30, 77)]);
+    run(outline.slice(143, 165));
+    // The club is drawn in front of its survey in places: the south tower and its wing, the towers with the portal, the north tower, and two pale gates.
+    run([[422.9, 0.2], [415.7, 6.3], [424.9, 11.3], [433.7, 12.4], [438.4, 3.4], [438.6, -6.4], [442, -16.6]]);
+    run([[447, -46.3], [447.9, -46.3], [447.9, -52.3], [451.1, -52.3], [451.1, -75.9], [449, -75.9]]);
+    run([[450.6, -121.2], [450.6, -132.7], [436.2, -132.7]]);
+    for (const z of [-28, -107]) s.box("wall", 450.3, 451.2, -21, -7.2, z - 2.7, z + 2.7);
     s.fence("wall", [[298.2, -21, -151], [296, -21, -166.6], [276.58, -21, -169.63]], 15.2);
   }
 }

@@ -5,9 +5,10 @@ import { Collider } from "../interiors/collider.ts";
 import { folsomRings } from "../folsom.ts";
 import { advance, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
 import { stadiumShapes } from "./access.ts";
+import { eastClub } from "./club.ts";
 import { folsomRooms } from "./folsomRooms.ts";
 import { Kit } from "./kit.ts";
-import { crossWalk, fan, lowerR, lowerY, midfield, seatPlaces, seats, spot, spotAt, terrace, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
+import { crossWalk, eastColumns, fan, lowerR, lowerY, midfield, seatPlaces, seats, shoulder, spot, spotAt, terrace, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
 import { championsFan } from "./stands.ts";
 
 const bowl = new Collider(stadiumShapes());
@@ -95,6 +96,8 @@ test("there is a floor underfoot wherever somebody presses on beside the field, 
     ["over the end of the west rows", 285.5, -166.3, -11, -90], ["off the paving behind them", 273, -164, -7.1, 0], ["over the low wall at its end", 274, -166, -7.1, -90],
     ["from the gate beside Balch to the rows", 274.6, -53.4, -7.6, 0], ["from there to the end of the upper tier", 271, -36, -7.6, 90], ["beside the steps at Champions", 403.6, -142.7, -7.6, 180], ["between Balch and the paving", 272.4, -121, -7.1, 180],
     ["off the side of the steps at Champions", 401.2, -141.4, -7, -90], ["from there between the two stands", 399.3, -140.02, -6.6, 180],
+    ["over the north end of the upper tier", 412.6, -128.3, -1.6, -90], ["along the last row of the east stand", 410.3, -3.2, 4.3, 120], ["over the rail of the level floor at Champions", 409, -140.5, -7.7, 90],
+    ["over the rail of the upper court", 458, -168.5, -12.7, -90], ["over the side of the stairs below it", 458.5, -184.6, -19.2, -90], ["from that court to the practice hall", 471.5, -174.8, -12.7, -112],
   ];
   for (const [what, x, z, y, way] of from) for (const speed of [WALK, RUN]) for (const jumps of [false, true]) for (const turn of [-30, -12, 0, 12, 30]) {
     const p: Feet = { x, y: bowl.floorAt(x, y, z), z, lift: 0 }, v = { x: 0, z: 0 }, a = ((way + turn) * Math.PI) / 180, go = { x: Math.cos(a) * speed, z: Math.sin(a) * speed };
@@ -131,16 +134,24 @@ test("from the walk between the tiers to the terrace at Champions and down its r
   near(q.y!, -11.25, 0.05, "foot of the stair");
 });
 
-test("a wall closes the end of the rows and of the terrace at Champions, seen from the ramp", () => {
-  const kit = new Kit(), ray = new Ray(), [a, b, c, hit] = [0, 0, 0, 0].map(() => new Vector3());
-  championsFan(kit);
-  for (const [from, to] of [[fan.low[0], fan.high[0]], terrace[0]]) for (const k of [0.1, 0.5, 0.9]) for (const y of [-18, -16]) {
-    const [x, z] = [0, 1].map((i) => from[i] + (to[i] - from[i]) * k), far = Math.hypot(x - 364, z + 178);
-    ray.set(new Vector3(364, y, -178), new Vector3(x - 364, 0, z + 178).normalize());
-    const drawn = [...kit.buckets.values()].some(({ point }) => {
-      for (let i = 0; i < point.length; i += 9) if (ray.intersectTriangle(a.fromArray(point, i), b.fromArray(point, i + 3), c.fromArray(point, i + 6), true, hit) && hit.distanceTo(ray.origin) < far + 0.1) return true;
-    });
-    assert(drawn, `open at ${x.toFixed(1)}, ${y}, ${z.toFixed(1)}`);
+test("walls close the ends of the stands, seen from the ramp, the concourse and the rows", () => {
+  const ray = new Ray(), [a, b, c, hit] = [0, 0, 0, 0].map(() => new Vector3()), along = (from: P2, to: P2, k: number, y: number) => new Vector3(from[0] + (to[0] - from[0]) * k, y, from[1] + (to[1] - from[1]) * k);
+  const end: [P2, P2] = [spotAt(shoulder, 77.6), spotAt(shoulder, 87)];
+  for (const [draw, x, y, z, line, at] of [
+    [championsFan, 364, -17, -178, [fan.low[0], fan.high[0]], [-18, -16]], [championsFan, 364, -17, -178, terrace[0], [-18, -16]], [eastClub, 410.3, -6, -12.1, end, [-7, -3]], [eastClub, 408.5, 5.4, -7, end, [6.6]],
+  ] as [(kit: Kit) => void, number, number, number, [P2, P2], number[]][]) {
+    const kit = new Kit();
+    draw(kit);
+    // Only the upper end of the east wall stands above the rows.
+    for (const k of at[0] > 0 ? [0.9, 0.95] : [0.1, 0.5, 0.9]) for (const high of at) {
+      const to = along(...line, k, high);
+      ray.set(new Vector3(x, y, z), to.clone().sub(new Vector3(x, y, z)).normalize());
+      const far = ray.origin.distanceTo(to);
+      const drawn = [...kit.buckets.values()].some(({ point }) => {
+        for (let i = 0; i < point.length; i += 9) if (ray.intersectTriangle(a.fromArray(point, i), b.fromArray(point, i + 3), c.fromArray(point, i + 6), true, hit) && hit.distanceTo(ray.origin) < far + 0.1) return true;
+      });
+      assert(drawn, `open at ${to.toArray().map((n) => n.toFixed(1))}`);
+    }
   }
 });
 
@@ -154,10 +165,15 @@ test("down the courts between Champions and the practice hall", () => {
 });
 
 test("walls hold from outside, and the field wall and the front rail hold from above", () => {
-  for (const [from, to] of [[spotAt(20, 84), spotAt(20, 70)], [[456, -40], [430, -40]]] as [P2, P2][]) {
-    const p: Feet = { x: from[0], y: street, z: from[1] };
-    assert.throws(() => walk(p, [to], RUN), /stuck/);
-  }
+  for (const [from, to, y = street] of [
+    [spotAt(20, 84), spotAt(20, 70)], [[456, -40], [430, -40]], [spotAt(-40.8, 84), spotAt(-40.8, 79)], [spotAt(13.6, 84), spotAt(13.6, 79)], [spotAt(1.4, 82), spotAt(1.4, 78)],
+    // The club and Champions are drawn in front of their survey.
+    [[413, 2], [418.6, 5], street], [[437.5, 14], [435.1, 9.2], -11], [[451, -42.5], [447.3, -47.2], -11.3], [[454.5, -49.5], [449.1, -53.5], -11.3], [[455, -28], [451, -28], -11.3], [[439, -137], [439, -132.6], -11.6], [[272, -35], [274.1, -32.1], -7.6], [[417.5, -135.5], [412.5, -135.5], -11.4], [[372, -178], [376.7, -176], -18.2],
+    // In under the courts from the lowest one.
+    [[463.5, -185], [463.5, -181], -20.3], [[461.4, -184.5], [461.4, -181], -20.3],
+    // A column in the east concourse.
+    [spotAt(eastColumns[0], 71), spotAt(eastColumns[0], 68.6), crossWalk.y],
+  ] as [P2, P2, number?][]) assert.throws(() => walk({ x: from[0], y, z: from[1] }, [to], RUN), /stuck/, `into the wall at ${to}`);
   for (const [u, r, y, to] of [[95, 31.9, bowl.floorAt(...on(95, 31.9))!, 25], [20, 36, -16.76, 30], [20, 63.4, upper.foot, 58]]) {
     const [x, z] = spot(u, r);
     const p: Feet = { x, y, z };

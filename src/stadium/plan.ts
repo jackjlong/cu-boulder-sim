@@ -212,8 +212,11 @@ export const club = { from: shoulder, wall: 85.45, top: 6.9, rows: 5, start: 86,
 
 // ---- Around the bowl --------------------------------------------------
 
-/** Floor of the concourse under the upper tier. */
-export const concourse = { y: -7.72, r0: 63.2 };
+/** Floor of the concourse under the upper tier. Its east part ends this far before the wall by the south tower, where the street comes up through the floor. */
+export const concourse = { y: -7.72, r0: 63.2, short: 1.45 };
+/** Its columns in the east, two at each angle, clear of the portals. */
+export const eastColumns: Along[] = [];
+for (let u = shoulder + 4; u < upperNorth - 1; u += Math.abs(u) > 90 ? 7.6 : 6.4) if (![72.4, 79.5, 95.5, 112.8, 130, 147.3, 164.7].some((g) => Math.abs(g - u) < 1.6)) eastColumns.push(u);
 
 /** Every seat in the ground, one call a seat. `yaw` is the way the person looks: 0 is north. `y` is the floor under the feet. */
 export type Seat = { x: number; y: number; z: number; yaw: number; section: number; row: number; kind: "bench" | "chair" };

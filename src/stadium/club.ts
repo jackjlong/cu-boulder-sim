@@ -1,7 +1,7 @@
 import type { Hole, Kit } from "./kit.ts";
-import { chords, club, concourse, reach, shoulder, spotAt, upEast, upper, upperNorth, upperR, type Along, type P2, type P3 } from "./plan.ts";
+import { chords, club, concourse, eastColumns, reach, shift, shoulder, spotAt, upEast, upper, upperNorth, upperR, type Along, type P2, type P3 } from "./plan.ts";
 import { tubes } from "./street.ts";
-import { rim, wallY } from "./rim.ts";
+import { rim, WALL, wallY } from "./rim.ts";
 import { sweep } from "./stands.ts";
 
 // The club on the east stand. Roofs and plan are from the scan. The street side is read from the 2006 and 2007
@@ -381,8 +381,7 @@ function under(kit: Kit) {
     kit.quad("under", p(a, back + 9, 3.7), p(a, back + 9, 3.8), p(b, back + 9, 3.8), p(b, back + 9, 3.7));
   }
   kit.plate("floor", [[411.5, -3], ...us.map((u): P2 => spotAt(u, reach(u, back + 0.2))), [450, -128], ...north.slice().reverse(), [449.6, -58], ...south.slice().reverse(), [431, 12], [414, 7.6]], wallY.ground - 0.02);
-  for (let u = shoulder + 4; u < upperNorth - 1; u += Math.abs(u) > 90 ? 7.6 : 6.4) {
-    if ([72.4, 79.5, 95.5, 112.8, 130, 147.3, 164.7].some((g) => Math.abs(g - u) < 1.6)) continue;
+  for (const u of eastColumns) {
     kit.bar("halltop", p(u, front - 0.3, soffit(front) - 0.6), p(u, 84.4, soffit(84.4) - 0.4), 0.5, 0.75);
     tubes(kit, p, u + 3.3 < upperNorth - 1 ? u + 3.3 : u - 3.3, soffit);
     for (const r of [68.6, 76.4]) kit.bar("halltop", p(u, r, y), p(u, r, soffit(r) - 0.4), 0.6);
@@ -420,4 +419,8 @@ function under(kit: Kit) {
     { s: 5, y0: wallY.ground, y1: -5.5, w: 3.6, deep: 0.5, bars: [4, 1] },
   ]);
   kit.bar("precast", at3(p0, 2.45), at3(p1, 7.45), 0.5, 0.16);
+  // Its other side above the rows, and the end of the concourse.
+  kit.wall("precast", p1, p0, [3.9, -0.1], [7.4, 2.4]);
+  const last = upperR(upper.east), inner = WALL - 0.62, end = (r: number) => spotAt(shift(shoulder, concourse.short, r), r);
+  for (const [a, b, ra, rb] of [[end(back), end(last), last, last], [end(last), end(inner), last, inner], [end(inner), spotAt(shoulder, inner), inner, inner]] as const) kit.wall("hall", a, b, y - 0.05, [soffit(ra) + 0.02, soffit(rb) + 0.02]);
 }
