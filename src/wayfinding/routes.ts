@@ -178,6 +178,10 @@ export function walkingGrid(ground: Grounds) {
           if (clear(mid, { x, z })) visit(x, z, d);
         }
       }
+    // Between the sides of a narrow stair no cell is free. Start past its end, as far as the way there is clear.
+    if (!costs.size)
+      for (let x = Math.round(from.x) - 5; x <= from.x + 5; x++)
+        for (let z = Math.round(from.z) - 5; z <= from.z + 5; z++) if (clear(from, { x, z })) visit(x, z, distance(from, { x, z }));
     // Bound work for enclosed pins and disconnected areas.
     while (costs.size < 175000) {
       const step = queue.next();

@@ -1,6 +1,6 @@
 import type { createBasketball } from "./basketball/index.ts";
 import type { createSocial } from "./social/index.ts";
-import { placeName, stops } from "./map.ts";
+import { placeOf, stops } from "./map.ts";
 import { createGuide } from "./wayfinding/guide.ts";
 import { createBuildingLabel } from "./wayfinding/label.ts";
 import { createMap } from "./screens/mapScreen.ts";
@@ -17,6 +17,7 @@ import { recCenterRooms } from "./interiors/rec/index.ts";
 import { deckEntry, lobbyEntry, roofCourts } from "./interiors/rec/roof.ts";
 import type { Together } from "./together/index.ts";
 import type { Walker } from "./walk.ts";
+import { outsideGate4 } from "./stadium/plan.ts";
 import { title } from "./title.ts";
 
 // Joins the screens to the walk: the first screen, the bar at the top, the menu, the map, photo mode and the tips.
@@ -181,7 +182,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
     stopActivity();
     riding?.leave();
     guide.clear();
-    if (gameday?.day.now === "game") walker.teleport(342, 60, 0.1, 0.12);
+    if (gameday?.day.now === "game") walker.teleport(...outsideGate4);
     else gameday?.visit();
     arrive("Folsom Field");
     play();
@@ -196,6 +197,8 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   el("resume").onclick = play;
   el("full").hidden = !document.fullscreenEnabled;
   el("full").onclick = async () => {
+    // Or the next Space presses the button again.
+    canvas.focus();
     if (document.fullscreenElement) await document.exitFullscreen();
     else await document.documentElement.requestFullscreen();
   };
@@ -220,15 +223,15 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
   // from the lobby and a return from anywhere on the enclosed roof.
   function roomAction(rooms: ReturnType<typeof currentRooms>) {
     const { x, z } = walker.position;
-    if (walker.inside === roofCourts)
+    if (walker.room === roofCourts)
       return { does: "Return to Rec lobby", run: () => go(lobbyEntry, "Rec Center · Lobby") };
-    if (walker.inside === recCenterRooms && Math.hypot(x - lobbyEntry.x, z - lobbyEntry.z) < 2.5)
+    if (walker.room === recCenterRooms && Math.hypot(x - lobbyEntry.x, z - lobbyEntry.z) < 2.5)
       return { does: "Visit rooftop courts", run: () => go(deckEntry, roofCourts.name) };
     return rooms?.action?.(x, z);
   }
   function currentRooms() {
     const { x, z } = walker.position;
-    return walker.inside && walker.indoors.placeAt(x, z)?.rooms;
+    return walker.room && walker.indoors.placeAt(x, z)?.rooms;
   }
   window.addEventListener(
     "keydown",
@@ -258,7 +261,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
         event.stopImmediatePropagation();
         return;
       }
-      if (playing && code === "KeyF" && walker.inside) {
+      if (playing && code === "KeyF" && walker.room) {
         const action = roomAction(currentRooms());
         if (action) {
           event.preventDefault();
@@ -326,7 +329,7 @@ export function setupNavigation(canvas: HTMLCanvasElement, walker: Walker, shot:
       lastMap = now;
       const sector = Math.round((-walker.yaw * 4) / Math.PI);
       write(direction, ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][((sector % 8) + 8) % 8]);
-      if (!el("bearing").hidden) write(nearby, (!walker.inside && titled()) || placeName(x, z));
+      if (!el("bearing").hidden) write(nearby, (!walker.inside && titled()) || placeOf(walker));
     }
   }
   return {

@@ -1,4 +1,4 @@
-import { placeName } from "../map.ts";
+import { placeOf } from "../map.ts";
 import { postcard } from "../postcard.ts";
 import type { Walker } from "../walk.ts";
 
@@ -58,7 +58,7 @@ export function createPhoto(canvas: HTMLCanvasElement, walker: Walker, titled: (
     afterRender() {
       if (!wanted) return;
       wanted = false;
-      const name = titled() ?? placeName(walker.position.x, walker.position.z);
+      const name = titled() ?? placeOf(walker);
       const image = postcard(canvas, name);
       (el("preview") as HTMLImageElement).src = image;
       const save = el("save") as HTMLAnchorElement;

@@ -84,6 +84,7 @@ export const carlson = hallSite(
     parts: [
       // Photo: about seventeen steps of red stone between stone walls with sloped caps.
       steps({ at: [174.6, axis], faces: "w", wide: 10.75, top: floor, landing: 3, tread: 0.36, riser: 0.17, finish: "panels", cheeks: { wide: 0.85, finish: "sandstone", cap: "limestone", high: 0.55 }, rails: null }),
+      ({ step }) => step(box(174.6, 178, axis - 5.45, axis + 5.45), () => floor), // behind the arches
       ...[-3.1, 1.5].map((d) => railing({ path: [[171.6, floor, axis + d], [165.45, -5.95, axis + d]], high: 0.9 })),
       ...[-1.95, 1.95].map((d) => shield({ at: [174.65, 6.05, axis + d * 1.965], faces: 270, w: 0.95, h: 1.35 })),
       shield({ at: [174.65, 6.45, axis], faces: 270, w: 1.15, h: 1.7 }),

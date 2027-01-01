@@ -1,5 +1,6 @@
 import { MathUtils, Quaternion, Vector3, type PerspectiveCamera } from "three";
-import { cameraReach, followCamera } from "../motion.ts";
+import { cameraReach } from "../motion.ts";
+import { createShoulder, walkView } from "../walkView.ts";
 import type { Point } from "./route.ts";
 
 // The follow camera for the boards and the bus. On the ground it frames the
@@ -15,6 +16,8 @@ export interface RideView {
   pace: number;
   /** Height over the ground. */
   high: number;
+  /** Stays on the ground and fits in under a porch, where the lens then keeps below the roof, as on foot. */
+  low?: boolean;
   /** Inside the outline of a building with no roof, where only what is drawn is in the way. */
   open?: boolean;
   lean: number;
@@ -39,9 +42,12 @@ export function createRideCamera(world: Surroundings, reduced: { readonly matche
     tilt = 0,
     y = 0,
     clearance = 8,
+    above = false,
+    slack = 0,
     fresh = true;
   const damp = (value: number, target: number, rate: number, dt: number) =>
     fresh || reduced.matches ? target : MathUtils.damp(value, target, rate, dt);
+  const shoulder = createShoulder(world);
   const aim = new Quaternion(),
     up = new Vector3(0, 1, 0),
     side = new Vector3(1, 0, 0);
@@ -58,20 +64,18 @@ export function createRideCamera(world: Surroundings, reduced: { readonly matche
       y = damp(y, view.focus.y, 14, dt);
       const arm = view.arm * (reduced.matches ? 1 : 1 + 0.32 * view.pace);
       const slope = Math.tan(MathUtils.clamp(0.274 - tilt, -0.16, 1.22));
-      const reach =
-        view.open || view.high > 2.2
-          ? openReach({ ...view.focus, y: y + 1 }, yaw, slope, arm, world.topAt)
-          : cameraReach(view.focus, yaw, world, arm);
-      clearance = Math.min(reach, damp(clearance, reach, 5, dt));
+      const aloft = view.open || view.high > 2.2;
+      const reach = aloft ? openReach({ ...view.focus, y: y + 1 }, yaw, slope, arm, world.topAt) : cameraReach(view.focus, yaw, world, arm);
+      // A roof is kept at more distance than a wall. Come in gently where one takes over from the other, or the picture leaps.
+      if (aloft !== above) slack = Math.max(0, clearance - reach);
+      above = aloft;
+      slack = damp(slack, 0, 7, dt);
+      clearance = Math.min(reach + slack, damp(clearance, reach, 5, dt));
       fresh = false;
-      const pose = followCamera(arm, tilt, clearance, camera.fov);
-      const x = view.focus.x + Math.sin(yaw) * pose.back,
-        z = view.focus.z + Math.cos(yaw) * pose.back;
-      const height = Math.max(pose.up, world.elevationAt(x, z) + 0.45 - y);
-      const correction = Math.atan2(pose.up, pose.back) - Math.atan2(height, pose.back);
-      camera.position.set(x, y + height, z);
+      const eye = walkView(view.focus, y, 0, yaw, arm, tilt, clearance, camera.fov, world.elevationAt, shoulder, view.low ? undefined : []);
+      camera.position.set(eye.x, y + eye.up, eye.z);
       // A little lower than the walk, so the board shows above the hint.
-      camera.rotation.set(pose.pitch + correction - 0.045, yaw, reduced.matches ? 0 : view.lean * 0.14, "YXZ");
+      camera.rotation.set(eye.pitch - 0.045, yaw, reduced.matches ? 0 : view.lean * 0.14, "YXZ");
     },
     /** Through the rider's own eyes, tilting with the bus. */
     eyes(camera: PerspectiveCamera, at: Vector3, tiltOf: Quaternion, look: number, nod: number) {

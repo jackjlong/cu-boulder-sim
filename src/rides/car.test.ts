@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createCar } from "./car.ts";
+import { landingPoint } from "../motion.ts";
+import { campusWorld } from "../testWorld.ts";
+import { createCar, wayOut } from "./car.ts";
+import { testGround } from "./testRoads.ts";
 
 function driver(hz = 60, wall = false) {
   const car = createCar({
@@ -185,4 +188,22 @@ test("parking and restarting on a slope settles the car before the first frame",
     for (let i = 0; i < 30; i++) car.update(1 / 60, { go: 0, steer: 0, fast: false, lift: 0 }, false);
     assert.deepEqual(car.state, parked);
   }
+});
+
+test("the driver gets out beside the car, not through a wall or over the rail of a bridge", () => {
+  const clear = (x: number, z: number) => {
+    const p = landingPoint(x, z, campusWorld);
+    return Math.hypot(p.x - x, p.z - z) < 0.05;
+  };
+  for (const [name, x, z, yaw] of [
+    ["22nd Street bridge", 404.3, -286.9, 0.46],
+    ["19th Street bridge", 103.2, -259.2, -2.53],
+    ["terrace of the Rec Center", 82.2, -104.7, Math.PI],
+  ] as const) {
+    const out = wayOut({ x, z, yaw }, clear);
+    assert(clear(out.x, out.z), name);
+    assert(Math.abs(testGround(out.x, out.z) - testGround(x, z)) < 1, `${name}: ${(testGround(out.x, out.z) - testGround(x, z)).toFixed(2)} m`);
+  }
+  // With room all round it is the driver's door.
+  assert.deepEqual(wayOut({ x: 0, z: 0, yaw: 0 }, () => true), { x: -1.65, z: 0 });
 });

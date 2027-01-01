@@ -1,10 +1,11 @@
 import { BoxGeometry, BufferGeometry, DoubleSide, Float32BufferAttribute, Group, Mesh } from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { ringOf } from "../districts.ts";
 import { concrete, metal } from "../surfaces/index.ts";
 import type { Elevation, Site } from "../site.ts";
 
 // The two footbridges over Boulder Creek. The line is the mapped way and the height of the deck is from the laser
-// scan. The rail, the edge beam and the piers are plain guesses.
+// scan. The rail, the edge beam and the piers are plain guesses, and so are the last metres down to the path.
 
 type Spot = [x: number, z: number, y: number];
 interface Bridge {
@@ -17,7 +18,7 @@ const bridges: Bridge[] = [
     name: "22nd Street Pedestrian Bridge",
     half: 1.85,
     line: [
-      [447.65, -236.15, -20.8], [426.98, -244.51, -22.35], [415.06, -253.5, -23.4], [409.3, -265.34, -24.2], [407.97, -276.3, -24.75],
+      [451.5, -232.4, -20.65], [447.65, -236.15, -20.8], [426.98, -244.51, -22.35], [415.06, -253.5, -23.4], [409.3, -265.34, -24.2], [407.97, -276.3, -24.75],
       [405.98, -285.35, -25.15], [400.51, -293.9, -25.8], [392.58, -300.7, -26.65], [362.18, -313.67, -28.85],
     ],
   },
@@ -28,6 +29,7 @@ const bridges: Bridge[] = [
       [144.68, -252.48, -21.35], [137.28, -250.07, -21.3], [128.01, -248.73, -21.3], [120.5, -249.81, -21.3], [112.42, -252.75, -21.3],
       [103.01, -264.78, -21.3], [99.89, -272.15, -21.3], [98.05, -278.26, -21.8], [97.15, -287.46, -22.75], [96.95, -318.71, -24.3],
       [95.97, -325.57, -24.55], [91.86, -335.11, -25], [87.31, -340.19, -25.35],
+      [82, -344.5, -26.1], [76.3, -347.1, -26.8],
     ],
   },
 ];
@@ -98,9 +100,17 @@ function curved(line: Spot[]): Spot[] {
 }
 for (const bridge of bridges) bridge.line = curved(bridge.line);
 
+/** The rails as drawn. They hold whoever is on the deck, and whoever walks below. */
+const rails = bridges.flatMap(({ line, half }) =>
+  [-1, 1].flatMap((s) => {
+    const [a, b] = [side(line, s * half), side(line, s * (half + 0.14))];
+    return a.slice(1).map((_, i) => ringOf([a[i], a[i + 1], b[i + 1], b[i]]));
+  }));
+
 export const bridgeSite: Site = {
   name: "Creek footbridges",
   walk: bridgeDecks,
+  low: rails,
   clear: [(x, z) => bridges.some((bridge) => deckAt({ ...bridge, half: 3.5 }, x, z) !== undefined)],
   build(ground) {
     const group = new Group();

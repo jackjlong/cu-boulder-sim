@@ -10,6 +10,10 @@ export const RANKS = ["choice", "notice", "action", "ride", "news", "tip"] as co
 export type Rank = (typeof RANKS)[number];
 export type Entry = Line & { rank: Rank };
 
+/** Keys are named by their place on a US keyboard. With the layout of the player's own, the letters it has there. */
+export const printed = (keys: string, layout?: ReadonlyMap<string, string>) =>
+  keys.replace(/\b[A-Z]\b/g, (letter) => layout?.get("Key" + letter)?.toUpperCase() ?? letter);
+
 const empty = ({ words, keys }: Line) => !words && !keys?.length;
 
 /** One line out of everything that wants to be said. Things to do right here share it, one for each key. */
@@ -67,7 +71,8 @@ export const lessons: readonly Lesson[] = [
   {
     id: "look",
     done: (s) => s.looked > 0.5,
-    line: (s) => ({ words: s.capture ? "Move the mouse to look around" : "Drag with the mouse to look around" }),
+    // Many trackpads rest while a key is down, so whoever holds W on a laptop turns with keys.
+    line: (s) => (s.capture ? { words: "Move the mouse to look around" } : { words: "Drag with the mouse to look around", keys: [{ key: "J L", does: "Turn" }] }),
   },
   { id: "doors", here: true, done: inLeeds, fits: (s) => onFoot(s) && s.leeds < 60 && s.walked > 0.5, line: () => ({ words: "Walk up to the doors of Leeds. They open by themselves" }) },
   {

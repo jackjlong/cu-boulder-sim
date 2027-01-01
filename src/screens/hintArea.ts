@@ -1,4 +1,4 @@
-import { choose, type Entry, type Line, type Rank } from "./hints.ts";
+import { choose, type Entry, type Line, printed, type Rank } from "./hints.ts";
 
 // The one place on screen for hints. The rides, game day and the tips put their line here, and only the most
 // important one shows. Game day keeps a second row for its clock.
@@ -9,6 +9,16 @@ let status = "";
 let ends = 0;
 
 const at = (id: string) => document.getElementById(id);
+
+// Only Chrome and Edge tell which letters a keyboard has. On a French one the keys to walk are Z Q S D.
+let layout: ReadonlyMap<string, string> | undefined;
+type Keyboard = { getLayoutMap(): Promise<ReadonlyMap<string, string>> };
+(navigator as { keyboard?: Keyboard }).keyboard?.getLayoutMap().then((own) => {
+  for (const kbd of document.querySelectorAll("kbd")) kbd.textContent = printed(kbd.textContent!, own);
+  layout = own;
+}, () => {});
+/** What to call a key on the player's own keyboard. */
+export const keyName = (key: string) => printed(key, layout);
 
 export const hints = {
   beforeAction: undefined as ((key: string) => void) | undefined,
@@ -54,7 +64,7 @@ export const hints = {
     if (line?.words) parts.push(Object.assign(document.createElement("span"), { textContent: line.words }));
     for (const { key, does, run } of line?.keys ?? []) {
       const item = document.createElement(run ? "button" : "span");
-      item.append(Object.assign(document.createElement("kbd"), { textContent: key }), " " + does);
+      item.append(Object.assign(document.createElement("kbd"), { textContent: keyName(key) }), " " + does);
       if (run) {
         // The key does the same, so the button is only for the mouse.
         item.tabIndex = -1;

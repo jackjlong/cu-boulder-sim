@@ -1,14 +1,19 @@
 import { extent } from "./districts.ts";
+import { PerspectiveCamera } from "three";
+import { createRideCamera } from "./rides/camera.ts";
+import { testGround } from "./rides/testRoads.ts";
 import { campusWorld } from "./testWorld.ts";
 import { parking } from "./parking.ts";
 import { basinRing } from "./trumbo.ts";
 import { sewall } from "./halls/sewall.ts";
+import { createShoulder, walkView } from "./walkView.ts";
 import { bridgeWalk, bridgePoint, deck, lakeTerrain, shoreDistance } from "./varsitySite.ts";
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   advance,
+  BODY_RADIUS,
   cameraReach,
   CHASE,
   CLOSE,
@@ -19,6 +24,7 @@ import {
   jumpFollow,
   WALK_LIMITS,
   MAX_ZOOM,
+  resolve,
   travelTarget,
   WALK,
 } from "./motion.ts";
@@ -283,7 +289,8 @@ test("historic approaches, field entrances and arts lobbies permit retreat", () 
     [159.72, 350, 159.72, 339.97],
     // The work fence in front of Farrand Hall.
     [370, 298.08, 377.58, 298.08],
-    [92.62, 96, 92.62, 102.42],
+    // ATLAS: a body's width before the tower door as drawn, not half inside it.
+    [92.62, 96, 92.62, 101.38],
     [41.35, 290, 41.35, 278.18],
   ]) {
     const p = { x, z },
@@ -315,6 +322,128 @@ test("new lecture and residence hall entries reach the wall and allow retreat", 
     assert(Math.hypot(p.x - tx, p.z - tz) < 0.12, JSON.stringify(p));
     advance(p, zero(), { x: -v.x, z: -v.z }, 0.55, buildings);
     assert(Math.hypot(p.x - tx, p.z - tz) > 1.6);
+  }
+});
+
+test("walls stop a runner where they are drawn, also where the survey puts them metres further back, and porches stay open", () => {
+  for (const [name, x, z, tx, tz] of [
+    ["CASE, north wall", 18, 232, 18, 236.98],
+    ["CASE, west wall", 6, 271.4, 9.68, 271.4],
+    ["Imig Music, between two porches", 116, 322.5, 123.18, 322.5],
+    ["Imig Music, into a porch", 116, 319.8, 125.58, 319.8],
+    ["CASE, into the south porch", 24.8, 300, 24.8, 290.36],
+    ["Carlson, into the porch", 168, -84, 177.53, -84],
+    ["Carlson, side wall of the great stair", 167, -88, 167, -88.95],
+    ["Hill, rail of the alley stair", -441, 67, -441, 65.51],
+    ["OB1, up on a landing", -246, -234, -233.5, -234],
+    ["Continuing Education, chimney that starts below the ground", -276, -235, -281.68, -235],
+  ] as const) {
+    const p = { x, z }, v = { x: Math.sign(tx - x) * RUN, z: Math.sign(tz - z) * RUN };
+    advance(p, { ...v }, v, Math.hypot(tx - x, tz - z) / RUN + 0.5, buildings);
+    assert(Math.hypot(p.x - tx, p.z - tz) < 0.3, name + " " + JSON.stringify(p));
+  }
+});
+
+test("nobody is lifted or dropped a storey in one step where stairs, porches and footbridges stand above the ground", () => {
+  for (const [name, x, z] of [
+    ["bridge over the area at the Integrated Teaching and Learning Laboratory", 778.8, 215.5],
+    ["the same bridge, south-west corner", 778.8, 217.8],
+    ["alley stair on the Hill", -440.7, 64.9],
+    ["Carlson, behind the arches", 175, -84],
+    ["UMC, corner of the south terrace", -20.4, 256.9],
+    ["Phi Kappa Psi, head of the back stair", -597, -245.1],
+    ["19th Street bridge, bend", 114.6, -250.5],
+    ["19th Street bridge, south end", 87, -340.6],
+    ["22nd Street bridge, north end", 449.2, -237],
+    ["22nd Street bridge, bend", 413.6, -259],
+    ["22nd Street bridge, lower bend", 397.2, -296.6],
+  ] as const) {
+    for (let i = 0; i < 24; i++) {
+      const [east, south] = [Math.cos((i * Math.PI) / 12), Math.sin((i * Math.PI) / 12)];
+      const p = { x: x - east * 3.5, z: z - south * 3.5 }, v = { x: east * RUN, z: south * RUN };
+      if (resolve({ ...p }, campusWorld, BODY_RADIUS)) continue;
+      for (let y = testGround(p.x, p.z), t = 0; t < 1; t += 1 / 60) {
+        advance(p, { ...v }, v, 1 / 60, campusWorld);
+        const next = testGround(p.x, p.z);
+        assert(Math.abs(next - y) < 1, `${name}: ${y.toFixed(2)} to ${next.toFixed(2)} at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);
+        y = next;
+      }
+    }
+  }
+});
+
+test("turning round at a low door keeps the camera under the roof of the porch, on foot and on a ride", () => {
+  for (const [name, x, z, [west, east, north, south], roof] of [
+    ["Willard", 384.5, 388.8, [384.2, 385.6, 387.8, 391.1], 2.22],
+    ["Buchanan", -225.4, 165.6, [-226, -223.4, 163.3, 167.9], 9.55],
+    ["Hallett", 502.4, 416.8, [486.4, 518.1, 416.2, 417.2], -1.32],
+    ["Duane D-Wing", 223, 94.9, [209.2, 240.4, 91, 98], -1.7],
+    ["Mathematics, a walk cut into the building", 554, 107.4, [551, 557, 105.4, 108.4], -5.9],
+  ] as const) {
+    let under = 0;
+    const shoulder = createShoulder(buildings), lens = new PerspectiveCamera(55);
+    const ride = createRideCamera({ ...buildings, elevationAt: testGround, topAt: () => -Infinity }, { matches: true });
+    for (let i = 0; i < 24; i++) {
+      const yaw = (i * Math.PI) / 12, floor = testGround(x, z);
+      const eye = walkView({ x, z }, floor, 0, yaw, CHASE, 0, cameraReach({ x, z }, yaw, buildings, CHASE), 55, testGround, shoulder);
+      const riding = (high: number, low: boolean) => ride.follow(lens, 0.02, { focus: { x, y: floor + high, z }, yaw, tilt: 0, arm: CHASE, pace: 0, high, low, lean: 0 });
+      riding(6, false);
+      assert(lens.position.y > floor + 6, `${name}: a roof pulls the lens down to ${lens.position.y.toFixed(2)} behind a flyer above it`);
+      riding(0, true);
+      assert(lens.position.distanceTo({ x: eye.x, y: floor + eye.up, z: eye.z }) < 0.01, `${name}: a rider sees from ${lens.position.toArray().map((v) => v.toFixed(2))}`);
+      if (eye.x < west || eye.x > east || eye.z < north || eye.z > south) continue;
+      under++;
+      assert(floor + eye.up < roof, `${name}: lens at ${(floor + eye.up).toFixed(2)}`);
+    }
+    assert(under > 5, name + " " + under);
+  }
+});
+
+test("running away from a door under a low roof and turning round there, the view stays level and the head never fills it", () => {
+  const P = Math.PI;
+  // Each door with the way out of it.
+  for (const [name, x, z, out] of [
+    ["Buchanan", -225.48, 164.88, -P / 2],
+    ["Hale", -350.17, -44.17, P],
+    ["Ramaley", 94.48, -2.58, P / 2],
+    ["Willard", 385.01, 388.54, P / 2],
+    ["Hallett", 502.44, 400.75, 0],
+    ["Duane D-Wing", 223, 94.9, P],
+  ] as const) {
+    const shoulder = createShoulder(buildings);
+    const pitchAt = (px: number, pz: number, yaw: number, clear = MAX_ZOOM) => {
+      const p = { x: px, z: pz }, free = Math.min(clear, cameraReach(p, yaw, buildings, CHASE));
+      const eye = walkView(p, testGround(px, pz), 0, yaw, CHASE, 0.06, free, 55, testGround, shoulder);
+      const to = [px - eye.x, 1.64 - eye.up, pz - eye.z], away = Math.hypot(...to), level = Math.cos(eye.pitch);
+      const off = Math.acos((-Math.sin(yaw) * level * to[0] + Math.sin(eye.pitch) * to[1] - Math.cos(yaw) * level * to[2]) / away);
+      assert(away > 1.1 || off - Math.asin(0.15 / away) > 0.09, `${name}: the head covers the middle from ${away.toFixed(2)} m`);
+      return eye.pitch;
+    };
+    let last = pitchAt(x, z, out), clear = cameraReach({ x, z }, out, buildings, CHASE);
+    for (let i = 1; i <= 50; i++) {
+      const px = x - Math.sin(out) * i * 0.1, pz = z - Math.cos(out) * i * 0.1;
+      // The lens follows a runner late, up to a metre away from the wall.
+      clear += (cameraReach({ x: px, z: pz }, out, buildings, CHASE) - clear) * 0.1;
+      const pitch = pitchAt(px, pz, out, clear);
+      assert(Math.abs(pitch - last) < 0.05, `${name}: from ${last.toFixed(2)} to ${pitch.toFixed(2)} at ${(i / 10).toFixed(1)} m`);
+      last = pitch;
+    }
+    for (let i = 0; i < 360; i++) {
+      const pitch = pitchAt(x, z, (i * P) / 180);
+      assert(pitch > -0.12 && pitch < 0.12, `${name}: ${pitch.toFixed(2)} at ${i} degrees`);
+    }
+  }
+});
+
+test("benches and bicycle racks stop a runner, and the camera stays behind whoever stands beside them", () => {
+  for (const [name, x, z, tx, tz] of [
+    ["bench at Norlin", -36, -4.9, -38.94, -4.9],
+    ["bicycle rack north of Norlin", 9.32, -76.13, 5.54, -76.13],
+  ] as const) {
+    const p = { x, z }, v = { x: -RUN, z: 0 };
+    advance(p, { ...v }, v, 1, buildings);
+    assert(Math.hypot(p.x - tx, p.z - tz) < 0.3, name + " " + JSON.stringify(p));
+    for (let i = 0; i < 24; i++) assert.equal(cameraReach(p, (i * Math.PI) / 12, buildings, CHASE), CHASE, name);
   }
 });
 

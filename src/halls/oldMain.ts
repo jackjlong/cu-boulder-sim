@@ -506,7 +506,7 @@ const goosenecks: Part = own([west, -59.0], "w", (sink, f) => {
 
 /** Black guards with upright bars. The south one follows the stairs. Photograph: om45. */
 const guards: Part[] = [
-  ...[-1, 1].map((s) => { const x = belfry[0] - 0.25 + s * 1.31, z = belfry[1] + 2.42; return railing({ path: [[x, 5.4, z + 0.05], [x, 5.4, z + 2.6], [x, 3.32, z + 5.79]], high: 0.98, gap: 0.13, finish: "black", stops: false }); }),
+  ...[-1, 1].map((s) => { const x = belfry[0] - 0.25 + s * 1.31, z = belfry[1] + 2.42; return railing({ path: [[x, 5.4, z + 0.05], [x, 5.4, z + 2.6], [x, 3.32, z + 5.79]], high: 0.98, gap: 0.13, finish: "black" }); }),
   ...[-1, 1].map((s) => railing({ path: [[tower[0] + s * 2.53, 5.4, tower[1] - 3.15], [tower[0] + s * 2.53, 5.4, tower[1] - 4.75]], high: 0.95, gap: 0.14, stops: false })),
   ...[-1, 1].map((s) => railing({ path: [[west - 0.05, 5.4, -58.95 + s * 1.38], [west - 1.45, 5.4, -58.95 + s * 1.38]], high: 0.95, gap: 0.14, stops: false })),
 ];

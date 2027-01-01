@@ -3,8 +3,8 @@ import { SPAWN, type CampusWorld } from "./campus.ts";
 import { createRoomCamera, ROOM_CHASE } from "./interiors/camera.ts";
 import { interiors } from "./interiors/list.ts";
 import { createIndoors } from "./interiors/world.ts";
-import { walkView } from "./walkView.ts";
-import { cameraCeiling } from "./sites.ts";
+import { createShoulder, walkView } from "./walkView.ts";
+import { cameraCeiling, porches } from "./sites.ts";
 import { reducedMotion, settings } from "./screens/settings.ts";
 import {
   advance,
@@ -18,6 +18,7 @@ import {
   MAX_ZOOM,
   MIN_ZOOM,
   RUN,
+  SPAWN_YAW,
   WALK,
   type Feet,
 } from "./motion.ts";
@@ -66,6 +67,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     return inside === undefined ? world.treadAt(x, z) : inside;
   };
   const ground = { ...world, indoors };
+  const shoulder = createShoulder(ground);
   let placedCamera: Vector3 | undefined;
   const velocity = { x: 0, z: 0 };
   const reduced = reducedMotion;
@@ -118,11 +120,12 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
 
   function reset() {
     zoom = CHASE;
-    teleport(SPAWN.x, SPAWN.z);
+    teleport(SPAWN.x, SPAWN.z, SPAWN_YAW);
   }
 
   function toggleView(atOnce = false) {
-    zoom = zoom < (CHASE + CLOSE) / 2 ? CHASE : CLOSE;
+    const far = ride?.chase ?? CHASE;
+    zoom = zoom < (far + CLOSE) / 2 ? far : CLOSE;
     if (atOnce) distance = zoom;
   }
 
@@ -181,13 +184,17 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
   canvas.addEventListener(
     "wheel",
     (event) => {
-      if (event.ctrlKey || event.metaKey) return;
+      // Two fingers spread on a trackpad arrive as Ctrl and the wheel. Left alone, the page grows past the window.
+      if (event.metaKey) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? 400 : 1;
       event.preventDefault();
       zoom = MathUtils.clamp(zoom + event.deltaY * unit * 0.005, MIN_ZOOM, MAX_ZOOM);
     },
     { passive: false },
   );
+
+  // The spread of two fingers in Safari, and the menu of the right button.
+  for (const type of ["gesturestart", "gesturechange", "contextmenu"]) canvas.addEventListener(type, (event) => event.preventDefault());
 
   canvas.addEventListener("pointerdown", (event) => {
     if (document.pointerLockElement === canvas || event.button !== 0) return;
@@ -284,7 +291,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
       indoors.placeAt(feet.x, feet.z) ??
       // A porch above a basement must use its own walls even if the far end
       // of the arm is over a downstairs room.
-      (cameraCeiling(feet.x, feet.z) === Infinity
+      (cameraCeiling(feet.x, feet.z, porches) === Infinity
         ? indoors.placeAt(position.x + Math.sin(viewYaw) * reach, position.z + Math.cos(viewYaw) * reach)
         : undefined) ??
       // On the way out, keep to the rooms until the camera itself has left them.
@@ -301,7 +308,7 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     }
     roomCamera.reset();
     roomEye = undefined;
-    const eye = walkView(position, groundY, jump.height, viewYaw, arm, viewTilt, clearance, camera.fov, world.elevationAt);
+    const eye = walkView(position, groundY, jump.height, viewYaw, arm, viewTilt, clearance, camera.fov, world.elevationAt, shoulder);
     camera.position.set(eye.x, groundY + eye.up, eye.z);
     camera.rotation.set(eye.pitch, viewYaw, 0, "YXZ");
     if (!held) indoors.see(camera, dt);
@@ -334,6 +341,10 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
     /** The building the walker is in, if any. */
     get inside() {
       return indoors.placeAt(feet.x, feet.z)?.interior;
+    },
+    /** The same for a walker on foot. A rider is only ever over the rooms, because doors stay shut to rides. */
+    get room() {
+      return ride ? undefined : indoors.placeAt(feet.x, feet.z)?.interior;
     },
     /** What the walker is riding. It cannot be set indoors. */
     get ride() {

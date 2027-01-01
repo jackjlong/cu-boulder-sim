@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { banks, districtWalls, rails, ringOf, sites, surfaces } from "./districts.ts";
+import { bridgeSite } from "./ground/bridges.ts";
 import { advance, landingPoint, RUN } from "./motion.ts";
 import { destination } from "./wayfinding/destination.ts";
 
-const world = { rings: [...districtWalls, ...banks, ...rails.map(ringOf)], nearTrunks: [] };
+const world = { rings: [...districtWalls, ...banks, ...rails.map(ringOf), ...bridgeSite.low!], nearTrunks: [] };
 test("cross the three creek bridges in both directions without hitting water or rails", () => {
   for (const id of [896855306, 665208361, 663976513]) {
     const line = surfaces.streets.find((s) => s.id === id)!.line;

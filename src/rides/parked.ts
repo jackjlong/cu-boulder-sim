@@ -1,7 +1,10 @@
-import { landingPoint } from "../motion.ts";
+import { landingPoint, SPAWN } from "../motion.ts";
 import type { Point } from "./route.ts";
 
 // Where the parked scooters stand.
+
+/** Metres from the start of the game. Any closer and the first thing a new player reads is how to ride a scooter. */
+const FIRST_STEPS = 6;
 
 /** Rough places by well-known doors and squares. Each one moves to the edge of the nearest walk. */
 const places: readonly [name: string, x: number, z: number, count: number][] = [
@@ -40,6 +43,7 @@ export function parkingSpots({ rings, trunks, elevationAt, walkAt, streetAt }: P
     };
     const free = (x: number, z: number) => {
       const depth = walkAt(x, z);
+      if (Math.hypot(x - SPAWN.x, z - SPAWN.z) < FIRST_STEPS) return;
       if (depth < 0.3 || depth > 0.75 || streetAt(x, z) > -0.6 || !clear(x, z)) return;
       // Stand along the edge, on the level.
       const gx = walkAt(x + 0.1, z) - walkAt(x - 0.1, z),

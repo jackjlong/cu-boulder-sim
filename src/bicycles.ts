@@ -162,7 +162,7 @@ export function createBicycles(elevationAt: (x: number, z: number) => number) {
       new LineBasicMaterial({ color: 0x9e9d92, transparent: true, opacity: 0.42, depthWrite: false }),
     ),
   );
-  return { group, rings };
+  return { group, low: rings, shade: rings };
 }
 
 export const bicyclesSite: Site = {

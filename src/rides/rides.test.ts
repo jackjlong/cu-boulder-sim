@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { landingPoint, RUN } from "../motion.ts";
+import { PerspectiveCamera } from "three";
+import { landingPoint, RUN, SPAWN } from "../motion.ts";
+import { later } from "../people/paths.ts";
 import { bone, newPlaced, place, type Pose } from "../people/skeleton.ts";
 import { surfaces } from "../districts.ts";
 import { campusWorld } from "../testWorld.ts";
 import { bus, busStops, createBus, roadUnder, speedLimits, stopMarks } from "./busDriver.ts";
-import { openReach } from "./camera.ts";
+import { createRideCamera, openReach } from "./camera.ts";
 import { courtesy } from "./courtesy.ts";
 import { createRoofs, type Crown, pavedDepth } from "./ground.ts";
 import { board, createHoverboard, type RideInput, type RideWorld } from "./hoverboard.ts";
@@ -355,6 +357,30 @@ test("the bus stops short of somebody in the road, waits, and drives on when the
   assert(driver.state.speed > 5);
 });
 
+test("the bus brakes in time for somebody who walks out in front of it, and still opens its doors where somebody waits", () => {
+  const nose = (s: ReturnType<typeof createBus>["state"], p: { x: number; z: number }) => {
+    const x = p.x - s.front.x, z = p.z - s.front.z;
+    return { side: Math.abs(x * Math.cos(s.yaw) - z * Math.sin(s.yaw)), back: x * Math.sin(s.yaw) + z * Math.cos(s.yaw) };
+  };
+  for (const start of [marks[3] + 40, marks[1] + 60, marks[6] + 50]) {
+    const driver = createBus(route, limits, marks, start);
+    for (let i = 0; i < 300; i++) driver.update(1 / 30);
+    // They reach the lane when the bus would.
+    const lane = route.at(driver.state.distance + 17), p = { x: lane.x + 3.6 * Math.cos(lane.yaw), z: lane.z - 3.6 * Math.sin(lane.yaw), yaw: lane.yaw + Math.PI / 2, speed: 1.4 };
+    for (let i = 0; i < 150; i++) {
+      Object.assign(p, later(p, 1 / 30));
+      driver.update(1 / 30, [p, later(p, 1.2)]);
+      const { side, back } = nose(driver.state, p);
+      assert(side > bus.width / 2 || back < -bus.nose || back > bus.length - bus.nose, `touched at ${driver.state.speed.toFixed(1)} m/s`);
+    }
+  }
+  for (const mark of marks) {
+    const driver = createBus(route, limits, marks, mark - 60), at = route.at(mark + bus.nose), waits = { x: at.x + 2.3 * Math.cos(at.yaw), z: at.z - 2.3 * Math.sin(at.yaw) };
+    for (let i = 0; i < 1500 && driver.state.phase === "driving"; i++) driver.update(1 / 30, [waits]);
+    assert.equal(driver.state.phase, "opening");
+  }
+});
+
 test("the road under the loop is no steeper than a bus can take", () => {
   for (let d = 0; d < route.length; d += 2) {
     const a = route.at(d),
@@ -406,6 +432,8 @@ test("scooters stand level at the edge of a walk, clear of walls and streets, ne
   const spots = parkingSpots({ rings: campusWorld.rings, trunks: [], elevationAt: testGround, walkAt, streetAt });
   assert(spots.length >= 15, "only " + spots.length);
   assert.equal(new Set(spots.map((s) => s.near)).size, 12);
+  // The first thing a new player reads is how to walk, not how to ride.
+  assert(spots.every((s) => Math.hypot(s.x - SPAWN.x, s.z - SPAWN.z) > 5));
   for (const [i, s] of spots.entries()) {
     assert(walkAt(s.x, s.z) > 0.2 && streetAt(s.x, s.z) < -0.5, s.near);
     const p = landingPoint(s.x, s.z, campusWorld);
@@ -426,6 +454,19 @@ test("the roof map drops paths and steps, keeps roofs, and the camera stops shor
   const reach = openReach({ x: 0, y: 5, z: -53 }, 0, 0.27, 8, roofs.topAt);
   assert(reach < 3 && reach > 1, "reach " + reach);
   assert.equal(openReach({ x: 0, y: 16, z: -53 }, 0, 0.27, 8, roofs.topAt), 8);
+});
+
+test("taking off with a wall close behind, the picture tilts down without a leap", () => {
+  const roofs = hallRoofs(), camera = new PerspectiveCamera(55);
+  const view = createRideCamera({ rings: [hall], cameraRings: [hall], nearTrunks: [], elevationAt: () => 0, topAt: roofs.topAt }, { matches: false });
+  let last = 0;
+  for (let i = 0; i < 54; i++) {
+    const y = Math.max(0, i - 4) / 6;
+    view.follow(camera, 1 / 60, { focus: { x: 0, y, z: -27 }, yaw: Math.PI, tilt: 0.06, arm: 6.2, pace: 0, high: y, lean: 0 });
+    if (i) assert(Math.abs(camera.rotation.x - last) < 0.2, `from ${last.toFixed(2)} to ${camera.rotation.x.toFixed(2)} at ${y.toFixed(1)} m`);
+    last = camera.rotation.x;
+  }
+  assert(last < -1.2, "the lens hangs in the wall: " + last);
 });
 
 test("the roof map gives the same tops cell by cell as a pass over all of it", () => {

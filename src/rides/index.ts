@@ -6,7 +6,7 @@ import { surfaces } from "../districts.ts";
 import { CHASE, landingPoint, travelTarget, WALK_LIMITS } from "../motion.ts";
 import type { createPeople } from "../people.ts";
 import type { createStudent } from "../student.ts";
-import { hints } from "../screens/hintArea.ts";
+import { hints, keyName } from "../screens/hintArea.ts";
 import type { Rank } from "../screens/hints.ts";
 import { reducedMotion } from "../screens/settings.ts";
 import { grassWash } from "../surfaces/index.ts";
@@ -18,7 +18,7 @@ import { createBoardModel, deckHeight } from "./boardModel.ts";
 import { bus, busStops } from "./busDriver.ts";
 import { floorAt, seats } from "./busModel.ts";
 import { createRideCamera } from "./camera.ts";
-import { createCar } from "./car.ts";
+import { createCar, wayOut } from "./car.ts";
 import { createCarModel } from "./carModel.ts";
 import { coloradoAvenue, nearestCarStart } from "./carStart.ts";
 import { rideChoices } from "./choices.ts";
@@ -80,6 +80,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
 
   const fleet = createFleet(scene, height, streets);
   const crowd: Point[] = [];
+  /** The same for the buses, with where people will be in a moment. Nobody on foot looks out for a bus. */
+  const traffic: Point[] = [];
   const isStill = createStillness();
   const posts = Array.from({ length: 24 }, () => ({ x: 1e9, z: 1e9, r: 0.3 }));
   const crowns: Crown[] = [];
@@ -111,7 +113,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   function rideButtons() {
     ridesButton.hidden = !!mode;
     menuRides.querySelector("span")!.textContent = mode === "bus" ? "Bus stop" : mode === "car" ? "Park" : mode ? "Step off" : "Rides";
-    menuRides.querySelector("kbd")!.textContent = mode === "bus" ? "E" : "Z";
+    menuRides.querySelector("kbd")!.textContent = keyName(mode === "bus" ? "E" : "Z");
     menuDrive.querySelector("span")!.hidden = !!mode || !sedan;
   }
 
@@ -213,6 +215,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     spaceTime = 0;
   let notice = "",
     noticeEnds = 0;
+  /** Away from the edge of the map, where everyone stops without a wall to be seen. */
+  let inland = true;
   /** When the strip of rides closes by itself, or 0. */
   let picking = 0;
 
@@ -264,6 +268,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     const { on, x, z } = jetpack.state;
     return mode === "jetpack" ? on === "air" || (on === "roof" && !yard(x, z)) : mode === "board" && board.state.flying;
   }
+  /** In a building with rooms or on its field, where most rides stay out. Over its roof, `swap` says to come down. */
+  const housed = () => !!walker.inside && !aloft();
   /** Leave one ride for another. False if that has to wait. */
   function swap() {
     if (mode === "bus") return false;
@@ -273,7 +279,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   }
   function drive(startAt: "nearest" | "colorado" | "parked" = "nearest") {
     if (!sedan) return say(carFailed ? "The M3 is unavailable" : "The M3 is still loading");
-    if (walker.inside) return say("Go outside to drive");
+    if (housed()) return say("Go outside to drive");
     if (mode === "bus") return say("Get off the bus to drive");
     if (mode !== "car" && !swap()) return;
     const { x, z } = walker.position;
@@ -482,6 +488,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   function stepOff() {
     if (mode === "car" && sedan) {
       const { x, z, yaw } = car.state;
+      const out = wayOut(car.state, landsClear);
       finish();
       car.place({ x, z, yaw });
       sedan.draw(car.state);
@@ -490,8 +497,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         p.x = x + Math.sin(yaw) * p.back;
         p.z = z + Math.cos(yaw) * p.back;
       }
-      const side = landsClear(x - Math.cos(yaw) * 1.65, z + Math.sin(yaw) * 1.65) ? -1.65 : 1.65;
-      walker.teleport(x + Math.cos(yaw) * side, z - Math.sin(yaw) * side, yaw);
+      walker.teleport(out.x, out.z, yaw);
       return;
     }
     if (aloft()) {
@@ -742,7 +748,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   function toggleSkateboard() {
     if (mode === "bus") return;
     if (mode === "skateboard") stepOff();
-    else if (walker.inside) say("Go outside to ride");
+    else if (housed()) say("Go outside to ride");
     else rideSkateboard();
   }
   /** The strip that Z opens. A digit or a click picks one. */
@@ -750,7 +756,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   function pick(n: number) {
     picking = 0;
     const [kind] = rideChoices[n];
-    if (walker.inside && !(kind === "jetpack" && !indoors())) say("Go outside to ride");
+    if (housed() && !(kind === "jetpack" && !indoors())) say("Go outside to ride");
     else choices[kind]();
   }
   const pop = (n: number, trick?: Trick) => () => {
@@ -775,13 +781,13 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     KeyB() {
       if (mode === "bus") return;
       if (mode === "board") stepOff();
-      else if (walker.inside) say("Go outside to ride");
+      else if (housed()) say("Go outside to ride");
       else rideBoard();
     },
     KeyT() {
       if (mode === "scooter") stepOff();
       else if (mode === "bus") return;
-      else if (walker.inside) say("Go outside to ride");
+      else if (housed()) say("Go outside to ride");
       else callScooter();
     },
     KeyE: act,
@@ -819,11 +825,14 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
 
   // Hint
   function hint() {
+    const { x, z } = walker.position;
+    const edge = Math.min(x - WALK_LIMITS.left, WALK_LIMITS.right - x, z - WALK_LIMITS.top, WALK_LIMITS.bottom - z);
+    if (edge < 5.5 && inland) say("The map ends here");
+    inland = edge > (inland ? 5.5 : 30);
     let words = clock < noticeEnds ? notice : "";
     let list: Key[] = [];
     let rank: Rank = words ? "notice" : mode ? "ride" : "action";
     const early = since < 9;
-    const { x, z } = walker.position;
     const door = walker.indoors.places.some((p) => p.distance(x, z) < 3.5);
     if (picking) {
       if (clock > picking || indoors()) picking = 0;
@@ -844,7 +853,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         list = space ? [["Space", "Keep holding"]] : [["Hold Space", "Fly when ready"], ["Z", "Take it off"]];
       } else if (landing) list = [["Space", "Keep flying"]], (words ||= "Bringing you down");
       else if (on === "roof") list = [["Hold Space", "Take off"], ["Z", yard(x, z) ? "Take it off" : "Land and take it off"]];
-      else if (on === "air") list = early || low > 0 ? [["Hold Space", "Climb"], ["C", "Come down"], ["Shift", "Burst"]] : since < 20 ? [["C", "Come down"], ["Shift", "Burst"]] : [];
+      else if (on === "air") list = early || low > 0 ? [["Hold Space", "Climb"], ["C", "Come down"], ["Shift", "Burst"]] : [["C", "Come down"], since < 20 ? ["Shift", "Burst"] : ["Z", "Land and take it off"]];
       else if (door) list = [["Z", "Take it off to go inside"]];
       else list = early ? [["Hold Space", "Fly"], ["Z", "Take it off"]] : [["Hold Space", "Fly"]];
     } else if (mode === "board") {
@@ -900,9 +909,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
 
   return {
     loadCar,
-    get coveredByCar() {
-      return sedan?.group.visible ? car.covers : undefined;
-    },
+    /** Nobody whom the M3 or a bus covers is drawn. */
+    coveredByCar: (p: Point & { y: number }) => (!!sedan?.group.visible && car.covers(p)) || fleet.topAt(p.x, p.z, -0.15) > p.y,
     get on() {
       return !!mode;
     },
@@ -963,7 +971,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
         leave();
         walker.teleport(x, z, yaw, pitch);
       }
-      if (dropping && !aloft() && !board.state.airborne) {
+      if (dropping && !aloft() && !(mode === "board" && board.state.airborne)) {
         say("");
         stepOff();
       }
@@ -988,7 +996,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       }
       const low = position.y - height(position.x, position.z) < 3.4;
       fleet.still = reduced.matches;
-      const obstacles = mode === "bus" || !low ? crowd : [...crowd, position];
+      const obstacles = mode === "bus" || !low ? traffic : [...traffic, position];
       fleet.update(dt, parked[0].x < 1e9 ? [...obstacles, ...parked] : obstacles, position, coach, mode === "bus" && !outside);
       // Stationary pedestrians block the smaller rides. Keep them out of
       // the car's collisions even after switching directly from another ride.
@@ -1007,6 +1015,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
     /** After the people move and before anything is culled. */
     meet(dt: number) {
       people.places(crowd);
+      people.places(traffic, 1.2);
       if (mode !== "jetpack" || wearing.carry) return;
       const { x, y, z } = walker.position;
       if (dt) Object.assign(stride, { x: (x - last.x) / dt, z: (z - last.z) / dt });
@@ -1114,6 +1123,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
           // Walking with a jetpack on keeps the camera of the walk.
           pace: mode === "jetpack" && !wearing.carry ? 0 : Math.min(1, Math.abs(s.speed) / pace.boost),
           high: walker.position.y - height(walker.position.x, walker.position.z),
+          low: mode === "scooter" || mode === "bike" || mode === "skateboard",
           open: !!wearing.carry && mode === "jetpack" && yard(walker.position.x, walker.position.z),
           lean: s.lean,
         });

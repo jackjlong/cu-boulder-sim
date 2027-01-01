@@ -1,10 +1,12 @@
 import { Box3, BufferAttribute, BufferGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Object3D, Sphere, Vector3, type Camera, type Material } from "three";
+import { measured } from "../ground/land.ts";
 import type { Elevation, Site as GameSite } from "../site.ts";
 import type { Finish } from "./finish.ts";
-import { drawHall, type HallPlan, type Ring } from "./hall.ts";
+import { drawHall, places, type HallPlan, type Mass, type Ring } from "./hall.ts";
 import { Sink } from "./mesh.ts";
+import { spanOf } from "./openings.ts";
 import { settle } from "./parts.ts";
-import { inside, type Pt } from "./plan.ts";
+import { inside, matches, sidesOf, type Pt, type Side } from "./plan.ts";
 
 // Turns a hall plan into a Site of the game: meshes near and far, collision and steps for the walker.
 
@@ -180,18 +182,73 @@ export function hallOutlines(plan: HallPlan, ground: Elevation) {
 export const hallPlan = (plan: HallPlan): HallPlan => ({ ...plan, masses: plan.masses.map((mass) => settle(mass, plan.floor)) });
 
 export type HallSite = GameSite & { plan: HallPlan };
+type Cover = NonNullable<GameSite["covers"]>[number];
+
+/** The porches cut into the lowest storey of a side, from left to right. One with a rail is a balcony. */
+function porches({ faces = [] }: Mass, side: Side) {
+  const rows = [...faces].reverse().find(({ on }) => matches(on, side))?.rows ?? [], lowest = Math.min(...rows.flatMap(({ sill }) => sill));
+  return rows.flatMap(({ at, sill, put: { fill, rail, ...put } }) => {
+    const foot = [sill].flat().find((y) => y < lowest + 0.5), wide = spanOf(put) / 2;
+    if (fill?.kind !== "room" || rail !== undefined || foot === undefined) return [];
+    return places(at, side).map((u) => ({ from: u - wide, to: u + wide, deep: fill.deep, head: foot + Math.min(put.h, fill.high ?? put.h) }));
+  }).sort((p, q) => p.from - q.from);
+}
+const into = ({ a, b, length, nx, nz }: Side, u: number, deep: number): Pt => [a[0] + ((b[0] - a[0]) * u) / length - nx * deep, a[1] + ((b[1] - a[1]) * u) / length - nz * deep];
+
+/** The outline of a mass with its porches left open. */
+const footing = (mass: Mass): Ring =>
+  ringOf(sidesOf(mass.outline).flatMap((side) => [side.a, ...porches(mass, side).flatMap(({ from, to, deep }) => [into(side, from, 0), into(side, from, deep), into(side, to, deep), into(side, to, 0)])]));
+
+/** Where a line from north to south at `x` runs inside an outline. */
+function across(ring: readonly Pt[], x: number) {
+  const cuts = sidesOf(ring).flatMap(({ a, b }) => (a[0] > x !== b[0] > x ? [a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])] : [])).sort((p, q) => p - q);
+  return cuts.flatMap((z, i) => (i % 2 ? [[cuts[i - 1], z] as const] : []));
+}
+
+/** Boxes under the porches and under all that hangs over open ground, where it is low enough to come between people and the camera behind them. */
+function overhangs({ masses, floor }: HallPlan, stand: Elevation) {
+  const boxes = masses.flatMap((mass): Cover[] => {
+    const { outline, foot } = mass;
+    if (foot === undefined) return sidesOf(outline).flatMap((side) => porches(mass, side).map(({ from, to, deep, head }): Cover => {
+      const [[x, z], [u, w]] = [into(side, from, 0), into(side, to, deep)];
+      return [Math.min(x, u), Math.max(x, u), Math.min(z, w), Math.max(z, w), floor + head];
+    }));
+    const below = masses.filter((m) => m.foot === undefined || m.foot < foot), xs = outline.map(([x]) => x), west = Math.min(...xs), east = Math.max(...xs);
+    const slants = sidesOf(outline).some(({ nx, nz }) => Math.abs(nx * nz) > 0.01);
+    const cuts = [...xs, ...below.flatMap((m) => m.outline.map(([x]) => x)), ...(slants ? Array.from({ length: Math.ceil(east - west) }, (_, i) => west + i) : [])]
+      .filter((x) => x >= west && x <= east).sort((p, q) => p - q);
+    return cuts.slice(1).flatMap((to, i) => {
+      if (to - cuts[i] < 0.01) return [];
+      let open = across(outline, (cuts[i] + to) / 2);
+      for (const [a, b] of below.flatMap((m) => across(m.outline, (cuts[i] + to) / 2))) open = open.flatMap(([n, s]) => [[n, Math.min(s, a)] as const, [Math.max(n, b), s] as const]).filter(([n, s]) => s - n > 0.1);
+      return open.map(([n, s]): Cover => [cuts[i], to, n, s, foot]);
+    });
+  });
+  return boxes.filter(([w, e, n, s, y]) => Math.abs(y - stand((w + e) / 2, (n + s) / 2) - 3.2) < 1.3);
+}
 
 /** A hall as a Site for src/sites.ts. `rest` takes any other field of a Site, above all `footprints` and `clear`. */
 export function hallSite(source: HallPlan, rest: Omit<GameSite, "name" | "build"> = {}): HallSite {
   const plan = hallPlan(source);
-  // Outlines are plans and never depend on the ground.
-  const still = hallOutlines(plan, () => plan.floor - 1);
+  // Outlines are plans, but where a stair ends and its walls with it depends on the ground.
+  const ground = rest.grade?.(measured) ?? measured, still = hallOutlines(plan, ground);
+  // A mapped outline can lie metres behind the wall as drawn, so whatever stands on the ground stops the walker too. Only the deck of a porch that steps lead onto stays open.
+  const deck = ({ outline, roof }: Mass) => {
+    const middle: Pt = [0, 1].map((i) => outline.reduce((sum, p) => sum + p[i], 0) / outline.length) as [number, number];
+    return roof.kind === "flat" && still.steps.some(({ ring, height }) =>
+      [...ring.filter((p) => inside(outline, ...p)), ...(inside(ring, ...middle) ? [middle] : [])].some((p) => Math.abs(height(...p) - roof.y) < 0.3));
+  };
+  // One that starts below the ground stands on it as well.
+  const stands = ({ foot, outline }: Mass) => foot === undefined || outline.every(([x, z]) => foot < ground(x, z));
+  const walls = rest.ownWalls ? [] : plan.masses.filter((mass) => stands(mass) && !deck(mass)).map(footing);
   return {
     name: plan.name,
     plan,
     ...rest,
     rings: [...(rest.rings ?? []), ...still.rings],
-    low: [...(rest.low ?? []), ...still.low],
+    low: [...(rest.low ?? []), ...still.low, ...walls],
+    high: [...(rest.high ?? []), ...walls],
+    hoods: rest.covers ? undefined : overhangs(plan, (x, z) => still.steps.reduce((y, { ring, height }) => (inside(ring, x, z) ? Math.max(y, height(x, z)) : y), ground(x, z))),
     walk: (base) => {
       const under = rest.walk?.(base) ?? base;
       const { steps } = hallOutlines(plan, base);

@@ -158,6 +158,8 @@ export function createFleet(scene: Scene, elevationAt: Height, streetAt: Height)
     /** Top of a bus over a point, for the flying board. */
     topAt(x: number, z: number, reach: number) {
       for (const coach of coaches) {
+        const { front } = coach.driver.state;
+        if (Math.abs(x - front.x) > 14 || Math.abs(z - front.z) > 14) continue;
         const q = coach.toBus({ x, z });
         if (Math.abs(q.x) < bus.width / 2 + reach && q.z > -bus.nose - reach && q.z < bus.length - bus.nose + reach)
           return coach.model.group.position.y + bus.height + 0.3;

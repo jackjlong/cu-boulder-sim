@@ -152,8 +152,11 @@ export function createJetpack(world: JetWorld) {
       grip = 3;
       go = steer = 0;
       fast = away < 1;
-      const near = Math.min(1, 6 / (away || 1));
-      up = away > 0.8 && solid(state.x + dx * near, state.z + dz * near) ? 1 : -1;
+      // Climb over whatever stands in the next six metres, also a chimney close by, and glide level just above it.
+      let top = -Infinity;
+      if (away > 0.8)
+        for (let d = 0.5; d <= Math.min(away, 6); d += 0.5) top = Math.max(top, roof(state.x + (dx / away) * d, state.z + (dz / away) * d, RADIUS));
+      up = top > state.y + STEP ? 1 : top > state.y - SKIM ? 0 : -1;
     } else if (go || steer) {
       const top = fast ? jet.boost : jet.cruise;
       const ahead = go > 0 ? top : go < 0 ? -jet.back : 0,
@@ -364,7 +367,8 @@ export function createJetpack(world: JetWorld) {
         v.z += (((open.z - state.z) / d) * 4 - v.z) * (1 - Math.exp(-5 * dt));
       }
     }
-    if (wish > 0) wish = Math.min(wish, (limit - state.y) * 1.5);
+    // Where the ground fell away the limit lies far below, and Space must not throw anybody down to it.
+    if (wish > 0) wish = clamp((limit - state.y) * 1.5, -0.5, wish);
     // Heavy at first: the pull grows over the first second.
     const pull = 3.6 * Math.min(1, 0.12 + aired / HEAVE);
     state.rise += (wish - state.rise) * (1 - Math.exp(-(wish > 0 ? pull : 4.5 + 4 * state.low) * dt));

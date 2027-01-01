@@ -58,6 +58,17 @@ test("it climbs with Space, hovers when that is let go, and stops at the ceiling
   assert(pack.state.y > jet.ceiling - 2 && pack.state.y <= jet.ceiling + 0.1);
 });
 
+test("over lower ground Space holds the height above the ceiling, and C still comes down", () => {
+  const pack = up(flat({ elevationAt: (x, z) => (z < -100 ? -60 : 0) }), 1);
+  hold(pack, { lift: 1, fast: true }, 14);
+  hold(pack, { go: 1 }, 16);
+  const { y } = pack.state;
+  assert(pack.state.z < -100 && y > 118);
+  hold(pack, { lift: 1 }, 3, () => assert(pack.state.y > y - 2, "thrown down by Space"));
+  hold(pack, { lift: -1 }, 3);
+  assert(pack.state.y < y - 20);
+});
+
 test("Shift is a burst of speed, the body tilts into it, and it glides to a stop", () => {
   const pack = up(flat(), 2);
   hold(pack, { go: 1 }, 3);
@@ -127,6 +138,23 @@ test("it lands and stands on a roof, takes off again, and stepping off there bri
   pack.land();
   hold(pack, {}, 14, () => assert(!inHall(pack.state) || pack.state.y > 11.9, "sank into the hall"));
   assert(!inHall(pack.state) && pack.state.y === 0 && pack.state.thrust < 0.01);
+});
+
+test("on the way down from a roof it rises over a parapet or a chimney close by", () => {
+  const world = hallWorld(), roofs = createRoofs({ left: -200, top: -200, right: 200, bottom: 200 });
+  const slab = (west: number, east: number, y: number) => {
+    const [a, b, c, d] = [[west, -50], [east, -50], [east, -30], [west, -30]].map(([x, z]) => ({ x, y, z }));
+    roofs.add(a, b, c);
+    roofs.add(a, c, d);
+  };
+  slab(-10, 10, 12);
+  slab(4, 5, 13.6);
+  roofs.keepAbove(() => 0, 0.9);
+  const pack = createJetpack({ ...world, roofs, standAt: roofs.standAt });
+  Object.assign(pack.state, { x: 2.6, y: 12, z: -40, on: "roof" });
+  pack.land();
+  hold(pack, {}, 14);
+  assert(pack.state.on === "ground" && !inHall(pack.state), `still at ${pack.state.x.toFixed(1)}, ${pack.state.y.toFixed(1)}`);
 });
 
 test("at full speed it slides along a wall and never enters one, whatever the frame rate", () => {

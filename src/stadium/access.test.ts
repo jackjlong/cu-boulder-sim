@@ -5,7 +5,7 @@ import { folsomRings } from "../folsom.ts";
 import { advance, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
 import { stadiumShapes } from "./access.ts";
 import { folsomRooms } from "./folsomRooms.ts";
-import { crossWalk, lowerR, lowerY, midfield, seatPlaces, seats, spot, spotAt, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
+import { crossWalk, lowerR, lowerY, midfield, outsideGate4, seatPlaces, seats, spot, spotAt, turfAt, upper, upperR, upperY, upEast, type P2 } from "./plan.ts";
 
 const bowl = new Collider(stadiumShapes());
 const street = -8.1;
@@ -60,6 +60,13 @@ for (const [gate, portal] of [[0, 0], [27.2, 26.5], [-27.2, -26.5]])
     walk(p, [...round(aisle, side * 77, 37.5), spotAt(side * 83, 37.8), spotAt(side * 87, 37.8), [336.3 + side * 31.6, -42], [336.3 + side * 31.6, -32], [336, -60]], RUN);
     near(p.y!, turfAt(336), 0.03, "field");
   });
+
+test("straight on from where game day begins lies the way in and down to the front row", () => {
+  const [x, z, yaw] = outsideGate4, v = { x: 0, z: 0 };
+  const p: Feet = { x, y: street, z };
+  for (let i = 0; i < 12 * 60; i++) advance(p, v, { x: -Math.sin(yaw) * RUN, z: -Math.cos(yaw) * RUN }, 1 / 60, world);
+  near(p.y!, -16.76, 0.1, "front row");
+});
 
 test("up a steel stair and to the last row of the upper tier", () => {
   const p: Feet = { x: spotAt(24, 60)[0], y: crossWalk.y, z: spotAt(24, 60)[1] };

@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { choose, createCoach, lessons, REST, STAY, type Entry, type Scene } from "./hints.ts";
+import { choose, createCoach, lessons, printed, REST, STAY, type Entry, type Scene } from "./hints.ts";
 import { controlsFor } from "./controls.ts";
 import { createStore } from "./store.ts";
 import { defaults, tidy } from "./settings.ts";
@@ -40,9 +40,9 @@ test("walk, look, then fly, unless the player already knows rides", () => {
   const lines = new Set<string>();
   for (let frame = 0; frame < 16 * 60; frame++) {
     const line = coach.update(1 / 60, quad);
-    if (line) lines.add(line.words ?? line.keys!.map(({ key, does }) => key + " " + does).join(", "));
+    if (line) lines.add([line.words, ...(line.keys ?? []).map(({ key, does }) => key + " " + does)].filter(Boolean).join(", "));
   }
-  assert.deepEqual([...lines], ["W A S D Walk", "Drag with the mouse to look around", "Z Pick a ride, 1 Jetpack, Hold Space Fly"]);
+  assert.deepEqual([...lines], ["W A S D Walk", "Drag with the mouse to look around, J L Turn", "Z Pick a ride, 1 Jetpack, Hold Space Fly"]);
   const ready = { ...quad, walked: 4, looked: 1 };
   const first = createCoach([], () => {});
   assert.equal(first.update(0.1, ready)?.keys?.[1].does, "Jetpack");
@@ -86,6 +86,14 @@ test("the controls sheet lists the keys that the game listens for, and no others
     assert.deepEqual([...listed].sort(), [...used].sort());
     assert.equal(JSON.stringify(controls).includes("other players"), rooms);
   }
+});
+
+test("keys are called what the player's own keyboard has in that place", () => {
+  const french = new Map([["KeyW", "z"], ["KeyA", "q"], ["KeyS", "s"], ["KeyD", "d"], ["KeyZ", "w"], ["KeyM", ","]]), german = new Map([["KeyZ", "y"], ["KeyY", "z"]]);
+  assert.deepEqual(["W A S D", "Z", "M", "Hold Space", "Shift", "1"].map((keys) => printed(keys, french)), ["Z Q S D", "W", ",", "Hold Space", "Shift", "1"]);
+  assert.deepEqual(["Z", "Y", "Let go of C"].map((keys) => printed(keys, german)), ["Y", "Z", "Let go of C"]);
+  // Firefox and Safari don't tell.
+  assert.equal(printed("W A S D"), "W A S D");
 });
 
 test("tips and settings survive storage that is blocked, damaged or full", () => {

@@ -5,7 +5,7 @@ import { layLand, measured } from "../ground/land.ts";
 import { norlin } from "../halls/norlin.ts";
 import { drawHall } from "../kit/hall.ts";
 import { Sink } from "../kit/mesh.ts";
-import { advance, BODY_RADIUS, landingPoint, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
+import { advance, BODY_RADIUS, landingPoint, RUN, SPAWN, SPAWN_YAW, WALK, type Feet, type Indoors } from "../motion.ts";
 import { buildProps, collisionRings, gradedGround, walkingSurface } from "../sites.ts";
 import { withBlankCanvas } from "../testWorld.ts";
 import { destination } from "../wayfinding/destination.ts";
@@ -87,6 +87,14 @@ test("a student walks from the quad to the bay window and back out, without a sn
     const outward = follow([...[...way].reverse(), [-30, 0, MID], [-48, 0, MID]], speed, hz, start);
     level(outward, 0.25);
     assert(start.x < -47.5 && !within(start.x, start.z));
+  }
+});
+
+test("straight ahead from the start of the game lies the open door", () => {
+  for (const speed of [WALK, RUN]) {
+    const p: Step = { ...SPAWN, y: surface(SPAWN.x, SPAWN.z) }, v = { x: 0, z: 0 };
+    for (let i = 0; i < (90 / speed) * 60; i++) step(p, v, { x: -Math.sin(SPAWN_YAW) * speed, z: -Math.cos(SPAWN_YAW) * speed }, 1 / 60);
+    assert(inRoom(p.x, p.z), `stopped at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);
   }
 });
 

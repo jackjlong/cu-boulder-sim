@@ -4,7 +4,7 @@ import { reducedMotion } from "../screens/settings.ts";
 import type { createStudent } from "../student.ts";
 import type { Walker } from "../walk.ts";
 import { floodlights } from "../stadium/floodlights.ts";
-import { centre, concourse, fieldWall, midfield, turfAt } from "../stadium/plan.ts";
+import { centre, concourse, fieldWall, midfield, outsideGate4, turfAt } from "../stadium/plan.ts";
 import { createBoards, type Card } from "./boards.ts";
 import type { Contest } from "./contest.ts";
 import { clockText, createDay } from "./day.ts";
@@ -75,7 +75,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
   }
   /** To the plaza outside gate 4, with game day on. The first screen and the menu lead here. */
   function visit() {
-    walker.teleport(342, 60, 0.1, 0.12);
+    walker.teleport(...outsideGate4);
     void begin();
   }
 

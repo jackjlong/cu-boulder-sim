@@ -4,6 +4,7 @@ import { createCoach, type Line, type Scene } from "./hints.ts";
 import { hints } from "./hintArea.ts";
 import { onSetting, settings } from "./settings.ts";
 import { store } from "./store.ts";
+import { centre } from "../stadium/plan.ts";
 
 // Watches what a new player has tried and shows the next tip in the hint area. What was done once is remembered.
 
@@ -52,14 +53,15 @@ export function createTips(walker: Walker) {
         if (speed > 3.5) seen.ran += dt;
       }
       seen.ride = mode;
-      seen.rode ||= !!mode && mode !== "bus";
+      // Whoever takes a parked scooter still has to hear that they can fly.
+      seen.rode ||= mode === "jetpack";
       seen.bused ||= mode === "bus";
       seen.game ||= gameday?.day.now === "game";
-      seen.inside = walker.inside?.name;
+      seen.inside = walker.room?.name;
       seen.leeds = Math.min(...doors.map((d) => Math.hypot(d.x - x, d.z - z)));
       seen.capture = settings.capture;
-      // Nobody needs tips in the middle of a game.
-      const quiet = !settings.tips || gameday?.day.now === "game";
+      // Nobody needs tips in the middle of a game. Away from the stadium it goes on unseen.
+      const quiet = !settings.tips || (gameday?.day.now === "game" && Math.hypot(x - centre.x, z + 80) < 330);
       const line: Line | undefined = coach.update(dt, seen, !quiet && !hints.busy);
       hints.put("tip", "tip", quiet ? undefined : line);
     },

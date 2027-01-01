@@ -1,5 +1,6 @@
 import type { Walker } from "../walk.ts";
 import { controlsFor } from "./controls.ts";
+import { keyName } from "./hintArea.ts";
 import { serverFor } from "../together/address.ts";
 import roomSettings from "../together/settings.html?raw";
 import { change, limits, onSetting, settings, type Settings } from "./settings.ts";
@@ -67,7 +68,7 @@ export function createMenu(walker: Walker, closed: () => void, changed: () => vo
       for (const { does, keys } of rows) {
         const value = document.createElement("dd");
         // Words such as "or" and "Hold" are plain, and the keys look like keys.
-        value.append(...keys.flatMap((key) => [/^(or|open|then|to|Hold)\b/.test(key) ? document.createTextNode(key) : Object.assign(document.createElement("kbd"), { textContent: key }), " "]));
+        value.append(...keys.flatMap((key) => [/^(or|open|then|to|in|Hold)\b/.test(key) ? document.createTextNode(key) : Object.assign(document.createElement("kbd"), { textContent: keyName(key) }), " "]));
         list.append(Object.assign(document.createElement("dt"), { textContent: does }), value);
       }
       return group;

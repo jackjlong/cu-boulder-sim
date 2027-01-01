@@ -55,3 +55,17 @@ export interface Interior {
   /** Builds the rooms. It may `yield` between parts, and the walk goes on meanwhile. */
   build(tools: Tools): Generator<void, Rooms>;
 }
+
+function inRing(ring: { x: number; z: number }[], x: number, z: number) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const a = ring[j];
+    const b = ring[i];
+    if (a.z > z !== b.z > z && x < a.x + ((b.x - a.x) * (z - a.z)) / (b.z - a.z)) inside = !inside;
+  }
+  return inside;
+}
+
+/** True for an outline that the walker passes through: one around the middle of a room or a door. */
+export const passes = ({ plan, doors }: Pick<Interior, "plan" | "doors">, ring: { x: number; z: number }[]) =>
+  [...plan.map(([w, e, n, s]) => ({ x: (w + e) / 2, z: (n + s) / 2 })), ...doors].some(({ x, z }) => inRing(ring, x, z));

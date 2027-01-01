@@ -155,7 +155,7 @@ export function createMap(options: {
       ctx.strokeStyle = "#fff";
       ctx.stroke(active.path);
     }
-    const room = scale >= 2.5 ? walker.inside : undefined;
+    const room = scale >= 2.5 ? walker.room : undefined;
     plan.closest(".mapArea")?.classList.toggle("indoors", !!room?.paths);
     if (room?.paths) drawIndoorRoutes(ctx, room, walker.position.y, scale);
     ctx.restore();
@@ -345,7 +345,7 @@ export function createMap(options: {
     const now = performance.now();
     reach = radarStep(reach, !!walker.ride, walker.speed, Math.min(0.1, (now - lastRadar) / 1000), reducedMotion.matches);
     lastRadar = now;
-    const room = walker.inside;
+    const room = walker.room;
     const s = room?.paths ? 4.5 : reach,
       c = radar.width / 2;
     ctx.fillStyle = ink.land;
@@ -515,7 +515,7 @@ export function createMap(options: {
       search();
       const { x, z } = walker.position;
       const main = Math.abs(x - MAIN.x) < MAIN.wide / 2 && Math.abs(z - MAIN.z) < MAIN.high / 2;
-      const indoor = walker.inside && indoorFrame(walker.inside);
+      const indoor = walker.room && indoorFrame(walker.room);
       if (indoor) {
         frame(indoor);
         scale = Math.min(scale, CLOSEST);
