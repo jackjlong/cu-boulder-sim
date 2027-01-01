@@ -8,13 +8,13 @@ const html = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const [device, own] = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, code]) => code);
 
 /** Runs the page's own script in a page that has just enough parts, and returns what can happen to it next. */
-function open({ search = "", styled = true, film = true, refuse = false } = {}) {
-  const heard: Record<string, ((event: any) => void)[]> = {}, waiting: (() => void)[] = [], parts: Record<string, any> = {};
+function open({ search = "", styled = true, film = true, refuse = false, browser = "Chrome/159.0" } = {}) {
+  const heard: Record<string, ((event: any) => void)[]> = {}, waiting: { call(): void; ms: number }[] = [], parts: Record<string, any> = {};
   const hear = (name: string, call: (event: any) => void) => void (heard[name] ??= []).push(call);
   const page: { focus?: string } = {};
   const part = (id: string) => {
     if (id === "film" && !film) return null;
-    return (parts[id] ??= { id, dataset: {}, style: {}, hidden: /^(loading|slow)$/.test(id), textContent: "", addEventListener: hear, focus: () => (page.focus = id), pause() {}, play: async () => {}, closest: () => part(id) });
+    return (parts[id] ??= { id, dataset: {}, style: {}, hidden: /^(loading|slow|slowRetry)$/.test(id), textContent: "", addEventListener: hear, focus: () => (page.focus = id), pause() {}, play: async () => {}, closest: () => part(id) });
   };
   class Worker {
     asked: unknown[] = [];
@@ -36,7 +36,8 @@ function open({ search = "", styled = true, film = true, refuse = false } = {}) 
     matchMedia: () => ({ matches: false }),
     addEventListener: hear,
     getComputedStyle: () => ({ position: styled ? "fixed" : "static" }),
-    setTimeout: (call: () => void) => void waiting.push(call),
+    setTimeout: (call: () => void, ms: number) => void waiting.push({ call, ms }),
+    navigator: { userAgent: "Mozilla/5.0 " + browser },
   };
   vm.runInNewContext(own.replace("[/* pictures */]", '["./assets/wall.jpg"]'), world);
   const tell = (name: string, event: object = {}) => heard[name]?.forEach((call) => call(event));
@@ -49,7 +50,8 @@ function open({ search = "", styled = true, film = true, refuse = false } = {}) 
       if (error) tell("error", { error });
       tell("DOMContentLoaded");
     },
-    later: () => waiting.forEach((call) => call()),
+    /** So many milliseconds after the page opened. */
+    later: (time = Infinity) => waiting.forEach(({ call, ms }) => ms <= time && call()),
   };
 }
 
@@ -64,6 +66,18 @@ test("an early press on Play is kept, and a long wait can be cut short", () => {
   later();
   assert.equal(part("slow").hidden, false);
   assert.equal(part("loading").dataset.failure, undefined);
+});
+
+test("Firefox says at once that a first visit takes a while, other browsers only when it does", () => {
+  for (const [browser, at] of [["Firefox/162.0", 0], ["Chrome/159.0", 15000]] as const) {
+    const { press, later, part } = open({ browser });
+    later(at - 1);
+    press();
+    assert.equal(part("slow").hidden, true, `${browser} before ${at} ms`);
+    later(at);
+    assert.equal(part("slow").hidden, false, `${browser} after ${at} ms`);
+    assert.equal(part("slowRetry").hidden, true, "a reload is offered only later");
+  }
 });
 
 test("a browser that refuses workers loses only the head start on the pictures", () => {

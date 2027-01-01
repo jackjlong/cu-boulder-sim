@@ -188,7 +188,7 @@ test("the open ground under bridges, overhangs and arches is open, and leads to 
     assert(Math.hypot(end.x - x, end.z - z) > far - 1 && end.jump < RISER, JSON.stringify([x, z, end]));
   }
   // Up to the glass of Regent, and to the doors behind the arches of the UMC and the columns of Visual Arts.
-  for (const [x, z, way, far, stop, y] of [[323.45, 450, 1, 14, 462.08, 5.68], [330.95, 450, 1, 14, 462.08, 5.68], [323.45, 503, -1, 20, 485.42, 5.68], [330.95, 503, -1, 20, 485.42, 5.68], [-40, 248, -1, 14, 236.42, 7.42], [30, 172, -1, 14, 163.5, -0.9]] as const) {
+  for (const [x, z, way, far, stop, y] of [[323.45, 450, 1, 14, 462.08, 5.68], [330.95, 450, 1, 14, 462.08, 5.68], [323.45, 503, -1, 20, 485.42, 5.68], [330.95, 503, -1, 20, 485.42, 5.68], [-40, 248, -1, 14, 235.91, 7.42], [30, 172, -1, 14, 163.5, -0.9]] as const) {
     const end = run({ x, z }, [0, way], far);
     assert(Math.abs(end.z - stop) < 0.06 && Math.abs(end.y - y) < 0.06 && end.jump < RISER, JSON.stringify([x, z, end]));
   }

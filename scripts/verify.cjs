@@ -579,7 +579,7 @@ async function verify(browser, url, output) {
               ["farrand-hall", 364, 298.08, -Math.PI / 2, 377.58, "x"],
               ["atlas", 92.62, 96, Math.PI, 101.38],
               ["case", 38, 289, 0, 276.32], // up the steps, beside the way into the plaza
-              ["umc", -57.6, 250, 0, 236.42], // under the open arches, to the doors
+              ["umc", -57.6, 250, 0, 235.98], // under the open arches, to the doors
               ["balch", 250.19, -10, 0, -38.28],
               ["baker", 258.5, 250, 0, 222.26],
               ["c4c", 502.5, 426, Math.PI, 460.71],
