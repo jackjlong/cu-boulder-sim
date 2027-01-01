@@ -991,8 +991,8 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       if (Math.hypot(position.x - crownsAt.x, position.z - crownsAt.z) > 8) {
         crownsAt = { x: position.x, z: position.z };
         crowns.length = trunks.length = 0;
-        // The camera keeps out of trunks, but people may pass in front of it.
-        for (const trunk of world.trunks) if (Math.hypot(trunk.x - position.x, trunk.z - position.z) < 24) trunks.push(trunk);
+        // The camera keeps out of trunks, but people and the thin posts of the lamps may pass in front of it.
+        for (const trunk of world.trunks) if (trunk.r > 0.15 && Math.hypot(trunk.x - position.x, trunk.z - position.z) < 24) trunks.push(trunk);
         for (const tree of world.trees)
           if (Math.abs(tree.x - position.x) < 42 && Math.abs(tree.z - position.z) < 42) crowns.push(crownOf(tree, height(tree.x, tree.z)));
       }
