@@ -14,7 +14,7 @@ import { Builder, bakeKey } from "./build.ts";
 import { createRoomCamera } from "./camera.ts";
 import { Collider } from "./collider.ts";
 import { foodCourt, diningEntry, lunchTray } from "./foodCourt.ts";
-import { wayOut } from "./guide.ts";
+import { throughRooms, wayOut } from "./guide.ts";
 import { roomName } from "./list.ts";
 import { AISLE, ATRIUM, BOOTH_X, booths, CORRIDOR, COUNTER, COUNTER_STEP, GRILL, NORTH, NORTH_DOORS, PORCH, STAIR, UP, X, Y } from "./umc/plan.ts";
 import { collect, counters } from "./umc/room.ts";
@@ -126,6 +126,21 @@ test("every line of the guide can be walked and run, both ways, and leads out", 
   for (const [x, y, z] of foodCourt.paths!.flat()) {
     const way = wayOut(foodCourt, { x, y, z }, () => 0);
     assert.ok(way && way.at(-1)![2] < 176, `no way out from ${[x, y, z]}`);
+  }
+});
+
+test("the arrow leads out through the porch and not back to the door", () => {
+  const goal = { x: -61, z: -7 };
+  for (const [x, y, z] of foodCourt.paths!.flat().filter(([, y]) => y === Y)) {
+    const p = { x, y, z };
+    const guide = throughRooms({ update: () => ({ next: goal, distance: 0, direct: true }), points: [goal] }, goal, () => (within(p.x, p.z) ? foodCourt : undefined));
+    for (let i = 0; within(p.x, p.z); i++) {
+      assert(i < 2000, `the arrow goes back and forth at ${[p.x, p.z]} from ${[x, z]}`);
+      const { next } = guide.update(p), far = Math.hypot(next.x - p.x, next.z - p.z) || 1;
+      p.x += ((next.x - p.x) / far) * 0.07;
+      p.z += ((next.z - p.z) / far) * 0.07;
+    }
+    assert(p.z < PORCH.front, `left the building at ${[p.x, p.z]}`);
   }
 });
 

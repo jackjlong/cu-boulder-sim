@@ -29,10 +29,11 @@ for (const room of interiors) {
       assert.ok(line.length >= 2);
       for (const [x, y, z] of line) {
         const route = wayOut(room, { x, y, z }, () => 0);
-        assert.ok(route && route.length >= 2, "No exit from " + [x, y, z]);
+        assert.ok(route?.length, "No exit from " + [x, y, z]);
         assert.ok(route.flat().every(Number.isFinite));
-        const [a, , b] = route[route.length - 2];
-        assert.ok(outside.some((door) => Math.hypot(door.x - a, door.z - b) < 2));
+        // The last step leads out by a door. In the doorway and on a porch it is the only step.
+        const [a, , b] = route.at(-2) ?? [x, y, z];
+        assert.ok(outside.some((door) => Math.hypot(door.x - a, door.z - b) < (route.length > 1 ? 2 : 6)), "Out by no door from " + [x, y, z]);
       }
     }
   });

@@ -77,11 +77,12 @@ export function wayOut(interior: Interior, from: Point & { y: number }, beyond: 
   // Each named door is reached from the end of a line beside it.
   let best = Infinity;
   let end = -1;
+  let exit: Point = from;
   for (const door of interior.doors.filter(({ name }) => name))
     nodes.forEach((node, i) => {
       const gap = Math.hypot(node.at[0] - door.x, node.at[2] - door.z);
       const total = node.cost + gap + beyond(door);
-      if (gap < 2 && total < best) [best, end] = [total, i];
+      if (gap < 2 && total < best) [best, end, exit] = [total, i, door];
     });
   if (end < 0) return;
   const way: P3[] = [];
@@ -91,7 +92,15 @@ export function wayOut(interior: Interior, from: Point & { y: number }, beyond: 
   const last = nodes[end].at;
   const before = nodes[nodes[end].from < 0 ? nodes[end].next[0].to : nodes[end].from].at;
   const far = Math.hypot(last[0] - before[0], last[2] - before[2]) || 1;
-  way.push([last[0] + ((last[0] - before[0]) / far) * 2.5, last[1], last[2] + ((last[2] - before[2]) / far) * 2.5]);
+  const dx = (last[0] - before[0]) / far, dz = (last[2] - before[2]) / far;
+  // It ends in the open. A porch can belong to the rooms, as at the UMC, and there nobody has to turn back to the door.
+  let step = 2.5;
+  const within = (x: number, z: number) => interior.plan.some(([w, e, n, s]) => x > w && x < e && z > n && z < s);
+  while (step < 9 && within(last[0] + dx * step, last[2] + dz * step)) step += 0.5;
+  const out: P3 = [last[0] + dx * step, last[1], last[2] + dz * step];
+  const x = from.x - exit.x, z = from.z - exit.z;
+  if (x * dx + z * dz > 0.2 && Math.abs(x * dz - z * dx) < 2.5) return [out];
+  way.push(out);
   return way;
 }
 
