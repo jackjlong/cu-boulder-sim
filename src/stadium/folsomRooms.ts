@@ -13,7 +13,7 @@ export const folsomRooms: Interior = {
   // The bowl, and the courts between Champions and the practice hall.
   plan: [[255, 453, -205, 36.5], [453, 478, -205, -136.5]],
   entry: crossWalk.y,
-  gates: wallGates.map(({ at: [x, z], out: [nx, nz] }) => ({ x: x + nx * 4, z: z + nz * 4 })),
+  gates: wallGates.map(({ at: [x, z], out: [nx, nz] }) => ({ x, z, nx, nz })),
   doors: [],
   shell: [],
   hollow: [],

@@ -34,8 +34,16 @@ test("directions lead round the stadium on the walks beside it, and out of it by
   const grid = walkingGrid(campusWorld), rec = { x: 106.7, z: -94 }, way = (x: number, z: number) => throughRooms(followRoute(grid, rec), rec, () => folsomRooms).update({ x, z });
   // Past the bronze buffalo and behind Dal Ward. Straight on from there stands Balch.
   for (const [x, z] of [[268, 27], [262, 0], [336, -202]]) assert(!way(x, z).direct, `a straight arrow at ${x}, ${z}`);
-  // On the walk above the south stands, where a jump into the stadium lands.
-  const { next } = way(336.3, 20);
-  assert(wallGates.some(({ at: [x, z] }) => Math.hypot(next.x - x, next.z - z) < 5), `no gate at ${next.x}, ${next.z}`);
-  for (const gate of folsomRooms.gates!) assert(grid.route(gate, rec), `no way on from ${gate.x}, ${gate.z}`);
+  // Between the stands, from where a jump into the stadium lands and from the walk in the west: through the nearest gate and on, without turning back.
+  for (const [x, z] of [[336.3, 20], [290, 10]]) {
+    const at = { x, z }, course = throughRooms(followRoute(grid, rec), rec, () => (at.z < 36.5 ? folsomRooms : undefined));
+    let steps = 0;
+    for (let seen = course.update(at); seen.direct; seen = course.update(at)) {
+      assert(steps++ < 60, `still no way outside at ${at.x}, ${at.z}`);
+      assert(seen.next.z > at.z, `the arrow turns back at ${at.x}, ${at.z}`);
+      const far = Math.hypot(seen.next.x - at.x, seen.next.z - at.z);
+      at.x += (seen.next.x - at.x) / far;
+      at.z += (seen.next.z - at.z) / far;
+    }
+  }
 });

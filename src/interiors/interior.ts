@@ -52,8 +52,8 @@ export interface Interior {
   dug?: readonly Plan[];
   /** Lines to walk along, floor by floor, for the guide. They join wherever a corner of one touches another. */
   paths?: readonly (readonly P3[])[];
-  /** For a place under the sky without `paths`: where the ways out of it end, just outside. */
-  gates?: readonly { x: number; z: number }[];
+  /** For a place under the sky without `paths`: the gates, each with the direction out of it. */
+  gates?: readonly { x: number; z: number; nx: number; nz: number }[];
   /** Builds the rooms. It may `yield` between parts, and the walk goes on meanwhile. */
   build(tools: Tools): Generator<void, Rooms>;
 }
