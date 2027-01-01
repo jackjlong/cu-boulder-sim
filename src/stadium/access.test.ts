@@ -6,7 +6,7 @@ import { folsomRings } from "../folsom.ts";
 import { doorways } from "../kit/hall.ts";
 import { courts } from "./plaza.ts";
 import { practice } from "./practice.ts";
-import { advance, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
+import { advance, landingPoint, RUN, WALK, type Feet, type Indoors } from "../motion.ts";
 import { northRings } from "../north.ts";
 import { stadiumShapes } from "./access.ts";
 import { eastClub } from "./club.ts";
@@ -229,6 +229,20 @@ test("walls hold from outside, and the field wall and the front rail hold from a
     const p: Feet = { x, y, z };
     assert.throws(() => walk(p, [spotAt(u, to)], RUN), /stuck/, `rail at ${u}`);
   }
+});
+
+test("whoever comes down in a team bench, a table or a goal post can walk away", () => {
+  for (const [x, z, a, b] of [[centre.x - 28.45, midfield.z - 1.75, 0.3, 1.7], [centre.x + 28.4, midfield.z - 16, 0.4, 1.2], [midfield.x, -29.36, 0.3, 0.3]])
+    for (let dx = -a; dx <= a; dx += 0.1)
+      for (let dz = -b; dz <= b; dz += 0.2) {
+        const at = landingPoint(x + dx, z + dz, world, turfAt(x));
+        const ways = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+          const go = { x: Math.sin((i * Math.PI) / 4) * WALK, z: Math.cos((i * Math.PI) / 4) * WALK }, v = { x: 0, z: 0 }, p = { ...at };
+          for (let t = 0; t < 0.6; t += 1 / 60) advance(p, v, go, 1 / 60, world);
+          return Math.hypot(p.x - at.x, p.z - at.z);
+        });
+        assert(Math.max(...ways) > 0.8 && Math.hypot(at.x - x - dx, at.z - z - dz) < 1.2, `held at ${(x + dx).toFixed(2)}, ${(z + dz).toFixed(2)}`);
+      }
 });
 
 test("the camera stops before the columns of the south board and of the concourse, and before the bison", () => {

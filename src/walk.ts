@@ -355,6 +355,8 @@ export function createWalker(canvas: HTMLCanvasElement, world: CampusWorld) {
       if (next?.chase || ride?.chase) zoom = MathUtils.clamp(next?.chase ?? CHASE, MIN_ZOOM, MAX_ZOOM);
       ride = next;
       indoors.locked = !!next;
+      // Who takes off a jetpack in the stadium may hang over a table or a fence, where no step is possible.
+      if (!next && indoors.within(feet.x, feet.z)) Object.assign(feet, landingPoint(feet.x, feet.z, ground, feet.y));
     },
     /** The keys that are down now. */
     get keys(): ReadonlySet<string> {

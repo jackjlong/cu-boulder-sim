@@ -130,7 +130,10 @@ export function stadiumShapes() {
       upright("block", p(r, y, end), p(36.3, y, cornerEnd(36.3)), -20.8, 1);
     }
     // Team benches, their tables and the padded goal posts, where `furniture` draws them.
-    const thing = (x: number, z: number, a: number, b: number, high: number) => s.box("block", x - a, x + a, -21, turfAt(x) + high, z - b, z + b);
+    const thing = (x: number, z: number, a: number, b: number, high: number) => {
+      // The core inside pushes out whoever comes down in one from the air.
+      for (const [u, w] of [[a, b], [Math.max(0.02, a - 0.27), b - 0.27]]) s.box("block", x - u, x + u, -21, turfAt(x) + high, z - w, z + w);
+    };
     for (const w of [-1, 1]) {
       const x = centre.x + w * 28.4;
       for (let i = 0; i < 8; i++) thing(x + w * 0.05, midfield.z + (i - 3.5) * 3.5, 0.23, 1.6, 0.9);
