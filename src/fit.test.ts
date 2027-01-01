@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createFit, DOTS, LIGHT, SMOOTHEST } from "./fit.ts";
+import { createFit, DOTS, LIGHT, SMOOTHEST, timePicture } from "./fit.ts";
 
 /** Plays for a while on a computer that needs `base` milliseconds a frame and `perMillion` more for each million dots. The
- * lighter levels take `off` that base. */
-function play(base: number, perMillion: number, { start, seconds = 30, off = 0.2, pace = (ms: number) => ms }: { start?: unknown; seconds?: number; off?: number; pace?: (ms: number, i: number, t: number) => number } = {}) {
+ * lighter levels take `off` that base. `most` is how many dots the window has, and `wait` what the chip needed behind the title. */
+function play(base: number, perMillion: number, { start, seconds = 30, off = 0.2, most = Infinity, wait = 0, pace = (ms: number) => ms }: { start?: unknown; seconds?: number; off?: number; most?: number; wait?: number; pace?: (ms: number, i: number, t: number) => number } = {}) {
   const levels: number[] = [];
-  const fit = createFit(start, (level) => levels.push(level));
+  const fit = createFit(start, (level) => levels.push(level), () => most);
+  fit.begin(wait);
   for (let t = 0, i = 0; t < seconds * 1000; i++) {
-    const ms = pace(Math.max(1000 / 60, base * (fit.level < LIGHT ? 1 : 1 - off) + (DOTS[fit.level] / 1e6) * perMillion), i, t);
+    const ms = pace(Math.max(1000 / 60, base * (fit.level < LIGHT ? 1 : 1 - off) + (Math.min(DOTS[fit.level], most) / 1e6) * perMillion), i, t);
     fit.frame(ms, true);
     t += ms;
   }
@@ -34,6 +35,55 @@ test("a slow chip draws less of the campus before the picture gets soft", () => 
   assert.deepEqual(play(5, 40).levels, [LIGHT, SMOOTHEST]);
   // Where drawing less brings nothing, the lawn keeps its blades.
   assert.deepEqual(play(30, 4, { off: 0 }).levels, [3, LIGHT, 3]);
+});
+
+test("in a small window it passes over the sizes that change nothing there", () => {
+  // A laptop with 1366 by 768 dots, at 30 and at 41 frames a second.
+  assert.deepEqual(play(5, 32, { most: 0.89e6 }).levels, [LIGHT]);
+  assert.deepEqual(play(5, 22, { most: 0.89e6 }).levels, [LIGHT]);
+  // 1920 by 970: the second size takes off less than a tenth, and the third runs well.
+  assert.deepEqual(play(3, 12, { most: 1.86e6 }).levels, [2]);
+});
+
+test("a slow chip starts with the picture that suits it", () => {
+  const begun = (wait: number, start?: unknown) => play(0, 0, { start, wait, seconds: 0 }).levels;
+  // What was measured on an M3 Pro, and with that many times more dots to draw: 2, 3.1 and 8 times, in Chrome and in Safari.
+  assert.deepEqual([11.6, 12, 18, 20.5].map((wait) => begun(wait)), [[], [], [], []]);
+  assert.deepEqual([24.6, 29].map((wait) => begun(wait)), [[2], [2]]);
+  assert.deepEqual([53.4, 65].map((wait) => begun(wait)), [[LIGHT], [LIGHT]]);
+  // The next visit starts one level sharper and comes back here at once.
+  assert.deepEqual(begun(35, LIGHT), [LIGHT]);
+  // The last level is only for computers that need it.
+  assert.deepEqual(begun(28, SMOOTHEST), []);
+  assert.deepEqual(begun(45, SMOOTHEST), [SMOOTHEST]);
+  // The game goes on watching, and leaves a picture alone that runs well.
+  assert.deepEqual(play(3, 11, { wait: 25 }).levels, [2]);
+});
+
+test("a start that was only held up gets its sharp picture back", () => {
+  assert.deepEqual(play(40, 0.5, { wait: 38 }).levels.slice(0, 2), [3, 0]);
+});
+
+/** Times pictures on a chip that gives these answers, one after another. The page itself needs `own` milliseconds for each. */
+async function time(answers: number[], own = 30) {
+  let now = 0, drawn = 0;
+  const wait = await timePicture(() => void ((now += own), drawn++), async () => void (now += drawn ? answers[Math.min(drawn, answers.length) - 1] : 400), () => now);
+  return [wait, drawn];
+}
+
+test("one good answer is enough, whatever held up the others", async () => {
+  assert.deepEqual(await time([12]), [12, 1]);
+  // The page's own first moments say nothing about the chip.
+  assert.deepEqual(await time([12], 90), [12, 1]);
+  assert.deepEqual(await time([33, 29, 1200, 29, 34, 18]), [18, 6]);
+});
+
+test("a slow chip is not asked for long", async () => {
+  assert.deepEqual(await time([66, 63, 70]), [63, 3]);
+  // A chip that is only a little slow gets more chances to prove the opposite.
+  assert.deepEqual(await time([31, 25, 29]), [25, 15]);
+  // One that stands still gets three chances.
+  assert.deepEqual(await time([1000]), [1000, 3]);
 });
 
 test("the slowest computers get a smaller picture too", () => {

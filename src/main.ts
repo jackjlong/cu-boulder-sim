@@ -28,7 +28,7 @@ import { handover } from "./kit/site.ts";
 import { createGameDay } from "./gameday/index.ts";
 import { createTogether } from "./together/index.ts";
 import { alone } from "./together/shared.ts";
-import { createFit, DOTS, LIGHT, SMOOTHEST } from "./fit.ts";
+import { createFit, DOTS, LIGHT, SMOOTHEST, timePicture } from "./fit.ts";
 import { store } from "./screens/store.ts";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#view")!;
@@ -113,10 +113,15 @@ async function start() {
 
   // Stills and measurements always get the sharpest picture. `?inspect&fit` measures the fitting itself.
   const fitting = !shot && (!query.has("inspect") || query.has("fit"));
-  const fit = createFit(store.get("dots"), (level) => {
-    store.set("dots", level);
-    resize();
-  });
+  const density = () => Math.min(devicePixelRatio, 2);
+  const fit = createFit(
+    store.get("dots"),
+    (level) => {
+      store.set("dots", level);
+      resize();
+    },
+    () => innerWidth * innerHeight * density() ** 2,
+  );
   /** Photo mode always gets the sharpest picture, because a postcard is a copy of it. */
   let posing = false;
   const level = () => (!fitting || posing || settings.picture === "sharp" ? 0 : settings.picture === "smooth" ? SMOOTHEST : fit.level);
@@ -129,7 +134,7 @@ async function start() {
     if (startup.failed || !innerWidth || !innerHeight) return;
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(DOTS[level()] / (innerWidth * innerHeight))));
+    renderer.setPixelRatio(Math.min(density(), Math.sqrt(DOTS[level()] / (innerWidth * innerHeight))));
     renderer.setSize(innerWidth, innerHeight);
     world.lighten(level() >= LIGHT);
     people.lighten(level() >= LIGHT);
@@ -408,6 +413,20 @@ async function start() {
   seenAt = NaN;
   render(0, spare);
   if (refused(renderer)) return startup.fail("scene");
+  // The title still hides the campus, so this costs nobody a picture. A page in the background gets its answers late.
+  const queue = (renderer.backend as unknown as { device?: GPUDevice }).device?.queue;
+  if (fitting && settings.picture === "fit" && !document.hidden && queue?.onSubmittedWorkDone) {
+    const draw = () => {
+      renderer.updateFrame();
+      render(0, spare);
+    };
+    // A chip that stands still must not keep the game closed.
+    const done = () => Promise.race([queue.onSubmittedWorkDone(), new Promise((next) => setTimeout(next, 1000))]).catch(() => {});
+    const before = fit.level;
+    fit.begin(await timePicture(draw, done));
+    if (startup.failed) return;
+    if (fit.level !== before) draw();
+  }
   // A computer that is too slow for this picture should not have to wait for the last shader.
   if (early) unsettled = 10;
   startup.reveal();
