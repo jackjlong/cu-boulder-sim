@@ -22,6 +22,8 @@ import { clearView } from "./worlds/boulder/main-campus/landscape/clearView.ts";
 const BUILDS = ["m", "f"] as const;
 /** Metres from the eye at which people get simpler, and past which they are not drawn. */
 const FINE = 13, FAIR = 32, FAR = 124;
+/** The same for the finest shape in a small picture, where it covers few dots. */
+const FINE_SMALL = 7;
 /** Speeds the walking loops were worked out at. Steps are timed by ground covered, so feet hold still at any speed between. */
 const PACES = [1.15, 1.35, 1.6];
 const MOST = 240;
@@ -247,6 +249,7 @@ export function createPeople(world: CampusWorld) {
   }
 
   const empty = () => BUILDS.map(() => [[], [], []] as number[][]);
+  let fine = FINE;
   /** Choose who is drawn, and how finely, for one view. */
   function cull(view: Volumes, covered?: (p: Person) => boolean) {
     chapter.cull(view, eye.x, eye.z, time);
@@ -257,7 +260,7 @@ export function createPeople(world: CampusWorld) {
       const away = Math.hypot(p.x - eye.x, p.z - eye.z);
       if (away > FAR) continue;
       // A little slack, so nobody flickers between two shapes.
-      const level = away < FINE ? 0 : away < FAIR ? 1 : 2;
+      const level = away < fine ? 0 : away < FAIR ? 1 : 2;
       const visible = view.sphere(ball), casts = level < 2 && !visible && view.castsIntoView(ball);
       if (visible) seen[p.build][level].push(i);
       else if (casts) unseen[p.build][level].push(i);
@@ -275,6 +278,10 @@ export function createPeople(world: CampusWorld) {
     update,
     greet,
     cull,
+    /** For a small picture on a slow computer. */
+    lighten(on: boolean) {
+      fine = on ? FINE_SMALL : FINE;
+    },
     /** Where the people now near the player stand, for buses and riders to keep clear of. Fills and returns `into`. */
     places(into: { x: number; z: number }[]) {
       into.length = 0;

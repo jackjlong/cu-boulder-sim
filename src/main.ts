@@ -122,6 +122,7 @@ async function start() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(DOTS[level()] / (innerWidth * innerHeight))));
     renderer.setSize(innerWidth, innerHeight);
     world.lighten(level() >= LIGHT);
+    people.lighten(level() >= LIGHT);
     rough = 24;
     // A new size can empty the canvas, also behind an open panel.
     navigation.refresh();
