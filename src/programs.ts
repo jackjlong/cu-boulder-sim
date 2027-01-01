@@ -133,6 +133,18 @@ export function refused(renderer: WebGPURenderer) {
 }
 
 /**
+ * Whether the browser has all of WebGPU here. To an older graphics chip some browsers give a reduced form, which three
+ * accepts. The campus stays black on that, without a word, so it needs WebGL 2.
+ */
+export async function wholeWebGPU() {
+  try {
+    return !!(await navigator.gpu?.requestAdapter({ powerPreference: "high-performance" }));
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Whether the game can be played while shaders are being built. Chrome and its relatives build them beside the picture, and
  * so does Safari since 27.3. Older ones need workers for that. WebGL 2 finishes a shader only when it is drawn with, and
  * Firefox builds them in the line that also draws, in workers as well, so both count as slow. Ask as soon as the renderer

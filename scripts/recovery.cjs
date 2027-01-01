@@ -309,6 +309,32 @@ async function touchOnly(browser, url, output) {
   }
 }
 
+// On the reduced WebGPU that a browser may give an older graphics chip, the campus stays black. WebGL 2 must draw there.
+async function reducedGraphics(browser, url) {
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    if (window.GPU) {
+      const ask = GPU.prototype.requestAdapter;
+      GPU.prototype.requestAdapter = async function (wish) {
+        return wish?.featureLevel === "compatibility" ? ask.call(this, wish) : null;
+      };
+    }
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      if (this.id === "view") window.drawsWith ??= type;
+      return getContext.call(this, type, ...args);
+    };
+  });
+  try {
+    await page.goto(url + "?inspect", { waitUntil: "domcontentloaded" });
+    await page.waitForFunction(() => window.drawsWith);
+    assert.equal(await page.evaluate(() => window.drawsWith), "webgl2");
+    console.log("WebGL 2 draws where WebGPU is reduced.");
+  } finally {
+    await page.close();
+  }
+}
+
 module.exports = async function recovery(browser, url, output, snapshot, together) {
   const failure = async (kind) => {
     // This case runs in the standalone file, with the map open and the mouse in use.
@@ -387,6 +413,7 @@ module.exports = async function recovery(browser, url, output, snapshot, togethe
     () => film(browser, url, "reduce"),
     () => film(browser, pathToFileURL(path.resolve(snapshot)).href, "no-preference"),
     () => behindOthers(browser, url),
+    () => reducedGraphics(browser, url),
     () => touchOnly(browser, url, output),
     () => touchOnly(browser, pathToFileURL(path.resolve(snapshot)).href, output),
     ...["style", "script", "webgl", "asset", "scene", "context"].map((kind) => () => failure(kind)),

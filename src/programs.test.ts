@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DirectionalLight, Group, LightsNode, Mesh, MeshStandardMaterial, type Node, Scene, WebGPURenderer } from "three/webgpu";
-import { buildInTurns, buildsBeside, drawAhead, drawnByProcessor, keepNames, linkPrograms, refused } from "./programs.ts";
+import { buildInTurns, buildsBeside, drawAhead, drawnByProcessor, keepNames, linkPrograms, refused, wholeWebGPU } from "./programs.ts";
 import { tint, withNodes } from "./surfaces/material.ts";
 import { shaderOf } from "./testShader.ts";
 
@@ -259,6 +259,18 @@ test("the game opens early only where shaders are built beside the picture, and 
   assert.equal(await early(`${mac} Version/26.4 Safari/605.1.15`), "false after 6 workers");
   assert.equal(await early(`${mac} Version/26.4 Safari/605.1.15`, { gl: {} }), false, "WebGL 2");
   assert.equal(await early("Mozilla/5.0 (Macintosh; Intel Mac OS X 10.15; rv:162.0) Gecko/20100101 Firefox/162.0"), false);
+});
+
+test("only a browser with all of WebGPU draws with it", async (t) => {
+  const whole = (requestAdapter?: (wish: { featureLevel?: string }) => Promise<object | null>) => {
+    t.mock.getter(globalThis, "navigator", () => ({ gpu: requestAdapter && { requestAdapter } }));
+    return wholeWebGPU();
+  };
+  assert.equal(await whole(async () => ({})), true);
+  assert.equal(await whole(), false, "no WebGPU");
+  assert.equal(await whole(async () => null), false, "no graphics chip");
+  assert.equal(await whole(async ({ featureLevel }) => (featureLevel === "compatibility" ? {} : null)), false, "only the reduced form");
+  assert.equal(await whole(() => Promise.reject(new Error("No graphics"))), false);
 });
 
 test("the first build of a shader does not change its name, and a new light does", () => {

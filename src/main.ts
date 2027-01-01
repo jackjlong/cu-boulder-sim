@@ -6,7 +6,7 @@ import { createBasketball } from "./basketball/index.ts";
 import { createSocial } from "./social/index.ts";
 import { createPeople } from "./people.ts";
 import { drawMirror } from "./mirror.ts";
-import { buildInTurns, buildsBeside, drawAhead, drawnByProcessor, keepNames, linkPrograms, refused, showAll } from "./programs.ts";
+import { buildInTurns, buildsBeside, drawAhead, drawnByProcessor, keepNames, linkPrograms, refused, showAll, wholeWebGPU } from "./programs.ts";
 import { quadView } from "./reflections.ts";
 import { LoadingManager, PerspectiveCamera } from "three";
 import { campusTime, createPipeline, exposure, hazeRange, sunDirection } from "./surfaces/index.ts";
@@ -45,13 +45,14 @@ async function start() {
   if (shot && !["west", "steps"].includes(shot) && !stops.some(({ id }) => id === shot)) return location.replace(location.pathname);
   keepNames();
 
-  // Without WebGPU the renderer draws with WebGL 2 instead. `?webgl` asks for that, and so does a start after WebGPU failed.
+  // Without WebGPU, or with only a part of it, the renderer draws with WebGL 2 instead. `?webgl` asks for that, and so does
+  // a start after WebGPU failed.
   const renderer = new WebGPURenderer({
     canvas,
     // The smoothing pass in the picture pipeline does this better.
     antialias: false,
     powerPreference: "high-performance",
-    forceWebGL: query.has("webgl") || startup.webgl,
+    forceWebGL: query.has("webgl") || startup.webgl || !(await wholeWebGPU()),
   });
   renderer.onDeviceLost = ({ message }) => {
     // The browser's own reason, for a player's report. The page shows only what they can do about it.
