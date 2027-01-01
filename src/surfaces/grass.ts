@@ -96,6 +96,8 @@ export function createGrass({ height, cover, edge }: GrassOptions) {
   const next = new Float32Array(CELLS * CELLS * 2);
   const corner = uniform(new Vector2(1e6, 1e6));
   const want = new Vector2(1e6, 1e6);
+  /** Where the eye was in the last picture. */
+  const last = new Vector2(1e6, 1e6);
   let row = CELLS;
   // The blocks to draw, by their place in the world: a line for each layer.
   const list = new DataTexture(new Float32Array(MOST * 2 * 2), MOST, 2, RGFormat, FloatType);
@@ -225,13 +227,16 @@ export function createGrass({ height, cover, edge }: GrassOptions) {
   function refresh({ x, z }: Vector3) {
     const unit = SPAN / CELLS;
     const far = Math.max(Math.abs(want.x + SPAN / 2 - x), Math.abs(want.y + SPAN / 2 - z));
-    // A jump does not wait for the map of the last place.
-    if (far > (row >= CELLS ? 8 : 40)) {
+    // A jump does not wait for the map of the last place, or blades would stand in the air until all rows are there. Turning
+    // round the player takes the eye 12 m at most.
+    const jump = far > 40 || Math.max(Math.abs(last.x - x), Math.abs(last.y - z)) > 13;
+    last.set(x, z);
+    if (far > 8 && (jump || row >= CELLS)) {
       want.set(Math.round((x - SPAN / 2) / unit) * unit, Math.round((z - SPAN / 2) / unit) * unit);
       row = 0;
     }
     if (row >= CELLS) return;
-    const end = far > 40 ? CELLS : Math.min(CELLS, row + 8);
+    const end = jump ? CELLS : Math.min(CELLS, row + 8);
     for (; row < end; row++)
       for (let i = 0; i < CELLS; i++) {
         const px = want.x + (i + 0.5) * unit;

@@ -425,6 +425,33 @@ test("grass stands on the drawn ground and only where grass is mown", () => {
   }
 });
 
+test("after a jump of any length no blade stands on the ground of the last place", () => {
+  const height = (x: number, z: number) => x * 0.2 - z * 0.1;
+  const blades = createGrass({ height, cover: () => 1 });
+  const camera = new PerspectiveCamera(62, 1.6, 0.1, 600);
+  const { map, corner, unit, cells } = blades.ground;
+  const go = (x: number, z: number) => {
+    camera.position.set(x, height(x, z) + 2, z);
+    camera.updateMatrixWorld();
+    blades.update(camera);
+  };
+  /** How far the map reaches past the eye on the side where it ends first, and whether its heights belong to where it lies. */
+  const reach = (x: number, z: number) => {
+    assert(Math.abs((map.image.data as Float32Array)[0] - height(corner.x + unit / 2, corner.y + unit / 2)) < 1e-3);
+    return Math.min(x - corner.x, z - corner.y, corner.x + cells * unit - x, corner.y + cells * unit - z);
+  };
+  let x = 0, z = 0;
+  go(x, z);
+  for (const [dx, dz] of [[14, 0], [0, -20], [-39, 39], [30, 12], [500, -300]]) {
+    go((x += dx), (z += dz));
+    assert(reach(x, z) > 21, `${reach(x, z)} m after a jump of ${dx}, ${dz}`);
+  }
+  // Also in the middle of a renewal that walking had begun.
+  for (let i = 0; i < 20; i++) go((x += 0.5), z);
+  go((x += 25), z);
+  assert(reach(x, z) > 21);
+});
+
 test("blades stand on all the turf in the picture and nowhere else", () => {
   // Turf in broad stripes on a slope. One stripe is only sports turf, which has blades too.
   const cover = (x: number, z: number) => (Math.floor((x + z * 0.3) / 6) % 2 ? 1 : Math.floor(x / 20) % 2 ? 0.43 : 0);
