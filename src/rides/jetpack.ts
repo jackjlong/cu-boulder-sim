@@ -88,6 +88,10 @@ export function createJetpack(world: JetWorld) {
   /** Seconds until the feet leave the ground, and since they did. */
   let spool = 0,
     aired = HEAVE;
+  /** The closest and highest a landing has come, and the seconds since it last got closer or higher. */
+  let closest = Infinity,
+    highest = -Infinity,
+    stalled = 0;
 
   const roof = (x: number, z: number, reach = 0) => world.roofs?.topAt(x, z, reach) ?? -Infinity;
   const solid = (x: number, z: number) => roof(x, z, RADIUS) > state.y + STEP;
@@ -121,6 +125,9 @@ export function createJetpack(world: JetWorld) {
     if (state.on === "ground") return;
     state.on = "air";
     state.landing = openSpot(world, state.x, state.z) ?? { x: state.x, z: state.z };
+    closest = Infinity;
+    highest = -Infinity;
+    stalled = 0;
   }
   /** Take over again on the way down. */
   const stay = () => (state.landing = undefined);
@@ -159,6 +166,14 @@ export function createJetpack(world: JetWorld) {
       if (away > 0.8)
         for (let d = 0.5; d <= Math.min(away, 6); d += 0.5) top = Math.max(top, roof(state.x + (dx / away) * d, state.z + (dz / away) * d, RADIUS));
       up = top > state.y + STEP ? 1 : top > state.y - SKIM ? 0 : -1;
+      // A porch roof or a treetop overhead, or a rail in the way, can hold it back for good. Then the ground right here will do.
+      stalled += dt;
+      if (away < closest - 0.1 || state.y > highest + 0.1) {
+        closest = Math.min(closest, away);
+        highest = Math.max(highest, state.y);
+        stalled = 0;
+      }
+      if (stalled > 1 && state.floor < world.elevationAt(state.x, state.z) + 0.5) state.landing = { x: state.x, z: state.z };
     } else if (go || steer) {
       const top = fast ? jet.boost : jet.cruise;
       const ahead = go > 0 ? top : go < 0 ? -jet.back : 0,

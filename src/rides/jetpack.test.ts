@@ -268,3 +268,16 @@ test("a takeoff builds: the thrust comes first, then the feet leave slowly, and 
   assert(pack.state.y > 5 && pack.state.load < 0.05, "then it goes");
   assert(wait(7).seconds < seconds - 0.15);
 });
+
+test("taken off under a porch roof behind a rail, it comes down right there", () => {
+  // The open ground is south of the porch, and the rail lets nobody through to it.
+  const world = { ...hallWorld(5), rings: [[{ x: -30, z: -29.6 }, { x: 30, z: -29.6 }, { x: 30, z: -29.5 }, { x: -30, z: -29.5 }]] };
+  const pack = createJetpack(world);
+  pack.place(0, -31.5, 0);
+  pack.lift();
+  hold(pack, { lift: 1 }, 1);
+  assert(pack.state.y > 0.3 && pack.state.y < 1, "the roof holds it down at " + pack.state.y);
+  pack.land();
+  hold(pack, {}, 6);
+  assert(pack.state.on === "ground" && pack.state.z < -29.6, `${pack.state.on} at ${pack.state.y.toFixed(2)}, ${pack.state.z.toFixed(2)}`);
+});
