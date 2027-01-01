@@ -1,3 +1,4 @@
+import { onTheater } from "../halls/rippon.ts";
 import { onForecourt } from "../hill/forecourts.ts";
 import { onYardSurface } from "../sigmaNuPlot.ts";
 import { chapterPaving } from "../sigmaNuWalks.ts";
@@ -237,7 +238,7 @@ export function turfMap() {
   const sheets = [turfs.leeds, turfs.near, turfs.far].map((sheet, i) => ({ ...sheet, cells: unpack(sheet), rim: i === 1 ? 6 : 0 }));
   const blades = [0, 1, 0.43];
   return (x: number, z: number) => {
-    if (onForecourt(x, z) || onBridgePaving(x, z) || chapterPaving(x, z) || onYardSurface(x, z) || onHouseWalk(x, z)) return 0;
+    if (onForecourt(x, z) || onBridgePaving(x, z) || chapterPaving(x, z) || onYardSurface(x, z) || onHouseWalk(x, z) || onTheater(x, z)) return 0;
     for (const { x: x0, z: z0, step, w, h, cells, rim } of sheets) {
       if (x < x0 + rim || z < z0 + rim || x >= x0 + w * step - rim || z >= z0 + h * step - rim) continue;
       if (onLodgeWalk(x, z)) return 0;

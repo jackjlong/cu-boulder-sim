@@ -2,7 +2,11 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Box3, PerspectiveCamera, Vector3 } from "three";
 import { layLand, measured } from "./ground/land.ts";
+import { turfMap } from "./ground/paint.ts";
+import { theaterRings } from "./halls/rippon.ts";
 import { advance, cameraReach, CHASE, RUN } from "./motion.ts";
+import { treeBlocker } from "./planting.ts";
+import { ringSet } from "./rings.ts";
 import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
 import { withBlankCanvas } from "./testWorld.ts";
 import { cameraVolumes } from "./visibility.ts";
@@ -106,7 +110,35 @@ test("no ground comes up through the floors of the open porches", () => {
     for (let x = west; x <= east; x += 0.35) for (let z = north; z <= south; z += 0.5) assert(ground(x, z) < floor, `${x}, ${z}`);
 });
 
-test("the soles meet each drawn step at Norlin, Old Main, Macky, Hellems, Henderson and the theatre", () => {
+test("the outdoor theater is open from the rim down both aisles to the pit, up on the stage and off its back", () => {
+  for (const side of [-1, 1]) {
+    // Out from the middle between the first rows, then straight north.
+    const turn = run({ x: -162 + side * 4, z: 161.57 }, [side * 0.5, -Math.sqrt(0.75)], 6.5), top = run(turn, [0, -1], 15);
+    assert(turn.jump < RISER && top.jump < RISER && top.z < 141.1 && top.y > 6.2, JSON.stringify([turn, top]));
+    // The steps up the bank, to the walk beside the stage.
+    const bank = run({ x: -162.6 + side * 7.9, z: 163.9 }, [0, 1], 3.5);
+    assert(bank.z > 167.3 && bank.y > 5.2 && bank.jump < RISER, JSON.stringify(bank));
+  }
+  const over = run({ x: -162.5, z: 159.8 }, [0, 1], 18);
+  assert(over.z > 177.7 && over.jump < RISER, JSON.stringify(over));
+  assert(Math.abs(surface(-162.5, 168) - 5.89) < 0.01);
+  // Benches stop the walker from both sides.
+  assert(Math.abs(run({ x: -162, z: 161 }, [0, -1], 4).z - 159.33) < 0.03);
+  assert(Math.abs(run({ x: -162, z: 140.5 }, [0, 1], 4).z - 142.3) < 0.03);
+});
+
+test("no tree stands on the stones of the outdoor theater, and no grass grows through them", () => {
+  const stones = ringSet([...theaterRings]), blocked = treeBlocker(campusSites), turf = turfMap();
+  let n = 0;
+  for (let x = -181; x < -144; x += 0.5) for (let z = 140; z < 178; z += 0.5) {
+    if (!stones(x, z)) continue;
+    n++;
+    assert(blocked({ x, z, mapped: true }) && turf(x, z) === 0, `${x}, ${z}`);
+  }
+  assert(n > 2000, `${n} places`);
+});
+
+test("the soles meet each drawn step at Norlin, Old Main, Macky, Hellems, Henderson and both theaters", () => {
   // The middle of each stair from its foot to its landing, and how many levels it has, landing included.
   const stairs: Record<string, [from: [number, number], to: [number, number], steps: number]> = {
     Norlin: [[-34.6, -1.95], [-31, -1.95], 6],
@@ -117,6 +149,7 @@ test("the soles meet each drawn step at Norlin, Old Main, Macky, Hellems, Hender
     Hellems: [[-162.6, 103.6], [-162.6, 109], 7],
     Henderson: [[-147.6, 208.8], [-147.6, 208], 3],
     "University Theatre": [[-214.8, 40.6], [-214.8, 45.3], 9],
+    "Mary Rippon, aisle": [[-154.75, 154.5], [-154.75, 144], 12],
   };
   for (const [name, [from, to, steps]] of Object.entries(stairs)) {
     const levels = new Set<string>();

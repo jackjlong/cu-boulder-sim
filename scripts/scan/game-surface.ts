@@ -8,7 +8,7 @@ import { dalWardHall } from "../../src/stadium/dalHall.ts";
 import { dalWardExtras } from "../../src/stadium/northBoard.ts";
 import { hallPlan } from "../../src/kit/index.ts";
 import { createFolsom } from "../../src/folsom.ts";
-import { createHistoric } from "../../src/historic.ts";
+import { theaterSite } from "../../src/halls/rippon.ts";
 import { createLeeds, createLeedsGrounds } from "../../src/leeds/index.ts";
 import { createNorth } from "../../src/north.ts";
 import { halls } from "../../src/halls.ts";
@@ -89,7 +89,6 @@ withBlankCanvas(() => {
   const buildings = createCoreBuildings(at);
   lake.finish(buildings);
   const landmarks: Record<string, () => Object3D> = {
-    historic: () => createHistoric(at, buildings),
     north: () => createNorth(at),
     south: () => createSouth(at),
     sewall: () => createSewall(at),
@@ -101,7 +100,7 @@ withBlankCanvas(() => {
   };
   // Use the same untextured geometry for the two stadium halls as for the rest of campus.
   const plans = (halls as readonly HallSite[]).map((hall) => hall.plan);
-  for (const plan of [...plans, hallPlan(dalWardHall), hallPlan(champions)])
+  for (const plan of [...plans, theaterSite.plan, hallPlan(dalWardHall), hallPlan(champions)])
     landmarks[plan.name] = () => {
       const { sink } = drawHall(plan, new Sink(), at);
       const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(sink.position.done(), 3));

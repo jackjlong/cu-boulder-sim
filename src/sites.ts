@@ -9,9 +9,9 @@ import { dalWardSite } from "./dalWard.ts";
 import { banks, rails, ringOf, wallsWithout } from "./districts.ts";
 import { farrandFieldSite, franklinFieldSite } from "./fields.ts";
 import { halls } from "./halls.ts";
+import { theaterSite } from "./halls/rippon.ts";
 import { standing } from "./halls/parts/quad.ts";
 import { folsomSite } from "./folsom.ts";
-import { historicSite } from "./historic.ts";
 import { sites as collegeSites } from "./hill/college.ts";
 import { doorways, type Doorway } from "./kit/hall.ts";
 import type { HallSite } from "./kit/site.ts";
@@ -50,7 +50,7 @@ export const campusSites: readonly Site[] = [
   bicyclesSite,
   norlinPlazaSite,
   artsSite,
-  historicSite,
+  theaterSite,
   northSite,
   southSite,
   ...eastShops,
