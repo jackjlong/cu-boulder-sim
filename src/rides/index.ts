@@ -118,6 +118,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
   }
 
   // The first playable frame starts this work. Finishing it never changes the player's ride.
+  /** Returns the M3 once it stands in the scene, still hidden, or nothing if it did not arrive. */
   async function loadCar(manager: LoadingManager) {
     try {
       const model = await createCarModel(height, manager);
@@ -126,6 +127,7 @@ export function createRides(world: CampusWorld, walker: Walker, figure: ReturnTy
       menuDrive.disabled = false;
       menuDrive.querySelector("small")!.hidden = true;
       rideButtons();
+      return model.group;
     } catch (error) {
       carFailed = true;
       menuDrive.querySelector("small")!.textContent = "Unavailable";

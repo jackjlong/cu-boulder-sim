@@ -407,7 +407,8 @@ async function start() {
   // A computer that is too slow for this picture should not have to wait for the last shader.
   if (early) unsettled = 10;
   startup.reveal();
-  void rides.loadCar(manager);
+  // The M3 arrives after all other shaders were asked for. Without its own it would first show up without paint and windows.
+  void rides.loadCar(manager).then((car) => car && linkPrograms(renderer, scene, picture.main, undefined, car));
   requestAnimationFrame(frame);
   await everything;
   unsettled = 0;

@@ -173,10 +173,12 @@ export async function linkPrograms(
   scene: Scene,
   main: { compileAsync(renderer: WebGPURenderer): Promise<void> },
   progress?: (event: ProgressEvent) => void,
+  /** Only what belongs to this, which joined the scene later. */
+  late?: Object3D,
 ) {
-  const restore = showAll(scene);
-  // Three's scene pass has no place for a progress callback, so add it to the call it makes.
-  renderer.compileAsync = (all, camera) => WebGPURenderer.prototype.compileAsync.call(renderer, all, camera, null, progress);
+  const restore = showAll(late ?? scene);
+  // Three's scene pass has no place for a progress callback or for a part of the scene, so add them to the call it makes.
+  renderer.compileAsync = (all, camera) => WebGPURenderer.prototype.compileAsync.call(renderer, (late as Scene) ?? all, camera, late ? scene : null, progress);
   // The renderer collects the objects before its first wait, so they can be put back at once.
   const built = main.compileAsync(renderer);
   delete (renderer as Partial<WebGPURenderer>).compileAsync;
@@ -184,8 +186,8 @@ export async function linkPrograms(
   await built;
 }
 
-/** Show the whole campus at once. Call the result to put everything back. */
-export function showAll(scene: Scene) {
+/** Show the whole campus, or a part of it, at once. Call the result to put everything back. */
+export function showAll(scene: Object3D) {
   const before: [Object3D, boolean, boolean][] = [];
   scene.traverse((object) => {
     before.push([object, object.visible, object.frustumCulled]);

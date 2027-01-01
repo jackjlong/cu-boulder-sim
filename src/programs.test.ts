@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DirectionalLight, LightsNode, MeshStandardMaterial, type Node, type WebGPURenderer } from "three/webgpu";
-import { buildInTurns, buildsBeside, drawAhead, keepNames, refused } from "./programs.ts";
+import { DirectionalLight, Group, LightsNode, Mesh, MeshStandardMaterial, type Node, Scene, WebGPURenderer } from "three/webgpu";
+import { buildInTurns, buildsBeside, drawAhead, keepNames, linkPrograms, refused } from "./programs.ts";
 import { tint, withNodes } from "./surfaces/material.ts";
 import { shaderOf } from "./testShader.ts";
 
@@ -128,6 +128,26 @@ test("with WebGL 2, new shaders are drawn with for the first time in several dra
   assert.equal(draw(), 0, "the picture is whole");
   assert.deepEqual(seen, names);
   assert.equal(waits, 3);
+});
+
+test("what joins the campus late gets its shaders while it is still hidden, in the light of the campus", async () => {
+  const scene = new Scene(), car = new Group(), paint = new Mesh(), hall = new Mesh();
+  scene.add(hall, car.add(paint));
+  hall.visible = car.visible = false;
+  const asked: unknown[][] = [];
+  const { compileAsync } = WebGPURenderer.prototype;
+  WebGPURenderer.prototype.compileAsync = async (part, _camera, whole) => void asked.push([part, whole, car.visible, paint.frustumCulled, hall.visible]);
+  try {
+    const r = { compileAsync } as unknown as WebGPURenderer, camera = {} as never;
+    const main = { compileAsync: (by: WebGPURenderer) => by.compileAsync(scene, camera) };
+    await linkPrograms(r, scene, main, undefined, car);
+    assert.deepEqual(asked.pop(), [car, scene, true, false, false]);
+    assert.deepEqual([car.visible, paint.frustumCulled], [false, true], "put back at once");
+    await linkPrograms(r, scene, main);
+    assert.deepEqual(asked.pop(), [scene, null, true, false, true]);
+  } finally {
+    WebGPURenderer.prototype.compileAsync = compileAsync;
+  }
 });
 
 test("shaders are built a few at a time, and what is in the picture goes first", async () => {
