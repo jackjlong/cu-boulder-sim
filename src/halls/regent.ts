@@ -106,7 +106,7 @@ const planter = (x0: number, x1: number): Part[] => [
 
 export const regent = hallSite(
   {
-    name: "Regent Administrative Building", floor, walls: stoneWall,
+    name: "Regent Administrative Center", floor, walls: stoneWall,
     masses: [
       ...storey, ground,
       wing("west wing", 285.4, 299.7, [[287.28, 8.42, 473.41, 20.4, 270], [296.77, 8.4, 472.69, 20.8, 90], [291.87, 7.99, 456.2, 20.8, 0], [292.8, 8.26, 489.89, 20.9, 180]], 3),
@@ -136,5 +136,5 @@ export const regent = hallSite(
       plant({ at: [327, 474], y: 13.74, size: [6, 1.1, 4], finish: "metal" }),
     ],
   },
-  { footprints: ["Regent Administrative Building"] },
+  { footprints: ["Regent Administrative Center"] },
 );

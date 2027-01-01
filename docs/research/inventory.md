@@ -153,7 +153,7 @@ The best-known buildings come first. The other codes are alphabetical. The notes
 | PORT | Porter Biosciences |  | [sciences](sciences.md) |
 | RAMY | Ramaley Biology |  | [sciences](sciences.md) |
 | REED | Reed Hall |  | [residential](residential.md) |
-| RGNT | Regent Administrative Building |  | [historic-core](historic-core.md) |
+| RGNT | Regent Administrative Center |  | [historic-core](historic-core.md) |
 | RL2 | Research Laboratory No. 2 |  | [sciences](sciences.md) |
 | RPRK | Regent Drive AutoPark 436/491 top level |  | No direct match |
 | SEEC | Sustainability, Energy and Environment Community |  | [student-life](student-life.md), [historic-core](historic-core.md), [sciences](sciences.md) |

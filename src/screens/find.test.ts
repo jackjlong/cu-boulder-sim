@@ -40,6 +40,7 @@ test("the names that students use find their place first", () => {
     "Coors Events Center, basketball": "CU Events Center",
     "leeds, business school": "Koelbel Building/Leeds School of Business",
     "law school": "Wolf Law",
+    "regent, Regent Administrative Center, Regent Administrative Building": "Regent Administrative Center",
     "school of education, education building, Fleming": "Ofelia Miramontes and Leonard Baca Education Building",
     "aerospace, AERO": "Aerospace Engineering Sciences Building",
     "aerospace wing": "Aerospace Wing",

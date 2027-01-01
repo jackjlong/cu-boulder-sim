@@ -162,7 +162,7 @@ for (const bays of [batches.glass, batches.frames, batches.recesses]) {
     errors.push("invalid facade instances");
 }
 // Climb Regent's front steps from the lawn to the mapped north door.
-const regentHall = all.find((b) => b.name === "Regent Administrative Building")!;
+const regentHall = all.find((b) => b.name === "Regent Administrative Center")!;
 const regentDoor = regentHall.entrances.find((e) => e.z < 460)!;
 const climb = regent.walk!(measured);
 {

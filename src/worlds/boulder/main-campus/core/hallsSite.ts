@@ -9,7 +9,7 @@ type Openings = Record<string, readonly Area[]>;
 /** Approaches and doorways with no trees at all. */
 const clear: Openings = {
   // The open lawn and steps on Regent's axis, from the north photograph.
-  "Regent Administrative Building": [[312, 342, 376, 454]],
+  "Regent Administrative Center": [[312, 342, 376, 454]],
   "Imig Music": [
     [145, 188, 338, 355],
     [194, 219, 290, 337],

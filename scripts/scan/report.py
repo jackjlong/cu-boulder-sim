@@ -44,7 +44,7 @@ OWN = {
     "Mathematics Building": ("src/halls/mathematics.ts", "measured", "laser scan and two photographs"),
     "Wardenburg Health Center": ("src/halls/wardenburg.ts", "measured", "laser scan and one photograph"),
     "Cooperative Institute for Research in Environmental Sciences Building": ("src/halls/cires.ts", "measured", "laser scan and one photograph"),
-    "Regent Administrative Building": ("src/halls/regent.ts", "part measured", "laser scan and estimated details"),
+    "Regent Administrative Center": ("src/halls/regent.ts", "part measured", "laser scan and estimated details"),
     "Norlin Library": ("src/halls/norlin.ts", "measured", "laser scan and photographs"),
     "Old Main": ("src/halls/oldMain.ts", "measured", "laser scan and photographs"),
     "Macky Auditorium": ("src/halls/macky.ts", "measured", "laser scan and photographs"),
