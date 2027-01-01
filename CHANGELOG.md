@@ -3,11 +3,12 @@
 ## December 31, 2026 · Before the release
 
 - **Walking.** Walls, railings, benches and bicycle racks stop you where they are drawn. Doors, steps and landings are clear of bushes, lamp posts and lawn. The camera stays under porch roofs.
-- **Map.** A jump lands in the open with the building in view. The search knows the names students use, such as the Rec, Will Vill and Coors. **M** closes the map after a click on it.
-- **University Hill.** 351 homes, apartments and shops stand where there were plain blocks. Most heights are measured. Wall colors, windows and doors are estimates.
+- **Open passages.** Walk under the bridges and overhangs of CASE, Regent, Visual Arts and the Discovery Learning Center, and through the arches of the UMC's terrace. Invisible walls used to close them.
+- **Map.** A jump lands in the open with the building in view. The search knows the names students use, such as the Rec, Will Vill and Coors, the shops on the Hill, and a hall by its room number. Directions lead around Folsom Field and out of the UMC. **M** closes the map after a click on it.
+- **University Hill.** 351 homes, apartments and shops stand where there were plain blocks. Most heights are measured. Wall colors, windows and doors are estimates. At night their windows are dark, with a lamp on behind one in four.
 - **Mary Rippon Outdoor Theatre.** The stage is a terrace in the south now, and twenty rows of stone benches climb from it toward Hellems. Walk down an aisle and up on the stage.
-- **Game day.** The boards say **Pregame** in place of a countdown that never reached kickoff. Other keys rest during a kick, and the words and sounds of the stadium stay near Folsom.
-- **Rides.** The jetpack comes off when you land, and flying over a building no longer counts as being inside it. Buses brake for people who are about to cross.
+- **Game day.** The boards say **Pregame** in place of a countdown that never reached kickoff. Other keys rest during a kick, the card no longer covers the ball in a low window, and fans make way for you and the camera. The words and sounds of the stadium stay near Folsom.
+- **Rides.** The jetpack comes off when you land, also under a porch roof, and flying over a building no longer counts as being inside it. The M3 has its paint and windows from the first moment and starts with open street ahead. Changing a setting during a ride no longer turns the campus black. Buses brake for people who are about to cross.
 - **Speed.** Flying takes 19 to 29 percent less work for the processor, and slow computers get a lighter picture. A long session no longer fills up the memory.
 - **Phones and tablets** show a film of the campus and a button that sends the link to a computer.
 - **Trouble at the start.** If the browser cannot draw the campus, the game says so and offers another try.
