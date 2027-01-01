@@ -31,6 +31,9 @@ test("the names that students use find their place first", () => {
     "c4c, center for community, dining hall": "Center for Community (C4C)",
     "hill, the Hill, University Hill": "University Hill",
     "the Sink, 13th street": "The Sink · 13th Street",
+    "Fox Theatre, the Fox, Tulagi, half fast, Illegal Pete's, the corner, Starbucks, Chipotle": "University Hill",
+    "HLMS 201": "Hellems Arts and Sciences",
+    "humn 1b50": "Eaton Humanities",
     "the quad": "Norlin Quad",
     "norlin, the library": "Norlin Library",
     "the stadium, STAD, football stadium, Folsom Stadium": "Folsom Field",
@@ -70,6 +73,8 @@ test("the names that students use find their place first", () => {
   for (const [names, place] of Object.entries(spoken)) for (const name of names.split(", ")) assert.equal(best(name), place, name);
   assert(find("bus stops").every(({ group }) => group === "bus"));
   assert.deepEqual([...find("no such place"), ...find("?"), ...find(" ")], []);
+  // A house that is not on the map finds nothing, and not a hall with the same letters inside a word.
+  assert.deepEqual(find("ATO"), []);
   // A private house is no destination, only the houses of the university are.
   assert.deepEqual([...find("1111 Broadway"), ...find("951 15th"), ...find("1520 Euclid")], []);
   assert.equal(best("1710 Hillside"), "1710 Hillside Road");

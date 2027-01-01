@@ -22,6 +22,9 @@ import type { Walker } from "./walk.ts";
 
 /** Views to jump to. `of` names the outline on the map that a view shows. */
 export type Stop = { id: string; title: string; of?: string; aliases?: string; x: number; z: number; yaw: number; pitch: number };
+/** Shops and bars whose signs stand on the Hill. */
+const hillShops =
+  "Fox Theatre, Fox Theater, Tulagi, Half Fast Subs, Illegal Pete’s, The Corner, Cafe Aion, Starbucks, Chipotle, Insomnia Cookies, CorePower Yoga, The Fitter, The Lab, The Loving Cup, Sushi Hana, Blazing Bird, Kung Fu Tea, Playa Bowls, Rush Bowls, Walgreens";
 export const stops: readonly Stop[] = [
   { id: "quad", title: "Norlin Quad", ...SPAWN, yaw: SPAWN_YAW, pitch: 0.06 },
   { id: "portico", title: "Norlin Library", of: "Norlin Library", x: -61, z: -7, yaw: -1.765, pitch: 0.13 },
@@ -45,7 +48,7 @@ export const stops: readonly Stop[] = [
   { id: "cinc", title: "CINC", of: "Center for Innovation and Creativity", x: 2045, z: -940, yaw: 0, pitch: 0.13 },
   { id: "leeds", title: "Leeds School of Business", of: "Koelbel Building/Leeds School of Business", x: 632, z: 408, yaw: 0, pitch: 0.18 },
   { id: "lodge", title: "The Lodge", of: "The Lodge", ...lodgeView },
-  { id: "hill", title: "University Hill", aliases: "Hill", x: -458, z: 100, yaw: 0, pitch: 0.065 },
+  { id: "hill", title: "University Hill", aliases: "Hill, " + hillShops, x: -458, z: 100, yaw: 0, pitch: 0.065 },
   { id: "sink", title: "The Sink · 13th Street", x: -448.2, z: 10.4, yaw: Math.PI / 2, pitch: 0.075 },
   { id: "sigma-nu", title: sigmaNu.name, of: sigmaNu.name, ...gateView },
   { id: "fiske", title: "Fiske Planetarium", of: "Fiske Planetarium", x: 588, z: 567, yaw: -Math.PI / 2, pitch: 0.14 },

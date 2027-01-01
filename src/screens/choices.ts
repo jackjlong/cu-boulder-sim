@@ -115,8 +115,8 @@ const index = [
 ].map(({ choice, second, aliases = "" }) => {
   const names = [plain(choice.title), plain(second)];
   const short = [...aliases.split(",").map(plain), names[0].replace(/(\w)\w* ?/g, "$1")];
-  const code = choice.code.toLowerCase();
-  return { choice, names, short, code, all: [code, ...names, ...short].join(" ") };
+  const code = plain(choice.code);
+  return { choice, names, short, code, all: " " + [code, ...names, ...short].join(" ") };
 });
 
 /** The places that a typed name, short form, address or building code can mean, best first. */
@@ -133,7 +133,10 @@ export function find(text: string): Choice[] {
     return names.some((name) => name.includes(" " + query)) ? 5 : 6;
   }
   const words = query.split(" ");
-  const found = query ? index.filter(({ all }) => words.every((word) => all.includes(word))) : [];
+  // Only from the start of a word, or "ATO" would find Eaton Humanities.
+  const found = query ? index.filter(({ all }) => words.every((word) => all.includes(" " + word))) : [];
+  // A class has a room, as in "HLMS 201".
+  if (!found.length && words.length > 1 && index.some(({ code }) => code === words[0])) return find(words[0]);
   // People add words that the name on the map does not have, as in "physics building".
   const bare = words.filter((word) => !["building", "hall", "center", "cu"].includes(word)).join(" ");
   if (!found.length && bare && bare !== query) return find(bare);
