@@ -126,7 +126,6 @@ const stairs = ([-1, 1] as const).flatMap((s) => {
     steps({ at: [at(3.3), -68.45], faces: s > 0 ? "e" : "w", wide: 2.0, top: 9.3, landing: 0.35, bottom: 7.5, tread: 0.29, finish: "panels", cheeks: { finish: buff, cap: rock, high: 0.55, wide: 0.4 }, rails: null }),
     steps({ at: [at(7.35), -67.35], faces: "n", wide: 1.75, top: 7.5, landing: 2.3, bottom: 6.2, tread: 0.33, finish: "panels", cheeks: { finish: buff, cap: rock, high: 0.75, wide: 0.4 }, rails: "sides" }),
     wall({ from: [at(6.4), -67.15], to: [at(8.6), -67.15], thick: 0.4, top: 8.4, finish: buff, cap: rock }),
-    steps({ at: [at(7.35), -73.4], faces: "n", wide: 2.6, top: 6.25, landing: 0.4, tread: 0.34, finish: "panels", cheeks: null, rails: "sides" }),
     lamp({ at: [at(5.4), -71.2], style: "gooseneck", faces: "n", high: 3.9 }),
   ];
 });

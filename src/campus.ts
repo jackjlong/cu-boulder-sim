@@ -25,6 +25,7 @@ import type { Model } from "./site.ts";
 import { buildProps, campusSites, collisionRings, drawnTreads, gradedGround, walkingSurface } from "./sites.ts";
 import { underRoof } from "./interiors/list.ts";
 import { layLand, measured } from "./ground/land.ts";
+import { onLanding } from "./ground/landings.ts";
 import { turfEdge, turfMap } from "./ground/paint.ts";
 import { campusLamps } from "./ground/lamps.ts";
 import { createStreets } from "./ground/street.ts";
@@ -106,7 +107,7 @@ export function createCampus(renderer: WebGPURenderer, manager: LoadingManager, 
   const streets = createStreets(elevationAt);
   const turf = turfMap();
   // No blades inside buildings that can be entered.
-  const grass = createGrass({ height: elevationAt, cover: (x, z) => (underRoof(x, z) ? 0 : turf(x, z)), edge: turfEdge });
+  const grass = createGrass({ height: elevationAt, cover: (x, z) => (underRoof(x, z) || onLanding(x, z) ? 0 : turf(x, z)), edge: turfEdge });
   const litter = createLitter({ trees: plantings, height: elevationAt, cover: turf, roofed: underRoof });
   scene.add(field, leeds, streets.group, grass.group, litter.mesh);
 

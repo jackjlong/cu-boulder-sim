@@ -12,7 +12,6 @@ const floors: readonly Floor[] = [
   [-37.5, -29.5, 170.6, 176.8, 2.72], // UMC, east end of the north arcade
   [-226.3, -223.6, 163.15, 166.6, 6.82], // Buchanan, south porch
   [-228, -226.45, 192.1, 194.3, 7.98], // Denison, west door
-  [-358.85, -356.15, -73.8, -73.4, 6.25], // Hale, west stairs
   [778.8, 782.4, 212.9, 217.8, -14.28], // Teaching and Learning Laboratory, bridge to the south door
   [-29.2, -27.8, -203.7, -200.85, -3.95], // Sewall, court
   [422.8, 425.4, 225.8, 227.1, -5.29], // Libby
@@ -30,12 +29,13 @@ const floors: readonly Floor[] = [
   [364.05, 365.7, 358.75, 359.9, -1.5],
   [526.7, 527.9, 281.8, 283.6, -7.2], // Crosman
   [459.55, 461.05, 369.8, 370.9, -4.68], // Hallett
-  [-312, -310.6, 130.95, 133.95, 11.4], // Bruce Curtis
+  [-312, -310.6, 130.95, 133.95, 11.4], // Bruce Curtis, landing
+  [-312.45, -312, 130.95, 133.95, 11.16], // Bruce Curtis, lowest step
   [458.1, 459.2, 226.2, 227.8, -6.85], // Aden
 ];
 /** Metres of ground round a floor that are level with it, how steeply it rises from there, and how far that goes. */
 const LEVEL = 0.7, RISE = 0.3, REACH = 3;
-/** How far the ground lies under the floor, and under its edges. Blades of grass must not come through. */
+/** How far the ground lies under the floor, and under its edges. */
 const DEEP = 0.12, EDGE = 0.03;
 
 /** Only corners of the net in one of these squares of 8 m are near a floor. */
@@ -46,6 +46,9 @@ for (const floor of floors) {
   for (let x = Math.floor((w - REACH) / 8) * 8; x < e + REACH; x += 8)
     for (let z = Math.floor((n - REACH) / 8) * 8; z < s + REACH; z += 8) near.set(square(x, z), [...(near.get(square(x, z)) ?? []), floor]);
 }
+
+/** True on one of these floors, where no blades of grass may stand. */
+export const onLanding = (x: number, z: number) => near.get(square(x, z))?.some(([w, e, n, s]) => x > w - 0.1 && x < e + 0.1 && z > n - 0.1 && z < s + 0.1) ?? false;
 
 export const underLandings =
   (base: Elevation): Elevation =>

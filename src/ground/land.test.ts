@@ -6,7 +6,7 @@ import { Texture } from "three";
 import { decodeGround } from "../../scripts/scan/ground.ts";
 import { halls } from "../halls.ts";
 import { inside } from "../kit/plan.ts";
-import { hallOutlines } from "../kit/site.ts";
+import { hallOutlines, type HallSite } from "../kit/site.ts";
 import { leedsPatch } from "../leedsGround.ts";
 import { gradedGround } from "../sites.ts";
 import { leedsSurface } from "../terrain.ts";
@@ -103,7 +103,7 @@ test("no walk and no flower bed comes up through the landings of the halls", () 
   for (const site of halls) {
     // Kittredge Central has lawn between its curved seats, and CASE a bed beside its stairs.
     if (!("plan" in site) || /Kittredge Central|Academic Success/.test(site.name)) continue;
-    for (const { ring, height, box: [w, e, n, s] } of hallOutlines(site.plan, land.elevationAt).steps) {
+    for (const { ring, height, box: [w, e, n, s] } of hallOutlines((site as HallSite).plan, land.elevationAt).steps) {
       const spots: [x: number, z: number, y: number][] = [];
       for (let x = w + 0.1; x < e; x += 0.2) for (let z = n + 0.1; z < s; z += 0.2) if (inside(ring, x, z)) spots.push([x, z, height(x, z)]);
       const top = Math.max(...spots.map(([, , y]) => y)), level = spots.filter(([, , y]) => y > top - 0.005);
