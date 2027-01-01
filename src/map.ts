@@ -221,7 +221,8 @@ export const placeOf = ({ position: { x, z }, ride, inside }: Pick<Walker, "posi
 
 export function placeName(x: number, z: number) {
   const room = roomName(x, z);
-  if (room) return room;
+  // The rooms of the stadium take in the plaza and the walks round it. There a facade within a few strides comes first too.
+  if (room && room !== "Folsom Field") return room;
   if (x > 1393 && x < 1424 && z > 566 && z < 622) return "The Lodge";
   // Give priority to a facade within a few strides. The title views
   // use broader areas to retain context when walking out across the lawns.
@@ -265,6 +266,7 @@ export function placeName(x: number, z: number) {
   if (x > 2362 && x < 2398 && z > -110 && z < -70) return "SEEC";
   if (x > 79 && x < 145 && z > -473 && z < -427) return "Code Talker Hall";
   if (closest) return closest;
+  if (room) return room;
   // Some front walks are more than 12 m from the wall. Keep the name at
   // the guide's arrival point without displacing another nearby building.
   for (const house of chapterHouses)

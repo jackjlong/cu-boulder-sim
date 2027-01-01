@@ -80,6 +80,10 @@ test("the walks between Leeds, the Events Center and Kittredge are on campus, th
   for (const [x, z] of [[700, 0], [1100, 300], [150, 560]]) assert.equal(placeName(x, z), "Boulder");
 });
 
+test("beside the stadium the nearest facade names the place, and in the bowl the stadium does", () => {
+  for (const [x, z, name] of [[257.07, 10.14, "Monarch of the Plains"], [263, -90, "Balch Fieldhouse"], [360, -80, "Folsom Field"], [332.8, 36.4, "Folsom Field"]] as const) assert.equal(placeName(x, z), name);
+});
+
 test("the Hill streets reach the ride map and follow the grade from Arapahoe to Baseline", () => {
   // USGS bare earth at 9th Street in campus metres. A clamped district grid loses this rise.
   assert(Math.abs(testGround(-1070, -499) + 7.94) < 0.5);
