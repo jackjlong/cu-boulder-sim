@@ -74,7 +74,7 @@ Photographs were used for measuring only. None are in the game or in git.
 
 ## Known limits
 
-- `shell.ts` cuts the outside model open only in its close version. From 95 to 125 m away the whole version takes over, and its door and windows look solid.
+- Only the close version of the outside model is cut open, by `createOpener` in `src/interiors/hollow.ts`, where `shell.ts` says. From 95 to 125 m away the whole version takes over, and its door and windows look solid.
 - Tests cover walking, collision, the camera and the cut in the real outside model. The lobby and rooftop shortcut were checked in Chrome on macOS.
 
 ### Climbing lounge ceiling

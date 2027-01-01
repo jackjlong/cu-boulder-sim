@@ -3,11 +3,12 @@ import { S } from "../../leeds/interior/plan.ts";
 import { assemble } from "../assemble.ts";
 import { Builder } from "../build.ts";
 import type { DoorSpec } from "../doors.ts";
+import { createOpener } from "../hollow.ts";
 import type { Interior, Rooms } from "../interior.ts";
 import { createVisitors } from "./people.ts";
 import { ANTE, CLIMB, COURT, CROSS, DOOR, EAST, F, GYM, HALL, L1, L3, LOUNGE, SPINE, STAIR, STRIP, UP, WAY } from "./plan.ts";
 import { collect, grid } from "./room.ts";
-import { createOpener } from "./shell.ts";
+import { HALLS, spaces } from "./shell.ts";
 
 const pitch = (2 * DOOR.half) / 5;
 /** Five leaves, as in the photographs. The map leads to the middle one. */
@@ -31,7 +32,7 @@ export const recCenterRooms: Interior = {
   entry: F,
   far: 240,
   doors,
-  // The outside is a kit hall, which `shell` cannot cut. See shell.ts.
+  // The outside is a kit hall, which `shell` cannot cut. See hollow.ts.
   shell: [],
   hollow: [],
   plan: [
@@ -88,7 +89,7 @@ export const recCenterRooms: Interior = {
     const visitors = createVisitors(createExtras);
     yield;
     let rooms: Rooms | undefined;
-    const open = createOpener(() => rooms?.group.parent ?? null);
+    const open = createOpener(() => rooms?.group.parent ?? null, HALLS, spaces);
     rooms = yield* assemble({
       builder,
       grid,

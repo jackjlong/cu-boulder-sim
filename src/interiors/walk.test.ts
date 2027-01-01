@@ -6,7 +6,7 @@ import { createRoomCamera } from "./camera.ts";
 import { Collider, Shapes } from "./collider.ts";
 import { createDoor } from "./doors.ts";
 import { hollowed } from "./hollow.ts";
-import { BoxGeometry, Matrix4, Object3D } from "three";
+import { BoxGeometry, BufferAttribute, Matrix4, Object3D } from "three";
 
 // A house 10 m wide and 12 m deep with two floors, 3.6 m apart. A door in the south wall, a stair along the
 // west wall that climbs north, and a hole in the upper floor above it.
@@ -133,4 +133,11 @@ test("hollowing cuts a wall at the edge of the room", () => {
   }
   assert(Math.abs(area - (6 * 16 - 4)) < 1e-4, String(area));
   assert.equal(hollowed(new BoxGeometry(), new Matrix4(), [[5, 6, 5, 6, 5, 6]]), undefined);
+});
+
+test("hollowing keeps colors that are stored as bytes", () => {
+  const wall = new BoxGeometry(4, 4, 4), bytes = new Uint8Array(wall.attributes.position.count * 4).fill(200);
+  wall.setAttribute("color", new BufferAttribute(bytes, 4, true));
+  const { color } = hollowed(wall, new Matrix4(), [[-1, 1, -1, 1, 0, 9]])!.attributes;
+  assert(color.normalized && color.array.every((part) => part === 200), "the walls turned black");
 });
