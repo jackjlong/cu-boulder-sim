@@ -211,7 +211,7 @@ const spine: Mass[] = [
           row(11.95, beside([-80.35, 0]), pane(1.95, 2.0, [2, 2], { wide: 0.32 })),
           row(2.15, beside([-80.45, 0]), {
             w: 4.65, h: 7.75, surround: { finish: "limestone", wide: 0.55, head: 1.3, out: 0.07 },
-            fill: { kind: "room", deep: 5, floor: "concrete", ceiling: "limestone", back: [
+            fill: { kind: "room", deep: 5, slopes: true, floor: "concrete", ceiling: "limestone", back: [
               // The middle pair swings open. Keep the fixed outer leaves and transom.
               ...[1.0025, 4.0775].map(at => ({ at, put: glassDoors({ w: 1.025, h: 2.4, doors: { leaves: 1 } }) })),
               { at: 2.54, put: { w: 2.05, h: 2.4, fill: { kind: "void" } } },

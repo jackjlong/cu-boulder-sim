@@ -49,6 +49,8 @@ export type Room = {
   back?: readonly { at: number; sill?: number; put: Opening }[];
   /** Height of the room when it is not the height of the opening. */
   high?: number;
+  /** The floor rises toward the back with the ground. Without it the floor is level, above the highest ground in the room. */
+  slopes?: boolean;
 };
 export type Fill = Sash | Doors | Blind | Louvre | Room | { kind: "void" };
 
@@ -645,24 +647,34 @@ function drawDoors(sink: Sink, face: Face, door: Doors, c: Cell, w: number, room
 
 function drawRoom({ sink, face, wall, ground }: Draw, o: Opening, room: Room, u: number, sill: number, width: number, thick: number) {
   const f = face.frame, deep = room.deep;
-  let v = sill;
-  if (ground)
-    for (const a of [0, 0.5, 1])
-      for (const b of [0, 0.5, 1]) {
+  const depths = room.slopes ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.5, 1];
+  const tops = depths.map((b) => {
+    let top = sill;
+    if (ground)
+      for (const a of [0, 0.5, 1]) {
         const p = f.at(u + width * a, 0, -deep * b), y = ground(p[0], p[2]) + 0.03;
         // Only a little: a floor far below ground is a mistake in the hall file, or a basement.
-        if (y > v && y < sill + 0.6) v = y;
+        if (y > top && y < sill + 0.6) top = y;
       }
+    return top;
+  });
+  const v = Math.max(...tops);
+  /** The floor from the front to the back: how deep, and how high from `v`. */
+  const floor = room.slopes ? depths.map((b, i) => [deep * b, tops[i] - v]) : [[0, 0], [deep, 0]];
+  const edge = floor[0][1], low = room.slopes ? sill - v : 0;
   const high = (room.high ?? o.h) - (v - sill);
   const inner = room.walls ?? wall;
   const [a, b] = [u, u + width];
   const at = (uu: number, vv: number, w: number) => f.at(uu, v + vv, w);
   // The raised floor's edge ends where the wall under the opening starts, or the two would flicker in one plane.
-  if (v > sill) sink.face(room.floor ?? "concrete", [at(a, 0, 0), at(b, 0, 0), at(b, sill - v, 0), at(a, sill - v, 0)], f.out);
-  sink.face(room.floor ?? "concrete", [at(a, 0, 0), at(b, 0, 0), at(b, 0, -deep), at(a, 0, -deep)], [0, 1, 0]);
+  if (v + edge > sill) sink.face(room.floor ?? "concrete", [at(a, edge, 0), at(b, edge, 0), at(b, sill - v, 0), at(a, sill - v, 0)], f.out);
+  for (let i = 1; i < floor.length; i++) {
+    const [[w0, y0], [w1, y1]] = [floor[i - 1], floor[i]];
+    sink.face(room.floor ?? "concrete", [at(a, y0, -w0), at(b, y0, -w0), at(b, y1, -w1), at(a, y1, -w1)], [0, 1, 0]);
+  }
   sink.face(room.ceiling ?? "boarding", [at(a, high, -thick), at(b, high, -thick), at(b, high, -deep), at(a, high, -deep)], [0, -1, 0]);
-  sink.face(inner, [at(a, 0, -thick), at(a, 0, -deep), at(a, high, -deep), at(a, high, -thick)], f.right);
-  sink.face(inner, [at(b, 0, -thick), at(b, 0, -deep), at(b, high, -deep), at(b, high, -thick)], [-f.right[0], 0, -f.right[2]]);
+  sink.face(inner, [at(a, low, -thick), at(a, low, -deep), at(a, high, -deep), at(a, high, -thick)], f.right);
+  sink.face(inner, [at(b, low, -thick), at(b, low, -deep), at(b, high, -deep), at(b, high, -thick)], [-f.right[0], 0, -f.right[2]]);
   const behind: Face = { frame: f.shift(a, 0, -deep), length: width, left: 0, right: 0 };
   const holes = (room.back ?? []).flatMap(({ at: x, sill = 0, put }) => holesOf(put, x - spanOf(put) / 2, v + sill, sink.far));
   const flat = (y: number): Profile => [{ u: 0, v: y }, { u: width, v: y }];

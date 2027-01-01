@@ -33,6 +33,16 @@ const indoors: Indoors = {
 const world = { ...campusWorld, indoors };
 const lane = (CORRIDOR.north + CORRIDOR.south) / 2;
 
+/** The hall as drawn for anyone this close. */
+function drawnHall(ground: (x: number, z: number) => number) {
+  const sink = new Sink(false);
+  drawHall(umc.plan, sink, ground);
+  const shell = new BufferGeometry();
+  shell.setAttribute("position", new Float32BufferAttribute(sink.position.done(), 3));
+  shell.setIndex([...sink.batches.values()].flatMap(({ index }) => [...index.done()]));
+  return new MeshBVH(shell);
+}
+
 /** Walk to each corner in turn, as a player steering straight at it. */
 function follow(p: Feet, corners: readonly (readonly [number, number])[], speed = WALK, hz = 30) {
   const v = { x: 0, z: 0 };
@@ -70,8 +80,10 @@ test("lunch goes from the fountain court to the grill, across to North Dining an
   assert.ok(p.z < 169.6);
 });
 
-test("the whole width of the north porch can be walked, both ways, on the ground that is drawn", () => {
+test("the whole width of the north porch can be walked, both ways, on the floor that is drawn", () => {
   const ground = layLand(gradedGround(measured)).elevationAt;
+  const hall = drawnHall(ground), down = new Vector3(0, -1, 0);
+  const drawn = (x: number, z: number) => Math.max(ground(x, z), hall.raycastFirst(new Ray(new Vector3(x, 4, z), down), FrontSide)?.point.y ?? -Infinity);
   // West of the middle, on it and east of it, where the drawn opening is clear of its walls and rails.
   for (const x of [-82.1, X, -79.1]) {
     const line = [[x, 168], [x, 172.5], [X, 175.2], [X, 179]] as const;
@@ -79,7 +91,7 @@ test("the whole width of the north porch can be walked, both ways, on the ground
       for (const [speed, hz] of [[WALK, 60], [RUN, 30]] as const) {
         const [x0, z0] = way[0];
         const p: Feet = { x: x0, y: z0 < 170 ? ground(x0, z0) : Y, z: z0 };
-        for (const { x, y, z } of follow(p, way.slice(1), speed, hz)) if (within(x, z) && z < PORCH.back) assert.ok(Math.abs(y! - ground(x, z)) < 0.02, `floor ${y} at ${x}, ${z}, drawn at ${ground(x, z)}`);
+        for (const { x, y, z } of follow(p, way.slice(1), speed, hz)) if (within(x, z) && z < PORCH.back) assert.ok(Math.abs(y! - drawn(x, z)) < 0.035, `floor ${y} at ${x}, ${z}, drawn at ${drawn(x, z)}`);
       }
   }
   // The side walls and the fixed leaves beside the doors hold.
@@ -268,13 +280,7 @@ test("the rooms stand where the survey, the model and the plan put them", () => 
 });
 
 test("no wall of the outer shell shows inside the rooms", () => {
-  // The hall draws its near version for anyone this close.
-  const sink = new Sink(false);
-  drawHall(umc.plan, sink, () => 0);
-  const shell = new BufferGeometry();
-  shell.setAttribute("position", new Float32BufferAttribute(sink.position.done(), 3));
-  shell.setIndex([...sink.batches.values()].flatMap(({ index }) => [...index.done()]));
-  const outside = new MeshBVH(shell);
+  const outside = drawnHall(() => 0);
   const eyes = [[X, Y + 1.6, 180], [X, Y + 1.6, lane], [-82.5, Y + 1.6, 218], [-78, UP + 1.6, 216], [-70, Y + 1.6, lane], [-39, Y + 1.6, lane], [-39, Y + 1.6, 202], [-63, Y + 1.6, 183], [-39, Y + 1.6, 184]];
   const rays = 3000;
   for (const [x, y, z] of eyes)
