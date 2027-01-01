@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DirectionalLight, Group, LightsNode, Mesh, MeshStandardMaterial, type Node, Scene, WebGPURenderer } from "three/webgpu";
-import { buildInTurns, buildsBeside, drawAhead, keepNames, linkPrograms, refused } from "./programs.ts";
+import { buildInTurns, buildsBeside, drawAhead, drawnByProcessor, keepNames, linkPrograms, refused } from "./programs.ts";
 import { tint, withNodes } from "./surfaces/material.ts";
 import { shaderOf } from "./testShader.ts";
 
@@ -251,4 +251,28 @@ test("the first build of a shader does not change its name, and a new light does
   const lights = new LightsNode().setLights([new DirectionalLight()]);
   const one = name(lights);
   assert.notEqual(name(lights.setLights([new DirectionalLight(), new DirectionalLight()])), one);
+});
+
+test("a browser that draws without a graphics chip is known by the name it gives", () => {
+  const gpu = (adapterInfo?: object) => ({ backend: { device: { adapterInfo } } });
+  const gl = (plain: string, whole?: string) => ({ backend: { gl: { RENDERER: 1, getExtension: () => (whole ? { UNMASKED_RENDERER_WEBGL: 2 } : null), getParameter: (key: number) => (key === 1 ? plain : whole) } } });
+  const ask = (renderer: object) => drawnByProcessor(renderer as WebGPURenderer);
+  for (const slow of [
+    gpu({ vendor: "microsoft", architecture: "warp", description: "" }),
+    gpu({ vendor: "google", architecture: "swiftshader", description: "" }),
+    gl("WebKit WebGL", "ANGLE (Microsoft, Microsoft Basic Render Driver (0x0000008C) Direct3D11 vs_5_0 ps_5_0, D3D11)"),
+    gl("WebKit WebGL", "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)"),
+    gl("llvmpipe, or similar"),
+  ])
+    assert.equal(ask(slow), true);
+  for (const fine of [
+    gpu({ vendor: "apple", architecture: "metal-3", description: "" }),
+    gpu({ vendor: "intel", architecture: "gen-12lp", description: "Intel(R) Iris(R) Xe Graphics" }),
+    gpu({ vendor: "", architecture: "" }),
+    gpu(),
+    gl("WebKit WebGL", "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)"),
+    gl("Apple GPU"),
+    gl("WebKit WebGL"),
+  ])
+    assert.equal(ask(fine), false);
 });

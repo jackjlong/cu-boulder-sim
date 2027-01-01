@@ -75,10 +75,17 @@ export function startupScreen(canvas: HTMLCanvasElement) {
       return ready;
     },
     progress,
+    /** The processor draws, a picture or two a second. Nobody can play like that, and nothing else would say why. */
+    crawl() {
+      document.documentElement.dataset.crawl = "";
+      document.querySelector("#slow span")!.textContent =
+        "Graphics acceleration is off or missing, so the campus will be very slow. Turn it on in the settings of this browser.";
+      document.getElementById("slow")!.hidden = false;
+    },
     reveal() {
       if (screen.dataset.failure) return;
       canvas.inert = hud.inert = panel.inert = false;
-      document.getElementById("slow")!.hidden = true;
+      document.getElementById("slow")!.hidden = !("crawl" in document.documentElement.dataset);
       ready = true;
       opened = performance.now();
       Object.assign(window, { __campusReady: true });

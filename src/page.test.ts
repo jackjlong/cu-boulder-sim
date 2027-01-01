@@ -68,6 +68,17 @@ test("an early press on Play is kept, and a long wait can be cut short", () => {
   assert.equal(part("loading").dataset.failure, undefined);
 });
 
+test("the note about missing graphics acceleration does not wait and does not go away", () => {
+  const { root, press, later, part, window } = open();
+  // What src/startup.ts does.
+  root.dataset.crawl = "";
+  press();
+  assert.equal(part("slow").hidden, false);
+  window.__campusReady = true;
+  later();
+  assert.equal(part("slow").hidden, false);
+});
+
 test("Firefox says at once that a first visit takes a while, other browsers only when it does", () => {
   for (const [browser, at] of [["Firefox/162.0", 0], ["Chrome/159.0", 15000]] as const) {
     const { press, later, part } = open({ browser });

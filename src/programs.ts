@@ -141,6 +141,17 @@ export async function buildsBeside(renderer: WebGPURenderer) {
 }
 
 /**
+ * Whether the processor draws in place of a graphics chip, because acceleration is switched off or missing. Windows and
+ * Linux then still give the page WebGPU or WebGL 2, at a picture or two a second. Ask nothing of a browser that hides it.
+ */
+export function drawnByProcessor({ backend }: WebGPURenderer) {
+  const { device, gl } = backend as unknown as { device?: GPUDevice; gl?: WebGL2RenderingContext };
+  const { vendor, architecture, description } = device?.adapterInfo ?? {};
+  const names = gl ? [gl.RENDERER, gl.getExtension("WEBGL_debug_renderer_info")?.UNMASKED_RENDERER_WEBGL].map((key) => key && gl.getParameter(key)) : [vendor, architecture, description];
+  return /swiftshader|llvmpipe|softpipe|basic render|\bwarp\b/i.test(names.join(" "));
+}
+
+/**
  * From now on, start building a shader only when fewer than `atOnce` are being built. Each keeps a core of the computer
  * busy for up to a second, and the game needs some for itself. Those in `first` were asked for before and count too. What
  * a draw asks for goes ahead of what is only built in advance.

@@ -11,7 +11,7 @@
 - **Rides.** The jetpack comes off when you land, also under a porch roof, and flying over a building no longer counts as being inside it. The M3 has its paint and windows from the first moment and starts with open street ahead. Changing a setting during a ride no longer turns the campus black. Buses brake for people who are about to cross. A ride that goes around somebody comes back to its own line.
 - **Speed.** Flying takes 19 to 29 percent less work for the processor. Slow computers get a lighter picture and start with it, so the first seconds run smoothly. Game day outside the gate takes a quarter less work for the graphics chip. A long session no longer fills up the memory.
 - **Phones and tablets** show a film of the campus and a button that sends the link to a computer.
-- **Trouble at the start.** If the browser cannot draw the campus, the game says so and offers another try.
+- **Trouble at the start.** If the browser cannot draw the campus, the game says so and offers another try. If it draws without graphics acceleration, which is very slow, the title says what to turn on.
 - **Details.** Sewall's fountain has lions with long manes, the beds have leaves and flowers, and the north bank of Varsity Lake slopes down like the real one. At night the windows are dark from the inside as well.
 
 ## December 31, 2026 · A shorter wait

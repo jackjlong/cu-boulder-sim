@@ -6,7 +6,7 @@ import { createBasketball } from "./basketball/index.ts";
 import { createSocial } from "./social/index.ts";
 import { createPeople } from "./people.ts";
 import { drawMirror } from "./mirror.ts";
-import { buildInTurns, buildsBeside, drawAhead, keepNames, linkPrograms, refused, showAll } from "./programs.ts";
+import { buildInTurns, buildsBeside, drawAhead, drawnByProcessor, keepNames, linkPrograms, refused, showAll } from "./programs.ts";
 import { quadView } from "./reflections.ts";
 import { LoadingManager, PerspectiveCamera } from "three";
 import { campusTime, createPipeline, exposure, hazeRange, sunDirection } from "./surfaces/index.ts";
@@ -66,6 +66,7 @@ async function start() {
     return;
   }
   startup.webgpu = "device" in renderer.backend;
+  if (drawnByProcessor(renderer)) startup.crawl();
   const beside = buildsBeside(renderer);
   const manager = new LoadingManager();
   // Subscribe before constructing the campus, even when every image is cached.

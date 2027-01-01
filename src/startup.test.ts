@@ -66,3 +66,16 @@ test("a failed download changes nothing about the graphics, and missing WebGL 2 
   assert.equal(part("loading").dataset.failure, "webgl", "the first reason stays");
   assert.equal(load(t).startup.webgl, false);
 });
+
+test("somebody whose browser draws without a graphics chip hears why it is slow", (t) => {
+  const { startup } = load(t);
+  part("slow").hidden = true;
+  startup.crawl();
+  assert.equal(part("slow").hidden, false);
+  assert.match(part("slow span").textContent, /Graphics acceleration is off/);
+  startup.reveal();
+  assert.equal(part("slow").hidden, false, "it stays on the title");
+  startup.fail("context");
+  assert.equal(part("slow").hidden, true, "a failure has words of its own");
+  delete document.documentElement.dataset.crawl;
+});

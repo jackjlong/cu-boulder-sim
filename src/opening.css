@@ -186,6 +186,10 @@ html:not([data-keys]) #walk:focus-visible {
 #slow .quiet {
   text-decoration-color: currentColor;
 }
+/* Another try changes nothing about a setting of the browser. */
+[data-crawl] #slow .quiet {
+  display: none;
+}
 #title footer a {
   text-decoration: none;
 }

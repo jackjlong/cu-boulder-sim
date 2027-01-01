@@ -392,7 +392,8 @@
 
         // Keep a press on Play until the campus is ready. src/title.ts carries it out.
         let late = false;
-        const slow = () => (el("slow").hidden = !late || !root.dataset.wanted || window.__campusReady || !!failed.dataset.failure);
+        // Without graphics acceleration it says something else, from the first moment on. See src/startup.ts.
+        const slow = () => (el("slow").hidden = !!failed.dataset.failure || !("crawl" in root.dataset || (late && root.dataset.wanted && !window.__campusReady)));
         el("start").addEventListener("click", (event) => {
           if (window.__campusReady || !event.target.closest("#walk")) return;
           event.stopPropagation();
