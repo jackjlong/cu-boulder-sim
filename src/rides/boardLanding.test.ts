@@ -15,9 +15,9 @@ function comeDown(ride: ReturnType<typeof createHoverboard>) {
   return ride.state;
 }
 
-test("the hoverboard brings its rider down over a wall higher than it can fly", () => {
-  const { landing, flying, x } = comeDown(createHoverboard(stands(40, true)));
-  assert(!landing && !flying && x > 40, `hangs at ${x.toFixed(1)}`);
+test("the hoverboard brings its rider down far away, over a wall higher than it can fly", () => {
+  const { landing, flying, x } = comeDown(createHoverboard(stands(120, true)));
+  assert(!landing && !flying && x > 120, `hangs at ${x.toFixed(1)}`);
 });
 
 test("the hoverboard finds open ground beside a tree that it did not know from afar", () => {

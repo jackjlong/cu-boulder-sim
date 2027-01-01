@@ -117,7 +117,8 @@ export function createHoverboard(world: RideWorld) {
 
   /** Come down on open ground, however high the board is. */
   function land() {
-    state.landing = openSpot(world, state.x, state.z) ?? { x: state.x, z: state.z };
+    // From the middle of Folsom Field it is more than 100 m to open ground.
+    state.landing = openSpot(world, state.x, state.z, 200) ?? { x: state.x, z: state.z };
     distant = Math.hypot(state.landing.x - state.x, state.landing.z - state.z) > 20;
   }
 
