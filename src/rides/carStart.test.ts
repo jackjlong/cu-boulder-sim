@@ -50,6 +50,22 @@ test("Norlin starts west on Pleasant Street and other districts use their own st
   assert(basemar.z < 955 && basemar.z > 920, "Baseline Road, outside the practice lot");
 });
 
+test("from the library side of the Quad the car looks along a street, not across one at a hall", () => {
+  const ground = { ...world, streetAt: pavedDepth(testRoads.values()), elevationAt: testGround };
+  for (const [x, z] of [[-30.4, 0.6], [-52, 0], [-80, -1.2], [-90, -20]]) {
+    const start = nearestCarStart({ x: x!, z: z!, yaw: east.yaw }, testRoads.values(), ground);
+    assert(start && Math.hypot(start.x - x!, start.z - z!) < 110);
+    for (let d = 0; d <= 20; d++) {
+      assert(ground.streetAt(start.x - Math.sin(start.yaw) * d, start.z - Math.cos(start.yaw) * d) > 0, `${d} m ahead of ${x}, ${z}`);
+    }
+  }
+});
+
+test("a car that can only stand at a dead end still comes", () => {
+  const start = nearestCarStart(east, [{ ...road, traffic: "forward" }], { ...world, streetAt: (x) => x > 14 ? -1 : 4 });
+  assert(start && start.z === 10);
+});
+
 test("the Colorado Avenue shortcut keeps the whole car clear of a passing bus", () => {
   const ground = { ...world, streetAt: pavedDepth(testRoads.values()), elevationAt: testGround };
   const start = nearestCarStart(coloradoAvenue, testRoads.values(), ground);

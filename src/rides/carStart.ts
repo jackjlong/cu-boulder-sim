@@ -45,6 +45,12 @@ export function nearestCarStart(from: Start, roads: Iterable<RoadLine>, world: S
     return true;
   }
 
+  /** Whether somebody who only holds W stays on the street for a moment, instead of crossing a junction into a wall. */
+  function open(x: number, z: number, dx: number, dz: number) {
+    for (let d = 4; d <= 20; d += 2) if (world.streetAt(x + dx * d, z + dz * d) < 0) return false;
+    return true;
+  }
+
   let best: Start | undefined, distance = Infinity;
   for (const { x, z, dx, dz, t, length, away, width, traffic } of segments) {
     if (away > distance) break;
@@ -64,9 +70,12 @@ export function nearestCarStart(from: Start, roads: Iterable<RoadLine>, world: S
       for (const sign of directions) {
         const px = a - sign * dz * offset, pz = b + sign * dx * offset;
         if (!clear(px, pz, sign * dx, sign * dz)) continue;
-        distance = awayAt;
+        // A dead end ahead counts like 30 more metres of way.
+        const cost = awayAt + (open(px, pz, sign * dx, sign * dz) ? 0 : 30);
+        if (cost >= distance) continue;
+        distance = cost;
         best = { x: px, z: pz, yaw: Math.atan2(-sign * dx, -sign * dz) };
-        break;
+        if (cost === awayAt) break;
       }
       if (distance === away) return best;
     }
