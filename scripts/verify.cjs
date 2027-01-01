@@ -637,7 +637,7 @@ async function verify(browser, url, output) {
             "case",
           ].includes(id)
         ) {
-          if (["buchanan", "hale", "ramaley", "willard", "hallett"].includes(id)) {
+          if (["buchanan", "hale", "ramaley", "willard", "hallett", "umc"].includes(id)) {
             // Under a low roof the camera looks over a shoulder. A few steps on, the whole student is in the picture.
             await page.evaluate((args) => window.campusVisit(...args), [stop.x, stop.z, yaw - Math.PI, 0.06]);
             await page.waitForTimeout(240);
