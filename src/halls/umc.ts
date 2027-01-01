@@ -294,7 +294,7 @@ const low: Mass[] = [
   }),
   capped("east strip, south", box(-9.6, -8.58, 230.5, 243.6), [-8.58, 238], 90, 8.0),
   capped("south-east strip", box(-23.16, -8.58, 243.6, 244.66), [-16, 244.66], 180, 8.0),
-  { name: "low roofs", faces: [{ on: 9, rows: [diningPassage] }], outline: [[-75, 171.9], [-24.6, 171.9], [-24.6, 178.4], [-20.4, 178.4], [-20.4, 191.1], [-8.9, 191.1], [-8.9, 244], [-23.16, 244], [-23.16, 236], [-75, 236]], roof: flat({ y: 8.08 }) },
+  { name: "low roofs", faces: [{ on: 9, rows: [diningPassage] }], outline: [[-75, 171.9], [-24.6, 171.9], [-24.6, 178.4], [-20.4, 178.4], [-20.4, 191.1], [-8.9, 191.1], [-8.9, 244], [-23.16, 244], [-23.16, 235.2], [-71.5, 235.2], [-71.5, 236], [-75, 236]], roof: flat({ y: 8.08 }) },
 ];
 
 // GUESS: a low house with a hipped tile roof beside the north range. Only the scan shows it: eave 7.3, ridge 8.4.
@@ -353,6 +353,8 @@ const terrace: Part[] = [
       [[-70.4, 7.08, 257], [-21.4, 7.08, 257], [-24.4, 7.0, 264.3], [-70.4, 7.0, 264.3]],
       [[-82, 7.08, 257], [-70.4, 7.08, 257], [-70.4, 6.76, 264.8], [-82, 6.76, 264.8]],
     ],
+    // The walk down to the steps sinks below the paving on both sides of it.
+    skirts: [[2, 1], [3, 3]],
   }),
   // Pale concrete at the head of the steps, where the red paving ends.
   deck({
