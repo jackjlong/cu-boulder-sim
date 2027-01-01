@@ -387,15 +387,19 @@ async function start() {
   // Firefox builds one shader after another in the line that also draws its window. One at a time, the film goes on in
   // between, and the browser answers. Safari without workers builds many at a time, if it gets them all at once.
   const turns = gpu && navigator.userAgent.includes("Firefox/");
-  if (turns) buildInTurns(renderer, [], 1);
+  // For the bar three counts the things that have a shader, which says little here. Until Play works it takes 200 shaders.
+  let shaders = 0;
+  if (turns) buildInTurns(renderer, [], 1, () => programs({ loaded: Math.min(++shaders, 200), total: 200 }));
   /** With WebGL 2 Firefox even makes the page wait for each, because it lacks the extension for building them beside it. */
   const waits = !gpu && !(renderer.backend as unknown as { parallel: unknown }).parallel;
   /** The shares of the wait that end with the shaders of the first view and with all others. The rest goes to drawing all once. */
-  const [first, all] = early ? [1, 1] : turns ? [0.5, 1] : waits ? [0.5, 0.7] : [0, gpu ? 1 : 0.4];
+  const [first, all] = early || turns ? [1, 1] : waits ? [0.5, 0.7] : [0, gpu ? 1 : 0.4];
   const near = await lookRound(early);
   if (early) buildInTurns(renderer, near);
   let built = 0, linked = 0;
-  const advance = () => programs({ loaded: first * (near.length ? built / near.length : 1) + (all - first) * linked, total: 1 });
+  const advance = () => {
+    if (!turns) programs({ loaded: first * (near.length ? built / near.length : 1) + (all - first) * linked, total: 1 });
+  };
   for (const shader of near)
     void shader.then(() => {
       built++;

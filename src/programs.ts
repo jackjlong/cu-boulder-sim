@@ -158,9 +158,9 @@ export function drawnByProcessor({ backend }: WebGPURenderer) {
 /**
  * From now on, start building a shader only when fewer than `atOnce` are being built. Each keeps a core of the computer
  * busy for up to a second, and the game needs some for itself. Those in `first` were asked for before and count too. What
- * a draw asks for goes ahead of what is only built in advance.
+ * a draw asks for goes ahead of what is only built in advance. Calls `built` after each.
  */
-export function buildInTurns(renderer: WebGPURenderer, first: Promise<void>[], atOnce = Math.max(1, (navigator.hardwareConcurrency >> 1) - 1)) {
+export function buildInTurns(renderer: WebGPURenderer, first: Promise<void>[], atOnce = Math.max(1, (navigator.hardwareConcurrency >> 1) - 1), built?: () => void) {
   const { backend } = renderer as unknown as Insides, { device } = renderer.backend as unknown as { device: GPUDevice };
   const build = device.createRenderPipelineAsync, { createRenderPipeline } = backend;
   /** The shader that three asks for, as `drawAhead()` knows it. */
@@ -172,6 +172,7 @@ export function buildInTurns(renderer: WebGPURenderer, first: Promise<void>[], a
   };
   let busy = first.length;
   const done = () => {
+    built?.();
     busy--;
     if (busy >= atOnce || !waiting.size) return;
     const all = [...waiting], [shader, { go }] = all.find(([, { seen }]) => seen) ?? all[0];

@@ -181,8 +181,8 @@ test("shaders are built a few at a time, and what is in the picture goes first",
   const { renderer: r } = renderer();
   Object.assign(r, { backend: { device } });
   const settle = () => new Promise((ok) => setTimeout(ok));
-  let first!: () => void;
-  buildInTurns(r, [new Promise<void>((ok) => (first = ok))], 2);
+  let first!: () => void, built = 0;
+  buildInTurns(r, [new Promise<void>((ok) => (first = ok))], 2, () => built++);
   // Three empties its plan as soon as the call returns.
   const ask = (label: string) => {
     const plan = { label, multisample: {} };
@@ -198,6 +198,7 @@ test("shaders are built a few at a time, and what is in the picture goes first",
   finish.forEach((ok) => ok());
   await settle();
   assert.deepEqual(started, ["bus", "tree", "car", "far hall"]);
+  assert.equal(built, 3, "the bar counts the first one too");
 });
 
 test("a shader that was asked for in advance goes first once something in the picture needs it", async () => {
