@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { PerspectiveCamera } from "three";
 import { landingPoint, RUN, SPAWN } from "../motion.ts";
 import { later } from "../people/paths.ts";
 import { bone, newPlaced, place, type Pose } from "../people/skeleton.ts";
 import { surfaces } from "../districts.ts";
 import { campusWorld } from "../testWorld.ts";
 import { bus, busStops, createBus, roadUnder, speedLimits, stopMarks } from "./busDriver.ts";
-import { openReach } from "./camera.ts";
+import { createRideCamera, openReach } from "./camera.ts";
 import { courtesy } from "./courtesy.ts";
 import { createRoofs, type Crown, pavedDepth } from "./ground.ts";
 import { board, createHoverboard, type RideInput, type RideWorld } from "./hoverboard.ts";
@@ -453,6 +454,19 @@ test("the roof map drops paths and steps, keeps roofs, and the camera stops shor
   const reach = openReach({ x: 0, y: 5, z: -53 }, 0, 0.27, 8, roofs.topAt);
   assert(reach < 3 && reach > 1, "reach " + reach);
   assert.equal(openReach({ x: 0, y: 16, z: -53 }, 0, 0.27, 8, roofs.topAt), 8);
+});
+
+test("taking off with a wall close behind, the picture tilts down without a leap", () => {
+  const roofs = hallRoofs(), camera = new PerspectiveCamera(55);
+  const view = createRideCamera({ rings: [hall], cameraRings: [hall], nearTrunks: [], elevationAt: () => 0, topAt: roofs.topAt }, { matches: false });
+  let last = 0;
+  for (let i = 0; i < 54; i++) {
+    const y = Math.max(0, i - 4) / 6;
+    view.follow(camera, 1 / 60, { focus: { x: 0, y, z: -27 }, yaw: Math.PI, tilt: 0.06, arm: 6.2, pace: 0, high: y, lean: 0 });
+    if (i) assert(Math.abs(camera.rotation.x - last) < 0.2, `from ${last.toFixed(2)} to ${camera.rotation.x.toFixed(2)} at ${y.toFixed(1)} m`);
+    last = camera.rotation.x;
+  }
+  assert(last < -1.2, "the lens hangs in the wall: " + last);
 });
 
 test("the roof map gives the same tops cell by cell as a pass over all of it", () => {

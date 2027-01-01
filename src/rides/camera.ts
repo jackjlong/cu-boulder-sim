@@ -42,6 +42,8 @@ export function createRideCamera(world: Surroundings, reduced: { readonly matche
     tilt = 0,
     y = 0,
     clearance = 8,
+    above = false,
+    slack = 0,
     fresh = true;
   const damp = (value: number, target: number, rate: number, dt: number) =>
     fresh || reduced.matches ? target : MathUtils.damp(value, target, rate, dt);
@@ -62,11 +64,13 @@ export function createRideCamera(world: Surroundings, reduced: { readonly matche
       y = damp(y, view.focus.y, 14, dt);
       const arm = view.arm * (reduced.matches ? 1 : 1 + 0.32 * view.pace);
       const slope = Math.tan(MathUtils.clamp(0.274 - tilt, -0.16, 1.22));
-      const reach =
-        view.open || view.high > 2.2
-          ? openReach({ ...view.focus, y: y + 1 }, yaw, slope, arm, world.topAt)
-          : cameraReach(view.focus, yaw, world, arm);
-      clearance = Math.min(reach, damp(clearance, reach, 5, dt));
+      const aloft = view.open || view.high > 2.2;
+      const reach = aloft ? openReach({ ...view.focus, y: y + 1 }, yaw, slope, arm, world.topAt) : cameraReach(view.focus, yaw, world, arm);
+      // A roof is kept at more distance than a wall. Come in gently where one takes over from the other, or the picture leaps.
+      if (aloft !== above) slack = Math.max(0, clearance - reach);
+      above = aloft;
+      slack = damp(slack, 0, 7, dt);
+      clearance = Math.min(reach + slack, damp(clearance, reach, 5, dt));
       fresh = false;
       const eye = walkView(view.focus, y, 0, yaw, arm, tilt, clearance, camera.fov, world.elevationAt, shoulder, view.low ? undefined : []);
       camera.position.set(eye.x, y + eye.up, eye.z);
