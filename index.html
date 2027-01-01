@@ -42,7 +42,8 @@
             h1 img { width: min(80vw, 46vh); filter: drop-shadow(0 2px 14px #060804b3); }
             p { max-width: 17em; margin: 16px 0; text-wrap: balance; }
             b { overflow-wrap: anywhere; }
-            button { padding: 0.9em 1.5em; border: 0; border-radius: 0.36em; background: #e3c67f; color: #12100a; font: 800 1em/1 system-ui; }
+            /* A finger that rests on it a little longer would select a word instead. */
+            button { padding: 0.9em 1.5em; border: 0; border-radius: 0.36em; background: #e3c67f; color: #12100a; font: 800 1em/1 system-ui; -webkit-user-select: none; user-select: none; }
             footer { margin-top: 20px; font-size: max(12px, 0.66em); font-weight: 500; }
             a { color: inherit; text-decoration: none; }
             @media (orientation: landscape) {
