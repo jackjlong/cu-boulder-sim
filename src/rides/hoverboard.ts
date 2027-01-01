@@ -136,7 +136,9 @@ export function createHoverboard(world: RideWorld) {
         vz = dz * 1.6,
         limit = Math.min(1, 9 / Math.max(0.001, Math.hypot(vx, vz)));
       go = steer = 0;
-      lift = away < 0.8 ? -1 : solid(state.x + dx * Math.min(1, 6 / away), state.z + dz * Math.min(1, 6 / away)) ? 1 : 0;
+      // Rise over whatever stands in the next six metres, also a parapet close by.
+      lift = away < 0.8 ? -1 : 0;
+      if (!lift) for (let d = 0.5; d <= Math.min(away, 6); d += 0.5) if (solid(state.x + (dx / away) * d, state.z + (dz / away) * d)) lift = 1;
       const sin = -Math.sin(state.yaw),
         cos = -Math.cos(state.yaw);
       const ease = 1 - Math.exp(-3 * dt);

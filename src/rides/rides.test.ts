@@ -167,6 +167,17 @@ test("the hoverboard stops at a wall on the ground, and climbs over the roof ins
   assert(!high.state.flying && !inHall(high.state) && high.state.y < 0.4);
 });
 
+test("on the way down from a roof the hoverboard rises over a parapet close by", () => {
+  const roofs = hallRoofs(), at = (x: number, z: number) => ({ x, y: 14, z });
+  roofs.add(at(8, -50), at(9, -50), at(9, -30));
+  roofs.add(at(8, -50), at(9, -30), at(8, -30));
+  const ride = createHoverboard(flat({ rings: [hall], roofs }));
+  Object.assign(ride.state, { x: 6.6, y: 13.1, z: -40, flying: true });
+  ride.land();
+  hold(ride, {}, 14);
+  assert(!ride.state.flying && !inHall(ride.state), `still at ${ride.state.x.toFixed(1)}, ${ride.state.y.toFixed(1)}`);
+});
+
 test("flying at a wall slides along it, or rises over a roof within reach", () => {
   const world = flat({ rings: [hall], roofs: hallRoofs() });
   const ride = createHoverboard(world);
