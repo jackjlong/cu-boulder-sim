@@ -37,13 +37,17 @@ body.kicking #hud { visibility: hidden; }
 body.kicking #hud * { pointer-events: none; }
 body.kicking #view { cursor: none; }
 body.kicking #gameday .sound { bottom: 24px; right: 22px; }
+/* The speedometer of the M3 stands in the same corner. The sound goes above it, and beside it in a small window. */
+body:has(#driveMeter:not([hidden])) #gameday .sound { bottom: 115px; }
 body.photo #gameday, body:has(dialog[open]) #gameday { visibility: hidden; }
 [data-motion="full"] #gameday .word { animation: gameday-in .32s cubic-bezier(.2,1.5,.4,1); }
 @keyframes gameday-in { from { transform: translate(-50%, 0) scale(.6); opacity: 0; } }
 /* In a low window, as on most laptops, the card would cover the ball of the first kicks. */
 @media (max-height: 800px) { #gameday .play { bottom: 10px; padding: 5px 18px 7px; } #gameday .far { font-size: 24px; line-height: 1.1; } #gameday .wind svg { width: 24px; height: 24px; } #gameday .bar { height: 16px; margin: 5px 0; } }
-@media (max-width: 1100px) { #gameday .sound input { display: none; } body.kicking #gameday .sound { top: 14px; bottom: auto; } }
-@media (max-width: 900px) { body:not(.kicking) #gameday .sound { bottom: 14px; } #gameday .sound button { height: 38px; font-size: 13px; padding: 0 12px; } }
+@media (max-width: 1150px) { #gameday .sound input { display: none; } body.kicking #gameday .sound { top: 14px; bottom: auto; } }
+@media (max-width: 900px) { body:not(.kicking) #gameday .sound { bottom: 14px; } #gameday .sound button { height: 38px; font-size: 13px; padding: 0 12px; }
+  body:has(#driveMeter:not([hidden])) #gameday .sound { bottom: 14px; right: calc(var(--gutter) + 126px); }
+  body:has(#driveMeter:not([hidden])):has(#gameday .sound:not([hidden])) #bearing { max-width: calc(100% - 256px); } }
 `;
 
 const make = <K extends keyof HTMLElementTagNameMap>(tag: K, name = "", inside = "") => { const e = document.createElement(tag); if (name) e.className = name; e.innerHTML = inside; return e; };
