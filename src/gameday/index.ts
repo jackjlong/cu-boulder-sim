@@ -12,6 +12,7 @@ import type { Contest } from "./contest.ts";
 import { createDay } from "./day.ts";
 import { createHud } from "./hud.ts";
 import { createPlay, firstSpot, type Play } from "./play.ts";
+import { createRows } from "./rows.ts";
 import { createScene, type GameScene } from "./scene.ts";
 import { createSound } from "./sound.ts";
 
@@ -38,7 +39,9 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
   let scene: GameScene | undefined, boards: ReturnType<typeof createBoards> | undefined, play: Play | undefined, busy = false, built = false, card: Card = { is: "clock" }, contest: Contest | undefined, extra = 0, nextWave = 45, nextRun = 9, words = 0;
   let act: (() => void) | undefined, lightsOut: (() => void) | undefined;
   day.on((now) => { lightsOut?.(); lightsOut = now === "game" ? floodlights() : undefined; });
-  const circles: { x: number; z: number; r: number }[] = [], place = new Vector3();
+  const circles: { x: number; z: number; r: number }[] = [], place = new Vector3(), rows = createRows();
+  /** Game day has just begun, perhaps round a player in the stands. */
+  let fresh = false;
   const hud = createHud({ sound: () => { sound.toggle(); }, volume: (v) => { sound.volume = v; }, offer: () => act?.() });
 
   /** Start game day. Resolves when it can be seen. */
@@ -66,6 +69,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
         built = true;
       }
       day.set("game");
+      fresh = true;
       nextWave = 45; nextRun = 9;
     } catch (cause) {
       console.warn(cause);
@@ -108,7 +112,10 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
       if (Math.hypot(m.x - x, m.z - z) < 0.5) continue;
       circles.push({ x: m.x, z: m.z, r: 0.2 });
     }
-    scene!.seated(x, y, z, (sx, sz) => { if (Math.hypot(sx - x, sz - z) > 0.4) circles.push({ x: sx, z: sz, r: 0.18 }); });
+    const fans: { x: number; z: number }[] = [];
+    scene!.seated(x, y, z, (sx, sz) => fans.push({ x: sx, z: sz }));
+    circles.push(...rows(fans, { x, z }, riding() || fresh));
+    fresh = false;
     world.nearTrunks.push(...circles);
   }
 
