@@ -73,7 +73,7 @@ For a hall such as Denison, put the model in `src/halls/` and register it in the
 
 ### Digging into the ground
 
-The land is one net of right triangles, `src/ground/heights.json`, made from the laser scan by `scripts/ground/heights.ts`. Triangles are down to 1 m near walks, walls and banks, and larger where the ground is even. `src/ground/land.ts` reads it. The picture, the walker and the rides use the same triangles. Outside the scan (x -420 to 1000, z -330 to 950) the heights come from the 24 m grid of the districts, bent to meet the scan. Leeds keeps a finer patch of its own, `src/leedsGround.ts`.
+The land is one net of right triangles, `src/ground/heights.json`, made from the laser scan by `scripts/ground/heights.ts`. Triangles are down to 1 m near walks, walls and banks, and larger where the ground is even. `src/ground/land.ts` reads it. The picture, the walker and the rides use the same triangles. `src/ground/landings.ts` lets the ground down where it would come up through the landing of a door. Outside the scan (x -420 to 1000, z -330 to 950) the heights come from the 24 m grid of the districts, bent to meet the scan. Leeds keeps a finer patch of its own, `src/leedsGround.ts`.
 
 Everything painted on or standing on the ground is baked too, by `node --experimental-strip-types scripts/ground/paint.ts` in about 12 seconds. Run it again when the outline of a hall, a walk or a street changes. It writes these files into `src/ground/`:
 
