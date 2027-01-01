@@ -120,7 +120,11 @@ export function publicCourts(grade: Grade) {
     const y = grade(x, z);
     const u = Math.cos(a),
       v = Math.sin(a);
-    for (const s of [-1, 1]) box(x + u * s, y + 0.6, z - v * s, 0.09, 1.59, 0.09, iron, a);
+    for (const s of [-1, 1]) {
+      // On a bank one post is longer.
+      const down = Math.max(0, y - grade(x + u * s, z - v * s));
+      box(x + u * s, y + 0.6 - down / 2, z - v * s, 0.09, 1.59 + down, 0.09, iron, a);
+    }
     box(x, y + 1, z, 2.44, 0.73, 0.14, iron, a);
     lettering(name, x + v * 0.076, y + 1, z + u * 0.076, 2.36, 0.64, a);
     block(x, z, Math.abs(u) * 2.45 + 0.12, Math.abs(v) * 2.45 + 0.12);
