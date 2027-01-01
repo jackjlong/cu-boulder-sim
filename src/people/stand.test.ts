@@ -29,3 +29,20 @@ test("a crowd leaves out exactly the fans that something hides", () => {
     assert.equal(drawn(some, camera), places.filter((s) => !hidden?.(s.x, s.y, s.z)).length, `from ${x}, ${y}, ${z}`);
   }
 });
+
+test("the light crowd loses nobody, and no feet that can be seen", () => {
+  const stand = createStand([...seats()].filter((_, i) => i % 5 === 0), { filled: 1 }), camera = new PerspectiveCamera(60, 16 / 9, 0.1, 1000);
+  const drawn = (light: boolean) => { stand.lighten(light); stand.update(camera, 0); return stand.drawn(); }, sum = (list: number[]) => list.reduce((a, b) => a + b, 0);
+  // Down over the rows from the cross walk, where most fans near the eye get the second shape.
+  camera.position.set(336.3, -5.5, 15.5);
+  camera.lookAt(336.3, -22, -60);
+  const full = drawn(false), light = drawn(true);
+  assert.equal(sum(light), sum(full));
+  assert.ok(light[1] < full[1] * 0.75, `${light} in place of ${full}`);
+  // Up from the goal line at the front row, which stands behind a rail.
+  camera.position.set(336.3, -21, -30);
+  camera.lookAt(336.3, -18, 0);
+  const near = drawn(false);
+  assert.ok(near[1] > 50, `${near}`);
+  assert.deepEqual(drawn(true), near);
+});

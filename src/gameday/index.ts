@@ -36,7 +36,7 @@ const gates = [[336.3, 41], [371, 32], [301.6, 32], [257, -32], [300, -190], [37
 
 export function createGameDay({ canvas, world, walker, student, camera, prepare, riding }: GameDayOptions) {
   const day = createDay(), sound = createSound(), reduced = reducedMotion;
-  let scene: GameScene | undefined, boards: ReturnType<typeof createBoards> | undefined, play: Play | undefined, busy = false, built = false, card: Card = { is: "clock" }, contest: Contest | undefined, extra = 0, nextWave = 45, nextRun = 9, words = 0;
+  let scene: GameScene | undefined, boards: ReturnType<typeof createBoards> | undefined, play: Play | undefined, busy = false, built = false, light = false, card: Card = { is: "clock" }, contest: Contest | undefined, extra = 0, nextWave = 45, nextRun = 9, words = 0;
   let act: (() => void) | undefined, lightsOut: (() => void) | undefined;
   day.on((now) => { lightsOut?.(); lightsOut = now === "game" ? floodlights() : undefined; });
   const circles: { x: number; z: number; r: number }[] = [], place = new Vector3(), rows = createRows();
@@ -57,6 +57,7 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
         world.scene.add(made.group);
         // Only now is there a crowd. After a fault above, the next try starts afresh, and after one below it goes on from here.
         scene = made; boards = screens;
+        made.crowd.lighten(light);
       }
       if (!built) {
         scene.update(camera, 0);
@@ -140,6 +141,8 @@ export function createGameDay({ canvas, world, walker, student, camera, prepare,
   return {
     day, begin, finish, visit, sound, hud,
     get scene() { return scene; }, get play() { return play; },
+    /** For a small picture on a slow computer. */
+    lighten(on: boolean) { light = on; scene?.crowd.lighten(on); },
     /** Call once a frame, after the student has moved and before anything is drawn. `held` means something else holds the camera. */
     update(dt: number, held = false) {
       const { x, y, z } = walker.position, away = Math.hypot(x - centre.x, z + 80);

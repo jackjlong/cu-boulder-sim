@@ -47,12 +47,14 @@ export type StandOptions = {
   /** Share on their feet all the time. */ standing?: number;
   seed?: number;
   /** Height of the bench above the floor. */ seatHeight?: number;
-  /** Metres within which fans are whole figures. */ near?: number;
   /** Clothes for the seat at this place in the list. Without it `someone` makes a fan up. */ look?: (seat: number) => Look;
   /** Whether this seat's fan is on their feet all the time. Without it `standing` decides. */ upright?: (seat: number) => boolean;
   /** What stands between this eye and the seats, if anything does: a test that is true for a seat nobody can see from there. It may
    * not leave a gap narrower than five metres among those it hides. */ behind?: (eye: Vector3) => ((x: number, y: number, z: number) => boolean) | undefined;
 };
+
+/** Metres from the eye at which a fan gets simpler. Up to the first one they are whole figures, if they are among the `CLOSE` nearest. */
+const NEAR = 26, FAIR = 45, FAR = 75, CLOSE = 48;
 
 const WIDE = 2048;
 const tint = new Color();
@@ -138,7 +140,7 @@ const drawnOn = Fn(() => {
  * feet, not the bench. `x, z` is where the hips rest on the bench. `yaw` is the way they look: 0 toward -z, 1.57 toward -x.
  * Add `group` to a group that does not move, and call `update` every frame.
  */
-export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed = 1, seatHeight = 0.43, near = 26, look: chosen, upright: up, behind }: StandOptions = {}) {
+export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed = 1, seatHeight = 0.43, look: chosen, upright: up, behind }: StandOptions = {}) {
   const given = seats instanceof Float32Array ? seats : Float32Array.from(seats.flatMap(({ x, y, z, yaw }) => [x, y, z, yaw]));
   const taken: number[] = [], roll = dice(seed * 7919 + 3);
   for (let i = 0; i < given.length / 4; i++) if (roll() < filled) taken.push(i);
@@ -146,7 +148,7 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
   for (const i of taken) { cx += given[i * 4] / taken.length; cz += given[i * 4 + 2] / taken.length; }
 
   // Neighbours share a cell, and a cell is drawn or left out as a whole.
-  const cells = new Map<string, { list: number[]; ball: Sphere; marks: number[][] }>(), SIZE = 7;
+  const cells = new Map<string, { list: number[]; ball: Sphere; top: number; marks: number[][] }>(), SIZE = 7;
   const count = taken.length, table = numbers(WIDE, Math.max(1, Math.ceil((count * 2) / WIDE))), rows = table.image.data as Float32Array;
   const luck = new Float32Array(count), taste = new Float32Array(count), angle = new Float32Array(count), tall = new Float32Array(count), stands = new Uint8Array(count);
   const look = (i: number): Look => chosen?.(taken[i]) ?? someone(seed * 1000003 + taken[i], { bag: false, fan: true });
@@ -162,17 +164,19 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
     rows[i * 8 + 3] = ((yaw % 6.283185) + 6.283185) % 6.283185 + 8 * (sort + 8 * stands[i]);
     const key = `${Math.floor(x / SIZE)},${Math.floor(z / SIZE)}`;
     let cell = cells.get(key);
-    if (!cell) cells.set(key, (cell = { list: [], ball: new Sphere(), marks: [] }));
+    if (!cell) cells.set(key, (cell = { list: [], ball: new Sphere(), top: 0, marks: [] }));
     cell.list.push(i);
   }
   const chance = numbers(WIDE, Math.max(1, Math.ceil(count / WIDE)));
   for (let i = 0; i < count; i++) (chance.image.data as Float32Array).set([luck[i], taste[i], angle[i], tall[i]], i * 4);
   const spot = new Vector3();
-  for (const { list, ball, marks } of cells.values()) {
+  for (const cell of cells.values()) {
+    const { list, ball, marks } = cell;
     ball.setFromPoints(list.map((i) => new Vector3(rows[i * 8], rows[i * 8 + 1] + 0.9, rows[i * 8 + 2])));
     ball.radius += 1.2;
     // Its corners and its middle, on the lowest floor and on the highest. Where all of them are out of sight, everybody is.
     const { min, max } = new Box3().setFromPoints(list.map((i) => new Vector3(rows[i * 8], rows[i * 8 + 1], rows[i * 8 + 2])));
+    cell.top = max.y;
     for (const y of [min.y, max.y]) marks.push([min.x, y, min.z], [max.x, y, min.z], [min.x, y, max.z], [max.x, y, max.z], [(min.x + max.x) / 2, y, (min.z + max.z) / 2]);
   }
 
@@ -265,14 +269,14 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
   });
 
   // Whole figures for the seats beside the camera.
-  const FRAMES = 48, CLOSE = 48;
+  const FRAMES = 48;
   const clips = createClips(Object.fromEntries(poses.map((keys, i) => [`${i}`, { frames: FRAMES, pose: (part: number) => { const u = Math.min(1, (part * FRAMES) / (FRAMES - 2)) * (KEYS - 1), k = Math.min(KEYS - 2, Math.floor(u)); return blend(keys[k], keys[k + 1], u - k); } }])));
   const cast = createCast({ capacity: CLOSE, builds: ["m", "f"], details: [0, 1, 2], clips, mask: clearView, shadowMask: bool(true), stillFrom: 9, shadowsTo: 1 });
   group.add(cast.group);
   const slot = new Map<number, number>(), free = Array.from({ length: CLOSE }, (_, i) => i), builds = new Uint8Array(CLOSE), fine = new Uint8Array(CLOSE);
 
   const frustum = new Frustum(), view = new Matrix4(), seen = new Matrix4(), eye = new Vector3(), lastEye = new Vector3(1e9, 0, 0), ahead = new Vector3(), lastAhead = new Vector3(), ball = new Sphere();
-  let lens = 0, cheering = 0, left = 0, lap = 0;
+  let lens = 0, cheering = 0, left = 0, lap = 0, light = false;
   const lists: number[][] = [[], [], []];
 
   function choose(camera: Camera) {
@@ -287,10 +291,11 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
       ball.radius = cell.ball.radius + 1 + Math.max(0, d) * 0.045;
       if (!frustum.intersectsSphere(ball) || (hidden && cell.marks.every(([x, y, z]) => hidden(x, y, z)))) continue;
       const fans = hidden ? cell.list.filter((i) => !hidden(rows[i * 8], rows[i * 8 + 1], rows[i * 8 + 2])) : cell.list;
-      if (d > near) { const list = lists[d < 45 ? 0 : d < 75 ? 1 : 2]; for (const i of fans) list.push(i); continue; }
+      // The second shape has no feet. So it may only come sooner for those the eye looks down on, over the row behind them.
+      if (d > NEAR) { const list = lists[d < FAIR && !(light && eye.y > cell.top + 1) ? 0 : d < FAR ? 1 : 2]; for (const i of fans) list.push(i); continue; }
       for (const i of fans) {
         const away = spot.set(rows[i * 8], rows[i * 8 + 1] + 0.9, rows[i * 8 + 2]).distanceTo(eye);
-        if (away < near) close.push({ i, d: away });
+        if (away < NEAR) close.push({ i, d: away });
         else lists[0].push(i);
       }
     }
@@ -307,7 +312,8 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
         builds[s] = l.build === "m" ? 0 : 1;
         cast.stand(s, rows[i * 8], rows[i * 8 + 1], rows[i * 8 + 2], rows[i * 8 + 3] % 8);
       }
-      fine[s] = d < 2.5 ? 0 : d < 6.5 ? 1 : 2;
+      const away = light ? d * 2 : d;
+      fine[s] = away < 2.5 ? 0 : away < 6.5 ? 1 : 2;
     }
     for (const [level, mesh] of meshes.entries()) {
       const seat = mesh.geometry.getAttribute("seat") as InstancedBufferAttribute, list = lists[level];
@@ -350,6 +356,9 @@ export function createStand(seats: Seats, { filled = 0.97, standing = 0.12, seed
       }
       cast.touch();
     },
+    /** For a small picture on a slow computer. Its dots are twice as big, so whole figures get simpler at half the distance, and the
+     * second shape follows right after them. The simplest one stays as far away as ever: a row of it on its feet looks like a fence. */
+    lighten(on: boolean) { light = on; lens = 0; },
     /** Share of the fans who get up now and then, 0 to 1. Starts at 0.06. */
     mood(share: number) { now.mood.value = Math.min(0.98, Math.max(0, share)); },
     /** A score: nearly everyone jumps up with their arms raised for this many seconds. */
