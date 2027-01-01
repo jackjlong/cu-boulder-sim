@@ -77,6 +77,20 @@ const box = [
   [-8, 8],
 ].map(([x, z]) => ({ x, z }));
 
+test("whoever steps into a corner from which no way is found is led back out, not straight into the wall", () => {
+  // A bay with a mouth just wide enough for a person. The goal lies behind its closed side.
+  const ring = [[-2.5, -2.5], [2.5, -2.5], [2.5, 1.5], [0.75, 1.5], [0.75, 1.2], [2.2, 1.2], [2.2, -2.2], [-2.2, -2.2], [-2.2, 1.2], [-0.75, 1.2], [-0.75, 1.5], [-2.5, 1.5]].map(([x, z]) => ({ x, z }));
+  const bay = walkingGrid({ rings: [ring], trunks: [], walks: [] }), goal = { x: 0, z: -12 }, inside = { x: 0, z: 0 }, mouth = { x: 0, z: 1.9 };
+  assert.equal(bay.route(inside, goal), undefined);
+  const guide = followRoute(bay, goal);
+  for (const z of [5.5, 3.7]) guide.update({ x: 0, z });
+  guide.update(mouth);
+  const { next, direct, distance } = guide.update(inside);
+  assert.ok(!direct && distance > 15);
+  assert.deepEqual(next, mouth);
+  assert.ok(guide.update(mouth).next.z > 2.5);
+});
+
 test("a mapped walk breaks a tie between two sides of a building", () => {
   for (const side of [-1, 1]) {
     const walks = [

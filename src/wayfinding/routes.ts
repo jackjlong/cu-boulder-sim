@@ -215,7 +215,7 @@ export function followRoute(grid: ReturnType<typeof walkingGrid>, goal: Point) {
   let remaining = 0;
   let checked: Point | undefined;
   function update(from: Point) {
-    const next = points?.[0];
+    const next = points?.[0], before = checked;
     // Avoid rescanning a long, open stretch every animation frame.
     let replan = !origin;
     if (origin && next && checked && distance(checked, from) >= 1.5) {
@@ -225,7 +225,12 @@ export function followRoute(grid: ReturnType<typeof walkingGrid>, goal: Point) {
     }
     if (replan || (origin && !next && distance(origin, from) > 12)) {
       origin = checked = { x: from.x, z: from.z };
-      const route = grid.route(from, goal);
+      let route = grid.route(from, goal);
+      // Beside a rail there are spots from which no way is found. Whoever just stepped there goes back first, not straight at the rail.
+      if (!route && points && before && distance(before, from) < 3) {
+        const rest = grid.route(before, goal);
+        route = rest && [before, ...rest];
+      }
       points = route;
       remaining = route?.reduce((sum, p, i) => sum + distance(p, route[i + 1] ?? goal), 0) ?? 0;
     }
