@@ -72,5 +72,5 @@ export const speech = hallSite(
       vents({ at: [[704.2, 531.3], [711.5, 531.3], [722.5, 533.3], [724.8, 533.8], [701, 526]], y: 8.7, high: 0.5, radius: 0.09 }),
     ],
   },
-  { footprints: [46938894] },
+  { footprints: [46938894], asDrawn: true },
 );

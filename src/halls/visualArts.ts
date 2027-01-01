@@ -195,5 +195,5 @@ export const visualArts = hallSite(
       ...[110, 114.2, 120.2].map((z) => plant({ at: [31, z], y: 19, size: [11, 0.7, 1.1], kind: "screen", finish: "black" })),
     ],
   },
-  { footprints: ["Visual Arts Complex"] },
+  { footprints: ["Visual Arts Complex"], asDrawn: true },
 );

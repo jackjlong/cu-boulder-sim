@@ -53,5 +53,5 @@ export const office1 = hallSite(
       ...([[-250.3, -215.12], [-229.95, -215.5]] as const).map(([z, x]) => slab({ at: [x, z], faces: 90, u: [-0.35, 0.35], y: [-2.3, -1.75], out: [0, 0.05], finish: "limestone", far: false })),
     ],
   },
-  { footprints: ["A&S Office Building 1 (OB1)"] },
+  { footprints: ["A&S Office Building 1 (OB1)"], asDrawn: true },
 );

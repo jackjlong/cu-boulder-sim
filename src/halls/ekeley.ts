@@ -174,5 +174,5 @@ export const ekeley = hallSite(
       steps({ at: [-59.15, 86.61], faces: "s", wide: 3, top: 2.05, landing: 1.6, cheeks: null, rails: null }),
     ],
   },
-  { footprints: ["Ekeley Sciences Building"] },
+  { footprints: ["Ekeley Sciences Building"], asDrawn: true },
 );

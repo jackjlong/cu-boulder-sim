@@ -124,7 +124,7 @@ export const economics = hallSite(
     ],
   },
   {
-    footprints: ["Department of Economics"],
+    footprints: ["Department of Economics"], asDrawn: true,
     rings: [[[-300.1, 87], [-295.1, 87], [-295.1, 95], [-300.1, 95]], ...piers.map(({ outline }) => outline)].map((ring) => ring.map(([x, z]) => ({ x, z }))),
   },
 );

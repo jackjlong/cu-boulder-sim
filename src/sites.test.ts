@@ -101,6 +101,11 @@ test("a site with walls of its own replaces the mapped ones", () => {
   }
 });
 
+test("a hall as drawn leaves the ground under its bridges to people, and keeps trees off it", () => {
+  const hall = coreBuildings[0], { walker, camera, planting, shade } = collisionRings([{ site: { name: "a", footprints: [hall.id], asDrawn: true } }]);
+  assert.deepEqual([walker, camera, planting, shade].map((rings) => rings.some(([p]) => p.x === hall.ring[0][0] && p.z === hall.ring[0][1])), [false, false, true, true]);
+});
+
 test("no plain block is drawn where a hall has a plan", () => {
   const owners = claims(), masses = campusSites.flatMap((site) => ("plan" in site ? (site as HallSite).plan.masses : []));
   for (const { id, ring } of districtSites) {

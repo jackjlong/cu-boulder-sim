@@ -93,5 +93,5 @@ export const carlson = hallSite(
       plant({ at: [220, -60], y: -4.45, size: [3, 1.3, 2] }), plant({ at: [220, -112], y: -4.45, size: [3, 1.3, 2] }),
     ],
   },
-  { footprints: ["Carlson Gymnasium"], clear: [{ x: 174.7, z: -82.6, r: 1.5 }], clearPlanted: [[150, 178, -98, -76]] },
+  { footprints: ["Carlson Gymnasium"], asDrawn: true, clear: [{ x: 174.7, z: -82.6, r: 1.5 }], clearPlanted: [[150, 178, -98, -76]] },
 );

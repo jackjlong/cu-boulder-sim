@@ -42,5 +42,5 @@ const parts: Part[] = [
 
 export const informationScience = hallSite(
   { name: "Department of Information Science", floor: 0, walls: "sandstone", masses, parts },
-  { footprints: ["Department of Information Science"] },
+  { footprints: ["Department of Information Science"], asDrawn: true },
 );

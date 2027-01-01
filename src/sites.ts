@@ -161,13 +161,15 @@ export function drawnTreads(ground: Elevation, built: Built[]): Treads {
 export function collisionRings(built: Built[]) {
   const outlines = built.flatMap(({ site, props }): Outlines[] => (props ? [site, props] : [site]));
   const all = (pick: (o: Outlines) => Ring[] | undefined) => outlines.flatMap((o) => pick(o) ?? []);
-  const own = new Set(built.flatMap(({ site }) => (site.ownWalls ? (site.footprints ?? []) : [])));
-  const halls = coreBuildings.filter(({ id, name }) => !own.has(id) && !own.has(name)).map(({ ring }) => ringOf(ring));
-  const districtWalls = wallsWithout(own);
+  const without = (left: (site: Site) => boolean | undefined) => {
+    const gone = new Set(built.flatMap(({ site }) => (left(site) ? (site.footprints ?? []) : [])));
+    return [coreBuildings.filter(({ id, name }) => !gone.has(id) && !gone.has(name)).map(({ ring }) => ringOf(ring)), wallsWithout(gone)];
+  };
+  const [halls, districtWalls] = without((site) => site.ownWalls);
   // A hall is drawn from the scan and photographs, so its walls can stand metres outside the outline on the map.
   const drawn = built.flatMap(({ site }) => ("plan" in site && !site.ownWalls ? standing((site as HallSite).plan.masses) : []));
   const near = [...halls, ...all((o) => o.rings)];
-  const walls = [...near, ...districtWalls];
+  const walls = [...without((site) => site.ownWalls || site.asDrawn).flat(), ...all((o) => o.rings)];
   return {
     /** Walls that trees keep off. The outer districts have a planting pass of their own. */
     planting: [...near, ...drawn],

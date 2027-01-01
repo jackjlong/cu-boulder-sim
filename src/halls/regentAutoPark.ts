@@ -82,5 +82,5 @@ export const regentAutoPark = hallSite(
       parapet(876, 176, 876, 232), parapet(906.9, 176, 906.9, 232), parapet(876.2, 226, 906.7, 226, -7.4),
     ],
   },
-  { footprints: [46938871] },
+  { footprints: [46938871], asDrawn: true },
 );

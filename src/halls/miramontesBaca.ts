@@ -55,5 +55,5 @@ export const miramontesBaca = hallSite(
     name: "Miramontes Baca Education Building", floor, walls: "sandstone", masses,
     parts: [plant({ at: [636, 728], y: 1.65, size: [3, 1.1, 2] }), plant({ at: [652, 738], y: 1.65, size: [2.4, 1, 2] }), duct(622, 623.2, 722.6, 723.8, 1.65, 2.5)],
   },
-  { footprints: [46938905] },
+  { footprints: [46938905], asDrawn: true },
 );

@@ -58,5 +58,5 @@ export const page = hallSite(
       steps({ at: [-418.9, -230.45], faces: "s", wide: 2.6, top: floor, landing: 1.4, cheeks: null, rails: null }), steps({ at: [-417.4, -246.5], faces: "n", wide: 2.2, top: floor, landing: 1.2, cheeks: null, rails: "sides" }),
     ],
   },
-  { footprints: ["Page Foundation Center"] },
+  { footprints: ["Page Foundation Center"], asDrawn: true },
 );

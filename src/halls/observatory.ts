@@ -77,5 +77,5 @@ export const observatory = hallSite(
       },
     ],
   },
-  { footprints: [46938893] },
+  { footprints: [46938893], asDrawn: true },
 );

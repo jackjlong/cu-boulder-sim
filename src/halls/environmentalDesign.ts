@@ -109,5 +109,5 @@ export const environmentalDesign = hallSite(
       slab({ at: [124.9, 218.6], faces: "w", wide: 1.9, y: [-1.6, -0.6], deep: 1.9, finish: "concrete", stops: true }),
     ],
   },
-  { footprints: ["Environmental Design"] },
+  { footprints: ["Environmental Design"], asDrawn: true },
 );

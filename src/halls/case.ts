@@ -149,5 +149,5 @@ export const engagementCenter = hallSite(
       railing({ path: [[45.3, 7.55, 284], [45.3, 7.55, 291.9], [55.2, 7.55, 291.9]], high: 0.4, gap: 1.6 }),
     ],
   },
-  { footprints: ["The Center for Academic Success and Engagement"] },
+  { footprints: ["The Center for Academic Success and Engagement"], asDrawn: true },
 );

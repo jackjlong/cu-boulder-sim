@@ -32,5 +32,5 @@ export const ehsc = hallSite(
       plant({ at: [950.3, 286.3], y: -15.95, size: [2.2, 1, 1] }), duct(927.5, 928.7, 276, 277, -11.4, -10.9),
     ],
   },
-  { footprints: [46938873] },
+  { footprints: [46938873], asDrawn: true },
 );

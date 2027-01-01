@@ -284,5 +284,5 @@ export const wolfLaw = hallSite(
       lantern({ at: [703.15, 841.9], faces: 180, y: -1.75 }), lantern({ at: [723.7, 855.5], faces: 270, y: -1.75 }),
     ],
   },
-  { footprints: [-12098405] },
+  { footprints: [-12098405], asDrawn: true },
 );

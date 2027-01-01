@@ -292,7 +292,6 @@ test("historic approaches, field entrances and arts lobbies permit retreat", () 
     [370, 298.08, 377.58, 298.08],
     // ATLAS: a body's width before the tower door as drawn, not half inside it.
     [92.62, 96, 92.62, 101.38],
-    [41.35, 290, 41.35, 278.18],
   ]) {
     const p = { x, z },
       v = { x: Math.sign(tx - x) * RUN, z: Math.sign(tz - z) * RUN };
@@ -332,7 +331,8 @@ test("walls stop a runner where they are drawn, also where the survey puts them 
     ["CASE, west wall", 6, 271.4, 9.68, 271.4],
     ["Imig Music, between two porches", 116, 322.5, 123.18, 322.5],
     ["Imig Music, into a porch", 116, 319.8, 125.58, 319.8],
-    ["CASE, into the south porch", 24.8, 300, 24.8, 290.36],
+    ["CASE, into the south porch", 24.8, 300, 24.8, 289.72],
+    ["CASE, across the plaza to the terrace", 47, 236, 47, 282.58],
     ["Carlson, into the porch", 168, -84, 177.53, -84],
     ["Carlson, side wall of the great stair", 167, -88, 167, -88.95],
     ["Hill, rail of the alley stair", -441, 67, -441, 65.51],

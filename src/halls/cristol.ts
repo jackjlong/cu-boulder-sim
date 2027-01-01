@@ -162,5 +162,5 @@ export const cristol = hallSite(
       vents({ at: [[-19.4, 137.3], [-17.6, 137.3], [-13.6, 138.7]], y: 19.5, high: 3.2, radius: 0.32, finish: "steel" }), vents({ at: [[-69.6, 117.4], [-56.4, 117.8]], y: 16.8, high: 1.6, radius: 0.3 }),
     ],
   },
-  { footprints: ["Cristol Chemistry and Biochemistry"] },
+  { footprints: ["Cristol Chemistry and Biochemistry"], asDrawn: true },
 );

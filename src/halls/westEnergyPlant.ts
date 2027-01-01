@@ -141,4 +141,4 @@ const parts: Part[] = [
   wall({ from: [160.6, 119], to: [160.6, 145], thick: 0.5, top: 1.4, finish: stone, cap: trim }), wall({ from: [153.5, 145], to: [160.6, 145], thick: 0.5, top: 1.45, finish: stone, cap: trim }),
 ];
 
-export const westEnergyPlant = hallSite({ name: "West District Energy Plant", floor, walls: stone, masses, parts }, { footprints: ["West District Energy Plant"] });
+export const westEnergyPlant = hallSite({ name: "West District Energy Plant", floor, walls: stone, masses, parts }, { footprints: ["West District Energy Plant"], asDrawn: true });

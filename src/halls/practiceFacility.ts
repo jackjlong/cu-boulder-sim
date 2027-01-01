@@ -45,5 +45,5 @@ export const practiceFacility = hallSite(
       duct(860.2, 862, 386, 389, -8, 0.3, "limestone"),
     ],
   },
-  { footprints: [206682696] },
+  { footprints: [206682696], asDrawn: true },
 );

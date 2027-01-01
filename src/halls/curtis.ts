@@ -82,5 +82,5 @@ export const curtis = hallSite(
       steps({ at: [-310.6, 132.45], faces: "w", wide: 3, top: 11.4, landing: 1.2, cheeks: {}, rails: "sides" }),
     ],
   },
-  { footprints: ["Museum Collections - Bruce Curtis Building"] },
+  { footprints: ["Museum Collections - Bruce Curtis Building"], asDrawn: true },
 );

@@ -30,5 +30,5 @@ export const groundsRecycling = hallSite(
       plant({ at: [965.6, 201.6], y: -12.85, size: [1.4, 1.3, 2.4] }), plant({ at: [966, 212.8], y: -12.85, size: [1.2, 1.3, 1.2] }), duct(961.4, 962.8, 179.6, 183, -19.4, -14.9, "concrete"),
     ],
   },
-  { footprints: [359421635] },
+  { footprints: [359421635], asDrawn: true },
 );

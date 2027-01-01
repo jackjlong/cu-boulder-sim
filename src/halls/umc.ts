@@ -378,9 +378,20 @@ const terrace: Part[] = [
   deck({ finish: "gravel", tone: [0.5, 0.42, 0.34], patches: [[[-78.5, 7.2, 270.9], [-73.5, 7.2, 270.9], [-73.5, 6.2, 275.3], [-78.5, 6.2, 275.3]]] }),
 ];
 
+/** Under the open arches one walks on the floor as drawn, and the piers between them stop people and the camera. */
+const underArches: Part = ({ wall, step }) => {
+  const [west, east] = [arches[2] - 1.55, arches[9] + 1.55];
+  step([[west, 235.5], [west, 238.8], [east, 238.7], [east, 235.4]], () => spring - 1.55, () => spring - 1.55);
+  for (const x of arches.slice(2, 9)) {
+    const [[w, z0], [e, z1]] = [arcadeFront(x + 1.55), arcadeFront(x + 3)];
+    wall([[w, z0], [e, z1], [e, z1 - 0.45], [w, z0 - 0.45]]);
+  }
+};
+
 const parts: Part[] = [
   stackHoles(stacks),
   ...terrace,
+  underArches,
   screens(-94, 15.1, 265.56, "s"),
   screens(-94.75, 13.9, 177.5, "n"),
   letters({ text: "UNIVERSITY MEMORIAL CENTER", at: [-94, 265.73], faces: "s", y: 10.66, high: 0.36, wide: 14.4, finish: "steel", tone: [0.75, 0.72, 0.68] }),

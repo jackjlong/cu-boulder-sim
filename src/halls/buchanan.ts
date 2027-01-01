@@ -98,5 +98,5 @@ export const buchanan = hallSite(
       ramp({ path: [[-225.1, 7.47, 135.1], [-225.1, 7.2, 129.5]], wide: 1.5 }),
     ],
   },
-  { footprints: ["Lucile Berkeley Buchanan Building"] },
+  { footprints: ["Lucile Berkeley Buchanan Building"], asDrawn: true },
 );

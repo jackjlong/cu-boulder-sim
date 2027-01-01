@@ -180,3 +180,19 @@ test("Norlin hides the stadium from the start screen, and nothing once the camer
   assert(!shows(-106.95, -1.12));
   assert(shows(100, -1.12));
 });
+
+test("the open ground under bridges, overhangs and arches is open, and leads to the doors there", () => {
+  // Between Visual Arts and the museum, under the Discovery Learning Center, up the stair and through CASE, and past the power plant.
+  for (const [x, z, way, far] of [[55.5, 162, [0, -1], 24], [766, 158, [1, 0], 26], [40, 297, [0.1, -0.995], 52], [163, 156, [0, -1], 66]] as const) {
+    const end = run({ x, z }, way, far);
+    assert(Math.hypot(end.x - x, end.z - z) > far - 1 && end.jump < RISER, JSON.stringify([x, z, end]));
+  }
+  // Up to the glass of Regent, and to the doors behind the arches of the UMC and the columns of Visual Arts.
+  for (const [x, z, way, far, stop, y] of [[323.45, 450, 1, 14, 462.08, 5.68], [330.95, 450, 1, 14, 462.08, 5.68], [323.45, 503, -1, 20, 485.42, 5.68], [330.95, 503, -1, 20, 485.42, 5.68], [-40, 248, -1, 14, 236.42, 7.42], [30, 172, -1, 14, 163.5, -0.9]] as const) {
+    const end = run({ x, z }, [0, way], far);
+    assert(Math.abs(end.z - stop) < 0.06 && Math.abs(end.y - y) < 0.06 && end.jump < RISER, JSON.stringify([x, z, end]));
+  }
+  assert.equal(cameraReach({ x: -40, z: 236.6 }, 0, world, CHASE), CHASE);
+  // The piers between the arches hold from both sides.
+  assert(Math.abs(run({ x: -55.3, z: 243 }, [0, -1], 6).z - 239.17) < 0.03 && Math.abs(run({ x: -55.3, z: 237 }, [0, 1], 4).z - 237.88) < 0.03);
+});

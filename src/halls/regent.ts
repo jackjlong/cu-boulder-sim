@@ -76,7 +76,7 @@ const slats = (z: number, faces: "n" | "s"): Part => ({ sink }) => {
 const entrance = (z: number, faces: "n" | "s"): Part[] => {
   const s = faces === "n" ? 1 : -1, mid = (W + E) / 2, top = 5.68, z1 = z + s * 2.5;
   return [
-    ...[-1, 1].map((d) => steps({ at: [mid + d * 3.75, z1 + s * 0.02], faces, wide: 2.1, top, bottom: 3.78, landing: 0.02, tread: 0.3, finish: "concrete", cheeks: { wide: 0.12, finish: "buff", cap: "buff", high: 0.05 }, rails: "sides" })),
+    ...[-1, 1].map((d) => steps({ at: [mid + d * 3.75, z1 + s * 0.02], faces, wide: 2.1, top, bottom: faces === "n" ? 3.78 : undefined, landing: 0.02, tread: 0.3, finish: "concrete", cheeks: { wide: 0.12, finish: "buff", cap: "buff", high: 0.05 }, rails: "sides" })),
     deck({ patches: [[[mid - 4.9, top, z1], [mid + 4.9, top, z1], [mid + 4.9, top, z + s * 5.2], [mid - 4.9, top, z + s * 5.2]]], finish: "concrete" }),
     slab({ at: [mid, z1 + s * 0.2], faces, wide: 5.1, y: [5.25, top - 0.01], deep: 0.2, finish: "buff" }),
     slab({ at: [mid, z1 + s * 0.6], faces, wide: 5.1, y: [3.76, 5.25], deep: 0.05, finish: "dark" }),
@@ -124,6 +124,8 @@ export const regent = hallSite(
         foot: 2.6, top: 8.63, radius: 0.19, square: true, finish: "buff",
       }),
       slats(N + back, "n"), slats(S - back, "s"), ...entrance(N + back, "n"), ...entrance(S - back, "s"),
+      // In the south the ground lies lower. The floor between the two flights ends in an edge of 80 cm there.
+      ({ low }) => low([[324.6, S - back - 0.2], [329.8, S - back - 0.2], [329.8, S - back], [324.6, S - back]]),
       // The steps up from the lawn, between two planters of ribbed concrete.
       steps({ at: [plaza.mid, 431.4], faces: "n", wide: plaza.half * 2, top: plaza.top, bottom: 1.5, landing: 0.4, tread: 0.38, finish: "concrete", cheeks: null, rails: null }),
       // Carry the landing across the dip in the ground scan to the plaza.
@@ -136,5 +138,5 @@ export const regent = hallSite(
       plant({ at: [327, 474], y: 13.74, size: [6, 1.1, 4], finish: "metal" }),
     ],
   },
-  { footprints: ["Regent Administrative Center"] },
+  { footprints: ["Regent Administrative Center"], asDrawn: true },
 );

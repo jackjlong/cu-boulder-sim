@@ -70,6 +70,8 @@ export interface Site extends Outlines {
   footprints?: readonly (string | number)[];
   /** `rings` are all of the walls, so the mapped outlines of `footprints` stop nobody. For a building with open porches. */
   ownWalls?: boolean;
+  /** Only the walls as drawn stop people and the camera. The map also closes the open ground under a building's bridges and overhangs. */
+  asDrawn?: boolean;
   /** Draws each of the core `footprints` into the shared wall, roof and trim
    * batches. Without it, the site's own `build` or `props` must draw them. */
   facade?: (f: Facade) => void;
