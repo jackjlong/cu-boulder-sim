@@ -1,25 +1,27 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { lampPosts, lines } from "../ground/lamps.ts";
+import { doorstep, lampPosts, lines } from "../ground/lamps.ts";
 import { sites } from "../map.ts";
 import { cameraReach, CHASE, landingPoint, SPAWN } from "../motion.ts";
-import { plantCampus } from "../planting.ts";
+import { plantCampus, rooted } from "../planting.ts";
 import { ringSet } from "../rings.ts";
 import { bus } from "../rides/busDriver.ts";
 import { busLoop, clearOfBuses } from "../rides/route.ts";
-import { buildProps, campusSites, collisionRings } from "../sites.ts";
+import { testGround } from "../rides/testRoads.ts";
+import { buildProps, campusSites, collisionRings, openDoors, walkingSurface } from "../sites.ts";
 import { campusWorld, withBlankCanvas } from "../testWorld.ts";
 import { destination } from "../wayfinding/destination.ts";
 import { walkingGrid } from "../wayfinding/routes.ts";
 import type { View } from "./arrival.ts";
 import { choiceFor, choices, viewOf, type Choice } from "./choices.ts";
 
-// The test world with the trees and lamp posts that createCampus adds to it.
+// The test world with the trees and lamp posts that createCampus adds to it, by the same rules.
 const survey = JSON.parse(readFileSync(new URL("../../data/processed/boulder/main-campus/grounds/roads.geojson", import.meta.url), "utf8"));
-const { planting } = withBlankCanvas(() => collisionRings(buildProps(() => 0)));
-const trees = plantCampus(campusSites, planting).trees.filter(clearOfBuses);
-const posts = lampPosts(lines(survey), campusWorld.rings, [...trees, { ...SPAWN, clear: 6.5 }]);
+const outdoors = withBlankCanvas(() => buildProps(testGround)), surface = walkingSurface(testGround, outdoors), doors = openDoors(surface);
+const built = (x: number, z: number) => surface(x, z) - testGround(x, z);
+const trees = plantCampus(campusSites, collisionRings(outdoors).planting).trees.filter(clearOfBuses).filter(rooted(built, doors));
+const posts = lampPosts(lines(survey), campusWorld.rings, [...trees, ...doors.flatMap(doorstep), { ...SPAWN, clear: 6.5 }], (x, z) => built(x, z) > 0.06);
 const trunks = [...trees.map(({ x, z, trunk }) => ({ x, z, r: Math.max(0.18, trunk) })), ...posts.map(({ x, z }) => ({ x, z, r: 0.13 }))];
 const world = { ...campusWorld, trees, trunks };
 
