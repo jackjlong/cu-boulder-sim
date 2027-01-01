@@ -63,6 +63,31 @@ export function openSpot(world: RideWorld, x: number, z: number, reach = 90): Po
     }
 }
 
+/** Watches a landing. `hangs` is true once it has come no closer, higher or lower for a second. */
+export function createWatch() {
+  let closest = Infinity,
+    highest = -Infinity,
+    lowest = Infinity,
+    still = 0;
+  return {
+    reset() {
+      closest = lowest = Infinity;
+      highest = -Infinity;
+      still = 0;
+    },
+    hangs(dt: number, away: number, y: number) {
+      still += dt;
+      if (away < closest - 0.1 || y > highest + 0.1 || y < lowest - 0.1) {
+        closest = Math.min(closest, away);
+        highest = Math.max(highest, y);
+        lowest = Math.min(lowest, y);
+        still = 0;
+      }
+      return still > 1;
+    },
+  };
+}
+
 export function createHoverboard(world: RideWorld) {
   const state = {
     x: 0,
@@ -88,6 +113,9 @@ export function createHoverboard(world: RideWorld) {
   let hopped = false;
   /** The landing spot was picked from far away. */
   let distant = false;
+  const watch = createWatch();
+  /** Set once a landing hangs still. From then on leaves let the rider through, until clear of them. */
+  let through = false;
 
   /** The surface it floats over: the highest of a few points under and just ahead of it, so stairs pass below. */
   function surface() {
@@ -120,6 +148,7 @@ export function createHoverboard(world: RideWorld) {
     // From the middle of Folsom Field it is more than 100 m to open ground.
     state.landing = openSpot(world, state.x, state.z, 200) ?? { x: state.x, z: state.z };
     distant = Math.hypot(state.landing.x - state.x, state.landing.z - state.z) > 20;
+    watch.reset();
   }
 
   function update(dt: number, input: RideInput) {
@@ -154,6 +183,11 @@ export function createHoverboard(world: RideWorld) {
       const ease = 1 - Math.exp(-3 * dt);
       state.speed += ((vx * sin + vz * cos) * limit - state.speed) * ease;
       state.slide += ((vx * -cos + vz * sin) * limit - state.slide) * ease;
+      if (watch.hangs(dt, away, state.y)) {
+        // Treetops close together or somebody standing below can hold it for good. Then it goes through the leaves, to a spot picked anew.
+        through = true;
+        land();
+      }
     }
     const top = state.flying ? (input.fast ? board.flightBoost : board.flightCruise) : input.fast ? board.boost : board.cruise;
     if (!landing) {
@@ -220,9 +254,12 @@ export function createHoverboard(world: RideWorld) {
         } else v.x = v.z = 0;
       }
       const body = { x: state.x, y: state.y + 0.9, z: state.z };
+      let leaves = false;
       for (const crown of world.crowns ?? []) {
-        const out = leaveCrown(body, crown, 0.9);
+        const out = leaveCrown(through ? { ...body } : body, crown, 0.9);
         if (!out) continue;
+        leaves = true;
+        if (through) continue;
         // Swing round the leaves and keep most of the pace.
         const pace = Math.hypot(v.x, v.z);
         const flat = Math.hypot(out.x, out.z);
@@ -239,6 +276,7 @@ export function createHoverboard(world: RideWorld) {
         const swing = Math.atan2(Math.sin(off), Math.cos(off));
         state.yaw += Math.max(-3 * dt, Math.min(3 * dt, swing));
       }
+      if (!leaves && !state.landing) through = false;
       if (body.x !== state.x || body.z !== state.z || body.y !== state.y + 0.9) {
         // Leaves never push a rider into a wall.
         if (!solid(body.x, body.z)) {
