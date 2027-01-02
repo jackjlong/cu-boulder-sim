@@ -76,7 +76,9 @@ def stage():
         shutil.copyfile(root / path, staged / path)
     (staged / manifest.name).write_text(json.dumps(info, indent=2) + "\n")
     # Names in assets/ change with their contents, so a browser never has to ask for one twice.
+    # no-transform keeps Cloudflare from adding its own script to the page, which then would not be the one that was checked.
     (staged / "_headers").write_text("/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n"
+                                     "/\n  Cache-Control: public, max-age=0, must-revalidate, no-transform\n"
                                      "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n")
     return info
 
