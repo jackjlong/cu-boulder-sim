@@ -88,8 +88,8 @@ function chapterSite({ id, ring }: { id: string | number; ring: number[][] }): L
   return { name, ring, chapter, aliases: aliases.join(", "), entrances: [{ x, z }] };
 }
 
-/** A house without a name, only an address. The university owns those on Grandview, Hillside and 17th. */
-export const isPrivate = (name: string | null) => /^\d/.test(name ?? "") && !/Grandview|Hillside|17th/.test(name ?? "");
+/** A house without a name, only an address. County records give those on Grandview to the university. The others may be homes. */
+export const isPrivate = (name: string | null) => /^\d/.test(name ?? "") && !/Grandview/.test(name ?? "");
 
 const bronze = northRings[0].map(({ x, z }) => [x, z]);
 const theater = theaterRings.map((r) => r.map(({ x, z }) => [x, z]));
