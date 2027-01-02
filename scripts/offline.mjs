@@ -82,7 +82,11 @@ for (const file of imported) assets[file] = "data:" + kind(file) + ";base64," + 
 // regular user-initiated links and do not fetch anything at startup.
 const early = /\s*<link rel="preload"[^>]*>/;
 assert.match(html, early);
-const shell = pictures.reduce((page, file) => page.replaceAll(file, embed(file, kind(file))), html.replace(early, ""));
+// The standalone game has no web address. Only remove the exact canonical link for this build.
+const address = JSON.parse(readFileSync("package.json", "utf8")).homepage;
+const canonical = '<link rel="canonical" href="' + address + '" />';
+assert(html.includes(canonical), "The site must name its public address");
+const shell = pictures.reduce((page, file) => page.replaceAll(file, embed(file, kind(file))), html.replace(early, "").replace(canonical, ""));
 const markup = shell.replace(script, "").replace(style, "");
 assert.doesNotMatch(markup, /<(?!a\b)[\w-]+\b[^>]*\s(?:href|src|srcset)\s*=\s*(?!["']data:)/i);
 const page = shell

@@ -24,6 +24,6 @@ export function postcard(view: HTMLCanvasElement, place: string) {
   ctx.fillText(place, 0, -3.8 / scale);
   ctx.restore();
   ctx.font = "500 1.65px system-ui";
-  ctx.fillText("CU Boulder Sim   /   Created by Jack Long", 0, 0);
+  ctx.fillText("BoulderSim.com   /   Unofficial fan project by Jack Long", 0, 0);
   return canvas.toDataURL("image/png");
 }

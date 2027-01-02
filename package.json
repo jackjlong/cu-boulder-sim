@@ -1,7 +1,7 @@
 {
   "name": "cu-boulder-sim",
   "private": true,
-  "homepage": "https://jackjlong.github.io/cu-boulder-sim/",
+  "homepage": "https://bouldersim.com/",
   "type": "module",
   "scripts": {
     "prepare": "node scripts/hooks.mjs",

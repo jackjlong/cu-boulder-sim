@@ -79,7 +79,7 @@ The push hook checks branch names and Pages approval even for commits already on
 
 ## Release and rollback
 
-Cloudflare serves the solo game as static files using `server/wrangler.jsonc`. The release script uses `homepage` in `package.json` for live comparisons. It still points at the older GitHub Pages preview. Set it to the actual Cloudflare address before building so share links work. Merging to main publishes nothing. The GitHub Pages and Vercel previews are separate.
+Cloudflare serves the solo game as static files using `server/wrangler.jsonc`. The release script uses `homepage` in `package.json` for live comparisons. Before building, check that this address matches the custom domain in the Worker configuration. The browser page, the link preview and the release check all use it. Merging to main publishes nothing. The GitHub Pages and Vercel previews are separate.
 
 Every build names its revision in the page source. The local manifest in `dist/version.json` verifies the browser files and the standalone file used by the tests. Staging creates the browser site in `server/site/` with a manifest covering only the public game files. GitHub saves that site as the main build artifact. No ZIP is built.
 

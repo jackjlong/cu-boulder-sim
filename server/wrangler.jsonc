@@ -1,9 +1,10 @@
 // The solo game is an assets-only deployment. The room worker has a separate development config.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "sim",
+  "name": "cu-boulder-sim-solo",
   "compatibility_date": "2026-12-01",
-  "workers_dev": true,
+  "workers_dev": false,
+  "routes": [{ "pattern": "bouldersim.com", "custom_domain": true }, { "pattern": "www.bouldersim.com", "custom_domain": true }],
   "preview_urls": false,
   "send_metrics": false,
   "assets": { "directory": "site", "not_found_handling": "404-page" }
