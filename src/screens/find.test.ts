@@ -82,7 +82,7 @@ test("the names that students use find their place first", () => {
   assert.deepEqual([...find("no such place"), ...find("?"), ...find(" ")], []);
   // A house that is not on the map finds nothing, and not a hall with the same letters inside a word.
   assert.deepEqual(find("ATO"), []);
-  // A private house is no destination, only the houses of the university are.
-  assert.deepEqual([...find("1111 Broadway"), ...find("951 15th"), ...find("1520 Euclid")], []);
-  assert.equal(best("1710 Hillside"), "1710 Hillside Road");
+  // A private house is no destination. Only the three houses of the university go by their address.
+  assert.deepEqual([...find("1111 Broadway"), ...find("951 15th"), ...find("1520 Euclid"), ...find("Hillside")], []);
+  assert.deepEqual(sites.map(({ name }) => name).filter((name) => /^\d/.test(name)).sort(), ["1320", "1334", "1338"].map((number) => number + " Grandview Avenue"));
 });

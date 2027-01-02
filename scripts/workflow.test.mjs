@@ -393,6 +393,7 @@ esac
   assert.equal(release("--publish", "--approved"), undefined);
   assert.equal(served(), "first");
   assert.deepEqual(readdirSync(live).sort(), ["_headers", "assets", "index.html", "version.json"]);
+  assert.match(readFileSync(join(live, "_headers"), "utf8"), /^\/\n  Cache-Control: .*, no-transform$/m, "nothing may change the page on its way");
   assert.deepEqual(Object.keys(JSON.parse(readFileSync(join(live, "version.json"))).sha256).sort(), ["assets/wall-abcdefgh.jpg", "index.html"]);
   assert(!existsSync(join(game, "dist/CU-Boulder-Sim.zip")));
   assert.equal(release("--live", "--all"), undefined);
